@@ -1970,33 +1970,6 @@ XDR *xdrs;
 }
 
 /*
- * txdr_free - free buffer data decoded by XDR ENCODE
- *
- * proc - pointer to XDR encode/decode function
- * objp - decoded data buffer
- *
- */
-void txdr_free(proc, objp)
-xdrproc_t proc;
-I8s *objp;
-{
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    xdr_free(proc, (void *)objp);
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-}
-
-/*
  * twrite - write to file descriptor
  *
  * fd - file descriptor

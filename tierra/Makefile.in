@@ -50,7 +50,7 @@ endif # DEBUG
 
 LDFLAGS=$(OPTIMIZ)
 
-COMBASNAM=genebank_xdr port_xdr tiexdrcom_xdr
+COMBASNAM=xdr_codec
 COMSRCS=$(addsuffix .c,$(COMBASNAM))
 COMOBJS=$(COMSRCS:.c=.@OBJEXT@)
 COMCFLAGS=$(strip $(OPTIMIZ) -I. $(OSFLAGS) @DEFS@)
@@ -157,13 +157,6 @@ endif # TIEAUDIO
 
 .PHONY: programs clean
 
-%_xdr.c: %.x
-	-$(RM) $@
-	rpcgen $(RPCGENFLAGS) -c -o $@ $<
-%.h: %.x
-	-$(RM) $@
-	rpcgen $(RPCGENFLAGS) -h -o $@ $<
-
 
 programs: $(strip $(TIEEXE) $(ARGEXE) $(DIFFSCANEXE) $(RESEQEXE) \
           $(GENALIGNEXE) $(THREADTREEEXE) $(PROBEEXE) \
@@ -222,8 +215,7 @@ clean:
                $(MAKEFILE)_$(THREADTREEEXE).d \
                $(SOUPUPDTRCEXE) $(SOUPUPDTRCOBJS) \
                $(MAKEFILE)_$(SOUPUPDTRCEXE).d \
-               $(PROBEEXE) $(PROBEOBJS) $(MAKEFILE)_$(PROBEEXE).d \
-               genebank.h genebank_xdr.c tiexdrcom.h tiexdrcom_xdr.c)
+               $(PROBEEXE) $(PROBEOBJS) $(MAKEFILE)_$(PROBEEXE).d)
 ifeq ($(TIEAUDIO),yes)
 
 	-$(RM) $(strip $(TIEAUDCLEXE) $(TIEAUDCLOBJS) \
@@ -234,10 +226,10 @@ ifeq ($(TIEAUDIO),yes)
 
 endif # TIEAUDIO
 
-$(MAKEFILE)_$(TIEEXE).d: $(TIESRCS) genebank.h tiexdrcom.h
+$(MAKEFILE)_$(TIEEXE).d: $(TIESRCS)
 	$(CC) -M $(TIECFLAGS) -c $(TIESRCS) > $@
 
-$(MAKEFILE)_$(ARGEXE).d: $(ARGSRCS) genebank.h tiexdrcom.h
+$(MAKEFILE)_$(ARGEXE).d: $(ARGSRCS)
 	$(CC) -M $(ARGCFLAGS) -c $(ARGSRCS) > $@
 
 
@@ -245,14 +237,14 @@ $(MAKEFILE)_$(DIFFSCANEXE).d: $(DIFFSCANSRCS)
 	$(CC) -M $(COMCFLAGS) -c $(DIFFSCANSRCS) > $@
 $(MAKEFILE)_$(RESEQEXE).d: $(RESEQSRCS)
 	$(CC) -M $(COMCFLAGS) -c $(RESEQSRCS) > $@
-$(MAKEFILE)_$(GENALIGNEXE).d: $(GENALIGNSRCS) genebank.h tiexdrcom.h
+$(MAKEFILE)_$(GENALIGNEXE).d: $(GENALIGNSRCS)
 	$(CC) -M $(GENALIGNCFLAGS) -c $(GENALIGNSRCS) > $@
-$(MAKEFILE)_$(THREADTREEEXE).d: $(THREADTREESRCS) genebank.h tiexdrcom.h
+$(MAKEFILE)_$(THREADTREEEXE).d: $(THREADTREESRCS)
 	$(CC) -M $(THREADTREECFLAGS) -c $(THREADTREESRCS) > $@
-$(MAKEFILE)_$(SOUPUPDTRCEXE).d: $(SOUPUPDTRCSRCS) genebank.h tiexdrcom.h
+$(MAKEFILE)_$(SOUPUPDTRCEXE).d: $(SOUPUPDTRCSRCS)
 	$(CC) -M $(SOUPUPDTRCCFLAGS) -c $(SOUPUPDTRCSRCS) > $@
 
-$(MAKEFILE)_$(PROBEEXE).d: $(PROBESRCS) genebank.h tiexdrcom.h
+$(MAKEFILE)_$(PROBEEXE).d: $(PROBESRCS)
 	$(CC) -M $(PROBECFLAGS) -c $(PROBESRCS) > $@
 $(COMOBJS):
 	$(CC) -c $(COMCFLAGS) $(subst .@OBJEXT@,.c,$@) -o $@

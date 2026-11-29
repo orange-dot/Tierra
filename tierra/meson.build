@@ -10,45 +10,18 @@
 
 inc = include_directories('.')   # -I. in Makefile.in
 
-tirpc = dependency('libtirpc')
 libm = cc.find_library('m')
 # Nothing calls crypt() any more. Linked as Makefile.in does, but Meson
 # links with --as-needed, which drops it.
 libcrypt = cc.find_library('crypt')
 
-# rpcgen writes `#include "<input>.h"` into the .c file, with the input path
-# as given. So it runs in this directory on the bare file name, as the rule
-# in Makefile.in does, and writes into the build directory: the generated
-# .c files then include the generated headers next to them. Meson never
-# writes into tierra/. The tracked rpcgen outputs here stay for autoconf
-# until Phase 2c; the sources in this directory still include those.
-# rpcgen refuses to replace an existing output, hence the rm.
-rpcgen = find_program('rpcgen')
-sh = find_program('sh')
-rpcgen_script = 'cd "$1" && rm -f "$4" && exec "$2" -DHAVE_TDT_FST_LST_OFSTTYP "$3" -o "$4" "$5"'
-
-xdr_sources = []
-foreach x : ['genebank', 'tiexdrcom']
-  foreach kind : [['-h', x + '.h'], ['-c', x + '_xdr.c']]
-    xdr_sources += custom_target(kind[1],
-      input: x + '.x',
-      output: kind[1],
-      command: [sh, '-c', rpcgen_script, 'rpcgen',
-                meson.current_source_dir(), rpcgen, kind[0],
-                meson.current_build_dir() / kind[1], '@PLAINNAME@'],
-    )
-  endforeach
-endforeach
-
-# The XDR objects, compiled once with the common flags and no program macro,
-# as COMOBJS in Makefile.in. The generated headers are listed as sources, so
-# that ninja generates them before it compiles the .c files. pic: false keeps
-# the compiler's default (PIE), as in the autoconf build.
-tiexdr = static_library('tiexdr',
-  xdr_sources, 'port_xdr.c',
+# The local XDR codec (Phase 2c, D7): the genebank and thread analysis
+# structures and their encoding, without rpcgen or libtirpc. Compiled once,
+# with the common flags and no program macro, as the XDR objects were.
+# pic: false keeps the compiler's default (PIE), as in the autoconf build.
+xdrcodec = static_library('xdrcodec', 'xdr_codec.c',
   include_directories: inc,
   implicit_include_directories: false,
-  dependencies: tirpc,
   pic: false,
 )
 
@@ -78,13 +51,13 @@ programs = {
 
 foreach name, p : programs
   # diffscan and reseq use no XDR; Makefile.in links them without the XDR
-  # objects (libtirpc came only from CC there).
-  xdr = name in ['diffscan', 'reseq'] ? [] : [tiexdr]
+  # objects.
+  xdr = name in ['diffscan', 'reseq'] ? [] : [xdrcodec]
   executable(name, p[0],
     c_args: p[1],
     include_directories: inc,
     implicit_include_directories: false,
-    dependencies: [tirpc] + p[2],
+    dependencies: p[2],
     link_with: xdr,
   )
 endforeach

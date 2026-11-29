@@ -230,16 +230,6 @@ extern int nice __P((int __val));
 #define NOEXIT 0
 #endif /* TIERRA */
 
-#if defined(TIERRA)||defined(ARGTIE)||\
-    defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||\
-    defined(SOUPUPDTRC)
-#include <rpc/xdr.h>
-#endif /* defined(TIERRA)||defined(ARGTIE)||
-          defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||
-          defined(SOUPUPDTRC) */
-
 #ifdef TIERRA
 #endif /* TIERRA */
 
@@ -336,22 +326,12 @@ typedef struct
     defined(PROBE)||\
     defined(SOUPUPDTRC)
 
-#include "tiexdrcom.h"
+#include "xdr_codec.h"  /* XDR stream and the genebank structures */
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||
           defined(SOUPUPDTRC) */
-
-#if defined(TIERRA)||defined(ARGTIE)||\
-    defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(SOUPUPDTRC)
-
-#include "genebank.h"
-
-#endif /* defined(TIERRA)||defined(ARGTIE)||
-          defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(SOUPUPDTRC) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\

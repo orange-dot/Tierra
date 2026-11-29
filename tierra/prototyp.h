@@ -555,8 +555,6 @@ extern I8s *tgets P_((I8s *s, I32s size));
 extern I8s *getdirnam P_((I8s *filnam));
 extern I32s ByteXdrWrdSize P_((I32s bytelen));
 
-#include "port_xdr.h"
-
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||
@@ -655,7 +653,6 @@ extern void txdrmem_create P_((XDR *xdrs, I8s *addr,
     I32u size, enum xdr_op op));
 extern void txdr_destroy P_((XDR *xdrs));
 extern I32u txdr_getpos P_((XDR *xdrs));
-extern void txdr_free P_((xdrproc_t proc, I8s *objp));
 extern I32s twrite P_((I32s fd, char *buf, I32s nbyte));
 extern I32s tread P_((I32s fd, I8s *buf, I32s nbyte));
 extern I32s tclose P_((I32s fd));

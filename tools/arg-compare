@@ -1,0 +1,85 @@
+#!/bin/bash
+# arg-compare: compare two arg binaries on writing and reading genebank
+# archives (gate G2, Phase 2c: the old and the new arg).
+#
+#   tools/arg-compare OLD NEW [FILE.gen...]
+#
+# Write: for every gene bank tierra/gb*/ and every genome size in it, OLD
+#   and NEW each run `arg c SIZE.gen` on all .tie files of that size, in
+#   their own directory with the bank's opcode.map. The archives must be
+#   byte-identical.
+# Read: each of these archives, and each FILE.gen (with the opcode.map next
+#   to it), is read by both binaries with t, tv, x, xv, xa, xad, xadl, xadlu
+#   and xadlus, each in its own directory. Exit status, output and every
+#   extracted file must be identical.
+# One line per archive: IDENTICAL or DIFFERS and what differs. Exit status
+# 0 when everything is identical.
+set -eu
+[ $# -ge 2 ] || { sed -n '2,16s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+root=$(cd "$(dirname "$0")/.." && pwd)
+old=$(realpath "$1")
+new=$(realpath "$2")
+shift 2
+w=$(mktemp -d)
+trap 'find "$w" -delete' EXIT
+fail=0
+reads=(t tv x xv xa xad xadl xadlu xadlus)
+
+# run BIN DIR ARGS...: run arg in DIR, record exit status and output
+run() {
+    local bin=$1 dir=$2
+    shift 2
+    local rc=0
+    (cd "$dir" && "$bin" "$@") > "$dir/out.txt" 2>&1 || rc=$?
+    echo "rc=$rc" >> "$dir/out.txt"
+}
+
+# readall LABEL ARCHIVE MAP: read ARCHIVE with both binaries in every mode
+readall() {
+    local label=$1 ar=$2 map=$3 m d bad=""
+    for m in "${reads[@]}"; do
+        for b in old new; do
+            d=$w/read/$b
+            mkdir -p "$d"
+            cp "$ar" "$d/"
+            [ -z "$map" ] || cp "$map" "$d/opcode.map"
+            if [ $b = old ]; then run "$old" "$d" "$m" "$(basename "$ar")"
+            else run "$new" "$d" "$m" "$(basename "$ar")"; fi
+        done
+        diff -r "$w/read/old" "$w/read/new" > /dev/null || bad="$bad $m"
+        find "$w/read" -delete
+    done
+    if [ -z "$bad" ]; then echo "IDENTICAL  read   $label"
+    else echo "DIFFERS    read   $label:$bad"; fail=1; fi
+}
+
+for bank in "$root"/tierra/gb*/; do
+    bank=${bank%/}
+    for size in $(ls "$bank" | sed -n 's/^\([0-9]\{4\}\)[a-z]\{3\}\.tie$/\1/p' | sort -u); do
+        label=$(basename "$bank")/$size.gen
+        for b in old new; do
+            d=$w/write/$b
+            mkdir -p "$d"
+            cp "$bank"/"$size"???.tie "$bank/opcode.map" "$d/"
+            if [ $b = old ]; then run "$old" "$d" c "$size.gen" $(cd "$d" && ls "$size"???.tie)
+            else run "$new" "$d" c "$size.gen" $(cd "$d" && ls "$size"???.tie); fi
+        done
+        if cmp -s "$w/write/old/$size.gen" "$w/write/new/$size.gen" &&
+            cmp -s "$w/write/old/out.txt" "$w/write/new/out.txt"; then
+            echo "IDENTICAL  write  $label ($(ls "$w/write/new/$size"???.tie | wc -l) genotypes)"
+        else
+            echo "DIFFERS    write  $label"
+            fail=1
+        fi
+        cp "$w/write/new/$size.gen" "$w/$size.gen"
+        find "$w/write" -delete
+        readall "$label" "$w/$size.gen" "$bank/opcode.map"
+        rm -f "$w/$size.gen"
+    done
+done
+for f in "$@"; do
+    map=$(dirname "$f")/opcode.map
+    [ -e "$map" ] || map=""
+    readall "$f" "$f" "$map"
+done
+exit $fail

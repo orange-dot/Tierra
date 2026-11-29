@@ -1,0 +1,62 @@
+#!/bin/bash
+# xdr-check: the codec part of gate G2 (Phase 2c). Compare the local XDR
+# codec (tierra/xdr_codec.c) with libtirpc and the rpcgen output of the last
+# tree that used them.
+#
+#   tools/xdr-check [-r REF] [FILE.gen...]
+#
+# Builds tools/xdr-check.c twice: against tierra/xdr_codec.c of this tree,
+# and against libtirpc with genebank_xdr.c, tiexdrcom_xdr.c and port_xdr.c of
+# commit REF (default 6204613, the last commit with libtirpc). Then:
+#   vectors   both builds encode and decode random values of every item and
+#             structure, also into buffers that are too small; their outputs
+#             must be identical.
+#   walk      each FILE.gen is decoded item by item and encoded again; both
+#             builds must give the same output, and every byte must come back.
+#             The first file is synthetic.gen, which the libtirpc build writes
+#             with random thread analysis data in every genotype.
+# One line per check: IDENTICAL or DIFFERS, and ROUNDTRIP OK or FAILED for
+# each file. Needs gcc, libtirpc-devel and git. Exit status 0 when all pass.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+ref=6204613
+while [ $# -gt 0 ]; do
+    case $1 in
+    -r) ref=$2; shift 2 ;;
+    -h|--help) sed -n '2,21s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    *) break ;;
+    esac
+done
+w=$(mktemp -d)
+trap 'find "$w" -delete' EXIT
+mkdir "$w/ref"
+git -C "$root" archive "$ref" tierra | tar -x -C "$w/ref"
+cflags="-std=gnu89 -g -DPLOIDY=1 -DHAVE_TDT_FST_LST_OFSTTYP -Wall -Wno-unused"
+# shellcheck disable=SC2046
+gcc $cflags -DXDRCHECK_REF -I"$w/ref/tierra" $(pkg-config --cflags libtirpc) \
+    "$root/tools/xdr-check.c" "$w/ref/tierra/genebank_xdr.c" \
+    "$w/ref/tierra/tiexdrcom_xdr.c" "$w/ref/tierra/port_xdr.c" \
+    $(pkg-config --libs libtirpc) -o "$w/ref.bin"
+gcc $cflags -I"$root/tierra" "$root/tools/xdr-check.c" \
+    "$root/tierra/xdr_codec.c" -o "$w/new.bin"
+fail=0
+"$w/ref.bin" vectors > "$w/ref.vec"
+"$w/new.bin" vectors > "$w/new.vec"
+if cmp -s "$w/ref.vec" "$w/new.vec"; then
+    echo "IDENTICAL  vectors ($(wc -l < "$w/new.vec") lines)"
+else
+    echo "DIFFERS    vectors, first at line $(cmp "$w/ref.vec" "$w/new.vec" | awk '{print $NF}')"
+    fail=1
+fi
+# thread analysis data: no run writes it (V6.02 crashes with
+# ThreadAnalysis = 1), so the libtirpc build writes a synthetic archive
+"$w/ref.bin" synth "$w/synthetic.gen"
+for f in "$w/synthetic.gen" "$@"; do
+    "$w/ref.bin" walk "$f" > "$w/ref.walk"
+    "$w/new.bin" walk "$f" > "$w/new.walk"
+    if cmp -s "$w/ref.walk" "$w/new.walk"; then s=IDENTICAL; else s=DIFFERS; fail=1; fi
+    r=$(tail -1 "$w/new.walk")
+    case $r in "ROUNDTRIP OK") ;; *) fail=1 ;; esac
+    printf '%-10s %-22s %s (%s)\n' "$s" "$r" "${f#"$w"/}" "$(grep '^items' "$w/new.walk")"
+done
+exit $fail

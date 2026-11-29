@@ -83,6 +83,33 @@ Phase 1 entries change them (see "Scope cut").
       contexts (717 functions).
     - One changed character in a string literal of `queues.c` changes
       exactly one hash, that of `EntBotSlicer`.
+- **`tools/xdr-check`** and `tools/xdr-check.c` (Phase 2c, gate G2)
+  compare the local XDR codec with libtirpc and the rpcgen output of the
+  last tree that used them (commit `6204613` by default, taken from Git).
+  The test program is compiled once against each and must print the same
+  bytes:
+  - `vectors`: random values of every item and structure, encoded into a
+    full buffer and into one that is too small, and random bytes decoded,
+    also too few; counted arrays decoded in place and into a null pointer,
+    and with a count that overflows. The output has the status, position
+    and bytes of every call and the memory of every decoded structure.
+  - `walk FILE.gen`: decodes an archive item by item (header, index,
+    genome, GenBits, thread analysis data) and encodes every item again at
+    its offset. Every byte must be covered and come back.
+  - `synth`: the libtirpc build writes an archive with random thread
+    analysis data in each genotype, because no run writes such data (see
+    "2c" below). Both builds then walk it.
+  - **Checks:** four deliberate errors in a copy of the codec (word order
+    of `double`, `I8s` zero-extended, an array of 0 elements allocated,
+    the decode bound off by one) and an `I32s` decoded off by one are all
+    caught. A missing overflow check in the counted arrays is not
+    observable here: `calloc` of the overflowing size fails either way.
+- **`tools/arg-compare OLD NEW [FILE.gen...]`** (Phase 2c, gate G2) runs two
+  `arg` binaries side by side. Both create the archive of every genome size
+  of every gene bank (`arg c`), which must be byte-identical, and both read
+  it and every given archive with `t`, `tv`, `x`, `xv`, `xa`, `xad`, `xadl`,
+  `xadlu` and `xadlus`: exit status, output and every extracted file must
+  be identical.
 - `tools/compare-ref` is the gate. It runs cases with a given binary and
   reports `IDENTICAL` or the first difference.
 - `tools/compare-resume` and `ref/resume.tsv` are the resume gate (GR).
@@ -681,6 +708,80 @@ reports `IDENTICAL` for all reference cases after each commit.
     - **Resume.** `tools/compare-resume --all` gives the recorded V6.02
       results: K1 for `RS-si0`, K2 for `RS-si8`, exit status 1.
     - **Autoconf** is unchanged: no file that it builds changed.
+- **2c, local XDR codec** (D7). `tierra/xdr_codec.c` and
+  `tierra/xdr_codec.h` replace libtirpc and rpcgen. The `.gen` format and
+  the thread analysis files are byte-compatible.
+  - **Removed:** `genebank.x` and `tiexdrcom.x`, their rpcgen outputs
+    (`genebank.h`, `tiexdrcom.h`, `genebank_xdr.c`, `tiexdrcom_xdr.c`),
+    and `port_xdr.c` and `port_xdr.h`. The format is now documented in
+    `xdr_codec.h`. `tools/xdr-check` takes the old implementation from Git
+    (`6204613`) as its reference.
+  - **The callers are unchanged.** The codec provides what the `txdr_*`
+    wrappers in `portable.c` used, with the same names: the `XDR` type,
+    `XDR_ENCODE` and `XDR_DECODE`, `xdrmem_create`, `xdr_getpos`,
+    `xdr_destroy`, the item functions of `port_xdr.c` and the structure
+    functions of rpcgen. The structures are rpcgen's, field for field, so
+    their memory layout is unchanged.
+    - `XDR` keeps the field layout of libtirpc's `XDR`. Every caller keeps
+      one on its stack, so with another size every caller's frame, and its
+      code, would have changed.
+    - The declarations are full prototypes, as rpcgen gave them. `P_()`
+      from `portable.h` would make them unprototyped, because it is empty
+      unless `ANSI` is defined.
+    - Only memory streams and only `XDR_ENCODE` and `XDR_DECODE` exist;
+      nothing else was used. The behaviour at the end of a buffer is
+      libtirpc's: a call that does not fit returns `FALSE`, and the items
+      before it are already done.
+  - **Source changes:**
+    - `tierra.h` includes `xdr_codec.h` instead of `<rpc/xdr.h>`,
+      `tiexdrcom.h` and `genebank.h`. `prototyp.h` no longer includes
+      `port_xdr.h`.
+    - `txdr_free` (`portable.c`, `prototyp.h`) is gone. Nothing called it,
+      and it needed `xdr_free` and `xdrproc_t`.
+    - `xdr_I16s`, `xdr_I16u` and `xdr_N16u` are gone. Only the `USE_PORT`
+      field `taev_port` used them, and it went in Phase 1, step 3.
+  - **Build:** Meson compiles `xdr_codec.c` once, as the static library
+    `xdrcodec`, without rpcgen and libtirpc. `Makefile.in` builds it
+    instead of the three XDR objects and no longer has the rpcgen rules,
+    so autoconf still builds in this commit (it goes in the next).
+  - **Checks:**
+    - **Code.** `tools/func-hash` of the 2c Meson build against the 2b
+      Meson build (`6204613`), for all eight programs: every function is
+      identical except the codec's own and `txdr_destroy` and
+      `txdr_getpos`. Those two call functions now; in libtirpc,
+      `xdr_destroy` and `xdr_getpos` are macros that call through the
+      stream's operations table. So no declaration was lost with the rpc
+      headers (`gethostbyname`, for one, came only through them; its
+      wrapper is not compiled).
+    - **Data.** `.data`, `.rodata` and `.bss` of all 48 objects outside
+      the codec are byte-identical.
+    - **Warnings.** 23, the same as before. The autoconf build with the
+      codec also has 23.
+    - **Codec.** `tools/xdr-check`: the vectors are identical (76429
+      lines), and all 1225 archives (1224 from local runs, of Phase 0
+      and the reference, and the synthetic one) round-trip byte for byte,
+      with the same output in both builds. An earlier pass over all 1471
+      archives, the gate runs included, gave the same.
+    - **Archives.** `tools/arg-compare` of the 2b `arg` and the 2c `arg`:
+      the 32 archives that `arg c` writes from all gene banks (one per
+      genome size) are byte-identical, and the nine read modes give the
+      same output and files on them and on the 1224 run archives.
+    - **Gate.** With the Meson debug binaries, `tools/compare-ref --all`
+      reports `IDENTICAL` for all 17 cases. The simulator writes its
+      genebanks with the codec there, and R3 assembles and disassembles
+      with it.
+    - **Resume.** `tools/compare-resume --all` gives the recorded V6.02
+      results: K1 for `RS-si0`, K2 for `RS-si8`, exit status 1.
+  - **Found on the way: thread analysis crashes in V6.02.** With
+    `ThreadAnalysis = 1` (case R0-a, 4 million instructions), the
+    simulator stops with a segmentation fault in `AllocThrdAnaEvent`
+    (`thrdana.c`), with the 2b binary and with the 2c binary. The output
+    up to the crash is identical, but the 2c binary crashes later: the
+    point depends on the memory layout (the 2b binary also loads
+    libtirpc), which suggests memory corruption. So no run writes thread
+    analysis data into a genebank, and `tools/xdr-check` covers that part
+    of the format with a synthetic archive. This is for Phase 3 (G4,
+    sanitizers); nothing here changes it.
 
 ## Data
 
