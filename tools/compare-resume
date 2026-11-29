@@ -1,0 +1,101 @@
+#!/bin/bash
+# compare-resume: the GR gate. Compare a stopped and resumed run with an
+# uninterrupted run that writes a checkpoint at the same point.
+#
+#   tools/compare-resume [-t TIERRA] [-a ARG] RS... | --all
+#
+# The RS cases are listed in ref/resume.tsv: a case from ref/cases.tsv and
+# the checkpoint point in millions of instructions (HALF). Both runs use
+# SaveFreq = HALF.
+#   A  runs the case to its limit without interruption.
+#   B  runs it to HALF, stops, and resumes from gb/soup_out and gb/core_out
+#      (new_soup = 0) to the limit.
+# Compared, after the masks of ref/mask: exit status, tierra.log, soup_out,
+# core (soup and RNG state) and the genebank. run.out is not compared: B's
+# holds only the second part. Runs go to runs/resume/<RS> (local).
+#
+# One line per case, IDENTICAL or DIFFERS with the first differing artifact,
+# followed by the V6.02 result recorded in ref/resume.tsv. Exit status 0
+# when every case is identical. Defaults: tierra/tierra, tierra/arg.
+set -eu
+export LC_ALL=C
+root=$(cd "$(dirname "$0")/.." && pwd)
+tierra=$root/tierra/tierra
+arg=$root/tierra/arg
+all=no
+while [ $# -gt 0 ]; do
+    case $1 in
+    -t) tierra=$2; shift 2 ;;
+    -a) arg=$2; shift 2 ;;
+    --all) all=yes; shift ;;
+    -*) echo "compare-resume: unknown option $1" >&2; exit 2 ;;
+    *) break ;;
+    esac
+done
+list=$root/ref/resume.tsv
+[ $all = no ] || set -- $(awk -F'\t' '!/^#/ {print $1}' "$list")
+[ $# -ge 1 ] || { sed -n '2,19s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+tierra=$(realpath "$tierra")
+arg=$(realpath "$arg")
+
+# run_leg DIR SOUPFILE: run tierra in DIR, append the exit status to rc.txt
+run_leg() {
+    local rc=0
+    (cd "$1" && HOSTNAME=localhost timeout 3600 "$tierra" "$2" \
+        </dev/null >>run.out 2>&1) || rc=$?
+    echo "rc=$rc" >"$1/rc.txt"
+}
+
+fail=0
+for rs in "$@"; do
+    row=$(awk -F'\t' -v id="$rs" '!/^#/ && $1 == id' "$list")
+    [ -n "$row" ] || { echo "compare-resume: no RS case $rs" >&2; exit 2; }
+    IFS=$'\t' read -r _ id half v602 <<<"$row"
+    work=$root/runs/resume/$rs
+    [ ! -d "$work" ] || find "$work" -delete
+    mkdir -p "$work"
+    for leg in A B; do
+        "$root/tools/ref-setup" -a "$arg" "$id" "$work/$leg"
+        sed -i "s/^SaveFreq = [0-9]*/SaveFreq = $half/" "$work/$leg/si"
+    done
+    full=$(sed -n 's/^alive = \([0-9]*\).*/\1/p' "$work/A/si")
+    run_leg "$work/A" si
+    sed -i "s/^alive = $full/alive = $half/" "$work/B/si"
+    run_leg "$work/B" si
+    first=$(cat "$work/B/rc.txt")
+    cp "$work/B/gb/soup_out" "$work/B/si-resume"
+    sed -i "s/^alive = $half/alive = $full/" "$work/B/si-resume"
+    run_leg "$work/B" si-resume
+    for leg in A B; do
+        "$root/tools/ref-hash" -a "$arg" "$work/$leg" "$work/$leg.hash" >/dev/null
+    done
+    name=$(paste <(cat "$work/A.hash/expected.sha256") \
+        <(cat "$work/B.hash/expected.sha256") |
+        awk '$2 != "run.out" && $1 != $3 {print $2; exit}')
+    [ "$first" = rc=0 ] || name="first part (${first})"
+    if [ -z "$name" ]; then
+        echo "IDENTICAL  $rs  (V6.02: $v602)"
+        continue
+    fi
+    fail=1
+    detail=$name
+    case $name in
+    genebank|genotypes)
+        detail=$(join -a1 -a2 -e - -o 0,1.1,2.1 -1 2 -2 2 \
+            <(sort -k2 "$work/A.hash/genebank.sha256") \
+            <(sort -k2 "$work/B.hash/genebank.sha256") |
+            awk '$2 != $3 {
+                if ($2 == "-") print "genebank: genotype " $1 " only after resume"
+                else if ($3 == "-") print "genebank: genotype " $1 " missing after resume"
+                else print "genebank: genotype " $1 " differs"
+                exit }')
+        ;;
+    tierra.log|soup_out)
+        l=$(cmp "$work/A/masked/$name" "$work/B/masked/$name" 2>/dev/null |
+            awk '{print $NF}')
+        detail="$name, first difference at line ${l:-?}"
+        ;;
+    esac
+    echo "DIFFERS    $rs  $detail  (V6.02: $v602)"
+done
+exit $fail

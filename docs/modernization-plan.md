@@ -6,9 +6,14 @@ Status: draft, 2026-11-29.
   determinism, the clock audit, the R0-R3 pair runs and the semantics of
   undefined behaviour. The build-only repairs are recorded in
   `CHANGES.md`.
-- **Not done: the resume check** (Phase 0, step 7). The case file
-  (step 4), the H1 reference with its manifests and hashes (step 5) and
-  the gate `tools/compare-ref` (step 6) exist. Until they exist, the reference can only be reproduced by
+- **Phase 0 is complete**, including the automation of steps 4-7:
+  - the case file;
+  - the H1 reference;
+  - the gates `tools/compare-ref` (G0, G1) and `tools/compare-resume`
+    (GR).
+
+  The resume check found two checkpoint defects in V6.02, K1 and K2
+  (step 7). Until they exist, the reference can only be reproduced by
   hand from local runs, and a clean checkout cannot check itself.
 - Phases 1-9 have not started.
 
@@ -98,6 +103,7 @@ These are proposed defaults. They need confirmation before Phase 1.
 | D8 | Instruction sets | Keep all sets and opcode maps, which are runtime configuration. The network set, its opcode map, `gb-Net9`, `gb-Netcluster` and `si-Net` stay as reference data for Phase 7b. |
 | D9 | Order | **Decided 2026-11-29:** Phase 3b (performance) comes before Phases 4 and 5 (observer and GUI). |
 | D11 | Legacy checkpoints | **Decided 2026-11-29: no.** The C23 build does not resume from a V6.02 `core_out`. `core_out` is a raw memory dump with pointers and struct padding. The C23 build gets its own checkpoint format, and GR compares behaviour, not files. `.gen` archives stay compatible either way (D7). |
+| D13 | Resume (GR) | **Decided 2026-11-29: strict.** A resumed C23 run is identical to the uninterrupted run in every compared artifact. The C23 checkpoint always holds `lo` and the genotype statistics in full precision. This fixes V6.02 defects K1 and K2 (Phase 0, step 7). |
 | D12 | First release | **Decided 2026-11-29:** the single-soup C23 core, an `arg` compatible with V6.02 archives, and the observer and GUI. The release passes G0-G5 and GR. Phases 7-9 follow their own gates and do not delay it. |
 | D10 | Ploidy | **Decided 2026-11-29: `PLOIDY=1` only for the modernization.** The `#if PLOIDY > 1` branches go in Phase 1, and `si7` and `gb7` (diploid ancestors) stay as data. With `PLOIDY=2`, V6.02 does not compile (21 errors in the thread-analysis code alone, checked 2026-11-29), so the diploid variant never ran in V6.02 and has no reference to compare against. Diploidy comes back later as its own extension (Phase 9). |
 
@@ -292,6 +298,10 @@ with it.
    - **H1 result (commit `823d3c0`).**
      - All 17 cases were captured, each with two identical runs. Together
        they hold 3,088 genotypes, and `ref/H1/` takes 404 KB.
+     - The first capture took the RNG bytes from the wrong offset when
+       `DiskOut = 1`, because `core_out` then holds `lo` before the PInst
+       block. `tools/ref-hash` was fixed, and `R1-si3` and `R1-si8` were
+       captured again. Only their core hash changed.
      - **Cross-check.** The earlier Phase 0 runs were made with other
        binaries of the same source, some of them without `SHADOW`.
        Hashed with the same tools, they are identical to the new
@@ -322,29 +332,62 @@ with it.
      `seed` line of `run.out`. A run with `SliceSize = 26` lets the
      `MalMode=5` soup survive, and is reported as exit status 0 instead
      of 250. An unknown case is reported as having no reference.
-7. **Save and resume.** V6.02 writes `core_out` and `soup_out` every
-   `SaveFreq` million instructions and can resume from them
-   (`new_soup = 0`).
-   - **Case RS.** Run `si0` to 20 M without interruption. Then run it
-     again, stop it after a checkpoint at 10 M, and resume from that
-     checkpoint to 20 M. Both runs must end at the same `InstExe`.
-   - **Compared:**
-     - the soup bytes;
-     - the RNG state (`TrandArray`);
-     - `tierra.log` from the resume point on;
-     - the genebank;
-     - the final statistics.
+7. **Save and resume (done 2026-11-29).** V6.02 writes `core_out` and
+   `soup_out` every `SaveFreq` million instructions and can resume from
+   them (`new_soup = 0`).
+   - **The gate.** `tools/compare-resume` runs each case of
+     `ref/resume.tsv` twice, both times with `SaveFreq` set to the
+     checkpoint point:
+     - **A** runs to the limit without interruption;
+     - **B** stops at the checkpoint point and resumes from `gb/soup_out`
+       and `gb/core_out` to the limit.
+   - **Compared:** exit status, `tierra.log`, `soup_out`, the soup and RNG
+     state from `core_out`, and the genebank, all masked by `ref/mask`.
+     - `run.out` is not compared, because B's holds only the second part.
+     - Raw `core_out` bytes are not compared, because they contain
+       pointers.
+   - **A also writes the checkpoint.** Saving leaves `.tmp` files of the
+     genotypes alive at that moment. An uninterrupted run without a
+     checkpoint does not have them, so it would not be a fair comparison.
+     Saving itself does not change evolution. With a checkpoint at 5 M,
+     `si8` is identical to its reference in `tierra.log`, the soup and the
+     RNG state.
+   - **Cases:** `RS-si0` (R0-a, checkpoint at 10 M) and `RS-si8` (R1-si8,
+     checkpoint at 5 M). `si8` has `DiskOut = 1`, `si0` has `DiskOut = 0`.
+   - **V6.02 result: both cases differ.** These are two defects of the
+     checkpoint, recorded in `ref/resume.tsv`.
+     - **K1, `lo` is saved only with `DiskOut = 1`** (`tsetup.c:4138`
+       and `4219`). `lo.time`, the instruction count of the last birth or
+       death, is also used for `TimePop` with `DiskOut = 0`
+       (`bookeep.c:400`). After a resume it starts at 0, so `TimePop`,
+       `AvgPop` and `RateMut` differ:
+       - in `RS-si0`, `rm` is 18540 instead of 18551 at 11 M
+         (`tierra.log` line 96);
+       - from 12 M on, the soup evolves differently, and the run ends at
+         20,000,032 instead of 20,000,017.
 
-     Raw `core_out` bytes are not compared, because they contain
-     pointers.
-   - **V6.02 is measured first.** If V6.02 itself does not resume
-     identically, that is recorded as a known issue. GR then means "the
-     same behaviour as V6.02" until a decision says otherwise.
-   - The C23 build does not load V6.02 checkpoints (D11). It gets its
-     own checkpoint format, and GR compares behaviour.
+       A test build that always saves and reads `lo` resumes `si0`
+       identically in the soup, the RNG state, `tierra.log` and
+       `soup_out`.
+     - **K2, genotype statistics lose precision.** The `.gen` index
+       stores `MaxPropPop` and `MaxPropInst` as `short` x 10000
+       (`genio.c`). A resumed run reloads the truncated values, so records
+       of genotypes that existed at the checkpoint end up to 0.0001 lower.
+       The set of genotypes and the genomes are identical. This affects
+       `RS-si8` in V6.02, and `RS-si0` too once K1 is fixed.
+   - **Decided 2026-11-29 (D13):** GR is strict for the C23 build. A
+     resumed run must be identical to the uninterrupted one in every
+     compared artifact, the genotype statistics included.
+     - The C23 checkpoint (D11) always holds `lo`, and holds the genotype
+       statistics in full precision.
+     - The `.gen` format stays unchanged (D7).
+     - Neither fix touches an uninterrupted run, so G1 is not affected.
 
-Exit criterion: from a clean checkout on H1, two consecutive runs of
-`tools/compare-ref --all` give `IDENTICAL` for every case, including RS.
+Exit criterion:
+- From a clean checkout on H1, two consecutive runs of
+  `tools/compare-ref --all` give `IDENTICAL` for every case.
+- `tools/compare-resume --all` reproduces the V6.02 results recorded in
+  `ref/resume.tsv`.
 
 ## Phase 1: scope cut (still gnu89, still identical)
 
@@ -460,6 +503,11 @@ Work in batches: headers first, then leaf translation units, with
      fail with a clear message instead of a crash (the `si7` case).
    - These change behaviour only on error paths, which no reference case
      takes, so G1 is not affected.
+   - **Checkpoint defects K1 and K2 (D13).**
+     - The C23 checkpoint format (D11) always saves `lo`.
+     - It saves the genotype statistics in full precision.
+     - From here on GR must pass. Uninterrupted runs do not change, so
+       G1 is not affected.
 7. **libc hygiene.** Replace `sprintf`/`tsprintf` into fixed buffers with
    `snprintf`, replace unbounded `strcpy`/`strcat`, and fix `-Wformat`.
 8. **Checks.**
@@ -925,7 +973,7 @@ model on top of the C23 core.
 | Gate | Applies after | Pass condition |
 | --- | --- | --- |
 | G0 determinism | Phase 0 | every case in `ref/cases.tsv` identical on two runs, from a clean checkout |
-| GR resume | Phase 0, then every phase exit | the resumed run is identical to the uninterrupted run in soup, RNG state, log after the resume point, genebank and statistics |
+| GR resume | Phase 0: V6.02 results recorded. Phases 1-2: the same results. From the C23 checkpoint (Phase 3) on: pass | `tools/compare-resume --all`: the resumed run is identical to the uninterrupted run with a checkpoint at the same point, in exit status, `tierra.log`, `soup_out`, soup and RNG state, and genebank (D13) |
 | G1 identical | every commit in Phases 1-3 | `tools/compare-ref --all` reports `IDENTICAL` against the host's reference |
 | G2 codec | Phase 2c | every `.gen` round-trips byte-exact. Old and new `arg` read each other's archives and write identical bytes from identical input |
 | G3 warnings | Phase 3 | zero warnings, GCC 16 and Clang, `-Werror` |

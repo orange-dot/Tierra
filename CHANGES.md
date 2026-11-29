@@ -38,6 +38,11 @@ files (`*.c`, `*.h`) are unchanged unless an entry below says otherwise.
   hashes per case.
 - `tools/compare-ref` is the gate. It runs cases with a given binary and
   reports `IDENTICAL` or the first difference.
+- `tools/compare-resume` and `ref/resume.tsv` are the resume gate (GR).
+  They compare a stopped and resumed run with an uninterrupted one. V6.02
+  fails both cases, through two checkpoint defects (K1 and K2 in
+  `docs/modernization-plan.md`, Phase 0, step 7). The simulator is not
+  changed here; the fixes belong to the C23 checkpoint (D13).
 - `.gitattributes` keeps LF line endings for genomes, opcode maps, soup
   files and the reference files, so that their hashes hold on Windows
   checkouts too.

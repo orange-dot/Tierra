@@ -1,0 +1,9 @@
+# Resume cases for the GR gate (tools/compare-resume, Phase 0 step 7).
+# Columns, tab-separated:
+#   rs     resume case name
+#   case   reference case in ref/cases.tsv
+#   half   checkpoint point in millions of instructions
+#   v602   result of V6.02 on host H1, recorded 2026-11-29. The C23 build
+#          must give IDENTICAL for every case (decided 2026-11-29).
+RS-si0	R0-a	10	DIFFERS tierra.log, first difference at line 96 (K1)
+RS-si8	R1-si8	5	DIFFERS genebank: genotype 0013aaa differs (K2)
