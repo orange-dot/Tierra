@@ -110,6 +110,7 @@ plan.
 | BD-19 | **Simulator-imposed crossover at `divide` stays on** in body experiments, as in `si0`. | 2026-11-29 |
 | BD-20 | **BX4 includes the key/value cache** (`tfxc`, section 18.1.5). | 2026-11-29 |
 | BD-21 | **BX4 includes lifetime learning** (`tfl`, and the `sense` instruction it needs, section 18.1.8). | 2026-11-29 |
+| BD-22 | **Learning step and cadence.** The shifts `s_l` are chosen so that one `tfl` update changes a weight by at most ±1, and the ancestor calls `tfl` after every successful `divide`. | 2026-11-29 |
 
 ---
 
@@ -969,11 +970,12 @@ writes, but do not change `wgen`.
 | --- | --- | --- |
 | `tfl` | apply a three-factor update to the model block at `dx`, using its trace and the modulatory signal `m = cx` | 1 + 1 per weight updated + `BodyBuildCost` per weight written |
 
-- **Rule.** For each learned layer `y = W x`:
+- **Rule (BD-22).** For each learned layer `y = W x`:
   `ΔW_ij = sign(m) · ((x_j · y_i) >> s_l)`, saturated to the weight range
   −32..31, then encoded back into the cell.
   - `m = 0` updates nothing and costs only 1.
-  - `s_l` is a fixed shift per layer, recorded in `exp.toml`.
+  - `s_l` is a fixed shift per layer, recorded in `exp.toml`, chosen so
+    that one update changes a weight by at most ±1 (BD-22).
 - **Learned layers:** `Wv`, `Wo`, and the MLP weights. That is 16 + 16 + 64
   + 64 = 160 weights, so a full update costs 1 + 160 + 160 = 321 work units.
   The embeddings, the positional table, `Wq` and `Wk` change only by
@@ -1124,11 +1126,12 @@ either agent take the next number with a host suffix (section 3).
 BD-Q1 to BD-Q9 were decided on 2026-11-29 as BD-11 to BD-19 (section 2).
 New questions go here.
 
-BD-Q10-H1 (cache) and BD-Q11-H1 (learning) were decided as BD-20 and BD-21.
+BD-Q10-H1 (cache) and BD-Q11-H1 (learning) were decided as BD-20 and
+BD-21, and BD-Q12-H1 (learning step and cadence) as BD-22. No question is
+open.
 
 | ID | Question | Proposed default |
 | --- | --- | --- |
-| BD-Q12-H1 | Learning shifts `s_l` and the cadence of `tfl` | `s_l` chosen so that one update changes a weight by at most 1; `tfl` after every successful `divide` |
 
 ---
 
@@ -1220,3 +1223,4 @@ commit hash and branch.
   - The `sense` instruction was added, because learning needs a signal.
   - Configurations BX4, BX4-c, BX4-l, BX4-lp and BX4-cl, each with a sham.
   - New open question BD-Q12-H1.
+- **2026-11-29, H1.** BD-Q12-H1 decided as proposed, recorded as BD-22.
