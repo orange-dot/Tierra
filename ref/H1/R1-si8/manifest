@@ -2,13 +2,13 @@ case = R1-si8
 host = H1
 cpu = Intel(R) Core(TM) i7-4600U CPU @ 2.10GHz
 os = Fedora Linux 44 (KDE Plasma Desktop Edition), kernel 7.3.4-200.fc44.x86_64
-commit = 823d3c0f32ec2800e8cbb39b9c49698bb7a5ef24
+commit = 990eda00842dc5e7f9df00b852746042d4e4aa61
 build = build-fedora.sh
 compiler = gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
 cc = gcc -std=gnu89 -DSHADOW  -I<root>/compat -I/usr/include/tirpc -ltirpc
 debug = yes
-tierra_sha256 = afef6fc129904373787b814bc8dc9697d20b232a10ffc836fb24ddea558f26d5
-arg_sha256 = 5e7773888127e1a33d32db55f7e9283abbbe6fbc6f65d153ea8e33b09adfc8c5
+tierra_sha256 = 90bc35e2fe92a497ff8a2f1f04e16257a755acfa7f6204f456a05e87ae2a038a
+arg_sha256 = d5f05447aa5edaf22b9e592ac0aa0d504dff11c556181d8aa42a1fccfec45df5
 si = si8
 gb = gb8
 seed = 20261129
