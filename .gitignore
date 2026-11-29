@@ -1,5 +1,6 @@
 # Build outputs (see build-fedora.sh)
 *.o
+/build/
 /tierra/Makefile
 /tierra/Makefile_*.d
 /tierra/config.log

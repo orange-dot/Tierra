@@ -12,19 +12,35 @@
 # (genebank.h, tiexdrcom.h, ...) and Fedora's rpcgen regenerates them
 # without upstream's #ifdef guards.
 #
-# Also builds the Beagle Explorer X11 client (Bglclnt/bgl-GUI_X11-Linux)
-# from Bglclnt/Makefile.Bgl with the same compiler flags. Same rule: no
-# `make clean` there either, it deletes tracked rpcgen outputs too.
+# Usage:
+#   ./build-fedora.sh              in-tree build, PLOIDY=1, plus the Beagle
+#                                  Explorer X11 client (Bglclnt/)
+#   PLOIDY=2 ./build-fedora.sh DIR out-of-tree build of tierra/ only, in DIR,
+#                                  from the committed tree (git archive HEAD).
+#                                  Needed for the diploid ancestors (si7,
+#                                  gb7): every PLOIDY needs its own objects.
+#
+# Beagle uses Bglclnt/Makefile.Bgl with the same compiler flags. Same rule:
+# no `make clean` there either, it deletes tracked rpcgen outputs too.
 set -eu
 root=$(cd "$(dirname "$0")" && pwd)
+ploidy=${PLOIDY:-1}
 cc="gcc -std=gnu89 -I$root/compat $(pkg-config --cflags libtirpc)"
 tirpc_libs=$(pkg-config --libs libtirpc)
 
-cd "$root/tierra"
+if [ $# -ge 1 ]; then
+    out=$1
+    mkdir -p "$out"
+    git -C "$root" archive HEAD | tar -x -C "$out"
+    cd "$out/tierra"
+else
+    cd "$root/tierra"
+fi
 ac_cv_type_bool_t=yes ac_cv_type_enum_t=yes \
 CC="$cc $tirpc_libs" \
     ./configure
-make -j"$(nproc)"
+make -j"$(nproc)" PLOIDY="$ploidy"
 
+[ $# -ge 1 ] && exit 0
 cd "$root/Bglclnt"
 make -f Makefile.Bgl -j"$(nproc)" OS_CC="$cc" OS_LIBS="$tirpc_libs"
