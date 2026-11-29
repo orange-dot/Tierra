@@ -6,9 +6,10 @@ Status: draft, 2026-11-29.
   determinism, the clock audit, the R0-R3 pair runs and the semantics of
   undefined behaviour. The build-only repairs are recorded in
   `CHANGES.md`.
-- **Not done: the rest of the Phase 0 automation** (steps 5-7). This
-  means the per-host manifests and hashes, `tools/compare-ref` and the
-  resume check. The case file and `tools/ref-setup` exist (step 4). Until they exist, the reference can only be reproduced by
+- **Not done: the rest of the Phase 0 automation** (steps 6-7). This
+  means `tools/compare-ref` and the resume check. The case file
+  (step 4) and the H1 reference with its manifests and hashes (step 5)
+  exist. Until they exist, the reference can only be reproduced by
   hand from local runs, and a clean checkout cannot check itself.
 - Phases 1-9 have not started.
 
@@ -123,7 +124,7 @@ with it.
    below, first pass).**
    - Setup: two runs of `si0`, seed 20261129, `alive = 20`, genebank and
      `tierra.log` on, both stopping at `InstExe` = 20,000,017. Results:
-     - **Genebank.** All 237 genotypes, disassembled with `arg x` from
+     - **Genebank.** All 236 genotypes, disassembled with `arg x` from
        every `.gen` and `.tmp`, are identical once the `clock:` field of
        the `Origin` line is masked. That covers origin instruction count,
        genome, daughter records and population maxima.
@@ -267,7 +268,7 @@ with it.
    - The final `InstExe` of the three R0 seeds is 20,000,017,
      20,000,024 and 20,000,024. The two new seeds evolve normally, with
      about 470 cells, 210 genotypes and size-45 parasites at 20 M.
-5. **Artifacts.** These are tracked in Git, per host:
+5. **Artifacts (done 2026-11-29 for H1).** These are tracked in Git, per host:
    `ref/<host>/<case>/manifest` and `ref/<host>/<case>/expected.sha256`.
    - The manifest records:
      - the host, and on H2 also the core type;
@@ -280,6 +281,22 @@ with it.
    - The mask rules are a single tracked file, `ref/mask`. Capture and
      comparison both use it.
    - Raw outputs stay local under `runs/`, which is not tracked.
+   - **Tools.**
+     - `tools/ref-run` runs one case in a new directory.
+     - `tools/ref-hash` masks and hashes its outputs. It also writes
+       `genebank.sha256`, one line per genotype, so a comparison can name
+       the first differing genotype.
+     - `tools/ref-capture` builds the committed tree with
+       `build-fedora.sh`, runs every case twice, requires both runs to be
+       identical and to end as the case file says, and writes the
+       reference.
+   - **H1 result (commit `823d3c0`).**
+     - All 17 cases were captured, each with two identical runs. Together
+       they hold 3,088 genotypes, and `ref/H1/` takes 404 KB.
+     - **Cross-check.** The earlier Phase 0 runs were made with other
+       binaries of the same source, some of them without `SHADOW`.
+       Hashed with the same tools, they are identical to the new
+       reference in every artifact, for all 16 soup cases.
 6. **Gate script.** `tools/compare-ref` takes a `tierra` and an `arg`
    binary and one or more cases, or `--all`.
    - It runs each case from the case file in a fresh directory and checks

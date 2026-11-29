@@ -1,0 +1,26 @@
+case = R3
+host = H1
+cpu = Intel(R) Core(TM) i7-4600U CPU @ 2.10GHz
+os = Fedora Linux 44 (KDE Plasma Desktop Edition), kernel 7.3.4-200.fc44.x86_64
+commit = 823d3c0f32ec2800e8cbb39b9c49698bb7a5ef24
+build = build-fedora.sh
+compiler = gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
+cc = gcc -std=gnu89 -DSHADOW  -I<root>/compat -I/usr/include/tirpc -ltirpc
+debug = yes
+tierra_sha256 = afef6fc129904373787b814bc8dc9697d20b232a10ffc836fb24ddea558f26d5
+arg_sha256 = 5e7773888127e1a33d32db55f7e9283abbbe6fbc6f65d153ea8e33b09adfc8c5
+si = -
+gb = gb0,gb1,gb2,gb3,gb8
+seed = -
+alive = -
+set = -
+ancestors = *
+si_sha256 = -
+map_sha256 = -
+tie_sha256 = 8fd09a54f49a3f1164c760c2c3afca4af2f7d82c320b0eba97603e92d7fac08a
+gen_sha256 = -
+end = fixpoint
+rc = 0
+instexe = -
+runs = 2, identical
+captured = 2026-11-29
