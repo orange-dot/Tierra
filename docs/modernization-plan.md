@@ -182,7 +182,17 @@ with it.
    value does influence a decision, the plan needs an explicit fixed-clock
    mode. That mode is then also added to the reference build as a
    documented, minimal patch.
-3. **Undefined behaviour.** For each of the six `-Wsequence-point` sites
+3. **Undefined behaviour (done 2026-11-29, see `docs/semantics.md`).**
+   - All six `-Wsequence-point` sites behave as written-out
+     `x = (x + 1) % n`, except `togbf`. That one is a no-op in V6.02, and
+     no opcode map uses it.
+   - Signed arithmetic wraps. UBSan saw overflow only in `si1`, `si2` and
+     `si3`, and none in `si0`, `si8` or R2.
+   - An `-O2` build and a UBSan build are both identical to the reference
+     on all 13 cases.
+   - `ad(INT_MIN)` must give 23648 for `SoupSize` 60000, not 36352.
+
+   Original task: for each of the six `-Wsequence-point` sites
    and for every signed register overflow path (`add`, `sub`, `inc`,
    `dec`, `shl`), record what GCC does now. The checks:
    - build the reference at `-O0` and at `-O2` and compare the outputs;
