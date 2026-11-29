@@ -3,6 +3,11 @@
 # Needs: gcc make ncurses-devel libXt-devel libXaw-devel libtirpc-devel rpcgen
 #
 #   -std=gnu89          K&R-era code and autoconf 2.13 tests (implicit int)
+#   -DSHADOW            shadow registers (configur.h leaves it commented out).
+#                       Instruction set 1 (si1, gb1) needs it, and for the
+#                       other sets the results are bit-identical to a build
+#                       without it (Phase 0, 2026-11-29). This is the
+#                       reference build.
 #   -I compat           <termio.h> shim, see compat/termio.h
 #   tirpc               <rpc/xdr.h> and XDR routines moved out of glibc
 #   ac_cv_type_*=yes    configure would otherwise add -Dbool_t=int
@@ -19,13 +24,16 @@
 #                                  from the committed tree (git archive HEAD).
 #                                  Needed for the diploid ancestors (si7,
 #                                  gb7): every PLOIDY needs its own objects.
+#   EXTRA_CFLAGS=... ./build-fedora.sh DIR
+#                                  same, with extra compiler flags, e.g.
+#                                  -O3 for profiling.
 #
 # Beagle uses Bglclnt/Makefile.Bgl with the same compiler flags. Same rule:
 # no `make clean` there either, it deletes tracked rpcgen outputs too.
 set -eu
 root=$(cd "$(dirname "$0")" && pwd)
 ploidy=${PLOIDY:-1}
-cc="gcc -std=gnu89 -I$root/compat $(pkg-config --cflags libtirpc)"
+cc="gcc -std=gnu89 -DSHADOW ${EXTRA_CFLAGS:-} -I$root/compat $(pkg-config --cflags libtirpc)"
 tirpc_libs=$(pkg-config --libs libtirpc)
 
 if [ $# -ge 1 ]; then

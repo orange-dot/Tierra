@@ -1,4 +1,6 @@
 # tierra core: 14-12-93 INST == 2
+# orange-dot/Tierra 2026-11-29: ancestor 0093aaa replaced by its 6-register port
+# 0094aaa (gb2/0094aaa.tie); V6.02 has NUMREG = 6, 0093aaa assumes 4.
 
 # observational parameters:
 
@@ -91,4 +93,4 @@ SlicRanFrac = 2   random fraction of slice size
 SoupSize = 60000 size of soup in instructions
 
 space 30000
-0093aaa
+0094aaa

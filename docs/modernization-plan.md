@@ -143,8 +143,11 @@ with it.
      in both runs:
      - `si1` fails while creating its genebank (exit 147). The error path
        prints a stack address as text, which is a real memory bug, fixed
-       in Phase 3.
-     - `si2`: ancestor `0093aaa` never reproduces, and the soup dies.
+       in Phase 3. The cause of the failure is that instruction set 1
+       uses shadow registers (flag `H`), and `GetAMap` rejects that flag
+       (error 621) unless the build defines `SHADOW`.
+     - `si2`: ancestor `0093aaa` never reproduces, and the soup dies. It
+       was written for 4 registers, while V6.02 has `NUMREG = 6`.
      - `si7` needs `PLOIDY=2`. With this build it segfaults after a
        genome-size warning, instead of rejecting the input. The crash is
        fixed in Phase 3. The configuration itself is out of scope by D10.
@@ -154,12 +157,22 @@ with it.
      - Every `si1`-`si8` contains four parameters that V6.02 no longer
        knows (`OutPath`, `ApocalypseFreq`, `ApocFixFrac`, `ApocRanFrac`).
        They are reported and ignored.
-   - **Data repair in Phase 0 (decided 2026-11-29).**
-     - Find why `si1` and `si2` fail, and repair their configuration
-       files or ancestors. Simulator code is not changed.
-     - Once they run, `si1` and `si2` join R1.
-     - Each repair is recorded in `CHANGES.md` as a change to upstream
-       data.
+   - **Repairs (done 2026-11-29, recorded in `CHANGES.md`).**
+     - **The reference build defines `SHADOW`.**
+       - Decided 2026-11-29: this is the only reference build.
+       - It is bit-identical to the plain build on `si0` (20 M), `si3`,
+         `si8` and every R2 case. All six artifacts match, two runs each.
+       - `si1` runs with it: 287 cells and 183 genotypes at 10 M,
+         identical across two runs.
+     - **`si2` uses a new ancestor**, `gb2/0094aaa.tie`. It is a 6-register
+       port of `0093aaa`, with one `push` added and the prologue `rollu`
+       replaced by `pop`. Ray's file is unchanged.
+       - Alone and without mutations, the new ancestor breeds true at size
+         94.
+       - `si2` with mutations reaches 279 cells and 164 genotypes at 10 M,
+         identical across two runs.
+     - **R1 is now `si1`, `si2`, `si3` and `si8`.** `si7` stays out by
+       D10.
 1. **Determinism.** Run `si0` twice with the same fixed seed. Compare
    `tierra.log`, every genebank file and the stdout statistics. Mask
    wall-clock fields, which are listed in a mask file and kept to a minimum.
