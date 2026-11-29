@@ -81,7 +81,7 @@ struct ClientData
     Pgl                 cldt_g;
     ThreadTree        **cldt_ThreadTreeIdx;
     argst               cldt_argbuf;
-    I16s               *cldt_genelkup;
+    int16_t               *cldt_genelkup;
     XColor             *cldt_xcolor;
     int                 cldt_maxckeywdth;
     int                 cldt_barcnt;
@@ -153,7 +153,7 @@ static void save_win (ClientData *client);
 static void GeneNameAtPoint (ClientData *client,int x,int y);
 static int WidgetGeneName (
     ClientData *client,ThreadTree *pThreadTree,
-    I32s thrdid,I32s instP,int x,int y,
+    int32_t thrdid,int32_t instP,int x,int y,
     int xlolim,int xhilim,int ylolim,int yhilim);
 
 int main(int argc, char **argv)
@@ -433,7 +433,7 @@ int main(int argc, char **argv)
                 }
             }
             else
-            {   if((i=find_gen(indx,(I8s *)(client.cldt_argbuf.
+            {   if((i=find_gen(indx,(int8_t *)(client.cldt_argbuf.
                     arg_genlbl),head.n))!=(head.n))
                 {   client.cldt_zoomh=1;
                     client.cldt_zoomv=1;
@@ -910,8 +910,8 @@ static int opnsmpl(FILE **fp, argst *argbuf, head_t *head, indx_t **indx,
     char **gendir)
 {   int errflag=0;
     if(((*gendir)=(char *)getdirnam(
-        (I8s *)(argbuf->arg_file))))
-    {   GetAMap((I8s *)OPCODEMAPNAME);
+        (int8_t *)(argbuf->arg_file))))
+    {   GetAMap((int8_t *)OPCODEMAPNAME);
         if(((*fp)=fopen(argbuf->arg_file,"rb")))
         {   (*head)=read_head(*fp);
             (*indx)=read_indx(*fp,head);
@@ -945,8 +945,8 @@ static int opngen(int *skipgen, head_t *head, int n, FILE *fp, indx_t *indx,
     (client->cldt_g)=get_gen(fp,head,&(indx[n]),n);
 
     ReadGenDef(&(client->cldt_gendef),&(client->cldt_genelkup),
-        head->size,(I8s *)(&((client->cldt_g)->
-        gen.label[0])),(I8s *)(client->cldt_gendir));
+        head->size,(int8_t *)(&((client->cldt_g)->
+        gen.label[0])),(int8_t *)(client->cldt_gendir));
     if(client->cldt_genelkup)
     {   ncolors=DisplayCells(XtDisplay(client->cldt_draw),
             DefaultScreen(XtDisplay(client->cldt_draw)));
@@ -1136,7 +1136,7 @@ static void FindThrdLim(int *endinstp, ClientData *client)
 #ifdef HAVE_TDT_FST_LST_OFSTTYP
     MemThreadDat *mtda_thdatara;
 #endif /* HAVE_TDT_FST_LST_OFSTTYP */
-    I32s lstinstp;
+    int32_t lstinstp;
 
     (*endinstp)=0;
 #ifdef HAVE_TDT_FST_LST_OFSTTYP
@@ -1450,7 +1450,7 @@ static void GeneNameAtPoint(ClientData *client, int x, int y)
 
                 genefnd=WidgetGeneName(client,pThreadTree,
                     pThrdAnaEvent->taev_thrd,
-                    (I32s)(((double)(y-YMARGIN))/yinc),
+                    (int32_t)(((double)(y-YMARGIN))/yinc),
                     x,y,xlolim,xhilim,ylolim,yhilim);
 
                 pThreadTree->thtr_lin2prnt=1;
@@ -1489,7 +1489,7 @@ static void GeneNameAtPoint(ClientData *client, int x, int y)
 
                 genefnd=WidgetGeneName(client,pThreadTree,
                     pThrdAnaEvent->taev_thrd,
-                    (I32s)(((double)(y-YMARGIN))/yinc),
+                    (int32_t)(((double)(y-YMARGIN))/yinc),
                     x,y,xlolim,xhilim,ylolim,yhilim);
 
                 pThreadTree->thtr_instP=
@@ -1526,7 +1526,7 @@ static void GeneNameAtPoint(ClientData *client, int x, int y)
 
                     genefnd=WidgetGeneName(client,
                         pThreadTree,i,
-                        (I32s)(((double)(y-YMARGIN))/yinc),
+                        (int32_t)(((double)(y-YMARGIN))/yinc),
                         x,y,xlolim,xhilim,ylolim,yhilim);
                 }
             }
@@ -1534,7 +1534,7 @@ static void GeneNameAtPoint(ClientData *client, int x, int y)
 }
 
 static int WidgetGeneName(ClientData *client, ThreadTree *pThreadTree,
-    I32s thrdid, I32s instP, int x, int y, int xlolim, int xhilim, int ylolim,
+    int32_t thrdid, int32_t instP, int x, int y, int xlolim, int xhilim, int ylolim,
     int yhilim)
 {   int i,genefnd=0;
     Arg args[NUMARGS];

@@ -10,29 +10,29 @@
 #include "globals.h"
 
 
-static void GetSmpFilNam (I8s* dirnam,
-    I32s size, I8s *label, I8s *nambuf);
+static void GetSmpFilNam (int8_t* dirnam,
+    int32_t size, int8_t *label, int8_t *nambuf);
 
 /*
  * Inject - Injects a genome into the soup
  *
  * FpInst g;      pointer to genome
- * I32s size;     size of genome
+ * int32_t size;     size of genome
  * Mem  mg;       genetic memory location and size
- * I32s sad;      suggested address for placement of genome
- * I32s tol;      tolerance placement of genome
- * I32s disk;     1 = this genome comes from the disk
+ * int32_t sad;      suggested address for placement of genome
+ * int32_t tol;      tolerance placement of genome
+ * int32_t disk;     1 = this genome comes from the disk
  * float *rrpi;   reap rand prop for injection
- * I32s immigrant;    1 = immigrant
- * N32u immsrcnode; immigrant source node
+ * int32_t immigrant;    1 = immigrant
+ * uint32_t immsrcnode; immigrant source node
  *
  * Returns: Pcells cp;
  * pointer to cell struct where injected creature will go
  */
-Pcells Inject(FpInst g, I32s size, Mem mg, I32s sad, I32s tol, I32s disk,
-    float * rrpi, I32s immigrant, N32u immsrcnode)
+Pcells Inject(FpInst g, int32_t size, Mem mg, int32_t sad, int32_t tol, int32_t disk,
+    float * rrpi, int32_t immigrant, uint32_t immsrcnode)
 {   float tReapRndProp = ReapRndProp;
-    I32s j, flag, allocmemptr;
+    int32_t j, flag, allocmemptr;
     Pcells cp = NULL;
     /* pointer to cell struct where injected creature will go */
     FpInst si;
@@ -60,7 +60,7 @@ Pcells Inject(FpInst g, I32s size, Mem mg, I32s sad, I32s tol, I32s disk,
                 if (DiskBank)  /* new hash due to mutation */
                 {   flag = 21;
                     if (CumGeneBnk)
-                        SetBit((I32u *) & flag, 3, I32UONE);
+                        SetBit((uint32_t *) & flag, 3, I32UONE);
                 }
                 else
                     flag = 0;
@@ -75,7 +75,7 @@ Pcells Inject(FpInst g, I32s size, Mem mg, I32s sad, I32s tol, I32s disk,
                 DivGenBook(cp, InstExe, reaped, 0, 0, disk, 0);
              }
 
-            OutDisk((I32s) 'b', cp->d.gen.size, cp->d.gen.label);
+            OutDisk((int32_t) 'b', cp->d.gen.size, cp->d.gen.label);
             BirthNum++;
 
 
@@ -103,13 +103,13 @@ Pcells Inject(FpInst g, I32s size, Mem mg, I32s sad, I32s tol, I32s disk,
  * returns : actual number of copies injected
  *
  */
-I32s InjectFromBank(
-    I8s *crit,
-    I32s sad, /* suggested address for placement of genome */
-    I32s tol, /* tolerance placement of genome */
-    I32s injectnum) /* number of creatures to be injected */
+int32_t InjectFromBank(
+    int8_t *crit,
+    int32_t sad, /* suggested address for placement of genome */
+    int32_t tol, /* tolerance placement of genome */
+    int32_t injectnum) /* number of creatures to be injected */
 {   float rrpi;
-    I32s size, i, actnuminject, tNumCellsMin;
+    int32_t size, i, actnuminject, tNumCellsMin;
     GList *g;
     Pcells cp;
 
@@ -139,7 +139,7 @@ I32s InjectFromBank(
         {   if (reaper(1, -1, REAP_SOUP_FULL))
                 break;
         }
-        cp->d.birthtime = (I32s) tietime(NULL);
+        cp->d.birthtime = (int32_t) tietime(NULL);
 
 #ifdef EXEINSTSIZTIMSLC
         cp->d.PExeSegSiz=cp->d.mg.s;
@@ -165,11 +165,11 @@ I32s InjectFromBank(
  *           0 on failure
  *
  */
-GList *GetAGen(I8s *crit)
+GList *GetAGen(int8_t *crit)
 {   GList *g;
 
-    if (!(g = GetAGenExt(crit, (I8s *)".gen")))
-    {   if (!(g = GetAGenExt(crit, (I8s *)".tmp")))
+    if (!(g = GetAGenExt(crit, (int8_t *)".gen")))
+    {   if (!(g = GetAGenExt(crit, (int8_t *)".tmp")))
         {   tsprintf((char *)(&(Fbuf[0])), "genome not found");
             FEError(-400, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
         }
@@ -191,9 +191,9 @@ GList *GetAGen(I8s *crit)
  *           0 on failure
  *
  */
-GList *GetAGenExt(I8s *crit, I8s *ext)
-{   I32s size;
-    I32s n;
+GList *GetAGenExt(int8_t *crit, int8_t *ext)
+{   int32_t size;
+    int32_t n;
     GList *g = NULL;
     char cpath[128], gen[4];
     FILE *fp = NULL;
@@ -212,11 +212,11 @@ GList *GetAGenExt(I8s *crit, I8s *ext)
 #endif /* SIGBLOCK */
 
     tsprintf(cpath, "%s%.4d%s", GenebankPath, size, ext);
-    if ( (fp = open_ar((I8s *)(&(cpath[0])), size, 0)) != 0 )
+    if ( (fp = open_ar((int8_t *)(&(cpath[0])), size, 0)) != 0 )
     {   head = read_head(fp);
         if ( (indx = read_indx(fp, &head)) != 0 )
-        {   if ((n = (I32s)find_gen(indx,
-                (I8s *)(&(gen[0])), head.n)) != head.n)
+        {   if ((n = (int32_t)find_gen(indx,
+                (int8_t *)(&(gen[0])), head.n)) != head.n)
             {   tindx = &indx[n];
                 g = get_gen(fp, &head, tindx, n);
             }
@@ -245,7 +245,7 @@ GList *GetAGenExt(I8s *crit, I8s *ext)
  *            1 =  called for "thread analysis ready"
  *
  */
-void extract(I32s si, I32s virtextr, I32s gi, I32s tadatrdy)
+void extract(int32_t si, int32_t virtextr, int32_t gi, int32_t tadatrdy)
 {   Pgl g;
     FILE *fp;
     head_t head;
@@ -310,10 +310,10 @@ void extract(I32s si, I32s virtextr, I32s gi, I32s tadatrdy)
  * label  - pointer to genotype label string
  * nambuf - pointer to sample file name buffer
  */
-static void GetSmpFilNam(I8s *dirnam, I32s size, I8s *label, I8s *nambuf)
-{   I32s seq, bufpsn, i;
+static void GetSmpFilNam(int8_t *dirnam, int32_t size, int8_t *label, int8_t *nambuf)
+{   int32_t seq, bufpsn, i;
     struct stat statbuf;
-    I8s smpnambuf[81];
+    int8_t smpnambuf[81];
     static char *extarr[]={"", ".smp", ".tmp", ".gen", ".tie"};
 
     for(seq=0;;seq++)

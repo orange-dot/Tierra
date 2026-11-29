@@ -28,8 +28,8 @@
  *
  * Returns:
  */
-void tsrand(I32s seed)
-{   I32s j;
+void tsrand(int32_t seed)
+{   int32_t j;
 
     RandIx1 = (IC1 + seed) % M1;  /* Seed the first routine */
     RandIx1 = (IA1 * RandIx1 + IC1) % M1;
@@ -52,14 +52,14 @@ void tsrand(I32s seed)
  */
 double tdrand(void)
 {   double temp;
-    I32s j;
+    int32_t j;
 
     RandIx1 = (IA1 * RandIx1 + IC1) % M1;
     /* Except when initializing, this is where we */
     RandIx2 = (IA2 * RandIx2 + IC2) % M2;
     /* start.  Generate the next number for each */
     RandIx3 = (IA3 * RandIx3 + IC3) % M3;  /* sequence. */
-    j=(I32s)(1+((97*RandIx3)/M3));
+    j=(int32_t)(1+((97*RandIx3)/M3));
     /* Use the third sequence to get an integer between */
     if (j > 97 || j < 1)  /* 1 and 97 */
         FEError(-1800, EXIT, WRITE, "Tierra tdrand() This cannot happen.");
@@ -78,7 +78,7 @@ double tdrand(void)
  * Returns:
  */
 float gasdev()
-{   static I32s iset = 0;
+{   static int32_t iset = 0;
     static float gset;
     float fac, r, v1, v2;
 

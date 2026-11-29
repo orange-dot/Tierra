@@ -14,15 +14,15 @@
  *
  *  Pcells mc;     mc = mother cell
  *  Pcells nc;     nc = daughter cell
- *  I32s   eject;  -1 = daughter born into soup,
+ *  int32_t   eject;  -1 = daughter born into soup,
  *               > -1 = index into IPMap[index]
  *                 of node to which the daughter will be ejected
  *
  * Returns:
  */
-void DivideBookeep(Pcells mc, Pcells nc, I32s eject)
-{   I8s same = 0;
-    I32s flag;
+void DivideBookeep(Pcells mc, Pcells nc, int32_t eject)
+{   int8_t same = 0;
+    int32_t flag;
 
     LastDiv = InstExe;
     if (!mc->d.fecundity && !mc->d.nonslfmut && !mc->d.flaw)
@@ -82,7 +82,7 @@ void DivideBookeep(Pcells mc, Pcells nc, I32s eject)
                mtda_thdatara[is.othreadid]->
                mtdt_basthrdat.tdt_locrepl)++;
     }
-    nc->d.birthtime = (I32s) tietime(NULL);
+    nc->d.birthtime = (int32_t) tietime(NULL);
     mc->d.repinst++;
     if(mc->d.mov_daught)
     {   RepInstEffSum += (double) mc->d.repinst / (double) mc->d.mov_daught;
@@ -90,7 +90,7 @@ void DivideBookeep(Pcells mc, Pcells nc, I32s eject)
     }
     mc->d.repinst = mc->d.mov_daught = mc->d.mut = 0;
     mc->d.MovOffMin = mc->d.MovOffMax = 0;
-    OutDisk((I32s) 'b', nc->d.gen.size, nc->d.gen.label);
+    OutDisk((int32_t) 'b', nc->d.gen.size, nc->d.gen.label);
 }
 
 /*
@@ -101,9 +101,9 @@ void DivideBookeep(Pcells mc, Pcells nc, I32s eject)
 
 void ReapBookeep(
     Pcells cr) /* cell to be reaped */
-{   I32s  i, j;
+{   int32_t  i, j;
 
-    OutDisk((I32s) 'd', cr->d.gen.size, cr->d.gen.label);
+    OutDisk((int32_t) 'd', cr->d.gen.size, cr->d.gen.label);
     if (cr->ld != 2)
     {
         if (cr->d.fecundity)
@@ -158,8 +158,8 @@ void ReapBookeep(
  *     instrflg - instruction currently executing
  *                (0 = no, non-zero = yes)
  */
-void MutBookeep(I32s i, I32s instrflg, Pcells **clist, I32s *nclist)
-{   I8s md;
+void MutBookeep(int32_t i, int32_t instrflg, Pcells **clist, int32_t *nclist)
+{   int8_t md;
     Pcells cm;                  /* cell to be mutated */
 
     if((!GeneBnker)||IsFree(i))
@@ -198,11 +198,11 @@ void MutBookeep(I32s i, I32s instrflg, Pcells **clist, I32s *nclist)
         cm->d.nonslfmut=1;
 }
 
-void CellMutBookeep(Pcells *clist, I32s nclist)
-{   I32s i,flag;
+void CellMutBookeep(Pcells *clist, int32_t nclist)
+{   int32_t i,flag;
     for(i=0;i<nclist;i++)
     {   ReapGenBook(clist[i],1);
-        OutDisk((I32s) 'd', clist[i]->
+        OutDisk((int32_t) 'd', clist[i]->
             d.gen.size, clist[i]->d.gen.label);
         clist[i]->d.parent = clist[i]->d.gen;
         clist[i]->d.gi = -1;
@@ -215,7 +215,7 @@ void CellMutBookeep(Pcells *clist, I32s nclist)
         strcpy((char *)(&(clist[i]->d.gen.label[0])),
             (const char *)Int2Lbl(clist[i]->d.gi));
         DivGenBook(clist[i], InstExe, reaped, 0, 0, 0, 1);
-        OutDisk((I32s) 'b', clist[i]->d.gen.size, clist[i]->d.gen.label);
+        OutDisk((int32_t) 'b', clist[i]->d.gen.size, clist[i]->d.gen.label);
         clist[i]->d.mut++;
     }
     tfree(clist,nclist*sizeof(Pcells),108);
@@ -229,8 +229,8 @@ void CellMutBookeep(Pcells *clist, I32s nclist)
  *     size - size of creature
  *     label - genotype label
  */
-void OutDisk(I32s bd, I32s size, I8s label[4])
-{   I32s ttime;
+void OutDisk(int32_t bd, int32_t size, int8_t label[4])
+{   int32_t ttime;
 
     if (DiskOut)
     {   if (FirstOutDisk)
@@ -243,14 +243,14 @@ void OutDisk(I32s bd, I32s size, I8s label[4])
             else
                 tsprintf((char *)(&(Buff[0])),
                     "%stierra.run", GenebankPath);
-            oufr = tfopen(&(Buff[0]), (I8s *)"w");
+            oufr = tfopen(&(Buff[0]), (int8_t *)"w");
             if (oufr == NULL)
             {   tsprintf((char *)(&(Fbuf[0])),
                     "Tierra OutDisk() 1: file %s not opened, exiting\n", Buff);
                 FEError(-100, EXIT, WRITE, (char *)(&(Fbuf[0])));
             }
             BrkupCum += tfprintf(oufr, "%d %c %d", InstExe.i,
-                (I8s) bd, size);
+                (int8_t) bd, size);
             if (GeneBnker)
                 BrkupCum += 1 + tfprintf(oufr, " %s\n", label);
             else
@@ -278,7 +278,7 @@ void OutDisk(I32s bd, I32s size, I8s label[4])
                 BrkupCou++;
                 tsprintf((char *)(&(Buff[0])),
                     "%sbreak.%d", GenebankPath, BrkupCou);
-                oufr = tfopen(&(Buff[0]), (I8s *)"w");
+                oufr = tfopen(&(Buff[0]), (int8_t *)"w");
                 if (oufr == NULL)
                 {   tsprintf((char *)(&(Fbuf[0])),
                 "Tierra OutDisk() 2: file %s not opened, exiting\n", Buff);
@@ -297,7 +297,7 @@ void OutDisk(I32s bd, I32s size, I8s label[4])
             TimePop += (double) ttime *(double) NumCells;
         }
     }
-    lo.bd = (I8s)bd;
+    lo.bd = (int8_t)bd;
     lo.size = size;
     lo.time = InstExe.i;
     strcpy((char *)(&(lo.label[0])),(const char *)(&(label[0])));
@@ -342,10 +342,10 @@ void stats(void)
  *           next million instruction interval
  */
 void plan(void)
-{   I32s OClock;
+{   int32_t OClock;
 
     OClock = TierraClock;
-    TierraClock = (I32s) tietime(NULL);
+    TierraClock = (int32_t) tietime(NULL);
     if (OClock)
     {   FESpeed = TierraClock - OClock;
         if (FESpeed < 1) FESpeed = 1;
@@ -386,7 +386,7 @@ void CalcTimeSoup(void)
 {   Event TimeSince; /* dummy variable, not used */
     double AvgBD, dt;
     Pcells cr;
-    I32s  i;
+    int32_t  i;
 
     if (InstExe.m)
     {   dt=(double)SubEvent(&InstExe, &TimeStats, &TimeSince);
@@ -443,7 +443,7 @@ void CalcTimeSoup(void)
  */
 
 void CalcAverages(void) /* call this function only on Tierra nodes */
-{   I32s tNumCells = 0, ar, ci;
+{   int32_t tNumCells = 0, ar, ci;
     Pcells tc;                  /* temporary cell pointer */
 
     AverageSize = 0;
@@ -477,7 +477,7 @@ void CalcAverages(void) /* call this function only on Tierra nodes */
  * Returns: void
  */
 void CalcSoupStats(void)
-{   I32s lsiz_sl = 1, flag;
+{   int32_t lsiz_sl = 1, flag;
     SList Fp Fp lsl;
 
     flag=(DiskBank)?25:0;
@@ -494,8 +494,8 @@ void CalcSoupStats(void)
  *
  * Returns: void
  */
-void CalcGBStats(SList Fp Fp lsl, I32s lsiz_sl)
-{   I32s si, gi, pop, mem, tNumCells;
+void CalcGBStats(SList Fp Fp lsl, int32_t lsiz_sl)
+{   int32_t si, gi, pop, mem, tNumCells;
     Pgl pgl;
 
     tNumCells=AverageSize=MaxPop=MaxMemry=0;
@@ -549,8 +549,8 @@ void CalcGBStats(SList Fp Fp lsl, I32s lsiz_sl)
  *     lsiz_sl - size of SList pointer array
  *
  */
-void CalcGBMaxes(SList Fp Fp lsl, I32s lsiz_sl)
-{   I32s si, gi, pop, mem;
+void CalcGBMaxes(SList Fp Fp lsl, int32_t lsiz_sl)
+{   int32_t si, gi, pop, mem;
     Pgl pgl;
 
     MaxPop = MaxMemry = 0;
@@ -584,9 +584,9 @@ void CalcGBMaxes(SList Fp Fp lsl, I32s lsiz_sl)
  *     lsiz_sl - pointer to size of SList pointer array
  *
  */
-void FreeGB(SList Fp Fp Fp lsl, I32s *lsiz_sl)
-{   I32s si;
-    I32s gi;
+void FreeGB(SList Fp Fp Fp lsl, int32_t *lsiz_sl)
+{   int32_t si;
+    int32_t gi;
     Pgl tgl;
 
     if(!(*lsl))
@@ -621,7 +621,7 @@ void FreeGB(SList Fp Fp Fp lsl, I32s *lsiz_sl)
             }
             if((*lsl)[si]->hash)
             {   tfree((void *)((*lsl)[si]->hash),
-                    ((*lsl)[si]->a_num)*sizeof(I32s), 1405);
+                    ((*lsl)[si]->a_num)*sizeof(int32_t), 1405);
                 (*lsl)[si]->hash=NULL;
             }
             FreeGenDef(&((*lsl)[si]->slst_gendef),
@@ -662,9 +662,9 @@ void FreeGB(SList Fp Fp Fp lsl, I32s *lsiz_sl)
  *                tgl->bits field, otherwise preserve it.
  *
  */
-SList Fp Fp MkGBFromSoup(I32s *lsiz_sl, SList Fp Fp Fp lsl, I32s flag)
-{   I32s si, ar, ci, i, tNumCells=0;
-    I32s gi;
+SList Fp Fp MkGBFromSoup(int32_t *lsiz_sl, SList Fp Fp Fp lsl, int32_t flag)
+{   int32_t si, ar, ci, i, tNumCells=0;
+    int32_t gi;
     Pgl tgl;
     Pcells tc;                  /* temporary cell pointer */
 
@@ -699,8 +699,8 @@ SList Fp Fp MkGBFromSoup(I32s *lsiz_sl, SList Fp Fp Fp lsl, I32s flag)
                     if(GeneBnker)
                     {   ((*lsl)[si]->g)=(Pgl Fp)
                             tcalloc(gi+1, sizeof(Pgl), 1401);
-                        ((*lsl)[si]->hash)=(I32s Fp)
-                            tcalloc(gi+1, sizeof(I32s), 1405);
+                        ((*lsl)[si]->hash)=(int32_t Fp)
+                            tcalloc(gi+1, sizeof(int32_t), 1405);
                         ((*lsl)[si]->a_num)=gi+1;
                     }
                 }
@@ -720,10 +720,10 @@ SList Fp Fp MkGBFromSoup(I32s *lsiz_sl, SList Fp Fp Fp lsl, I32s flag)
                             trecalloc((void *)((*lsl)[si]->g),
                             (gi+1)*sizeof(Pgl),
                             ((*lsl)[si]->a_num)*sizeof(Pgl), 1401);
-                        ((*lsl)[si]->hash)=(I32s Fp)
+                        ((*lsl)[si]->hash)=(int32_t Fp)
                             trecalloc((void *)((*lsl)[si]->hash),
-                            (gi+1)*sizeof(I32s),
-                            ((*lsl)[si]->a_num)*sizeof(I32s), 1405);
+                            (gi+1)*sizeof(int32_t),
+                            ((*lsl)[si]->a_num)*sizeof(int32_t), 1405);
                         ((*lsl)[si]->a_num)=gi+1;
                         InitDynArr((DynArr *)(&((*lsl)[si]->
                             slst_gendef)), sizeof(GenDef), 0);
@@ -812,8 +812,8 @@ SList Fp Fp MkGBFromSoup(I32s *lsiz_sl, SList Fp Fp Fp lsl, I32s flag)
  */
 
 void CellsGarbageCollect(void)
-{   I32s ar, ci;
-    I8s LInUse = 0, PInUse = 0;
+{   int32_t ar, ci;
+    int8_t LInUse = 0, PInUse = 0;
     Pcells tc;                  /* temporary cell pointer */
     CellInd htis, mtis;
 
@@ -853,7 +853,7 @@ void CellsGarbageCollect(void)
                 tc->c.ar = NULL;
             }
             if (tc->c.sig.sig)
-            {   tfree((void *) (tc->c.sig.sig), tc->c.sig.siz * sizeof(I8s),
+            {   tfree((void *) (tc->c.sig.sig), tc->c.sig.siz * sizeof(int8_t),
                     706);
                 tc->c.sig.siz = 0;
                 tc->c.sig.sig = NULL;
@@ -868,8 +868,8 @@ void CellsGarbageCollect(void)
     }
     NumCelAr--;
     cells = (Pcells Fp) trecalloc((void *) cells,
-        (I32u) NumCelAr * sizeof(Pcells Fp),
-        (I32u) (NumCelAr + 1) * sizeof(Pcells Fp), 1900);
+        (uint32_t) NumCelAr * sizeof(Pcells Fp),
+        (uint32_t) (NumCelAr + 1) * sizeof(Pcells Fp), 1900);
     CellsSize = NumCelAr * CelArSiz;
     ce = &cells[htis.a][htis.i];
     if(BrkTrapCondBuf.curbrkdat.MicroSlice)
@@ -895,16 +895,16 @@ void CellsGarbageCollect(void)
  *    *hoffset - offset relative to host start
  *
  */
-I32u WhoIs(
+uint32_t WhoIs(
     Pcells Fp cp, /* pointer to pointer to cell */
-    I32s target,
-    I32s *hoffset)
-{   I32s mmp=ce->mm.p;
-    I32s mdp=ce->md.p;
-    I32s mds=ce->md.s;
-    I32s notcurceldgtr=0;
-    I32u hofsttyp=-1;
-    I32s hosttype;
+    int32_t target,
+    int32_t *hoffset)
+{   int32_t mmp=ce->mm.p;
+    int32_t mdp=ce->md.p;
+    int32_t mds=ce->md.s;
+    int32_t notcurceldgtr=0;
+    uint32_t hofsttyp=-1;
+    int32_t hosttype;
 
     if((target>=mmp)&&(target<(mmp+(ce->mm.s))))
     {   (*hoffset)=target-mmp;
@@ -955,8 +955,8 @@ I32u WhoIs(
  *           1 - genomes are identical
  *
  */
-I8s IsSameGen(I32s size, FpInst g1, FpInst g2) /* compare two genomes */
-{   I32s i;
+int8_t IsSameGen(int32_t size, FpInst g1, FpInst g2) /* compare two genomes */
+{   int32_t i;
 
     for (i = 0; i < size; i++)
         if (*(g1 + i) != *(g2 + i))
@@ -975,11 +975,11 @@ I8s IsSameGen(I32s size, FpInst g1, FpInst g2) /* compare two genomes */
 void AdjCtrlVars(void) /* adjust control variables */
 {   CalcFlawRates();
     if (JmpSouTra)
-        RateJmpSou = (I32s) (2 * JmpSouTra * AverageSize);
-    Search_limit = (I32s) (SearchLimit * AverageSize);
+        RateJmpSou = (int32_t) (2 * JmpSouTra * AverageSize);
+    Search_limit = (int32_t) (SearchLimit * AverageSize);
     Search_limit=(AbsSearchLimit>0)?((AbsSearchLimit>
         Search_limit)?AbsSearchLimit:Search_limit):Search_limit;
-    Put_limit = (I32s) (PutLimit * AverageSize);
+    Put_limit = (int32_t) (PutLimit * AverageSize);
     MalLimit = MalTol * AverageSize;
     if (MalLimit >= SoupSize)
         MalLimit = SoupSize - 1;
@@ -990,13 +990,13 @@ void AdjCtrlVars(void) /* adjust control variables */
  *                  flaw and mutation rates
  */
 void CalcFlawRates(void)
-{   I32s pop_gen_time;
+{   int32_t pop_gen_time;
     double prob_of_hit;
 
     if (GenPerMovMut)
-        RateMovMut = (I32s) 2L * GenPerMovMut * AverageSize * PLOIDY;
+        RateMovMut = (int32_t) 2L * GenPerMovMut * AverageSize * PLOIDY;
     if (InstExe.m)
-        pop_gen_time=(I32s)(AvgPop*RepInst);
+        pop_gen_time=(int32_t)(AvgPop*RepInst);
     else
     {   RepInst = 10L * AverageSize;
         pop_gen_time = (AverageSize) ?
@@ -1004,10 +1004,10 @@ void CalcFlawRates(void)
     }
     prob_of_hit = (double) AverageSize / (double) SoupSize;
     if (GenPerBkgMut)
-        RateMut=(I32s)(((double)pop_gen_time)*2.0*
+        RateMut=(int32_t)(((double)pop_gen_time)*2.0*
             ((double)GenPerBkgMut)*prob_of_hit);
     if (GenPerFlaw)
-        RateFlaw = (I32s) RepInst * GenPerFlaw * 2L;
+        RateFlaw = (int32_t) RepInst * GenPerFlaw * 2L;
 }
 #ifdef EXEINSTSIZTIMSLC
 void AllocCellGenBits(nc)
@@ -1023,11 +1023,11 @@ Pcells cp;
 }
 void MarkCellGenBitExe(cp, addr)
 Pcells cp;
-I32s addr;
-{   I32s curcelofst;
+int32_t addr;
+{   int32_t curcelofst;
     CellGenBits InstExedBit=1<<INSTEXECD;
     CellGenBits *cellgenbits;
-    I32s mgp=ce->d.mg.p;
+    int32_t mgp=ce->d.mg.p;
     curcelofst=addr-(ce->mm.p);
     if((curcelofst>=mgp)&&((curcelofst)<(mgp+(ce->d.mg.s))))
     {   cellgenbits=&((cp->d.cellgenbits)[curcelofst]);
@@ -1041,13 +1041,13 @@ void ReadCellGenBits(inf, cp)
 FILE *inf;
 Pcells cp;
 {   AllocCellGenBits(cp);
-    tfread((I8s Fp)(cp->d.cellgenbits),
+    tfread((int8_t Fp)(cp->d.cellgenbits),
         sizeof(CellGenBits), cp->mm.s, inf);
 }
 void SaveCellGenBits(ouf, cp)
 FILE *ouf;
 Pcells cp;
-{   tfwrite((I8s Fp)(cp->d.cellgenbits),
+{   tfwrite((int8_t Fp)(cp->d.cellgenbits),
         sizeof(CellGenBits), cp->mm.s, ouf);
     FreeCellGenBits(cp);
 }

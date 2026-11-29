@@ -23,46 +23,46 @@ extern void GoBrkClr (void);
 extern void SavBrkDat (void);
 extern void GetSoup (int argc, char *argv[]);
 extern void life (void);
-extern void WriteSoup (I32s close_disk);
+extern void WriteSoup (int32_t close_disk);
 
-extern void FEExit (I32s n);
+extern void FEExit (int32_t n);
 extern void (*slicer) (void);  /* pointer to slicer function */
 extern void ReapCheck (void);
-extern void TimeSlice (I32s size_slice);
-extern I32s FetchDecode (void);
+extern void TimeSlice (int32_t size_slice);
+extern int32_t FetchDecode (void);
 void extcallvlintrvl (Pcells cp, Cpu *cpu);
-extern I32s ThrdAnaCollTst (void);
-extern void AllocThrdAnaCod (MemThrdAnaDat *thrdanadatbuf, I32s addr);
+extern int32_t ThrdAnaCollTst (void);
+extern void AllocThrdAnaCod (MemThrdAnaDat *thrdanadatbuf, int32_t addr);
 void entcallvlintrvl (void);
 void CallLvlIntrvlDevChk (void);
-extern void GenExTemp (I32s adrt, I32s tsize,
-    I32s tmpcall, I32s tmpcmplflg);
+extern void GenExTemp (int32_t adrt, int32_t tsize,
+    int32_t tmpcall, int32_t tmpcmplflg);
 extern void AllocThrdAnaEvent (MemThrdAnaDat *thrdanadatbuf);
-extern void GenExExe (I32s adrt);
-extern void ThrdAnaDatColl (I32s deathflag, I32s migrflag, I32s addr);
+extern void GenExExe (int32_t adrt);
+extern void ThrdAnaDatColl (int32_t deathflag, int32_t migrflag, int32_t addr);
 extern void IncrementIp (void);
 extern void SystemWork (void);
 
-extern I32u WhoIs (Pcells Fp cp, I32s target, I32s *hoffset);
+extern uint32_t WhoIs (Pcells Fp cp, int32_t target, int32_t *hoffset);
 extern void IncrNPrIp (void);
 extern void UpRprIf (Pcells cp);
 extern void mutate (void);
-extern void extract (I32s si, I32s virtextr, I32s gi, I32s tadatrdy);
+extern void extract (int32_t si, int32_t virtextr, int32_t gi, int32_t tadatrdy);
 extern void FreeDynMem (void);
 extern void ReadDynMem (void);
 extern void ReadGeneBank (void);
 extern void stats (void);
 extern void plan (void);
-extern I32s reaper (I32s ex, I32s sad, I32s extrmcod);
-extern void InitDeadMem (I32s start, I32s size, I32s type);
-extern void ReapCell (Pcells cr, I32s extrmcod);
-extern void MutBookeep (I32s i,I32s instrflg,
-    Pcells **clist,I32s *nclist);
-extern void CellMutBookeep (Pcells *clist,I32s nclist);
+extern int32_t reaper (int32_t ex, int32_t sad, int32_t extrmcod);
+extern void InitDeadMem (int32_t start, int32_t size, int32_t type);
+extern void ReapCell (Pcells cr, int32_t extrmcod);
+extern void MutBookeep (int32_t i,int32_t instrflg,
+    Pcells **clist,int32_t *nclist);
+extern void CellMutBookeep (Pcells *clist,int32_t nclist);
 void extcelcallvlintrvl (Pcells cp);
-extern I32s ThrdAnaCollDone (Pcells tc, I32s deathflag, I32s migrflag);
+extern int32_t ThrdAnaCollDone (Pcells tc, int32_t deathflag, int32_t migrflag);
 extern void ThrdAnaDatSave (Pcells tc);
-extern void MemDealloc (I32s x, I32s y);
+extern void MemDealloc (int32_t x, int32_t y);
 extern void IncrSliceQueue (void);
 extern void DecrSliceQueue (void);
 extern void EntBotSlicer (Pcells nc);
@@ -72,7 +72,7 @@ extern void DownReperIf (Pcells cp);
 extern void EntBotReaper (Pcells cp);
 extern void RmvFrmReaper (Pcells cp);
 extern void RmvFrmSlicer (Pcells rc);
-extern void InitCell (I32s ar, I32s ci, Pcells cp);
+extern void InitCell (int32_t ar, int32_t ci, Pcells cp);
 extern void InitCpu (Cpu *cpu);
 extern void ReapBookeep (Pcells cr);
 extern void GoInject (void);
@@ -84,10 +84,10 @@ extern void GoRprdEffDaught (int *abortflag);
 extern void GoGenRprdEff (void);
 extern void SizeSortOrder (int *abortflag, int mode);
 extern void GenSortOrder (int *abortflag, int mode);
-extern void TmplAdd (I32s si, TmpList * tl);
-extern void TmplRem (I32s si, TmpList * tl);
+extern void TmplAdd (int32_t si, TmpList * tl);
+extern void TmplRem (int32_t si, TmpList * tl);
 
-extern void ChangeGeneBnker (I32s gb);
+extern void ChangeGeneBnker (int32_t gb);
 extern void GeneBnkerOn (void);
 extern void RestoreGeneBnker (void);
 extern void StartGeneBanker (void);
@@ -100,68 +100,68 @@ extern void togbf (void);
 extern void togdf (void);
 extern void togdr (void);
 extern void togsr (void);
-extern GList *GetAGen (I8s * crit);
-extern GList *GetAGenExt (I8s * crit, I8s * ext);
-extern I8s IsFree (I32s x);
-extern I32s MemAlloc (I32s size, I32s pref, I32s tol);
+extern GList *GetAGen (int8_t * crit);
+extern GList *GetAGenExt (int8_t * crit, int8_t * ext);
+extern int8_t IsFree (int32_t x);
+extern int32_t MemAlloc (int32_t size, int32_t pref, int32_t tol);
 extern void MemInit (void);
-extern Pcells Inject (FpInst g, I32s size, Mem mg,
-        I32s sad, I32s tol, I32s disk, float *rrpi,
-        I32s immigrant, N32u immsrcnode);
-extern I32s InjectFromBank
-    (I8s * crit, I32s sad, I32s tol, I32s injectnum);
+extern Pcells Inject (FpInst g, int32_t size, Mem mg,
+        int32_t sad, int32_t tol, int32_t disk, float *rrpi,
+        int32_t immigrant, uint32_t immsrcnode);
+extern int32_t InjectFromBank
+    (int8_t * crit, int32_t sad, int32_t tol, int32_t injectnum);
 extern Pcells GetFreeCell (void);
 extern void GBGarbageCollect (void);
 extern void CellsGarbageCollect (void);
-extern void VerifyGB (I32s zeropopchk, I32s cellgbgenchk);
+extern void VerifyGB (int32_t zeropopchk, int32_t cellgbgenchk);
 extern void VerifyGQ (Pgl g);
 extern void SavGeneBank (void);
 extern void SavDynMem (void);
-extern void DivideBookeep (Pcells mc, Pcells ne, I32s eject);
+extern void DivideBookeep (Pcells mc, Pcells ne, int32_t eject);
 extern void DivGenBook (Pcells cp, Event InstExe,
-        I32s reaped, I32s mom, I32s same, I32s disk, I32s mutflag);
-extern void OutDisk (I32s bd, I32s size, I8s label[4]);
-extern void ReapGenBook (Pcells cp, I32s mutflag);
+        int32_t reaped, int32_t mom, int32_t same, int32_t disk, int32_t mutflag);
+extern void OutDisk (int32_t bd, int32_t size, int8_t label[4]);
+extern void ReapGenBook (Pcells cp, int32_t mutflag);
 extern void CalcAverages (void);
 extern void CalcSoupMaxes (void);
 extern void CalcSoupStats (void);
-extern void CalcGBMaxes (SList Fp Fp lsl, I32s lsiz_sl);
-extern void CalcGBStats (SList Fp Fp lsl, I32s lsiz_sl);
+extern void CalcGBMaxes (SList Fp Fp lsl, int32_t lsiz_sl);
+extern void CalcGBStats (SList Fp Fp lsl, int32_t lsiz_sl);
 extern void CalcTimeSoup (void);
-extern SList Fp Fp MkGBFromSoup (I32s * lsiz_sl, SList Fp Fp Fp lsl,
-        I32s flag);
-extern void FreeGB (SList Fp Fp Fp lsl, I32s * lsiz_sl);
-extern void GetGenList (I32s flags);
-extern void InitGList (Pgl g, I32s si, I32s gi, I32s size);
-extern void CheckGenotype (Dem * cd, I32s flags, I32s * lsiz_sl,
+extern SList Fp Fp MkGBFromSoup (int32_t * lsiz_sl, SList Fp Fp Fp lsl,
+        int32_t flag);
+extern void FreeGB (SList Fp Fp Fp lsl, int32_t * lsiz_sl);
+extern void GetGenList (int32_t flags);
+extern void InitGList (Pgl g, int32_t si, int32_t gi, int32_t size);
+extern void CheckGenotype (Dem * cd, int32_t flags, int32_t * lsiz_sl,
         SList Fp Fp Fp lsl);
 extern int gc (void);
-extern I8s IsNewSize (I32s si, I32s lsiz_sl, SList Fp Fp lsl);
-extern void NewSize (Dem * cd, I32s flags, I32s * lsiz_sl,
+extern int8_t IsNewSize (int32_t si, int32_t lsiz_sl, SList Fp Fp lsl);
+extern void NewSize (Dem * cd, int32_t flags, int32_t * lsiz_sl,
         SList Fp Fp Fp lsl);
-extern I32s IsInGenQueue (
-    Dem * cd, I32s hash, SList Fp Fp lsl, I32s flags);
-extern I32s IsInGenBank (Dem * cd, I32s hash, I32s flags,
+extern int32_t IsInGenQueue (
+    Dem * cd, int32_t hash, SList Fp Fp lsl, int32_t flags);
+extern int32_t IsInGenBank (Dem * cd, int32_t hash, int32_t flags,
         SList Fp Fp lsl);
-extern void ChangeTrack (I8s *track);
-extern I32s NewGenotype (Dem * cd, I32s hash, SList Fp Fp lsl, I32s flags);
-extern I8s IsSameGen (I32s size, FpInst g1, FpInst g2);
+extern void ChangeTrack (int8_t *track);
+extern int32_t NewGenotype (Dem * cd, int32_t hash, SList Fp Fp lsl, int32_t flags);
+extern int8_t IsSameGen (int32_t size, FpInst g1, FpInst g2);
 extern void AdjCtrlVars (void);
 extern void CalcFlawRates (void);
 extern void gq_add (GList * p);
 extern void gq_movtop (GList * p);
-extern I8s gq_swap (void);
+extern int8_t gq_swap (void);
 extern void gq_rem (GList * p);
 extern GList *gq_read (int si, int gi);
 extern void printq (void);
-extern void IncrLbl (I8s * lbln, I8s * lblo);
-extern void MaxLbl (I8s * lbl, I8s * s);
+extern void IncrLbl (int8_t * lbln, int8_t * lblo);
+extern void MaxLbl (int8_t * lbl, int8_t * s);
 extern void DelGenFile (Pgl tgl);
-extern I8s WritGenFile (Pgl g, I8s file[]);
-extern I32s GetGenFormat (Pgl g, I8s file[]);
-extern void Ascii2Ebcdic (I8s * s);
-extern void Ebcdic2Ascii (I8s * s);
-extern void SetBit (I32u * seed, I32u bit, I32u value);
+extern int8_t WritGenFile (Pgl g, int8_t file[]);
+extern int32_t GetGenFormat (Pgl g, int8_t file[]);
+extern void Ascii2Ebcdic (int8_t * s);
+extern void Ebcdic2Ascii (int8_t * s);
+extern void SetBit (uint32_t * seed, uint32_t bit, uint32_t value);
 extern void DoRPNd (void);
 extern void DoRPNu (void);
 extern void DoFlags (void);
@@ -193,67 +193,67 @@ extern void movdi (void);
 extern void movid (void);
 extern void movii (void);
 extern void adr (void);
-extern I32s mal (I32s *sug_addr, I32s sug_size, I32s mode);
+extern int32_t mal (int32_t *sug_addr, int32_t sug_size, int32_t mode);
 extern void malchm (void);
 extern void divide (void);
 extern void CheckCells (void);
-extern I32s flaw (void);
-extern I32s ctemplate (I32s * f, I32s * b, I32s * slim, I8s * mode,
-        I32s tz, I32s dir, I32s tmpcall);
-extern I8s IsPriv (Pcells cp, I32s a);
-extern I8s IsBitPriv (Pcells cp, I32s a, I32s mode);
+extern int32_t flaw (void);
+extern int32_t ctemplate (int32_t * f, int32_t * b, int32_t * slim, int8_t * mode,
+        int32_t tz, int32_t dir, int32_t tmpcall);
+extern int8_t IsPriv (Pcells cp, int32_t a);
+extern int8_t IsBitPriv (Pcells cp, int32_t a, int32_t mode);
 #ifdef EXECPROT
-extern I8s PrivExec (Pcells cp, I32s a);
+extern int8_t PrivExec (Pcells cp, int32_t a);
 #endif /* EXECPROT */
 #ifdef WRITEPROT
-extern I8s PrivWrite (Pcells cp, I32s a);
+extern int8_t PrivWrite (Pcells cp, int32_t a);
 #endif /* WRITEPROT */
 #ifdef READPROT
-extern I8s PrivRead (Pcells cp, I32s a);
-extern I8s PrivReadRange (Pcells cp, I32s from, I32s to);
+extern int8_t PrivRead (Pcells cp, int32_t a);
+extern int8_t PrivReadRange (Pcells cp, int32_t from, int32_t to);
 #endif /* READPROT */
-extern I8s IsInsideCell (Pcells cp, I32s a);
-extern void WhichCell (I32s a, Pcells Fp wce, I8s * md);
+extern int8_t IsInsideCell (Pcells cp, int32_t a);
+extern void WhichCell (int32_t a, Pcells Fp wce, int8_t * md);
 extern void SlicerPhoton (void);
-extern I32s PhotonFit (I32s a, Instruction * PhotonInst, I32s PhotonSize);
-extern I32s PhotonSlide (I32s a, Instruction * PhotonInst, I32s PhotonSize,
-        I32s PhotonWidth);
-extern void PhotonTranslate (Instruction * PhotonInst, I8s * PhotonWord);
+extern int32_t PhotonFit (int32_t a, Instruction * PhotonInst, int32_t PhotonSize);
+extern int32_t PhotonSlide (int32_t a, Instruction * PhotonInst, int32_t PhotonSize,
+        int32_t PhotonWidth);
+extern void PhotonTranslate (Instruction * PhotonInst, int8_t * PhotonWord);
 extern void SlicerQueue (void);
 extern void RanSlicerQueue (void);
-extern void mut_site (HpInst s, I32s track);
+extern void mut_site (HpInst s, int32_t track);
 extern void StupGenLists (void);
 extern void GetNewSoup (void);
 extern void GetOldSoup (FILE * inf);
-extern void GenExMov (I32s to, I32s from,
-    I32s srccpysegofst, I32s dstcpysegofst);
-extern void FEPlan (I32s tielog);
-extern I32s HistoInEffect (void);
+extern void GenExMov (int32_t to, int32_t from,
+    int32_t srccpysegofst, int32_t dstcpysegofst);
+extern void FEPlan (int32_t tielog);
+extern int32_t HistoInEffect (void);
 extern void DispQueryPage (int *querypgidx, size_buf * buf,
-        int displinecnt, int num_spec, I32s size_class);
+        int displinecnt, int num_spec, int32_t size_class);
 extern void DispSizeQuery (size_buf * buf,
-        int num_spec, I32s size_class);
-extern size_buf *InitSizeQuery (I32s size_class, int num_spec);
+        int num_spec, int32_t size_class);
+extern size_buf *InitSizeQuery (int32_t size_class, int num_spec);
 extern void GoSizeQuery (void);
-extern void query_species (I32s num);
-extern void FESoupImage (FILE * fp, I32s x, I32s y, I32s n);
-extern void FEPrintSI (FILE * fp, I32s addr, I32s x, I32s n, I32s sz,
-                I32s md);
+extern void query_species (int32_t num);
+extern void FESoupImage (FILE * fp, int32_t x, int32_t y, int32_t n);
+extern void FEPrintSI (FILE * fp, int32_t addr, int32_t x, int32_t n, int32_t sz,
+                int32_t md);
 extern void (*execute) (void);  /* pointer to execute function */
 extern void (*decode) (void);  /* pointer to parse function */
-extern I8s WriteIOSToSoup (Pcells cp, I32s dest, IOS *ios, I32s *size);
+extern int8_t WriteIOSToSoup (Pcells cp, int32_t dest, IOS *ios, int32_t *size);
 extern void InitIOS (IOS * ios);
-extern I8s WriteIOS (Pcells cp, I32s sou);
+extern int8_t WriteIOS (Pcells cp, int32_t sou);
 extern IOS *GetIOSOut (Pcells cp);
-extern void FEPrVQ (I8s * data);
-extern I32s open_max (void);
+extern void FEPrVQ (int8_t * data);
+extern int32_t open_max (void);
 extern void GeneticOps (void);
 extern void ttime (void);
 extern void slicexit (void);
 extern void halt (void);
-extern I8s issignal (I32s sig);
-extern void addsignal (I32s sig, Pcells cp);
-extern void remsignal (I32s sig, Pcells cp);
+extern int8_t issignal (int32_t sig);
+extern void addsignal (int32_t sig, Pcells cp);
+extern void remsignal (int32_t sig, Pcells cp);
 extern void DisplayMenu (int ncols, char *menutitles[],
         int displaywidth, int intrvwidth, int optnowidth,
         int rmargin, int *promptofst);
@@ -273,16 +273,16 @@ extern void GoOffLine (void);
 extern void GoHistoLog (void);
 extern void GoMicroToggle (void);
 extern void GoALComm (void);
-extern void TrkCPU (Pcells cp, I32s newcpu, I32s thrdid);
+extern void TrkCPU (Pcells cp, int32_t newcpu, int32_t thrdid);
 extern void UnTrkCPU (void);
 extern void TrkCell (Pcells cp);
 extern void UnTrkCell (void);
 extern GlIndex EnterGenotype
-    (I32s promptline, char *prompttext, I32s *abortflag, I32s genchk);
-extern I32s EnterLongVal
-    (I32s promptline, char *prompttext, I32s *abortflag);
+    (int32_t promptline, char *prompttext, int32_t *abortflag, int32_t genchk);
+extern int32_t EnterLongVal
+    (int32_t promptline, char *prompttext, int32_t *abortflag);
 extern double EnterFloatVal
-    (I32s promptline, char *prompttext, I32s *abortflag);
+    (int32_t promptline, char *prompttext, int32_t *abortflag);
 extern void csync (void);
 extern void dec1s (void);
 extern void dec2s (void);
@@ -311,18 +311,18 @@ extern void rollu (void);
 extern void shl (void);
 extern void shr (void);
 extern void split (void);
-extern I32s AllocThrdAnaCpy (MemThrdAnaDat *thrdanadatbuf, I32s cpysegofst);
+extern int32_t AllocThrdAnaCpy (MemThrdAnaDat *thrdanadatbuf, int32_t cpysegofst);
 extern void FreeThrdAnaDatCell (Pcells cp);
 extern void ThrdAnaDatDump (void);
 void AllocSoupUpdEvent (MemThrdAnaDat *memthrdanadat,
-    I32s src, I32s dest);
+    int32_t src, int32_t dest);
 extern void ThrdAnaDatCollMov (
-    I32s srccpysegofst, I32s cpysrc, I32s cpydst);
-extern void ThrdAnaTdtBits (I32s thrdanacolflg, I32u bitnum);
+    int32_t srccpysegofst, int32_t cpysrc, int32_t cpydst);
+extern void ThrdAnaTdtBits (int32_t thrdanacolflg, uint32_t bitnum);
 extern void ThrdAnaGenExMov (
-    I32s thrdanacolflg, I32s srccpysegofst,
-    I32s cpysrc, I32s cpydst, I32u whobit);
-extern void ThrdAnaGenExUsed (I32s thrdanacolflg, I32s addr);
+    int32_t thrdanacolflg, int32_t srccpysegofst,
+    int32_t cpysrc, int32_t cpydst, uint32_t whobit);
+extern void ThrdAnaGenExUsed (int32_t thrdanacolflg, int32_t addr);
 void extthdcallvlintrvl (Pcells cp, Cpu *cpu);
 extern void tieinitvar (void);
 
@@ -350,29 +350,29 @@ extern int ChkBrk (Pcells cp);
 extern void ChkBrkBd (void);
 extern Event Str2Event (char *eventbuf);
 extern void RclBrkDat (void);
-extern Pcells FindHost (I32s soupaddr, I32s *hosttype);
+extern Pcells FindHost (int32_t soupaddr, int32_t *hosttype);
 extern void GoRepeatBrk (void);
 extern void ViewSoupStartAddr (void);
 extern void DisplaySoupPage (void);
 extern void ViewSoupHost
-    (I32s soupviewaddr, char *hostbuf1, char *hostbuf2, char *hostbuf3);
+    (int32_t soupviewaddr, char *hostbuf1, char *hostbuf2, char *hostbuf3);
 extern double CalcAvgPopSizRng (void);
 extern void DbgDisplCtrl (Pcells cp);
 extern void DispDebuggerScrn (Pcells cp);
 extern int CmpEvents (Event event1, Event event2);
 extern void DisasmMenu (Pcells cp);
-extern void Disasm_Creature (Pcells cp, I32s lineoffset);
-extern void Disasm_SpecGenome (I32s lineoffset);
-extern void Disasm_Resident (I32s lineoffset);
-extern void Disasm_ThrdAnaDatRdy (I32s lineoffset);
+extern void Disasm_Creature (Pcells cp, int32_t lineoffset);
+extern void Disasm_SpecGenome (int32_t lineoffset);
+extern void Disasm_Resident (int32_t lineoffset);
+extern void Disasm_ThrdAnaDatRdy (int32_t lineoffset);
 extern char PermTempBothSpec
-    (I32s lineoffset, char *speclbl, I32s *abortflag);
+    (int32_t lineoffset, char *speclbl, int32_t *abortflag);
 extern char YNSpec
-    (I32s line, I32s col, char *prompt, I32s *abortflag);
-extern char CurrOrigSpec (I32s lineoffset, I32s *abortflag);
-extern char SummDtlSpec (I32s lineoffset, I32s *abortflag);
+    (int32_t line, int32_t col, char *prompt, int32_t *abortflag);
+extern char CurrOrigSpec (int32_t lineoffset, int32_t *abortflag);
+extern char SummDtlSpec (int32_t lineoffset, int32_t *abortflag);
 extern int ChkPermTemp (int permtempsub, Pcells cp);
-extern I8s SzClsGenSpec (I32s promptline, I32s *abortflag);
+extern int8_t SzClsGenSpec (int32_t promptline, int32_t *abortflag);
 extern void initrcnttardy (void);
 extern void Brk_GivenGen_Offset (void);
 extern void Brk_CurCell_Offset (void);
@@ -396,13 +396,13 @@ extern void puticc (void);
 extern void pputicc (void);
 extern void get (void);
 extern void pget (void);
-extern void Write2Get (Pcells cp, I32s value);
-extern void Broad2Get (I32s value);
-extern I8s ReadFPut (Pcells cp, I32s * value);
-extern I8s ReadPGbfVal (PGbf *putgetbuf, I32s *value);
-extern void WritePGbfVal (PGbf *putgetbuf, I32s maxpgbufsize);
-extern Pcells FindPutCell (Pcells cp, I32s adre);
-extern Preg GetFreeIOBuf (PGbf *iobuf, I32s maxbufsize);
+extern void Write2Get (Pcells cp, int32_t value);
+extern void Broad2Get (int32_t value);
+extern int8_t ReadFPut (Pcells cp, int32_t * value);
+extern int8_t ReadPGbfVal (PGbf *putgetbuf, int32_t *value);
+extern void WritePGbfVal (PGbf *putgetbuf, int32_t maxpgbufsize);
+extern Pcells FindPutCell (Pcells cp, int32_t adre);
+extern Preg GetFreeIOBuf (PGbf *iobuf, int32_t maxbufsize);
 extern void FreePGbf (PGbf *pgbf);
 extern void SavePGbf (PGbf *pgbf, FILE *ouf);
 extern void ReadPGbf (PGbf *pgbf, FILE *inf);
@@ -423,7 +423,7 @@ extern int chkr_stub_getdomainname (char *name, size_t len)
 #ifdef EXEINSTSIZTIMSLC
 extern void AllocCellGenBits (Pcells pc);
 extern void FreeCellGenBits (Pcells cp);
-extern void MarkCellGenBitExe (Pcells cp, I32s addr);
+extern void MarkCellGenBitExe (Pcells cp, int32_t addr);
 extern void ReadCellGenBits (FILE *inf, Pcells cp);
 extern void SaveCellGenBits (FILE *ouf, Pcells cp);
 #endif /* EXEINSTSIZTIMSLC */
@@ -433,7 +433,7 @@ extern void SaveCellGenBits (FILE *ouf, Pcells cp);
 extern void MemStatReport (void);
 extern void InitMemProf (void);
 extern void FreeMemProf (void);
-extern void MemStats (I32s label, I32s af, I32s size);
+extern void MemStats (int32_t label, int32_t af, int32_t size);
 extern void MemStatCleanUp (void);
 #endif /* MEM_PROF */
 
@@ -443,35 +443,35 @@ extern void TieSigIO (int sig);
 #endif /* TIERRA */
 
 #ifdef TIERRA
-extern void FEError (I32s errno1, I32s exit, I32s write, char * buff);
-extern void tsrand (I32s seed);
-extern void ToggleLog (I32s logflag, FILE **loghandle,
-   I8s *logname, I32s *logfilpsn);
+extern void FEError (int32_t errno1, int32_t exit, int32_t write, char * buff);
+extern void tsrand (int32_t seed);
+extern void ToggleLog (int32_t logflag, FILE **loghandle,
+   int8_t *logname, int32_t *logfilpsn);
 extern double tdrand (void);
-extern void FEPrintf (I32s scr_x, I32s scr_y, I32s scr_a,
-    I32s slee, char * buff);
+extern void FEPrintf (int32_t scr_x, int32_t scr_y, int32_t scr_a,
+    int32_t slee, char * buff);
 void CtrBufStr (char *buf,int buflen,char *bufstr);
 extern void initvar (void);
 extern void FEStartup (void);
 extern void SetDispVars (void);
 extern void FEMenu (void);
-void TieSleep (time_t (*starttime)(void), I32s sleepintrvl);
+void TieSleep (time_t (*starttime)(void), int32_t sleepintrvl);
 extern void FEBanner (void);
 extern void FEStats (void);
 extern void SetPlanMSG_Y (void);
 extern void FEClear (void);
-extern void FEVidInit (I32s mode);
-extern I32s FEGetch (I32s x, I32s y);
+extern void FEVidInit (int32_t mode);
+extern int32_t FEGetch (int32_t x, int32_t y);
 extern void GoQuit (void);
 extern void GoVariable (void);
-extern void FEClrmsg (I32s n, I8s * buf);
+extern void FEClrmsg (int32_t n, int8_t * buf);
 extern void GoAlter (void);
 extern void GoExamine (void);
-extern void FEGetStr (I32s x, I32s y);
-extern I8s GetAVar (I8s *data, I32s alterflag, I32s MonReq, I32s buflen);
-extern void FECeol (I32s n);
-extern I32s SubEvent (Event * event1, Event * event2, Event * result);
-extern I32s AddEvent (Event * event1, Event * event2, Event * result);
+extern void FEGetStr (int32_t x, int32_t y);
+extern int8_t GetAVar (int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen);
+extern void FECeol (int32_t n);
+extern int32_t SubEvent (Event * event1, Event * event2, Event * result);
+extern int32_t AddEvent (Event * event1, Event * event2, Event * result);
 void TierraExit (int status);
 void tusleep (unsigned long usec);
 void tsleep (unsigned long sec);
@@ -482,18 +482,18 @@ void tsleep (unsigned long sec);
 
 
 #if defined(TIERRA)||defined(ARGTIE)
-extern I32s GetAscGen (Pgl g, I8s ifile[]);
-extern I32s add_gen (FILE * fp, head_t * head, indx_t ** indx, Pgl gen);
-extern I32s Hash (I32s size, FpInst v);
+extern int32_t GetAscGen (Pgl g, int8_t ifile[]);
+extern int32_t add_gen (FILE * fp, head_t * head, indx_t ** indx, Pgl gen);
+extern int32_t Hash (int32_t size, FpInst v);
 extern void write_head (FILE * fp, head_t * head);
 extern void write_indx (FILE * fp, head_t * head, indx_t * indx);
 extern void WriteThrdAnaDat (MemThrdAnaDat *thrdanadatbuf, FILE *fp);
 extern void WrtThrdAnalysis (FILE *fp, Pgl g,
-    double sucsiznslrat, I32s sucsiznsl,
-    I32s siznsl, I32s detailrpt, I32s clstrfmt,
-    I32s symclstranafmt,
+    double sucsiznslrat, int32_t sucsiznsl,
+    int32_t siznsl, int32_t detailrpt, int32_t clstrfmt,
+    int32_t symclstranafmt,
     ThdTsTyArr (*codthdtstyarr)[PLOIDY][NSTRTISTYP],
-    I32s exeptrn, I16s *genelkup, GeneDefArr *gendef, I32s spltisana);
+    int32_t exeptrn, int16_t *genelkup, GeneDefArr *gendef, int32_t spltisana);
 #endif /* defined(TIERRA)||defined(ARGTIE) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
@@ -501,18 +501,18 @@ extern void WrtThrdAnalysis (FILE *fp, Pgl g,
     defined(PROBE)||defined(SOUPUPDTRC)
 
 extern void enc_size_precomp (void);
-extern void GetAMap (I8s * file);
+extern void GetAMap (int8_t * file);
 extern head_t read_head (FILE * fp);
 extern indx_t *read_indx (FILE * fp, head_t * head);
-extern Pgl get_gen (FILE * fp, head_t * head, indx_t * indxn, I32s n);
+extern Pgl get_gen (FILE * fp, head_t * head, indx_t * indxn, int32_t n);
 extern void InitThrdAnaDat (MemThrdAnaDat *thrdanadatbuf);
-extern I32s find_gen (indx_t * indx, I8s * gen, I32s n);
-extern void ReadGenDef (GeneDefArr *gendef, I16s **genelkup,
-    I32s size, I8s *label, I8s *defdir);
-extern void AddGenDef (GeneDefArr *gendef,I8s *genname,I8s *gdfcmnt,
-    I32s gdfstart,I32s gdfend,I32s gdftyp);
-extern void FreeGenDef (GeneDefArr *gendef, I16s **genelkup, I32s size);
-extern void BldGenLkup (GeneDefArr *gendef,I16s **genelkup,I32s size);
+extern int32_t find_gen (indx_t * indx, int8_t * gen, int32_t n);
+extern void ReadGenDef (GeneDefArr *gendef, int16_t **genelkup,
+    int32_t size, int8_t *label, int8_t *defdir);
+extern void AddGenDef (GeneDefArr *gendef,int8_t *genname,int8_t *gdfcmnt,
+    int32_t gdfstart,int32_t gdfend,int32_t gdftyp);
+extern void FreeGenDef (GeneDefArr *gendef, int16_t **genelkup, int32_t size);
+extern void BldGenLkup (GeneDefArr *gendef,int16_t **genelkup,int32_t size);
 extern bool_t txdr_head_t (XDR *xdrs, head_t *objp);
 extern bool_t txdr_indx_t (XDR *xdrs, indx_t *objp);
 extern bool_t txdr_GBGenome (XDR *xdrs, GBGenome *objp);
@@ -528,16 +528,16 @@ extern void txdr_FilThrdAnaDat (XDR *xdrs, FilThrdAnaDat *objp);
 extern void FreeThrdAnaDat (MemThrdAnaDat *thrdanadatbuf);
 extern void ReadThrdAnaDat (MemThrdAnaDat *thrdanadatbuf,
     CalLvlIntByIDArr *calvlintrvlkupid, FILE *fp);
-extern I32s InstrXdrWrdSize (I32s instrlen);
-extern I32s GenBitsXdrWrdSize (I32s gbitlen);
-extern void AllocGenome (Pgl tgl,I32s size);
+extern int32_t InstrXdrWrdSize (int32_t instrlen);
+extern int32_t GenBitsXdrWrdSize (int32_t gbitlen);
+extern void AllocGenome (Pgl tgl,int32_t size);
 extern void FreeGenome (Pgl tgl);
-extern void AllocGenBits (Pgl tgl,I32s size);
+extern void AllocGenBits (Pgl tgl,int32_t size);
 extern void FreeGenBits (Pgl tgl);
-extern I32s FilGTaDatSize (FilThrdAnaDat *thrdanadat);
+extern int32_t FilGTaDatSize (FilThrdAnaDat *thrdanadat);
 extern void FreeGen (GList * g);
-extern FILE *open_ar (I8s * file, I32s size, I32s mode);
-extern I32s GTaDatSize (MemThrdAnaDat *thrdanadat);
+extern FILE *open_ar (int8_t * file, int32_t size, int32_t mode);
+extern int32_t GTaDatSize (MemThrdAnaDat *thrdanadat);
 void FreeAMap (void);
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
@@ -548,12 +548,12 @@ void FreeAMap (void);
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||defined(SOUPUPDTRC)
 
-extern void GetAMap (I8s * file);
+extern void GetAMap (int8_t * file);
 extern time_t tietime (time_t *tloc);
 extern int tisatty (int fd);
-extern I8s *tgets (I8s *s, I32s size);
-extern I8s *getdirnam (I8s *filnam);
-extern I32s ByteXdrWrdSize (I32s bytelen);
+extern int8_t *tgets (int8_t *s, int32_t size);
+extern int8_t *getdirnam (int8_t *filnam);
+extern int32_t ByteXdrWrdSize (int32_t bytelen);
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
@@ -561,45 +561,45 @@ extern I32s ByteXdrWrdSize (I32s bytelen);
           defined(SOUPUPDTRC) */
 
 #if defined(TIERRA)||defined(PROBE)
-extern I8s *Int2Lbl (I32s i);
-extern I32s Lbl2Int (I8s * s);
+extern int8_t *Int2Lbl (int32_t i);
+extern int32_t Lbl2Int (int8_t * s);
 #endif /* defined(TIERRA)||defined(PROBE) */
 
 #if defined(TIERRA)||defined(ARGTIE)||defined(PROBE)
-extern void WritAscFile (Pgl g, I8s *file, I32s tarpt,
-    double sucsiznslrat, I32s sucsiznsl, I32s siznsl,
-    I32s detailrpt, I32s clstrfmt, I32s symclstranafmt,
-    I32s exeptrn, I32s *expttsarr, I32s expttsarrcnt,
-    I16s *genelkup, GeneDefArr *gendef, I32s spltisana);
-extern void WritEcoB (I32u bits, I8s * buf);
+extern void WritAscFile (Pgl g, int8_t *file, int32_t tarpt,
+    double sucsiznslrat, int32_t sucsiznsl, int32_t siznsl,
+    int32_t detailrpt, int32_t clstrfmt, int32_t symclstranafmt,
+    int32_t exeptrn, int32_t *expttsarr, int32_t expttsarrcnt,
+    int16_t *genelkup, GeneDefArr *gendef, int32_t spltisana);
+extern void WritEcoB (uint32_t bits, int8_t * buf);
 #endif /* defined(TIERRA)||defined(ARGTIE)||defined(PROBE) */
 
 #if defined(TIERRA)||defined(ARGTIE)||defined(SOUPUPDTRC)
-void Rpt_soup_update_event (FILE *fp, Pgl g, I32s i);
+void Rpt_soup_update_event (FILE *fp, Pgl g, int32_t i);
 void Rpt_soup_update_event_head (FILE *fp);
 void Rpt_Event_List_Offset
-    (FILE *fp, I32s offsettype, I32s offset);
+    (FILE *fp, int32_t offsettype, int32_t offset);
 #endif /* defined(TIERRA)||defined(ARGTIE)||defined(SOUPUPDTRC) */
 
 
 #ifdef TIERRA
-extern I32s tgettimeofday (struct timeval *tp, struct timezone *tzp);
+extern int32_t tgettimeofday (struct timeval *tp, struct timezone *tzp);
 
 
 #ifdef TIEAUDIO
-extern struct protoent *tgetprotobyname (I8s *name);
-extern I32s tsocket (I32s domain, I32s type, I32s protocol);
-extern I32s tbind (I32s s, struct sockaddr *name, I32s namelen);
-extern I32s tlisten (I32s s, I32s bklog);
-extern I32s taccept (I32s s, struct sockaddr *addr, I32s *addrlen);
-extern I32s tclosesocket (I32s fd);
-extern I32s tsend (I32s s, I8s *msg, I32s len, I32s flags);
-extern I32s tselect (I32s width, fd_set *readfds,
+extern struct protoent *tgetprotobyname (int8_t *name);
+extern int32_t tsocket (int32_t domain, int32_t type, int32_t protocol);
+extern int32_t tbind (int32_t s, struct sockaddr *name, int32_t namelen);
+extern int32_t tlisten (int32_t s, int32_t bklog);
+extern int32_t taccept (int32_t s, struct sockaddr *addr, int32_t *addrlen);
+extern int32_t tclosesocket (int32_t fd);
+extern int32_t tsend (int32_t s, int8_t *msg, int32_t len, int32_t flags);
+extern int32_t tselect (int32_t width, fd_set *readfds,
     fd_set *writefds, fd_set *exceptfds, struct timeval *tmeout);
-extern I32s tsetsockopt (int s,int level,int optname,
+extern int32_t tsetsockopt (int s,int level,int optname,
     void *optval, socklen_t optlen);
-extern I32s tgethostname (I8s *name, I32s namelen);
-extern struct hostent *tgethostbyname (I8s *name);
+extern int32_t tgethostname (int8_t *name, int32_t namelen);
+extern struct hostent *tgethostbyname (int8_t *name);
 #endif /* TIEAUDIO */
 
 #ifdef SIGBLOCK
@@ -613,12 +613,12 @@ extern sigset_t TSigQuery (void);
 extern void TSigRelease (sigset_t value);
 extern void SetAsyncSkt (int sock);
 #ifndef TSysV
-extern void TieSignal (I32s sigval, void (*sighndl)());
+extern void TieSignal (int32_t sigval, void (*sighndl)());
 #else /* TSysV */
-extern void TieSignal (I32s sigval, void (*sighndl)(int));
+extern void TieSignal (int32_t sigval, void (*sighndl)(int));
 #endif /* TSysV */
 #ifdef QRYSIGNALHNDLR
-extern __sighandler_t QrySignalHndlr (I32s sigval);
+extern __sighandler_t QrySignalHndlr (int32_t sigval);
 #endif /* QRYSIGNALHNDLR */
 #endif /* SIGBLOCK */
 
@@ -629,39 +629,39 @@ extern __sighandler_t QrySignalHndlr (I32s sigval);
     defined(PROBE)||\
     defined(SOUPUPDTRC)
 
-extern FILE *tfopen (I8s *filename, I8s *type);
-extern I32s tfclose (FILE *filhndl);
-extern I32s tftell (FILE *stream);
-extern I32s tfflush (FILE *filhndl);
-extern I8s *tfgets (I8s *s, I32s n, FILE *filhndl);
-extern I32s tseek (FILE * fp, long rpos, int mode);
-extern I32s tfread (I8s *ptr, I32s size, I32s n, FILE *stream);
-extern I32s tfwrite (I8s *ptr, I32s size, I32s n, FILE *stream);
-extern I32s tclose (I32s fd);
-extern I32s tfcntl (I32s fd, I32s cmd, I32s arg);
-extern I32s tsprintf (char *buf, char *fmt, ...);
-extern I32s tfprintf (FILE *buf, const char *fmt, ...);
-extern I32s tunlink (I8s *path);
-extern I32s tstat (char *path, struct stat *buf);
-extern I8s Fp tcalloc (I32u num, I32u siz, I32s label);
-extern void tfree (void *ptr, I32s siz, I32s label);
-extern void thfree (void *ptr, I32s siz, I32s label);
-extern I8s Hp thcalloc (I32u num, I32u siz, I32s label);
-extern void *trecalloc (void *ptr, I32u nsiz, I32u osiz, I32s label);
-extern void *threcalloc (void *ptr, I32u nsiz, I32u osiz, I32s label);
-extern void txdrmem_create (XDR *xdrs, I8s *addr,
-    I32u size, enum xdr_op op);
+extern FILE *tfopen (int8_t *filename, int8_t *type);
+extern int32_t tfclose (FILE *filhndl);
+extern int32_t tftell (FILE *stream);
+extern int32_t tfflush (FILE *filhndl);
+extern int8_t *tfgets (int8_t *s, int32_t n, FILE *filhndl);
+extern int32_t tseek (FILE * fp, long rpos, int mode);
+extern int32_t tfread (int8_t *ptr, int32_t size, int32_t n, FILE *stream);
+extern int32_t tfwrite (int8_t *ptr, int32_t size, int32_t n, FILE *stream);
+extern int32_t tclose (int32_t fd);
+extern int32_t tfcntl (int32_t fd, int32_t cmd, int32_t arg);
+extern int32_t tsprintf (char *buf, char *fmt, ...);
+extern int32_t tfprintf (FILE *buf, const char *fmt, ...);
+extern int32_t tunlink (int8_t *path);
+extern int32_t tstat (char *path, struct stat *buf);
+extern int8_t Fp tcalloc (uint32_t num, uint32_t siz, int32_t label);
+extern void tfree (void *ptr, int32_t siz, int32_t label);
+extern void thfree (void *ptr, int32_t siz, int32_t label);
+extern int8_t Hp thcalloc (uint32_t num, uint32_t siz, int32_t label);
+extern void *trecalloc (void *ptr, uint32_t nsiz, uint32_t osiz, int32_t label);
+extern void *threcalloc (void *ptr, uint32_t nsiz, uint32_t osiz, int32_t label);
+extern void txdrmem_create (XDR *xdrs, int8_t *addr,
+    uint32_t size, enum xdr_op op);
 extern void txdr_destroy (XDR *xdrs);
-extern I32u txdr_getpos (XDR *xdrs);
-extern I32s twrite (I32s fd, char *buf, I32s nbyte);
-extern I32s tread (I32s fd, I8s *buf, I32s nbyte);
-extern I32s tclose (I32s fd);
-extern void porterrmsg (I32s errlbl, char *errmsg, I32s fatal);
-extern void InitDynArr (DynArr *dynarr, I32s elsize, I32s indir);
-extern I32s AddDynArrEl (DynArr *dynarr, I32s newelem,
-   I32s allocincr, I32s memprof1, I32s memprof2);
-extern void FreeDynArr (DynArr *dynarr, I32s memprof1, I32s memprof2);
-extern void txdr_I32s (XDR *xdrs, I32s *objp);
+extern uint32_t txdr_getpos (XDR *xdrs);
+extern int32_t twrite (int32_t fd, char *buf, int32_t nbyte);
+extern int32_t tread (int32_t fd, int8_t *buf, int32_t nbyte);
+extern int32_t tclose (int32_t fd);
+extern void porterrmsg (int32_t errlbl, char *errmsg, int32_t fatal);
+extern void InitDynArr (DynArr *dynarr, int32_t elsize, int32_t indir);
+extern int32_t AddDynArrEl (DynArr *dynarr, int32_t newelem,
+   int32_t allocincr, int32_t memprof1, int32_t memprof2);
+extern void FreeDynArr (DynArr *dynarr, int32_t memprof1, int32_t memprof2);
+extern void txdr_I32s (XDR *xdrs, int32_t *objp);
 
 /**********************************************************************
  * list structure function prototypes

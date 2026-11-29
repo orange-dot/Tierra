@@ -13,19 +13,19 @@ typedef struct
 {   char   *arg_prgnam;
     char   *arg_file;
     char   *arg_genlbl;
-    I32s   arg_dstofsttyp;
-    I32s   arg_dstofst;
-    I32s   arg_dstofst_spec;
-    I32s   arg_dsttrk;
-    I32s   arg_dstlen;
-    I32s   arg_instp;
-    I32s   arg_instp_spec;
-    I32s   arg_thrdid;
-    I32s   arg_thrdid_spec;
+    int32_t   arg_dstofsttyp;
+    int32_t   arg_dstofst;
+    int32_t   arg_dstofst_spec;
+    int32_t   arg_dsttrk;
+    int32_t   arg_dstlen;
+    int32_t   arg_instp;
+    int32_t   arg_instp_spec;
+    int32_t   arg_thrdid;
+    int32_t   arg_thrdid_spec;
 } argst;
 
 typedef struct
-{   I32s       *suei_idx;
+{   int32_t       *suei_idx;
     DynArrCtrl  suei_ctrl;
 } SouUpdEvtIdxArr;
 
@@ -44,19 +44,19 @@ int main(int argc, char **argv)
     head_t head;
     indx_t *indx;
     Pgl g;
-    I32s i;
+    int32_t i;
     SouUpdEvtIdxArr sueidx;
 
     XDRBufMaxSize=XDRBUFMAXSIZE;
     enc_size_precomp();
     InitDynArr((DynArr *)(&sueidx),sizeof(SouUpdEvtIdxArr),0);
     if(!getargs(argc,argv,&argbuf))
-    {   GetAMap((I8s *)"opcode.map");
+    {   GetAMap((int8_t *)"opcode.map");
         if((fp=fopen(argbuf.arg_file,"rb")))
         {   head=read_head(fp);
             indx=read_indx(fp,&head);
             if((i=(strlen(argbuf.arg_genlbl))?
-                find_gen(indx,(I8s *)argbuf.
+                find_gen(indx,(int8_t *)argbuf.
                 arg_genlbl,head.n):0)!=(head.n))
             {   g=get_gen(fp,&head,&(indx[i]),i);
                 ScanSoupUpdEvt(fp,g,&argbuf,&sueidx);
@@ -159,7 +159,7 @@ static void usage(argst *argbuf)
 
 static void ScanSoupUpdEvt(FILE *fp, Pgl g, argst *argbuf,
     SouUpdEvtIdxArr *sueidx)
-{   I32s i,j,prvfnd,trg_dstofsttyp,trg_dstofst,
+{   int32_t i,j,prvfnd,trg_dstofsttyp,trg_dstofst,
          trg_dsttrk,trg_instp,trg_thrdid,nwidx;
     SoupUpdEvent **soupupdevt=g->glst_thrdanadat.
         mtad_soupupdevt.suea_event,*soupupdevtbuf;
@@ -220,8 +220,8 @@ static void ScanSoupUpdEvt(FILE *fp, Pgl g, argst *argbuf,
 }
 
 static int sueidxcmp(const void *i, const void *j)
-{   return ((*((I32s *)i))<(*((I32s *)j)))?
-        (-1):(((*((I32s *)i))==(*((I32s *)j)))?0:1);
+{   return ((*((int32_t *)i))<(*((int32_t *)j)))?
+        (-1):(((*((int32_t *)i))==(*((int32_t *)j)))?0:1);
 }
 
 static void RptSoupUpdEvt(Pgl g, SouUpdEvtIdxArr *sueidx)

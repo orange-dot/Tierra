@@ -19,21 +19,21 @@ static void write_genome_genbits (head_t *head, Pgl gen, FILE *fp);
 #endif /* defined(TIERRA)||defined(ARGTIE) */
 
 #if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
-static void ExePtrnHead (FILE *fp, I32s exeptrn,
-    I32s *expttsarr, I32s expttsarrcnt);
-static I8s IncLineChk (Pgl g, I32s t, I32s trkidx,
-    I32s *lstmrk, I32s exeptrn, I32s *expttsarr,
-    I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr);
-static void ExePtrnMrkLine (FILE *fp, Pgl g, I32s t,
-    I32s trkidx, I32s exeptrn, I32s *expttsarr,
-    I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr);
+static void ExePtrnHead (FILE *fp, int32_t exeptrn,
+    int32_t *expttsarr, int32_t expttsarrcnt);
+static int8_t IncLineChk (Pgl g, int32_t t, int32_t trkidx,
+    int32_t *lstmrk, int32_t exeptrn, int32_t *expttsarr,
+    int32_t expttsarrcnt, ThdTsTyArr *codthdtstyarr);
+static void ExePtrnMrkLine (FILE *fp, Pgl g, int32_t t,
+    int32_t trkidx, int32_t exeptrn, int32_t *expttsarr,
+    int32_t expttsarrcnt, ThdTsTyArr *codthdtstyarr);
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||defined(SOUPUPDTRC)
 static void read_genome_genbits (head_t *head, Pgl gen, FILE *fp);
-static I32s GenomeGenBitsSize (head_t *head);
+static int32_t GenomeGenBitsSize (head_t *head);
 static void ReadGBGenome (head_t *head, Pgl gen, XDR *xdrhndl);
 static void ReadGBGenBits (head_t *head, Pgl gen, XDR *xdrhndl);
 #endif /* defined(TIERRA)||defined(ARGTIE)||
@@ -53,7 +53,7 @@ static void ReadGBGenBits (head_t *head, Pgl gen, XDR *xdrhndl);
  * bit  - bit number
  * value - 0 - clear bit, <>0 - set bit
  */
-void SetBit(I32u *seed, I32u bit, I32u value)
+void SetBit(uint32_t *seed, uint32_t bit, uint32_t value)
 {   if (value)
         (*seed) |= (I32UONE << bit);
     else
@@ -70,24 +70,24 @@ void SetBit(I32u *seed, I32u bit, I32u value)
  * ifile - pointer to "source" file name
  *
  */
-I32s GetAscGen(Pgl g, I8s ifile[])
-{   I8s bit[4], buf[81], *gdat, inst[9];
-    I32s j, k, stl, GenSiz, GenStart;
-    I8u ti;
-    I32u datti;
+int32_t GetAscGen(Pgl g, int8_t ifile[])
+{   int8_t bit[4], buf[81], *gdat, inst[9];
+    int32_t j, k, stl, GenSiz, GenStart;
+    uint8_t ti;
+    uint32_t datti;
     FILE *inf;
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
-    I32s sscanfrtn;
+    int32_t sscanfrtn;
 
-    if ((inf = tfopen((I8s *)ifile, (I8s *)"r"))== NULL)
+    if ((inf = tfopen((int8_t *)ifile, (int8_t *)"r"))== NULL)
     {   tsprintf((char *)(&(Fbuf[0])),
             "Tierra GetAscGen() file %s not opened, exiting", ifile);
         porterrmsg(608,(char *)(&(Fbuf[0])),1);
     }
-    gdat = (I8s *) tcalloc(85, sizeof(I8s), 605);
-    g->ploidy = (I8s) 1;  /* default ploidy */
+    gdat = (int8_t *) tcalloc(85, sizeof(int8_t), 605);
+    g->ploidy = (int8_t) 1;  /* default ploidy */
     g->gen.size = 80;
     tsprintf((char *)(&((g->gen.label)[0])), "aaa");
     g->parent.size = 666;
@@ -285,9 +285,9 @@ I32s GetAscGen(Pgl g, I8s ifile[])
             TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
 
-            g->ploidy = (I8s) j;
+            g->ploidy = (int8_t) j;
 /*
-   g->track = (I8s) k;
+   g->track = (int8_t) k;
  */
             continue;
         }
@@ -346,7 +346,7 @@ I32s GetAscGen(Pgl g, I8s ifile[])
 /* END PRESCAN */
 
     tfclose(inf);
-    inf = tfopen(ifile, (I8s *)"r");
+    inf = tfopen(ifile, (int8_t *)"r");
     if (inf == NULL)
     {   tsprintf((char *)(&(Fbuf[0])),
             "Tierra GetAscGen() file %s not opened, exiting", ifile);
@@ -405,15 +405,15 @@ I32s GetAscGen(Pgl g, I8s ifile[])
 
 #ifdef ASMGBITS
    if (stl > 1 && strlen(bit) == 3)
-   {   if (bit[0] - '0') g->gbits[j] |= (I8s) 1;
-   if (bit[1] - '0') g->gbits[j] |= (I8s) (1 << 1);
-   if (bit[2] - '0') g->gbits[j] |= (I8s) (1 << 2);
+   {   if (bit[0] - '0') g->gbits[j] |= (int8_t) 1;
+   if (bit[1] - '0') g->gbits[j] |= (int8_t) (1 << 1);
+   if (bit[2] - '0') g->gbits[j] |= (int8_t) (1 << 2);
    }
 #endif /* ASMGBITS */
         ti=0;
         if (!strcmp((const char *)(&(inst[0])),
             (const char *)"data"))
-        {   ti=(I8u)datti;
+        {   ti=(uint8_t)datti;
             k=0;
         }
         else for (k = 0; k < InstNum; k++)
@@ -440,7 +440,7 @@ I32s GetAscGen(Pgl g, I8s ifile[])
     }
     g->hash = Hash(g->mg.s, g->genome + g->mg.p);
     if (gdat)
-    {   tfree((void *) gdat, 85 * sizeof(I8s), 605);
+    {   tfree((void *) gdat, 85 * sizeof(int8_t), 605);
         gdat = NULL;
     }
     return 1;
@@ -463,12 +463,12 @@ I32s GetAscGen(Pgl g, I8s ifile[])
  *
  */
 
-I32s add_gen(FILE *fp, head_t *head, indx_t **indx, Pgl gen)
-{   I32s hiofstused, n, ret, olddatstrt=0, shiftflag;
-    I32s datsize=0, newdatstrt=0, indxincr=0, bytincr=0;
-    I32s i, newdatsiz, ixupdstrt=0, olddatsiz, xdrbuflen;
+int32_t add_gen(FILE *fp, head_t *head, indx_t **indx, Pgl gen)
+{   int32_t hiofstused, n, ret, olddatstrt=0, shiftflag;
+    int32_t datsize=0, newdatstrt=0, indxincr=0, bytincr=0;
+    int32_t i, newdatsiz, ixupdstrt=0, olddatsiz, xdrbuflen;
     indx_t *tp_indx;
-    I8s *buf;
+    int8_t *buf;
 
     /* reserve genotype space */
     xdrbuflen=GenomeGenBitsSize(head)+(prcencsize.
@@ -505,7 +505,7 @@ I32s add_gen(FILE *fp, head_t *head, indx_t **indx, Pgl gen)
         }
     }
     if(shiftflag)
-    {   buf=(I8s *)thcalloc(datsize, 1, 604);
+    {   buf=(int8_t *)thcalloc(datsize, 1, 604);
         tseek(fp, olddatstrt, 0);
         tfread(buf, datsize, 1, fp);
         tseek(fp, newdatstrt, 0);
@@ -583,17 +583,17 @@ I32s add_gen(FILE *fp, head_t *head, indx_t **indx, Pgl gen)
  * fp - handle for gene bank archive to be updated
  */
 static void write_genome_genbits(head_t *head, Pgl gen, FILE *fp)
-{   I8u *xdrbuf;
-    I32s xdrbuflen;
+{   uint8_t *xdrbuf;
+    int32_t xdrbuflen;
     XDR xdrhndl;
 
     xdrbuflen=GenomeGenBitsSize(head);
-    xdrbuf=(I8u *)thcalloc(xdrbuflen, 1, 614);
-    txdrmem_create(&xdrhndl, (I8s *)xdrbuf,
+    xdrbuf=(uint8_t *)thcalloc(xdrbuflen, 1, 614);
+    txdrmem_create(&xdrhndl, (int8_t *)xdrbuf,
         xdrbuflen, XDR_ENCODE);
     WriteGBGenome(head, gen, &xdrhndl);
     WriteGBGenBits(head, gen, &xdrhndl);
-    tfwrite((I8s *)xdrbuf, xdrbuflen, 1, fp);
+    tfwrite((int8_t *)xdrbuf, xdrbuflen, 1, fp);
     txdr_destroy(&xdrhndl);
     tfree(xdrbuf, xdrbuflen, 614);
 }
@@ -636,9 +636,9 @@ static void WriteGBGenBits(head_t *head, Pgl gen, XDR *xdrhndl)
  *
  * return: genome hash code
  */
-I32s Hash(I32s size, FpInst v)
-{   I32s h = 0;
-    I32s i;
+int32_t Hash(int32_t size, FpInst v)
+{   int32_t h = 0;
+    int32_t i;
 
     for (i = 0; i < size; i++)
         h = (3 * h + *(v + i)) % 277218551L;  /* 277218551 is prime */
@@ -655,15 +655,15 @@ I32s Hash(I32s size, FpInst v)
 
 void write_head(FILE *fp, head_t *head)
 {   XDR xdrhndl;
-    I8u *xdrmsgbuf;
-    I32s rtnval;
+    uint8_t *xdrmsgbuf;
+    int32_t rtnval;
     
-    xdrmsgbuf=(I8u *)thcalloc(1, prcencsize.pec_head_t, 606);
-    txdrmem_create(&xdrhndl, (I8s *)xdrmsgbuf,
+    xdrmsgbuf=(uint8_t *)thcalloc(1, prcencsize.pec_head_t, 606);
+    txdrmem_create(&xdrhndl, (int8_t *)xdrmsgbuf,
         prcencsize.pec_head_t, XDR_ENCODE);
     if((rtnval=txdr_head_t(&xdrhndl, head)))
     {   if (!tseek(fp, 0, 0))
-            tfwrite((I8s Hp)xdrmsgbuf, prcencsize.pec_head_t, 1, fp);
+            tfwrite((int8_t Hp)xdrmsgbuf, prcencsize.pec_head_t, 1, fp);
         else
             porterrmsg(602,"Tierra write_head() file access failed",1);
     }
@@ -683,12 +683,12 @@ void write_head(FILE *fp, head_t *head)
 void write_indx(FILE *fp, head_t *head, indx_t *indx)
 {
 #ifdef ERRORTIE
-    I32s i;
+    int32_t i;
 #endif /* ERRORTIE */
-    I8u *xdrmsgbuf;
+    uint8_t *xdrmsgbuf;
     XDR xdrhndl;
     GBindx_t GBindx_t_buf;
-    I32s xdrbuflen;
+    int32_t xdrbuflen;
 
 #ifdef ERRORTIE
     for (i = 0; i < head->n; i++)
@@ -699,12 +699,12 @@ void write_indx(FILE *fp, head_t *head, indx_t *indx)
     {   (GBindx_t_buf.array.array_len)=head->n_alloc;
         xdrbuflen=((GBindx_t_buf.array.array_len)*
             (prcencsize.pec_indx_t))+sizeof(u_int);
-        xdrmsgbuf=(I8u *)thcalloc(xdrbuflen, 1, 616);
-        txdrmem_create(&xdrhndl, (I8s *)xdrmsgbuf,
+        xdrmsgbuf=(uint8_t *)thcalloc(xdrbuflen, 1, 616);
+        txdrmem_create(&xdrhndl, (int8_t *)xdrmsgbuf,
             xdrbuflen, XDR_ENCODE);
         GBindx_t_buf.array.array_val=(indx_t *)indx;
         if((txdr_GBindx_t(&xdrhndl, &GBindx_t_buf)))
-            tfwrite((I8s Hp)xdrmsgbuf, txdr_getpos(&xdrhndl), 1, fp);
+            tfwrite((int8_t Hp)xdrmsgbuf, txdr_getpos(&xdrhndl), 1, fp);
         else
             porterrmsg(630,"write_indx_t() failed",1);
         txdr_destroy(&xdrhndl);
@@ -724,8 +724,8 @@ void write_indx(FILE *fp, head_t *head, indx_t *indx)
  */
 void enc_size_precomp(void)
 {   XDR xdrhndl;
-    I8u *encbuf;
-    I32s rtnval;
+    uint8_t *encbuf;
+    int32_t rtnval;
     union {
         head_t             un_head_t;
         indx_t             un_indx_t;
@@ -738,11 +738,11 @@ void enc_size_precomp(void)
         FilInstrThrd       un_FilInstrThrd;
     } strctbuf;
     
-    encbuf=(I8u *)thcalloc(XDRBufMaxSize, 1, 607);
+    encbuf=(uint8_t *)thcalloc(XDRBufMaxSize, 1, 607);
 
 
 
-    txdrmem_create(&xdrhndl, (I8s *)encbuf,
+    txdrmem_create(&xdrhndl, (int8_t *)encbuf,
         XDRBufMaxSize, XDR_ENCODE);
     memset(&strctbuf, 0, sizeof(head_t));
     if((rtnval=txdr_head_t(&xdrhndl, (head_t *)(&strctbuf))))
@@ -753,7 +753,7 @@ void enc_size_precomp(void)
 
 
 
-    txdrmem_create(&xdrhndl, (I8s *)encbuf,
+    txdrmem_create(&xdrhndl, (int8_t *)encbuf,
         XDRBufMaxSize, XDR_ENCODE);
     memset(&strctbuf, 0, sizeof(indx_t));
     if((rtnval=txdr_indx_t(&xdrhndl, (indx_t *)(&strctbuf))))
@@ -763,49 +763,49 @@ void enc_size_precomp(void)
     txdr_destroy(&xdrhndl);
 
 
-    txdrmem_create(&xdrhndl, (I8s *)encbuf, XDRBufMaxSize, XDR_ENCODE);
+    txdrmem_create(&xdrhndl, (int8_t *)encbuf, XDRBufMaxSize, XDR_ENCODE);
     memset(&strctbuf, 0, sizeof(FilThrdAnaDat));
     txdr_FilThrdAnaDat(&xdrhndl, (FilThrdAnaDat *)(&strctbuf));
     (prcencsize.pec_FilThrdAnaDat)=txdr_getpos(&xdrhndl);
     txdr_destroy(&xdrhndl);
 
 
-    txdrmem_create(&xdrhndl, (I8s *)encbuf, XDRBufMaxSize, XDR_ENCODE);
+    txdrmem_create(&xdrhndl, (int8_t *)encbuf, XDRBufMaxSize, XDR_ENCODE);
     memset(&strctbuf, 0, sizeof(BaseCallLvlIntrv));
     txdr_BaseCallLvlIntrv(&xdrhndl, (BaseCallLvlIntrv *)(&strctbuf));
     (prcencsize.pec_BaseCallLvlIntrv)=txdr_getpos(&xdrhndl);
     txdr_destroy(&xdrhndl);
 
 
-    txdrmem_create(&xdrhndl, (I8s *)encbuf, XDRBufMaxSize, XDR_ENCODE);
+    txdrmem_create(&xdrhndl, (int8_t *)encbuf, XDRBufMaxSize, XDR_ENCODE);
     memset(&strctbuf, 0, sizeof(IdxThreadDat));
     txdr_IdxThreadDat(&xdrhndl, (IdxThreadDat *)(&strctbuf));
     (prcencsize.pec_IdxThreadDat)=txdr_getpos(&xdrhndl);
     txdr_destroy(&xdrhndl);
 
 
-    txdrmem_create(&xdrhndl, (I8s *)encbuf, XDRBufMaxSize, XDR_ENCODE);
+    txdrmem_create(&xdrhndl, (int8_t *)encbuf, XDRBufMaxSize, XDR_ENCODE);
     memset(&strctbuf, 0, sizeof(ThrdAnaEvent));
     txdr_ThrdAnaEvent(&xdrhndl, (ThrdAnaEvent *)(&strctbuf));
     (prcencsize.pec_ThrdAnaEvent)=txdr_getpos(&xdrhndl);
     txdr_destroy(&xdrhndl);
 
 
-    txdrmem_create(&xdrhndl, (I8s *)encbuf, XDRBufMaxSize, XDR_ENCODE);
+    txdrmem_create(&xdrhndl, (int8_t *)encbuf, XDRBufMaxSize, XDR_ENCODE);
     memset(&strctbuf, 0, sizeof(SoupUpdEvent));
     txdr_SoupUpdEvent(&xdrhndl, (SoupUpdEvent *)(&strctbuf));
     (prcencsize.pec_SoupUpdEvent)=txdr_getpos(&xdrhndl);
     txdr_destroy(&xdrhndl);
 
 
-    txdrmem_create(&xdrhndl, (I8s *)encbuf, XDRBufMaxSize, XDR_ENCODE);
+    txdrmem_create(&xdrhndl, (int8_t *)encbuf, XDRBufMaxSize, XDR_ENCODE);
     memset(&strctbuf, 0, sizeof(FilGenThrdDat));
     txdr_FilGenThrdDat(&xdrhndl, (FilGenThrdDat *)(&strctbuf));
     (prcencsize.pec_FilGenThrdDat)=txdr_getpos(&xdrhndl);
     txdr_destroy(&xdrhndl);
 
 
-    txdrmem_create(&xdrhndl, (I8s *)encbuf, XDRBufMaxSize, XDR_ENCODE);
+    txdrmem_create(&xdrhndl, (int8_t *)encbuf, XDRBufMaxSize, XDR_ENCODE);
     memset(&strctbuf, 0, sizeof(FilInstrThrd));
     txdr_FilInstrThrd(&xdrhndl, (FilInstrThrd *)(&strctbuf));
     (prcencsize.pec_FilInstrThrd)=txdr_getpos(&xdrhndl);
@@ -814,7 +814,7 @@ void enc_size_precomp(void)
 
 
 
-    tfree(encbuf, XDRBufMaxSize*sizeof(I8u), 607);
+    tfree(encbuf, XDRBufMaxSize*sizeof(uint8_t), 607);
 }
 
 /*
@@ -825,12 +825,12 @@ void enc_size_precomp(void)
  * return: id - InstDef array buffer containing opcode map
  *
  */
-void GetAMap(I8s *file)
+void GetAMap(int8_t *file)
 {   FILE *afp;
-    I8s mn[9], regs[9], flags[12], fmtbuf[MAXPRINTFMTSIZ];
-    I8s Nop1Done = 0, Nop0Done = 0;
-    I32s i = 0, j, opc = -1, oInstNum = 2, len;
-    I32s  cyc, scanfrtn;
+    int8_t mn[9], regs[9], flags[12], fmtbuf[MAXPRINTFMTSIZ];
+    int8_t Nop1Done = 0, Nop0Done = 0;
+    int32_t i = 0, j, opc = -1, oInstNum = 2, len;
+    int32_t  cyc, scanfrtn;
 
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -839,7 +839,7 @@ void GetAMap(I8s *file)
     regs[0] = flags[0] = 0;
     IDregs.Se.n = IDregs.De.n = IDregs.So.n = 0;
     IDregs.Se.r = IDregs.De.r = IDregs.So.r = NULL;
-    if ((afp = tfopen(file, (I8s *)"r")) == NULL)
+    if ((afp = tfopen(file, (int8_t *)"r")) == NULL)
     {   tsprintf((char *)(&(Fbuf[0])),
             "unable to open IMapFile  - %s", file);
         porterrmsg(618,(char *)(&(Fbuf[0])),1);
@@ -861,23 +861,23 @@ void GetAMap(I8s *file)
 
         len = strlen((const char *)(&(Buf85a[0])));
         if (!strncmp((const char *)(&(Buf85[0])), (const char *)"Se", 2))
-        {   IDregs.Se.n = (I8s)len;
+        {   IDregs.Se.n = (int8_t)len;
             if (len > 0)
-                IDregs.Se.r = tcalloc(len + 1, sizeof(I8s), 609);
+                IDregs.Se.r = tcalloc(len + 1, sizeof(int8_t), 609);
             for (i = 0; i < len; i++)
                 IDregs.Se.r[i] = Buf85a[i] - 'a';
         }
         else if (!strncmp((const char *)(&(Buf85[0])), (const char *)"De", 2))
-        {   IDregs.De.n = (I8s)len;
+        {   IDregs.De.n = (int8_t)len;
             if (len > 0)
-                IDregs.De.r = tcalloc(len + 1, sizeof(I8s), 610);
+                IDregs.De.r = tcalloc(len + 1, sizeof(int8_t), 610);
             for (i = 0; i < len; i++)
                 IDregs.De.r[i] = Buf85a[i] - 'a';
         }
         else if (!strncmp((const char *)(&(Buf85[0])), (const char *)"So", 2))
-        {   IDregs.So.n = (I8s)len;
+        {   IDregs.So.n = (int8_t)len;
             if (len > 0)
-                IDregs.So.r = tcalloc(len + 1, sizeof(I8s), 611);
+                IDregs.So.r = tcalloc(len + 1, sizeof(int8_t), 611);
             for (i = 0; i < len; i++)
                 IDregs.So.r[i] = Buf85a[i] - 'a';
         }
@@ -898,9 +898,9 @@ void GetAMap(I8s *file)
                 (const char *)"%s%s%s%d%s%s%d%s%s%d%s",
                 "%*[^,],",
                 "%d%*[^\"]\"",                                      /* cyc   */
-                "%", (I32s)(sizeof(mn)-1), "[^\"]\",%*[^\"]\"",     /* mn    */
-                "%", (I32s)(sizeof(regs)-1), "[^\"]\",%*[^\"]\"",   /* regs  */
-                "%", (I32s)(sizeof(flags)-1), "[^\"]");             /* flags */
+                "%", (int32_t)(sizeof(mn)-1), "[^\"]\",%*[^\"]\"",     /* mn    */
+                "%", (int32_t)(sizeof(regs)-1), "[^\"]\",%*[^\"]\"",   /* regs  */
+                "%", (int32_t)(sizeof(flags)-1), "[^\"]");             /* flags */
 
             scanfrtn=sscanf((const char *)(&(Buf85b[0])),
                 (const char *)(&(fmtbuf[0])), &cyc, mn, regs, flags);
@@ -938,9 +938,9 @@ void GetAMap(I8s *file)
 #endif /* defined(ARGTIE)||defined(PROBE)||
           defined(THREADTREE)||defined(GENALIGN)||
           defined(SOUPUPDTRC) */
-                id[opc].op = (I8s)opc;
+                id[opc].op = (int8_t)opc;
                 id[opc].cyc = cyc;
-                for (j = 0; j < (I32s)strlen((char *)(&(regs[0]))); j++)
+                for (j = 0; j < (int32_t)strlen((char *)(&(regs[0]))); j++)
                 {   if (regs[j] >= 'a' && regs[j] <= 'a' + NUMREG)
                         id[opc].re[j] = regs[j] - 'a';
                     else if (regs[j] == ' ')
@@ -957,7 +957,7 @@ void GetAMap(I8s *file)
                     }
 #endif /* !(defined(ARGTIE)||defined(PROBE)||defined(GENALIGN)) */
                 }
-                for (j = 0; j < (I32s)strlen((const char *)
+                for (j = 0; j < (int32_t)strlen((const char *)
                     (&(flags[0]))); j++)
                 {   switch (flags[j])
                     {   case 'O':  /* Offset Segment */
@@ -1028,17 +1028,17 @@ void GetAMap(I8s *file)
     tfclose(afp);
     for (i = opc + 1; i < InstNum; i++)
     {   id[i] = id[i - oInstNum];
-        id[i].op = (I8s)i;
+        id[i].op = (int8_t)i;
     }
 }
 
 void FreeAMap(void)
 {   if(IDregs.Se.n)
-       tfree(IDregs.Se.r,((IDregs.Se.n)+1)*sizeof(I8s), 609);
+       tfree(IDregs.Se.r,((IDregs.Se.n)+1)*sizeof(int8_t), 609);
     if(IDregs.De.n)
-       tfree(IDregs.De.r,((IDregs.De.n)+1)*sizeof(I8s), 610);
+       tfree(IDregs.De.r,((IDregs.De.n)+1)*sizeof(int8_t), 610);
     if(IDregs.So.n)
-       tfree(IDregs.So.r,((IDregs.So.n)+1)*sizeof(I8s), 611);
+       tfree(IDregs.So.r,((IDregs.So.n)+1)*sizeof(int8_t), 611);
     tfree(id,InstNum*sizeof(InstDef), 608);
 }
 
@@ -1051,13 +1051,13 @@ void FreeAMap(void)
  */
 head_t read_head(FILE *fp)
 {   head_t t;
-    I8u *decbuf;
+    uint8_t *decbuf;
     XDR xdrhndl;
 
     if(fp&&(!tseek(fp, 0, 0)))
-    {   decbuf=(I8u *)thcalloc(1, prcencsize.pec_head_t, 612);
-        tfread((I8s *)decbuf, prcencsize.pec_head_t, 1, fp);
-        txdrmem_create(&xdrhndl, (I8s *)decbuf,
+    {   decbuf=(uint8_t *)thcalloc(1, prcencsize.pec_head_t, 612);
+        tfread((int8_t *)decbuf, prcencsize.pec_head_t, 1, fp);
+        txdrmem_create(&xdrhndl, (int8_t *)decbuf,
             prcencsize.pec_head_t, XDR_DECODE);
         if(!(txdr_head_t(&xdrhndl, &t)))
             porterrmsg(624,"read_head() file access failed",1);
@@ -1081,11 +1081,11 @@ head_t read_head(FILE *fp)
 indx_t *read_indx(FILE *fp, head_t *head)
 {
 #ifdef ERRORTIE
-    I32s i;
+    int32_t i;
 #endif /* ERRORTIE */
     indx_t *t=0;
-    I8u *xdrmsgbuf;
-    I32s xdrbuflen;
+    uint8_t *xdrmsgbuf;
+    int32_t xdrbuflen;
     XDR xdrhndl;
     GBindx_t GBindx_t_buf;
 
@@ -1095,10 +1095,10 @@ indx_t *read_indx(FILE *fp, head_t *head)
         if(head->n)
         {   xdrbuflen=((head->n_alloc)*(prcencsize.
                 pec_indx_t))+sizeof(u_int);
-            xdrmsgbuf=(I8u *)thcalloc(xdrbuflen, 1, 621);
-            txdrmem_create(&xdrhndl, (I8s *)xdrmsgbuf,
+            xdrmsgbuf=(uint8_t *)thcalloc(xdrbuflen, 1, 621);
+            txdrmem_create(&xdrhndl, (int8_t *)xdrmsgbuf,
                 xdrbuflen, XDR_DECODE);
-            tfread((I8s Hp)xdrmsgbuf, xdrbuflen, 1, fp);
+            tfread((int8_t Hp)xdrmsgbuf, xdrbuflen, 1, fp);
             GBindx_t_buf.array.array_val=t;
             if(!txdr_GBindx_t(&xdrhndl, &GBindx_t_buf))
                 porterrmsg(600,"read_indx_t() failed",1);
@@ -1131,7 +1131,7 @@ indx_t *read_indx(FILE *fp, head_t *head)
  * internally by tierra. the genotype must be in archive. n can be
  * determined by find_gen(). currently no error checking
  */
-Pgl get_gen(FILE *fp, head_t *head, indx_t *indxn, I32s n)
+Pgl get_gen(FILE *fp, head_t *head, indx_t *indxn, int32_t n)
 {   CalLvlIntByIDArr calvlintrvlkupid;
 
     Pgl t = (Pgl) tcalloc(1, sizeof(GList), 1402);
@@ -1189,7 +1189,7 @@ Pgl get_gen(FILE *fp, head_t *head, indx_t *indxn, I32s n)
  * returns a pointer to a file opened for update, or NULL if unsuccessful.
  * open_ar fails if size is incompatible with the archive.
  */
-FILE *open_ar(I8s *file, I32s size, I32s mode)
+FILE *open_ar(int8_t *file, int32_t size, int32_t mode)
 {   FILE *fp = NULL;
     head_t head;
 #if defined(TIERRA)||defined(ARGTIE)
@@ -1200,7 +1200,7 @@ FILE *open_ar(I8s *file, I32s size, I32s mode)
     if((mode>0)||(mode<0&&(tstat((char *)file, &buf) == -1)))
     {   if (mode < 0)  /* if file doesn't exist, no entries */
             mode = 0;
-        if((fp=tfopen(file, (I8s *)"w+b")))
+        if((fp=tfopen(file, (int8_t *)"w+b")))
         {   memset((char *)(&head), 0, sizeof(head_t));
             head.size = size;
             head.n_alloc=(((int)(((prcencsize.
@@ -1215,7 +1215,7 @@ FILE *open_ar(I8s *file, I32s size, I32s mode)
     }
     else
 #endif /* defined(TIERRA)||defined(ARGTIE) */
-        if(mode<1&&(fp=tfopen((I8s *)file, (I8s *)"r+b")))
+        if(mode<1&&(fp=tfopen((int8_t *)file, (int8_t *)"r+b")))
         {   head = read_head(fp);
             if (head.size != size)
             {   tfclose(fp);
@@ -1233,14 +1233,14 @@ FILE *open_ar(I8s *file, I32s size, I32s mode)
  * fp - file handle for genebank archive
  */
 static void read_genome_genbits(head_t *head, Pgl gen, FILE *fp)
-{   I32s xdrbuflen;
-    I8u *xdrbuf;
+{   int32_t xdrbuflen;
+    uint8_t *xdrbuf;
     XDR xdrhndl;
 
     xdrbuflen=GenomeGenBitsSize(head);
-    xdrbuf=(I8u *)thcalloc(xdrbuflen, 1, 613);
-    txdrmem_create(&xdrhndl, (I8s *)xdrbuf, xdrbuflen, XDR_DECODE);
-    tfread((I8s *)xdrbuf, xdrbuflen, 1, fp);
+    xdrbuf=(uint8_t *)thcalloc(xdrbuflen, 1, 613);
+    txdrmem_create(&xdrhndl, (int8_t *)xdrbuf, xdrbuflen, XDR_DECODE);
+    tfread((int8_t *)xdrbuf, xdrbuflen, 1, fp);
     ReadGBGenome(head, gen, &xdrhndl);
     ReadGBGenBits(head, gen, &xdrhndl);
     txdr_destroy(&xdrhndl);
@@ -1251,7 +1251,7 @@ static void read_genome_genbits(head_t *head, Pgl gen, FILE *fp)
  * GenomeGenBitsSize - return total encoded size of the following for a 
  *               genotype: genome, GenBits
  */
-static I32s GenomeGenBitsSize(head_t *head)
+static int32_t GenomeGenBitsSize(head_t *head)
 {   return(((InstrXdrWrdSize(head->size)*
         sizeof(xdrwrd))+sizeof(u_int))+
         ((GenBitsXdrWrdSize(head->size)*
@@ -1302,22 +1302,22 @@ static void ReadGBGenBits(head_t *head, Pgl gen, XDR *xdrhndl)
  * g - pointer to GList structure
  *
  */
-void ReadGenDef(GeneDefArr *gendef, I16s **genelkup, I32s size, I8s *label,
-    I8s *defdir)
+void ReadGenDef(GeneDefArr *gendef, int16_t **genelkup, int32_t size, int8_t *label,
+    int8_t *defdir)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
-    I8s genname[MAXGENDEFLINLEN+1],gendefline[MAXGENDEFLINLEN+1];
-    I8s gendefnam[MAXGENDEFNAMLEN+1];
+    int8_t genname[MAXGENDEFLINLEN+1],gendefline[MAXGENDEFLINLEN+1];
+    int8_t gendefnam[MAXGENDEFNAMLEN+1];
     FILE *gendefptr;
-    I32s linelen,gdfstart,gdfend,gdftyp,i,cmntline;
+    int32_t linelen,gdfstart,gdfend,gdftyp,i,cmntline;
 
     InitDynArr((DynArr *)gendef, sizeof(GenDef), 0);
     (*genelkup)=NULL;
     tsprintf((char *)(&(gendefnam[0])),
         "%s%.4d%s.gdf", defdir, size, label);
-    if((gendefptr=tfopen(&(gendefnam[0]), (I8s *)"r")))
+    if((gendefptr=tfopen(&(gendefnam[0]), (int8_t *)"r")))
     {   while(tfgets(&(gendefline[0]), MAXGENDEFLINLEN, gendefptr))
         {   if((linelen=strlen((const char *)(&(gendefline[0])))))
                 while((gendefline[linelen-1]=='\n')||
@@ -1333,7 +1333,7 @@ void ReadGenDef(GeneDefArr *gendef, I16s **genelkup, I32s size, I8s *label,
             TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
             cmntline=1;
-            for(i=0;i<(I32s)strlen((const char *)(&(gendefline[0])));i++)
+            for(i=0;i<(int32_t)strlen((const char *)(&(gendefline[0])));i++)
                 if(gendefline[i]==';')
                     break;
                 else if((gendefline[i]!=' ')&&
@@ -1343,7 +1343,7 @@ void ReadGenDef(GeneDefArr *gendef, I16s **genelkup, I32s size, I8s *label,
                         cmntline=0;
             if(!cmntline)
                 AddGenDef(gendef,&(genname[0]),
-                    (i<linelen)?((I8s *)&(gendefline[i])):(I8s *)"",
+                    (i<linelen)?((int8_t *)&(gendefline[i])):(int8_t *)"",
                     gdfstart,gdfend,gdftyp);
         }
         BldGenLkup(gendef,genelkup,size);
@@ -1354,9 +1354,9 @@ void ReadGenDef(GeneDefArr *gendef, I16s **genelkup, I32s size, I8s *label,
 /*
  * FreeGenDef - free gene definition lookup table
  */
-void FreeGenDef(GeneDefArr *gendef, I16s **genelkup, I32s size)
+void FreeGenDef(GeneDefArr *gendef, int16_t **genelkup, int32_t size)
 {   GenDef *gdfelm;
-    I32s i;
+    int32_t i;
 
     if(genelkup)
         if(*genelkup)
@@ -1367,18 +1367,18 @@ void FreeGenDef(GeneDefArr *gendef, I16s **genelkup, I32s size)
     {   gdfelm=&(gendef->gdf_array[i]);
         tfree(gdfelm->gdf_cmnt,(strlen(
             (const char *)(gdfelm->
-            gdf_cmnt))+1)*sizeof(I8s), 617);
+            gdf_cmnt))+1)*sizeof(int8_t), 617);
         if(gdfelm->gdf_name)
             tfree(gdfelm->gdf_name,(strlen(
                 (const char *)(gdfelm->
-                gdf_name))+1)*sizeof(I8s), 602);
+                gdf_name))+1)*sizeof(int8_t), 602);
     }
     FreeDynArr((DynArr *)gendef, 601, 0);
     InitDynArr((DynArr *)gendef, sizeof(GenDef), 0);
 }
 
-void AddGenDef(GeneDefArr *gendef, I8s *genname, I8s *gdfcmnt, I32s gdfstart,
-    I32s gdfend, I32s gdftyp)
+void AddGenDef(GeneDefArr *gendef, int8_t *genname, int8_t *gdfcmnt, int32_t gdfstart,
+    int32_t gdfend, int32_t gdftyp)
 {   GenDef *gdfelm;
 
     gdfelm=&(gendef->gdf_array[AddDynArrEl(
@@ -1386,7 +1386,7 @@ void AddGenDef(GeneDefArr *gendef, I8s *genname, I8s *gdfcmnt, I32s gdfstart,
     (gendef->gdf_ctrl.dync_elmused)++;
     if(genname)
     {   gdfelm->gdf_name=tcalloc(strlen(
-            (const char *)genname)+1, sizeof(I8s), 602);
+            (const char *)genname)+1, sizeof(int8_t), 602);
         strcpy((char *)(gdfelm->gdf_name),
             (const char *)(&(genname[0])));
     }
@@ -1394,18 +1394,18 @@ void AddGenDef(GeneDefArr *gendef, I8s *genname, I8s *gdfcmnt, I32s gdfstart,
     gdfelm->gdf_end=gdfend;
     gdfelm->gdf_typ=gdftyp;
     gdfelm->gdf_cmnt=tcalloc(strlen((
-        const char *)gdfcmnt)+1,sizeof(I8s), 617);
+        const char *)gdfcmnt)+1,sizeof(int8_t), 617);
 #ifdef GENALIGN
     gdfelm->gdf_cnt=0;
 #endif
     strcpy((char *)(gdfelm->gdf_cmnt),(const char *)gdfcmnt);
 }
 
-void BldGenLkup(GeneDefArr *gendef, I16s **genelkup, I32s size)
+void BldGenLkup(GeneDefArr *gendef, int16_t **genelkup, int32_t size)
 {   int i,j;
     GenDef *gdfelm;
 
-    (*genelkup)=(I16s *)thcalloc(size, sizeof(**genelkup), 603);
+    (*genelkup)=(int16_t *)thcalloc(size, sizeof(**genelkup), 603);
     for(i=0;i<size;i++)
        (*genelkup)[i]=(-1);
 
@@ -1414,7 +1414,7 @@ void BldGenLkup(GeneDefArr *gendef, I16s **genelkup, I32s size)
         for(j=0;j<(gendef->gdf_ctrl.dync_elmused);j++)
         {   gdfelm=&(gendef->gdf_array[j]);
             if((i>=(gdfelm->gdf_start))&&(i<=(gdfelm->gdf_end)))
-            {   (*genelkup)[i]=(I16s)j;
+            {   (*genelkup)[i]=(int16_t)j;
                 break;
             }
         }
@@ -1431,8 +1431,8 @@ void BldGenLkup(GeneDefArr *gendef, I16s **genelkup, I32s size)
  *          (0 - [n-1]) in archive
  */
 
-I32s find_gen(indx_t *indx, I8s *gen, I32s n)
-{   I32s i;
+int32_t find_gen(indx_t *indx, int8_t *gen, int32_t n)
+{   int32_t i;
 
     for (i = 0; i < n; i++)
         if (!strncmp((const char *)(&(((indx + i)->
@@ -1470,7 +1470,7 @@ void FreeGen(GList * g)
  *
  * instrlen - length in instructions
  */
-I32s InstrXdrWrdSize(I32s instrlen)
+int32_t InstrXdrWrdSize(int32_t instrlen)
 {   return(ByteXdrWrdSize(instrlen*sizeof(Instruction)));
 }
 
@@ -1480,7 +1480,7 @@ I32s InstrXdrWrdSize(I32s instrlen)
  *
  * gbitlen - length in GenBits
  */
-I32s GenBitsXdrWrdSize(I32s gbitlen)
+int32_t GenBitsXdrWrdSize(int32_t gbitlen)
 {   return(ByteXdrWrdSize(gbitlen*sizeof(GenBits)));
 }
 
@@ -1488,7 +1488,7 @@ I32s GenBitsXdrWrdSize(I32s gbitlen)
  * AllocGenome - allocate genome array in GList structure
  * tgl - pointer to GList structure
  */
-void AllocGenome(Pgl tgl, I32s size)
+void AllocGenome(Pgl tgl, int32_t size)
 {   (tgl->genome)=(FpInst)tcalloc(
         InstrXdrWrdSize(size),sizeof(xdrwrd),1403);
 }
@@ -1559,30 +1559,30 @@ void FreeGenBits(Pgl tgl)
  * expttsarrcnt - count of entries in expttsarr array
  * genelkup - gene lookup table
  */
-void WritAscFile(Pgl g, I8s *file, I32s tarpt, double sucsiznslrat,
-    I32s sucsiznsl, I32s siznsl, I32s detailrpt, I32s clstrfmt,
-    I32s symclstranafmt, I32s exeptrn, I32s *expttsarr, I32s expttsarrcnt,
-    I16s *genelkup, GeneDefArr *gendef, I32s spltisana)
-{   I8s bit[4], chm[4];
-    I32u di, t;
+void WritAscFile(Pgl g, int8_t *file, int32_t tarpt, double sucsiznslrat,
+    int32_t sucsiznsl, int32_t siznsl, int32_t detailrpt, int32_t clstrfmt,
+    int32_t symclstranafmt, int32_t exeptrn, int32_t *expttsarr, int32_t expttsarrcnt,
+    int16_t *genelkup, GeneDefArr *gendef, int32_t spltisana)
+{   int8_t bit[4], chm[4];
+    uint32_t di, t;
 #if defined(TIERRA)||defined(ARGTIE)
-    I32s i;
+    int32_t i;
 #endif /* defined(TIERRA)||defined(ARGTIE) */
-	I32s j;
+	int32_t j;
     time_t tp;
     FILE *fp;
 
-    I8s gdt_gbits;
+    int8_t gdt_gbits;
 
 #if defined(TIERRA)||defined(ARGTIE)
     ThdTsTyArr codthdtstyarr[PLOIDY][NSTRTISTYP];
-    I8s fstlinprt=0,svincld,incld;
-    I32s lstmrk;
+    int8_t fstlinprt=0,svincld,incld;
+    int32_t lstmrk;
 #endif /* defined(TIERRA)||defined(ARGTIE) */
 
     if (!strcmp((const char *)file, (const char *)"-"))
         fp = stdout;
-    else if(!(fp=tfopen(file, (I8s *)"w")))
+    else if(!(fp=tfopen(file, (int8_t *)"w")))
     {   tsprintf((char *)(&(Fbuf[0])),
            "Tierra WritAscFile() unable to open WritAscFile file %s", file);
         porterrmsg(617,(char *)(&(Fbuf[0])),1);
@@ -1643,11 +1643,11 @@ void WritAscFile(Pgl g, I8s *file, I32s tarpt, double sucsiznslrat,
             ExePtrnHead(fp, exeptrn, &(expttsarr[0]), expttsarrcnt);
 
 #if defined(TIERRA)||defined(ARGTIE)
-            incld=(I8s)(-1);
-            lstmrk=(I8s)(-1);
+            incld=(int8_t)(-1);
+            lstmrk=(int8_t)(-1);
 #endif /* defined(TIERRA)||defined(ARGTIE) */
 
-            for (t = 0; t < (I32u)(g->gen.size); t++)
+            for (t = 0; t < (uint32_t)(g->gen.size); t++)
             {
                 di = g->genome[t];
                 bit[0]='0';
@@ -1656,7 +1656,7 @@ void WritAscFile(Pgl g, I8s *file, I32s tarpt, double sucsiznslrat,
                 gdt_gbits=0;
                 if(tarpt||exeptrn)
                 {   if(g->glst_thrdanadat.mtad_codsegbti.mgda_segbti)
-                        if(t<((I32u)(g->glst_thrdanadat.
+                        if(t<((uint32_t)(g->glst_thrdanadat.
                             mtad_codsegbti.mgda_ctrl.dync_elmaloc)))
                             if(g->glst_thrdanadat.mtad_codsegbti.
                                 mgda_segbti[t])
@@ -1686,8 +1686,8 @@ void WritAscFile(Pgl g, I8s *file, I32s tarpt, double sucsiznslrat,
 #endif /* defined(TIERRA)||defined(ARGTIE) */
 
                     tfprintf(fp, "%-8s; %s %.2x %3u",
-                        (I8u *)((di>=((I32u)InstNum))?
-                        ((I8s *)"data"):(id[di].mn)), bit, di, t);
+                        (uint8_t *)((di>=((uint32_t)InstNum))?
+                        ((int8_t *)"data"):(id[di].mn)), bit, di, t);
 
 #if defined(TIERRA)||defined(ARGTIE)
                     ExePtrnMrkLine(fp,g,t,j,exeptrn,
@@ -1731,9 +1731,9 @@ void WritAscFile(Pgl g, I8s *file, I32s tarpt, double sucsiznslrat,
  *             thread/"tissue" type array
  * expttsarrcnt - count of entries in expttsarr array
  */
-static void ExePtrnHead(FILE *fp, I32s exeptrn, I32s *expttsarr,
-    I32s expttsarrcnt)
-{   I32s i, ncols=(expttsarrcnt<NEXEPTRNCOLS)?expttsarrcnt:NEXEPTRNCOLS;
+static void ExePtrnHead(FILE *fp, int32_t exeptrn, int32_t *expttsarr,
+    int32_t expttsarrcnt)
+{   int32_t i, ncols=(expttsarrcnt<NEXEPTRNCOLS)?expttsarrcnt:NEXEPTRNCOLS;
 
     if(exeptrn)
     {   tfprintf(fp, "        ;            ");
@@ -1767,13 +1767,13 @@ static void ExePtrnHead(FILE *fp, I32s exeptrn, I32s *expttsarr,
  * incld - 0 - omit line from listing
  *         1 - include line in listing
  */
-static I8s IncLineChk(Pgl g, I32s t, I32s trkidx, I32s *lstmrk, I32s exeptrn,
-    I32s *expttsarr, I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr)
-{   I32s i,j;
+static int8_t IncLineChk(Pgl g, int32_t t, int32_t trkidx, int32_t *lstmrk, int32_t exeptrn,
+    int32_t *expttsarr, int32_t expttsarrcnt, ThdTsTyArr *codthdtstyarr)
+{   int32_t i,j;
     MemGenThrdDat *segbti_el;
     MemGenThrdDatEl *segbti_el2;
-    I32s segbtithraloc;
-    I8s incld, mrkflg=0;
+    int32_t segbtithraloc;
+    int8_t incld, mrkflg=0;
 
     if(exeptrn)
     {   incld=0;
@@ -1829,10 +1829,10 @@ static I8s IncLineChk(Pgl g, I32s t, I32s trkidx, I32s *lstmrk, I32s exeptrn,
  * expttsarrcnt - count of entries in expttsarr array
  * codthdtstyarr - pointer to "tissue type" table (indexed by thread id)
  */
-static void ExePtrnMrkLine(FILE *fp, Pgl g, I32s t, I32s trkidx, I32s exeptrn,
-    I32s *expttsarr, I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr)
-{   I32s i,j;
-    I32s segbtithraloc;
+static void ExePtrnMrkLine(FILE *fp, Pgl g, int32_t t, int32_t trkidx, int32_t exeptrn,
+    int32_t *expttsarr, int32_t expttsarrcnt, ThdTsTyArr *codthdtstyarr)
+{   int32_t i,j;
+    int32_t segbtithraloc;
     MemGenThrdDat *segbti_el;
     MemGenThrdDatEl *segbti_el2;
 
@@ -1872,8 +1872,8 @@ static void ExePtrnMrkLine(FILE *fp, Pgl g, I32s t, I32s trkidx, I32s exeptrn,
  * buf - scratch buffer for "bits" report
  */
 void WritEcoB(
-    I32u bits,
-    I8s *buf) /* changed by DAN */
+    uint32_t bits,
+    int8_t *buf) /* changed by DAN */
 {   int i, j;
 
     if (!buf)

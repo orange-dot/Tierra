@@ -22,7 +22,7 @@ void pnop(void) /* do nothing */
  *
  */
 void dec1s(void)
-{   I32s tval;
+{   int32_t tval;
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
@@ -72,7 +72,7 @@ void dec1s(void)
  */
 
 void dec2s(void)
-{   I32s tval0, tval1;
+{   int32_t tval0, tval1;
 
     is.iip = 1;
 #ifdef SHADOW
@@ -162,7 +162,7 @@ void dec2s(void)
 }
 
 void dec3s(void) /* decode three source values */
-{   I32s tval0, tval1, tval2;  /* use with: offset(), mal(), divide */
+{   int32_t tval0, tval1, tval2;  /* use with: offset(), mal(), divide */
 
     is.iip = 1;
 #ifdef SHADOW
@@ -205,7 +205,7 @@ void dec3s(void) /* decode three source values */
 }
 
 void dec4s(void) /* decode four source values */
-{   I32s tval0, tval1, tval2, tval3;  /* use with: divide */
+{   int32_t tval0, tval1, tval2, tval3;  /* use with: divide */
 
     is.iip = 1;
 #ifdef SHADOW
@@ -260,7 +260,7 @@ void dec4s(void) /* decode four source values */
  * Returns:
  */
 void dec1d(void)
-{   I32s tval;
+{   int32_t tval;
 
     is.iip = 1;
 #ifdef SHADOW
@@ -302,7 +302,7 @@ void dec1d(void)
  *
  */
 void dec1d1s(void)
-{   I32s a, tval0, tval1;
+{   int32_t a, tval0, tval1;
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
@@ -391,7 +391,7 @@ void dec1d1s(void)
  *
  */
 void dec1d2s(void) /* decode one destination register, two source values */
-{   I32s tval0, tval1=0, tval2;
+{   int32_t tval0, tval1=0, tval2;
 
     is.iip = 1;
 #ifdef SHADOW
@@ -441,7 +441,7 @@ void dec1d2s(void) /* decode one destination register, two source values */
  *
  */
 void dec2d2s(void)
-{   I32s tval0, tval1, tval2, tval3;
+{   int32_t tval0, tval1, tval2, tval3;
 
     is.iip = 1;
 #ifdef SHADOW
@@ -480,7 +480,7 @@ void dec2d2s(void)
     is.dran = SoupSize;
     if(!strcmp((const char *)(&(ce->c.d->mn[0])),
         (const char *)"omal"))
-    {   is.mode = (I8s)MemModeProt;
+    {   is.mode = (int8_t)MemModeProt;
         is.sval=ad(is.sval);
     }
 }
@@ -490,7 +490,7 @@ void dec2d2s(void)
  *
  */
 void dec3d2s(void) /* decode 3 destination registers, 2 source values */
-{   I32s tval0, tval1, tval2, tval3, tval4;
+{   int32_t tval0, tval1, tval2, tval3, tval4;
 
     is.iip = 1;
 #ifdef SHADOW
@@ -534,7 +534,7 @@ void dec3d2s(void) /* decode 3 destination registers, 2 source values */
     is.dran = SoupSize;
     if(!strcmp((const char *)(&(ce->c.d->mn[0])),
         (const char *)"omal"))
-    {   is.mode = (I8s)MemModeProt;
+    {   is.mode = (int8_t)MemModeProt;
         is.sval=ad(is.sval);
     }
 }
@@ -545,7 +545,7 @@ void dec3d2s(void) /* decode 3 destination registers, 2 source values */
  *
  */
 void dec1d3s(void)
-{   I32s tval0, tval1, tval2, tval3;
+{   int32_t tval0, tval1, tval2, tval3;
 
     is.iip = 1;
 #ifdef SHADOW
@@ -585,8 +585,8 @@ void dec1d3s(void)
         (const char *)"mal"))||
         (!strcmp((const char *)(&(ce->c.d->mn[0])),
         (const char *)"imal")))
-    {   is.mode2=(I8s)(((MalMode==6)&&(is.sval3<0))?1:MalMode);
-        is.mode=(I8s)MemModeProt;
+    {   is.mode2=(int8_t)(((MalMode==6)&&(is.sval3<0))?1:MalMode);
+        is.mode=(int8_t)MemModeProt;
     }
 }
 
@@ -624,8 +624,8 @@ void dec1d3s(void)
  * port of creature(s) with complementary get template
  */
 void pputicc(void)
-{   I32s a, s = 0, tval;
-    I8s md;
+{   int32_t a, s = 0, tval;
+    int8_t md;
 
     is.iip = 1;
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */
@@ -689,7 +689,7 @@ void pputicc(void)
  * is.sval2 = original value of destination instruction
  */
 void pmovid(void) /* soup [R0] = R1 */
-{   I32s  tval0, tval1, tval2;
+{   int32_t  tval0, tval1, tval2;
 
     is.iip = 1;
 #ifdef SHADOW
@@ -733,7 +733,7 @@ void pmovid(void) /* soup [R0] = R1 */
  * is.dran = range within which to contain destination register
  */
 void pmovdi(void) /* R0 = soup [R1] */
-{   I32s tval0, tval1, tval2;
+{   int32_t tval0, tval1, tval2;
 
     is.iip = 1;
 #ifdef SHADOW
@@ -777,7 +777,7 @@ void pmovdi(void) /* R0 = soup [R1] */
  * is.sval2 = original value of destination instruction
  */
 void pmovii(void)
-{   I32s tval0, tval1, tval2;
+{   int32_t tval0, tval1, tval2;
 
 #ifdef SHADOW
     if (ce->c.d->idf.H)
@@ -842,7 +842,7 @@ void pmovii(void)
  * is.sval = value to be pushed onto the stack
  */
 void ptcall(void) /* push ip to stack, outward template jump */
-{   I32s a, s = 0;              /* this maps to adr followed by push */
+{   int32_t a, s = 0;              /* this maps to adr followed by push */
     is.iip = 1;
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */
     while (1)   /* find size of template, s = size */
@@ -910,7 +910,7 @@ void ptcall(void) /* push ip to stack, outward template jump */
  * search for template, return address in ax
  */
 void decadr(void)
-{   I32s a, s = 0, tval0=0, tval1=0, tval2=0, tval3;
+{   int32_t a, s = 0, tval0=0, tval1=0, tval2=0, tval3;
 
     is.iip = 1;
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */
@@ -1021,7 +1021,7 @@ void decadr(void)
  * is.dran3 = range to maintain for is.dreg3
  */
 void decjmp(void) /* template jump: jmpo(), jmpb(), jmpf() */
-{   I32s a, s = 0, tval;
+{   int32_t a, s = 0, tval;
 
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */
     while (1)   /* find size of template, s = size */

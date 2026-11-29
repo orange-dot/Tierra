@@ -22,8 +22,8 @@
 
 
 typedef struct
-{   I32s x;                     /* x position (column) */
-    I32s y;                     /* y position (row) */
+{   int32_t x;                     /* x position (column) */
+    int32_t y;                     /* y position (row) */
 }
 Spos;                           /* last x,y position of cursor on screen */
 
@@ -51,7 +51,7 @@ void FEClear(void)
  * ENO - exit code
  *
  */
-void FEExit(I32s ENO)
+void FEExit(int32_t ENO)
 {
 
     fclose(sgfile);
@@ -65,9 +65,9 @@ void FEExit(I32s ENO)
  * FEGetch - position cursor and get character from keyboard
  *    x,y - cursor position
  *
- * returns: character as I32s integer
+ * returns: character as int32_t integer
  */
-I32s FEGetch(I32s x, I32s y)
+int32_t FEGetch(int32_t x, int32_t y)
 {
 
 char getchrtn;
@@ -76,7 +76,7 @@ char getchrtn;
     getchrtn=Fbuf[0];
 
     tiestrtme=tietime(NULL);
-    return (I32s)getchrtn;
+    return (int32_t)getchrtn;
 }
 
 /*
@@ -160,9 +160,9 @@ void SetDispVars(void)
  *               if histogram is in effect
  * str   - string to display
  */
-void FEPrintf(I32s scr_x, I32s scr_y, I32s scr_a, I32s slee, char *str)
+void FEPrintf(int32_t scr_x, int32_t scr_y, int32_t scr_a, int32_t slee, char *str)
 {
-    I32s len = strlen((const char *)str);
+    int32_t len = strlen((const char *)str);
 
 
 
@@ -213,7 +213,7 @@ void CtrBufStr(char *buf, int buflen, char *bufstr)
  *
  * returns: string in global FGSbuf buffer
  */
-void FEGetStr(I32s x, I32s y)
+void FEGetStr(int32_t x, int32_t y)
 {
 
 
@@ -229,7 +229,7 @@ void FEGetStr(I32s x, I32s y)
  * FEStats - update top two lines of Tierra display
  */
 void FEStats(void)
-{   I32s bfpsn;
+{   int32_t bfpsn;
 
     bfpsn=0;
     if (InstExe.m)
@@ -292,8 +292,8 @@ void T_sig_int(int sig)
  * data - parameter name
  *
  */
-void FEPrVQ(I8s *data)
-{   I8s found = 1;
+void FEPrVQ(int8_t *data)
+{   int8_t found = 1;
 
     if (vqu.type == 's')
         tsprintf((char *)(&(Fbuf[0])), "%s = %s\n", data, vqu.s);
@@ -315,7 +315,7 @@ void FEPrVQ(I8s *data)
  * FEMenu - Tierra main menu
  */
 void FEMenu(void)
-{   I8s answer;
+{   int8_t answer;
 
 
 
@@ -395,13 +395,13 @@ void FEMenu(void)
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
 
     while (1)
-    {   FEVidInit((I32s)0);
+    {   FEVidInit((int32_t)0);
         tsprintf((char *)(&(Fbuf[0])),"%s%s",
             "i-info  v-var  s-save  S-shell  q-save&quit",
             "  Q-quit  m-misc  c-continue |->");
 
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-        answer=(I8s)FEGetch(HLP_X+strlen(
+        answer=(int8_t)FEGetch(HLP_X+strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
         if (answer == 'c')
             break;
@@ -427,9 +427,9 @@ void FEMenu(void)
         FEClrmsg(MSG_Y,
             ((OPSYS == BCDOS) || (OPSYS == DJGPPDOS) ||
             ((OPSYS == AMIGADOS) && (FRONTEND == BASIC))
-            || (OPSYS == MACTIE) || (OPSYS == WIN32TIE) ?(I8s *)
+            || (OPSYS == MACTIE) || (OPSYS == WIN32TIE) ?(int8_t *)
 "                       Press Any Key for Menu ...                           "
-            :(I8s *)
+            :(int8_t *)
 "                    Press Interrupt Key for Menu ...                        "
         ));
     TC_Menu = 0;
@@ -439,12 +439,12 @@ void FEMenu(void)
  * GoSave - confirm soup save selection and save soup
  */
 void GoSave(void)
-{   I8s answer;
+{   int8_t answer;
 
-    FEVidInit((I32s)0);
+    FEVidInit((int32_t)0);
     tsprintf((char *)(&(Fbuf[0])), "Are you sure ? (y/n)->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     if ((answer == 'y') || (answer == 'Y'))
     {   tsprintf((char *)(&(Fbuf[0])),"Writing soup ...\n");
@@ -469,12 +469,12 @@ void GoShell(void)
  * GoSaveQuit - save soup and quit on confirmation
  */
 void GoSaveQuit(void)
-{   I8s answer;
+{   int8_t answer;
 
-    FEVidInit((I32s)0);
+    FEVidInit((int32_t)0);
     tsprintf((char *)(&(Fbuf[0])), "Are you sure ? (y/n)->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     if ((answer == 'y') || (answer == 'Y'))
     {   tsprintf((char *)(&(Fbuf[0])), "Writing soup ...\n");
@@ -493,12 +493,12 @@ void GoSaveQuit(void)
  * GoQuit - quit without soup save on confirmation
  */
 void GoQuit(void)
-{   I8s answer;
+{   int8_t answer;
 
-    FEVidInit((I32s)0);
+    FEVidInit((int32_t)0);
     tsprintf((char *)(&(Fbuf[0])), "Are you sure ? (y/n)->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer = (I8s)FEGetch(HLP_X+strlen(
+    answer = (int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     if ((answer == 'y') || (answer == 'Y'))
         FEExit(0);
@@ -508,13 +508,13 @@ void GoQuit(void)
  * GoVariable - Tierra parameter inquiry and alteration menu
  */
 void GoVariable(void)
-{   I8s answer;
+{   int8_t answer;
 
-    FEVidInit((I32s)0);
+    FEVidInit((int32_t)0);
     tsprintf((char *)(&(Fbuf[0])),
         "VAR |  a-alter variable  e-examine variable->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     if (answer == 'a')
         GoAlter();
@@ -527,8 +527,8 @@ void GoVariable(void)
  * GoAlter - Tierra parameter alteration
  */
 void GoAlter(void)
-{   I8s answer;
-    I32s TThreadAnalysis;
+{   int8_t answer;
+    int32_t TThreadAnalysis;
     int getavarrtn;
 
 
@@ -562,7 +562,7 @@ void GoAlter(void)
     }
     else
     {   ToggleLog(TierraLog, &tfp_log,
-            (I8s *)TIERRALOGNAME, &tielogpos);
+            (int8_t *)TIERRALOGNAME, &tielogpos);
         tsprintf((char *)(&(Fbuf[0])),
             "FE: Var change @ %d,%.5d - %.30s\n",
             InstExe.m, InstExe.i, FGSbuf);
@@ -571,7 +571,7 @@ void GoAlter(void)
         FEStats();
         CtrBufStr(&(Fbuf[0]),COLS, "hit any key to continue");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-        answer=(I8s)FEGetch(HLP_X+strlen(
+        answer=(int8_t)FEGetch(HLP_X+strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
     }
 
@@ -594,16 +594,16 @@ void GoAlter(void)
         else
         {   if((!TThreadAnalysis)&&(ThreadAnalysis))
             {   OpenGeneBanker();
-                ThrdAnaTimeLastOn=(I32s)tietime(NULL);
+                ThrdAnaTimeLastOn=(int32_t)tietime(NULL);
             }
         }
     }
 
 #ifdef TIERRA
     if(TierraSleep)
-    {   CpuLoadLimitRunTime=(I32s)(CpuLoadLimitProp*
+    {   CpuLoadLimitRunTime=(int32_t)(CpuLoadLimitProp*
             ((double)CpuLoadLimitPeriod));
-        CpuLoadLimitSleepTime=(I32s)((1.0-CpuLoadLimitProp)*
+        CpuLoadLimitSleepTime=(int32_t)((1.0-CpuLoadLimitProp)*
             ((double)CpuLoadLimitPeriod));
     }
 #endif /* TIERRA */
@@ -613,7 +613,7 @@ void GoAlter(void)
  * GoExamine - Tierra parameter inquiry
  */
 void GoExamine(void)
-{   I8s answer;
+{   int8_t answer;
 
 
     tsprintf((char *)(&(Fbuf[0])),
@@ -636,7 +636,7 @@ void GoExamine(void)
         FEStats();
         CtrBufStr(&(Fbuf[0]),COLS, "hit any key to continue");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-        answer=(I8s)FEGetch(HLP_X+strlen(
+        answer=(int8_t)FEGetch(HLP_X+strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
     }
 }
@@ -645,9 +645,9 @@ void GoExamine(void)
  * GoInfo - Tierra histogram mode menu
  */
 void GoInfo(void)
-{   I8s answer;
+{   int8_t answer;
 
-    FEVidInit((I32s)0);
+    FEVidInit((int32_t)0);
 #ifdef MEM_PROF
     tsprintf((char *)(&(Buf85[0])),
         "TotNumAloc: %8d DynMemUse: %8d seed: %d",
@@ -661,7 +661,7 @@ void GoInfo(void)
     tsprintf((char *)(&(Fbuf[0])),
         "INFO | p-plan s-size g-gen m-mem z-size_query e-reprod_eff >");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     switch (answer)
     {   case 'p':
@@ -712,8 +712,8 @@ void GoPlan(void)
  */
 
 void GoSizeQuery(void)
-{   I32s abortflag, num_spec;
-    I32s size_class;
+{   int32_t abortflag, num_spec;
+    int32_t size_class;
     size_buf *buf;
 
     OpenGeneBanker();
@@ -790,9 +790,9 @@ void GoGene(void)
  *    
  */
 void GoMisc(void)
-{   I8s  answer;
+{   int8_t  answer;
 
-    FEVidInit((I32s)0);
+    FEVidInit((int32_t)0);
     tsprintf((char *)(&(Fbuf[0])),
         "VER=%5.2f PLOIDY=%d  %s %s %s %s %s\n", VER,PLOIDY,
 #ifdef ERRORTIE
@@ -838,7 +838,7 @@ void GoMisc(void)
         "m-more"
         );
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))),HLP_Y);
     switch(answer)
     {   case 'H':                  /* Histo Logging */
@@ -887,8 +887,8 @@ void GoHistoLog(void)
  * GoInject - manual genome injection function
  */
 void GoInject(void)
-{   I32s injectnum, prefinjaddr, actnuminject;
-    I32s abortflag;
+{   int32_t injectnum, prefinjaddr, actnuminject;
+    int32_t abortflag;
     GlIndex injgen;
     char injgennam[8];
     GList *g;
@@ -904,7 +904,7 @@ void GoInject(void)
         if (!abortflag)
         {   tsprintf(&(injgennam[0]), "%.4d%-3s",
                 injgen.si, Int2Lbl(injgen.gi));
-            if((g=GetAGen((I8s *)(&(injgennam[0])))) != 0 )
+            if((g=GetAGen((int8_t *)(&(injgennam[0])))) != 0 )
             {   FreeGen(g);
                 break;
             }
@@ -959,7 +959,7 @@ void GoInject(void)
             }
             if (!abortflag)
             {   actnuminject=InjectFromBank(
-                    (I8s *)(&(injgennam[0])),
+                    (int8_t *)(&(injgennam[0])),
                     prefinjaddr,0,injectnum);
                 if (actnuminject != injectnum)
                 {   tsprintf((char *)(&(Fbuf[0])),
@@ -975,7 +975,7 @@ void GoInject(void)
 /*
  * FEClrmsg - clear Tierra display message area
  */
-void FEClrmsg(I32s n, I8s *buf)
+void FEClrmsg(int32_t n, int8_t *buf)
 {
 
 
@@ -992,7 +992,7 @@ void FEClrmsg(I32s n, I8s *buf)
  * FEVidInit - initialize display for selected display/histogram mode
  * mode - display mode
  */
-void FEVidInit(I32s mode)
+void FEVidInit(int32_t mode)
 {
 
 
@@ -1010,7 +1010,7 @@ void FEVidInit(I32s mode)
  * KeyHit - returns 1 if key is hit
  */
 #if (OPSYS == BCDOS) || (OPSYS == DJGPPDOS) || (OPSYS == WIN32TIE)
-I8s KeyHit()
+int8_t KeyHit()
 {   if(!TC_Menu)
     {
         if(kbhit())
@@ -1018,7 +1018,7 @@ I8s KeyHit()
             TC_Menu=1;
         }
     }
-    return (I8s)TC_Menu;
+    return (int8_t)TC_Menu;
 }
 #endif /* (OPSYS == BCDOS) || (OPSYS == DJGPPDOS) || (OPSYS == WIN32TIE) */
 
@@ -1032,8 +1032,8 @@ I8s KeyHit()
  * buff    - message to display
  *
  */
-void FEError(I32s errno1, I32s exit, I32s write, char *buff)
-{   I8s ch;
+void FEError(int32_t errno1, int32_t exit, int32_t write, char *buff)
+{   int8_t ch;
 
     if (buff[0] != 0)
     {   FEPrintf(ERR_X, ERR_Y, 1, 0, buff);
@@ -1062,7 +1062,7 @@ void FEError(I32s errno1, I32s exit, I32s write, char *buff)
         if (hangup)
             FEMenu();
 
-        ch = (I8s)FEGetch(-1, -1);
+        ch = (int8_t)FEGetch(-1, -1);
 
         FEExit(errno1);
     }
@@ -1077,7 +1077,7 @@ void FEError(I32s errno1, I32s exit, I32s write, char *buff)
  *          tielog - 0 - do not add entries to tierra.log
  *                   1 - add entries to tierra.log
  */
-void FEPlan(I32s tielog)
+void FEPlan(int32_t tielog)
 {   time_t tp;
     double gtypentrp, szclsentrp;
 
@@ -1267,8 +1267,8 @@ void FEPlan(I32s tielog)
  *         1 - turn gene banker on and build gene bank
  *
  */
-void ChangeGeneBnker(I32s gb)
-{   I32s ar, ci, flag;
+void ChangeGeneBnker(int32_t gb)
+{   int32_t ar, ci, flag;
     Pcells cp;
 
     if (gb)
@@ -1371,16 +1371,16 @@ void GoHistoCtrl(void)
  *            move up/down one page
  */
 void PageHist(void)
-{   I8s answer;
-    I32s maxhistostrt, loopflag;
+{   int8_t answer;
+    int32_t maxhistostrt, loopflag;
 
     loopflag=1;
     while(loopflag)
-    {   FEVidInit((I32s)0);
+    {   FEVidInit((int32_t)0);
         tsprintf((char *)(&(Fbuf[0])),
             "U-pg up  D-pg dwn  u-scroll up  d-scroll dwn  q-quit->");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-        answer=(I8s)FEGetch(HLP_X+strlen(
+        answer=(int8_t)FEGetch(HLP_X+strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
         switch (answer)
         {   case 'U':
@@ -1413,12 +1413,12 @@ void PageHist(void)
  *                      genotype or size class
  */
 void GoReprodEff(void)
-{   I8s answer;
+{   int8_t answer;
 
     tsprintf((char *)(&(Fbuf[0])),
         "Reprod Effic | s-size_avg  g-genome->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     switch (answer)
     {   case 's':  /* size class avg reprod eff */
@@ -1469,13 +1469,13 @@ void GoSizRprdEff(void)
  * return : EffDaught - selected daughter
  */
 void GoRprdEffDaught(int *abortflag)
-{   I8s answer;
+{   int8_t answer;
 
     (*abortflag) = 0;
     tsprintf((char *)(&(Fbuf[0])),
         "Reprod Effic | 1-1st_daught  2-2nd_daught->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))),HLP_Y);
     switch(answer)
     {   case '1':
@@ -1526,7 +1526,7 @@ void GoGenRprdEff(void)
  *             SIZE_FREQ
  */
 void SizeSortOrder(int *abortflag, int mode)
-{   I8s answer;
+{   int8_t answer;
 
     (*abortflag) = 0;
     if (mode == SIZ_EFF)
@@ -1536,7 +1536,7 @@ void SizeSortOrder(int *abortflag, int mode)
         tsprintf((char *)(&(Fbuf[0])),
             "sort order | f-freq/size  s-size/freq ->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     switch(answer)
     {   case 'f':  /* frequency/size */
@@ -1563,7 +1563,7 @@ void SizeSortOrder(int *abortflag, int mode)
  * GenSortOrder - specify genome type histogram sorting order
  **********************************************************************/
 void GenSortOrder(int *abortflag, int mode)
-{   I8s answer;
+{   int8_t answer;
 
     (*abortflag) = 0;
     if (mode == GEN_EFF)
@@ -1573,7 +1573,7 @@ void GenSortOrder(int *abortflag, int mode)
         tsprintf((char *)(&(Fbuf[0])),
             "sort order | f-freq/gen  g-gen/freq ->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     switch (answer)
     {   case 'f':  /* frequency/genotype */
@@ -1595,7 +1595,7 @@ void GenSortOrder(int *abortflag, int mode)
  *                 Tierra node on/off line
  */
 void GoMiscMore(void)
-{   I8s  answer;
+{   int8_t  answer;
 
     tsprintf((char *)(&(Fbuf[0])), "O-Histo Ctrl %s %s %s->",
    "", ""
@@ -1606,7 +1606,7 @@ void GoMiscMore(void)
 #endif /* MEM_PROF */
     );
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer=(I8s)FEGetch(HLP_X+strlen(
+    answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     switch(answer)
     {   case 'O':                  /* Display Control */
@@ -1630,8 +1630,8 @@ void GoMiscMore(void)
  * return : 0 - histogram not in effect
  *          1 - histogram is in effect
  */
-I32s HistoInEffect(void)
-{   I32s histoflag;
+int32_t HistoInEffect(void)
+{   int32_t histoflag;
 
     switch(IMode){
         case SIZ_HIST:
@@ -1679,17 +1679,17 @@ void SetPlanMSG_Y(void)
  *
  * n - number of line to clear
  */
-void FECeol(I32s n)
+void FECeol(int32_t n)
 {
 
 
 }
 
 static void CalcEntropy(double *gtypentrp, double *szclsentrp)
-{   I32s sizclsidx, szclspop, szclstot=0;
+{   int32_t sizclsidx, szclspop, szclstot=0;
     double szclsfrq;
 
-    I32s gnotypidx, gtyppop, gtyptot=0;
+    int32_t gnotypidx, gtyppop, gtyptot=0;
     double gtypfrq;
 
     double log2=log(2.0);

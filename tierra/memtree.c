@@ -342,10 +342,10 @@
 
 /* Declare private internal functions */
 
-static void deletenode (I32s Hp pa, Pmf victim);
-static void demote (I32s Hp pa, Pmf victim);
-static void promote (I32s Hp pa, Pmf riser);
-static I32s memnode (void);
+static void deletenode (int32_t Hp pa, Pmf victim);
+static void demote (int32_t Hp pa, Pmf victim);
+static void promote (int32_t Hp pa, Pmf riser);
+static int32_t memnode (void);
 
 
 /*  _________________________________________________
@@ -440,7 +440,7 @@ void MemInit(void)
    allocator; CJS, Santa Fe, July 1992.                   */
 
 
-I8s IsFree(I32s x)
+int8_t IsFree(int32_t x)
 {
 
     Pmf a,                      /* Addr of memory node array */
@@ -566,14 +566,14 @@ I8s IsFree(I32s x)
    and the most generous allowable tolerance.        */
 
 
-I32s MemAlloc(I32s size, I32s pref, I32s tol)
+int32_t MemAlloc(int32_t size, int32_t pref, int32_t tol)
 {
 
     Pmf a,                      /* Addr of memory node array */
         c,                      /* Addr of current memory node */
         e;                      /* Addr of new memory node */
 
-    I32s Hp b,                  /* Addr of parental `ptr' to c */
+    int32_t Hp b,                  /* Addr of parental `ptr' to c */
         Hp pa=0,                /* Addr of `ptr' to best node */
         best,                   /* Distance to nearest node */
         oc,                     /* Offset of node `c' in array */
@@ -725,7 +725,7 @@ I32s MemAlloc(I32s size, I32s pref, I32s tol)
        See note in `memnode' on relocation of ptrs.  */
 
     oc = c - a; /* Convert ptrs to offsets */
-    opa = pa - (I32s Hp) a;
+    opa = pa - (int32_t Hp) a;
 
     oe = memnode();  /* Acquire new memory node */
 
@@ -735,7 +735,7 @@ I32s MemAlloc(I32s size, I32s pref, I32s tol)
     a = FreeMemry;  /* Addr of (new) node array */
 
     c = a + oc; /* Reset my  node ptrs */
-    pa = (I32s Hp) a + opa;
+    pa = (int32_t Hp) a + opa;
 
     e = a + oe; /* Addr of new memory node */
 
@@ -915,14 +915,14 @@ I32s MemAlloc(I32s size, I32s pref, I32s tol)
    SoupSize = size of soup in instr slots      :  Not changed  */
 
 
-void MemDealloc(I32s addr, I32s size)
+void MemDealloc(int32_t addr, int32_t size)
 {
 
     Pmf a,                      /* Addr of memory node array */
         c,                      /* Addr of current memory node */
         e;                      /* Addr of the second neighbour */
 
-    I32s Hp d,                  /* Addr of parental `ptr' to e */
+    int32_t Hp d,                  /* Addr of parental `ptr' to e */
         Hp pa,                  /* Addr of ptr to inserted node */
         pas,                    /* Size of node containing ptr */
         Hp lh,                  /* Left hook for root insertion */
@@ -1049,7 +1049,7 @@ void MemDealloc(I32s addr, I32s size)
 
     *lh = *rh = 0;  /* Clear both the hooks */
 
-    opa = pa - (I32s Hp) a;  /* Convert ptr to offset */
+    opa = pa - (int32_t Hp) a;  /* Convert ptr to offset */
 
     oc = memnode();  /* Acquire new memory node */
 
@@ -1058,7 +1058,7 @@ void MemDealloc(I32s addr, I32s size)
 
     a = FreeMemry;  /* Addr of (new) node array */
 
-    pa = (I32s Hp) a + opa;  /* Relocated parental ptr */
+    pa = (int32_t Hp) a + opa;  /* Relocated parental ptr */
     c = a + oc; /* Addr of new memory node */
 
     c->l = scratch.l;  /* Copy ptrs from scratch */
@@ -1330,12 +1330,12 @@ void MemDealloc(I32s addr, I32s size)
    responsibility of the caller.    */
 
 
-static void deletenode(I32s Hp pa, Pmf victim)
+static void deletenode(int32_t Hp pa, Pmf victim)
 {
 
     Pmf a;                      /* Addr of the memory node array */
 
-    I32s lb, rb;                /* `Ptrs' for left and right branch */
+    int32_t lb, rb;                /* `Ptrs' for left and right branch */
 
     a = FreeMemry;  /* Addr of node array */
     lb = victim->l;  /* Index of the left son */
@@ -1381,12 +1381,12 @@ static void deletenode(I32s Hp pa, Pmf victim)
    nected to the given father.      */
 
 
-static void demote(I32s Hp pa, Pmf victim)
+static void demote(int32_t Hp pa, Pmf victim)
 {
 
     Pmf a;                      /* Addr of the memory node array */
 
-    I32s lb, rb;                /* `Ptrs' for left and right branch */
+    int32_t lb, rb;                /* `Ptrs' for left and right branch */
 
     a = FreeMemry;  /* Addr of the node array */
     lb = victim->l;  /* Index of the left son */
@@ -1433,13 +1433,13 @@ static void demote(I32s Hp pa, Pmf victim)
    tree, and must require promotion.    */
 
 
-static void promote(I32s Hp pa, Pmf riser)
+static void promote(int32_t Hp pa, Pmf riser)
 {
 
     Pmf a,                      /* Address of the memory node array */
         c;                      /* Addr of current node in old tree */
 
-    I32s Hp lh,                 /* Left hook for root insertion */
+    int32_t Hp lh,                 /* Left hook for root insertion */
         Hp rh,                  /* Right hook for root insertion */
         ls, rs;                 /* Indices for left,right subtree */
 
@@ -1578,11 +1578,11 @@ static void promote(I32s Hp pa, Pmf riser)
    w = FreeMemry + ow;     Addr of new node   */
 
 
-static I32s memnode(void)
+static int32_t memnode(void)
 {
 
     Pmf a;                      /* Addr of memory node array */
-    I32s b;                     /* Index of the winning node */
+    int32_t b;                     /* Index of the winning node */
 
     a = FreeMemry;  /* Addr of the node array */
     b = a->l;   /* Magic for available nodes */
@@ -1609,8 +1609,8 @@ static I32s memnode(void)
         return (0);  /* Supply nothing whatever */
 
     a = (Pmf) threcalloc((void *) a,  /* Enlarge node array */
-        (I32u) (2 * b * sizeof(MemFr)),  /* Desired array size */
-        (I32u) (b * sizeof(MemFr)), 1907);  /* Old size of array */
+        (uint32_t) (2 * b * sizeof(MemFr)),  /* Desired array size */
+        (uint32_t) (b * sizeof(MemFr)), 1907);  /* Old size of array */
 
     if (a == NULL)  /* If insuf system memory */
         return (0);  /* Supply nothing whatever */

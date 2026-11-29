@@ -38,11 +38,11 @@
  */
 void CheckGenotype(
     Dem *cd, /* demography structure of cell to be checked */
-    I32s flags,
-    I32s *lsiz_sl,
+    int32_t flags,
+    int32_t *lsiz_sl,
     SList Fp Fp Fp lsl)
-{   I32s si;
-    I32s gi;
+{   int32_t si;
+    int32_t gi;
 
     si = cd->gen.size;
     if (IsNewSize(si, *lsiz_sl, *lsl))
@@ -77,14 +77,14 @@ void CheckGenotype(
 void DivGenBook(
     Pcells cp,
     Event InstExe, /* current time */
-    I32s reaped, /* 1 = the reaper has acted */
-    I32s mom, /* 1 = this is a mother cell, otherwise it it a daughter */
-    I32s same, /* 1 = daughter is same genotype as mother */
-    I32s disk, /* 1 = this creature came from the outside (Inject) */
-    I32s mutflag)
+    int32_t reaped, /* 1 = the reaper has acted */
+    int32_t mom, /* 1 = this is a mother cell, otherwise it it a daughter */
+    int32_t same, /* 1 = daughter is same genotype as mother */
+    int32_t disk, /* 1 = this creature came from the outside (Inject) */
+    int32_t mutflag)
 {   GList *tgl, *tcgl, *otcgl=0;
     float maxp, maxi=0;
-    I32s si, gi, gbupdflg, origgi;
+    int32_t si, gi, gbupdflg, origgi;
     Pcells nc;
 
     if (mom) /* this code deals only with the mother of the cell being born */
@@ -237,11 +237,11 @@ void DivGenBook(
  * cp - pointer to cell
  * mutflag - 1 = called for mutation bookeeping
  */
-void ReapGenBook(Pcells cp, I32s mutflag)
+void ReapGenBook(Pcells cp, int32_t mutflag)
 {   Pgl tgl;
-    I32s si = cp->d.gen.size;
-    I32s gi = cp->d.gi;
-    I32s origgi = cp->d.origgi;
+    int32_t si = cp->d.gen.size;
+    int32_t gi = cp->d.gi;
+    int32_t origgi = cp->d.origgi;
 
     tgl = sl[si]->g[gi];
 
@@ -394,7 +394,7 @@ void ReapGenBook(Pcells cp, I32s mutflag)
  * Returns: 0 = size class already exists
  *          1 = new size class
  */
-I8s IsNewSize(I32s si, I32s lsiz_sl, SList Fp Fp lsl)
+int8_t IsNewSize(int32_t si, int32_t lsiz_sl, SList Fp Fp lsl)
 {   if (si < lsiz_sl && lsl[si])
         return 0;
     return 1;
@@ -423,11 +423,11 @@ I8s IsNewSize(I32s si, I32s lsiz_sl, SList Fp Fp lsl)
  * lsiz_sl - size of size list array
  * lsl - pointer to size list array
  */
-void NewSize(Dem *cd, I32s flags, I32s *lsiz_sl, SList Fp Fp Fp lsl)
+void NewSize(Dem *cd, int32_t flags, int32_t *lsiz_sl, SList Fp Fp Fp lsl)
 {   static char *ext[] =
     {"gen", "tmp"};
-    I32s i, si, exi;
-    I32s gi;
+    int32_t i, si, exi;
+    int32_t gi;
     Pgl sgl = NULL;
     FILE *afp;
     head_t head;
@@ -451,18 +451,18 @@ void NewSize(Dem *cd, I32s flags, I32s *lsiz_sl, SList Fp Fp Fp lsl)
     (*lsl)[si] = (SList *) tcalloc(1, sizeof(SList), 1400);
     (*lsl)[si]->a_num = 20;
     (*lsl)[si]->g = (Pgl Fp) tcalloc(20, sizeof(Pgl), 1401);
-    (*lsl)[si]->hash = (I32s Fp) tcalloc(20, sizeof(I32s), 1405);
+    (*lsl)[si]->hash = (int32_t Fp) tcalloc(20, sizeof(int32_t), 1405);
 
     /* read gene definition table */
     ReadGenDef(&((*lsl)[si]->slst_gendef),
-        &((*lsl)[si]->genelkup), si, (I8s *)"", &(GenebankPath[0]));
+        &((*lsl)[si]->genelkup), si, (int8_t *)"", &(GenebankPath[0]));
 
     if (IsBit(flags, 3))  /* use for old soups, and cumulative genebanks */
         for (exi = 0; exi < 2; exi++)
             if (IsBit(flags, exi))
             {   tsprintf((char *)(&(Buff[0])), "%s%.4d.%s",
                     GenebankPath, si, ext[exi]);
-                if (!(afp = tfopen(Buff, (I8s *)"rb")))
+                if (!(afp = tfopen(Buff, (int8_t *)"rb")))
                     continue;
                 head = read_head(afp);
                 indx = read_indx(afp, &head);
@@ -475,10 +475,10 @@ void NewSize(Dem *cd, I32s flags, I32s *lsiz_sl, SList Fp Fp Fp lsl)
                             trecalloc((void *) ((*lsl)[si]->g),
                             sizeof(Pgl) * (gi + 1),
                             sizeof(Pgl) * (*lsl)[si]->a_num, 1401);
-                        (*lsl)[si]->hash = (I32s Fp)
+                        (*lsl)[si]->hash = (int32_t Fp)
                             trecalloc((void *) ((*lsl)[si]->hash),
-                            sizeof(I32s) * (gi + 1),
-                            sizeof(I32s) * (*lsl)[si]->a_num, 1405);
+                            sizeof(int32_t) * (gi + 1),
+                            sizeof(int32_t) * (*lsl)[si]->a_num, 1405);
                         (*lsl)[si]->a_num = gi + 1;
                     }
                     (*lsl)[si]->hash[gi] = sgl->hash;
@@ -505,11 +505,11 @@ void NewSize(Dem *cd, I32s flags, I32s *lsiz_sl, SList Fp Fp Fp lsl)
  * si - size to add
  * tl - pointer to TmpList array
  */
-void TmplAdd(I32s si, TmpList *tl)
-{   I32s i = 0;
+void TmplAdd(int32_t si, TmpList *tl)
+{   int32_t i = 0;
 
     if (!(tl->n))
-    {   tl->l = (I32s *) tcalloc(1, sizeof(I32s), 1406);
+    {   tl->l = (int32_t *) tcalloc(1, sizeof(int32_t), 1406);
         tl->n = 1;
         tl->l[0] = si;
     }
@@ -518,9 +518,9 @@ void TmplAdd(I32s si, TmpList *tl)
             if (tl->l[i] == si)
                 break;
     if (i == tl->n)
-    {   tl->l = (I32s *) trecalloc((void *) tl->l,
-            sizeof(I32s) * (tl->n + 1),
-            sizeof(I32s) * tl->n, 1406);
+    {   tl->l = (int32_t *) trecalloc((void *) tl->l,
+            sizeof(int32_t) * (tl->n + 1),
+            sizeof(int32_t) * tl->n, 1406);
         tl->l[tl->n] = si;
         tl->n++;
     }
@@ -532,8 +532,8 @@ void TmplAdd(I32s si, TmpList *tl)
  * si - size to remove
  * tl - pointer to TmpList array
  */
-void TmplRem(I32s si, TmpList *tl)
-{   I32s i, j, *p = NULL;
+void TmplRem(int32_t si, TmpList *tl)
+{   int32_t i, j, *p = NULL;
 
     if (!(tl->n))
     {   tsprintf((char *)(&(Fbuf[0])),
@@ -547,7 +547,7 @@ void TmplRem(I32s si, TmpList *tl)
         return;
     else
     {   if (tl->n - 1 > 0)
-        {   p = (I32s *) tcalloc((tl->n - 1), sizeof(I32s), 1406);
+        {   p = (int32_t *) tcalloc((tl->n - 1), sizeof(int32_t), 1406);
             for (i = 0, j = 0; j < tl->n; i++, j++)
             {   if (tl->l[j] == si)
                 {   j++;
@@ -556,7 +556,7 @@ void TmplRem(I32s si, TmpList *tl)
                 p[i] = tl->l[j];
             }
         }
-        tfree(tl->l, tl->n * sizeof(I32s), 1406);
+        tfree(tl->l, tl->n * sizeof(int32_t), 1406);
         tl->l = NULL;
         if (p)
             tl->l = p;
@@ -590,13 +590,13 @@ void TmplRem(I32s si, TmpList *tl)
  *
  * Returns: returns GList index of the genotype in the rambank
  */
-I32s IsInGenQueue(
+int32_t IsInGenQueue(
     Dem *cd, /* returns the index of the genotype in the list */
-    I32s hash,
+    int32_t hash,
     SList Fp Fp lsl,
-    I32s flags)
-{   I32s si = cd->gen.size, lhash, i;
-    I32s gi = cd->gi;
+    int32_t flags)
+{   int32_t si = cd->gen.size, lhash, i;
+    int32_t gi = cd->gi;
     GList *tgl;
 
     if(((!IsBit(flags, 2))||IsBit(flags, 2))&&(gi>=0))
@@ -614,7 +614,7 @@ I32s IsInGenQueue(
                 cd->genome+cd->mg.p,
                 tgl->genome+cd->mg.p))
             {   if(hash==lhash)
-                    return (I32s)i;
+                    return (int32_t)i;
 #ifdef ERRORTIE
                 else
                 {   tsprintf((char *)(&(Fbuf[0])),
@@ -637,10 +637,10 @@ I32s IsInGenQueue(
  * Each genotype that is read will be placed in the genequeue and the complete
  * genome will be placed in the rambank.
  */
-I32s IsInGenBank(Dem *cd, I32s hash, I32s flags, SList Fp Fp lsl)
-{   I32s si = cd->gen.size;
-    I32s j, n;
-    I32s gi = cd->gi, gih = -1;
+int32_t IsInGenBank(Dem *cd, int32_t hash, int32_t flags, SList Fp Fp lsl)
+{   int32_t si = cd->gen.size;
+    int32_t j, n;
+    int32_t gi = cd->gi, gih = -1;
     Pgl g;
     FILE *afp;
     head_t head;
@@ -656,11 +656,11 @@ I32s IsInGenBank(Dem *cd, I32s hash, I32s flags, SList Fp Fp lsl)
 
     if (!IsBit(flags, 2))  /* we are not starting up a soup */
     {   for (j = 0; j < lsl[si]->a_num; j++)
-        {   if(!((((I32u)((unsigned long)(lsl[si]->g[j])))>(I32u)0)&&
+        {   if(!((((uint32_t)((unsigned long)(lsl[si]->g[j])))>(uint32_t)0)&&
                 (TNULL(lsl[si]->g[j]))))
                 continue;
             if((lsl[si]->hash[j])==hash)
-            {   gih=(I32s)j;
+            {   gih=(int32_t)j;
                 break;
             }
         }
@@ -671,7 +671,7 @@ I32s IsInGenBank(Dem *cd, I32s hash, I32s flags, SList Fp Fp lsl)
     tsprintf((char *)(&(Buff[0])),
         (char *)"%s%.4d.gen",GenebankPath, si);
 
-    if((afp=tfopen(Buff, (I8s *)"rb"))!=0)
+    if((afp=tfopen(Buff, (int8_t *)"rb"))!=0)
     {   head=read_head(afp);
         indx=read_indx(afp, &head);
     }
@@ -682,9 +682,9 @@ I32s IsInGenBank(Dem *cd, I32s hash, I32s flags, SList Fp Fp lsl)
     {   if (gi >= lsl[si]->a_num)
         {   lsl[si]->g = (Pgl Fp) trecalloc((void *) (lsl[si]->g),
                 sizeof(Pgl) * (gi + 1), sizeof(Pgl) * lsl[si]->a_num, 1401);
-            lsl[si]->hash = (I32s Fp) trecalloc((void *) (lsl[si]->hash),
-                sizeof(I32s) * (gi + 1),
-                sizeof(I32s) * lsl[si]->a_num, 1405);
+            lsl[si]->hash = (int32_t Fp) trecalloc((void *) (lsl[si]->hash),
+                sizeof(int32_t) * (gi + 1),
+                sizeof(int32_t) * lsl[si]->a_num, 1405);
             lsl[si]->a_num = gi + 1;
         }
         n=find_gen(indx, Int2Lbl(gi), head.n);
@@ -731,7 +731,7 @@ I32s IsInGenBank(Dem *cd, I32s hash, I32s flags, SList Fp Fp lsl)
            * a list of what is on disk. 
          */
         for (j = 0; j < lsl[si]->a_num; j++)
-        {   if(!(((((I32u)((unsigned long)(lsl[si]->g[j])))>(I32u)0)&&
+        {   if(!(((((uint32_t)((unsigned long)(lsl[si]->g[j])))>(uint32_t)0)&&
                 (TNULL(lsl[si]->g[j])))
                 ||((!(lsl[si]->g[j]))&&(IsBit(flags, 2)))))
                 continue;
@@ -764,14 +764,14 @@ I32s IsInGenBank(Dem *cd, I32s hash, I32s flags, SList Fp Fp lsl)
                     IsSameGen(cd->mg.s, (FpInst) (cd->genome + cd->mg.p),
                     g->genome + cd->mg.p))
                 {   cd->gen = g->gen;
-                    cd->gi = (I32s)j;
+                    cd->gi = (int32_t)j;
                     if (indx)
                     {   thfree((void *) indx, head.n_alloc * sizeof(indx_t),
                             600);
                         indx = NULL;
                     }
                     tfclose(afp);
-                    return (I32s) j;
+                    return (int32_t) j;
                 }
             }
         }
@@ -795,11 +795,11 @@ I32s IsInGenBank(Dem *cd, I32s hash, I32s flags, SList Fp Fp lsl)
 /*
  * add a new genotype to the RAM list
  */
-I32s NewGenotype(Dem *cd, I32s hash, SList Fp Fp lsl, I32s flags)
+int32_t NewGenotype(Dem *cd, int32_t hash, SList Fp Fp lsl, int32_t flags)
 {   Pgl tgl;
-    I32s i, size = cd->gen.size;
-    I32s gi=0;
-    I8s found = 0;
+    int32_t i, size = cd->gen.size;
+    int32_t gi=0;
+    int8_t found = 0;
 
     if((cd->gi)>=0)
     {       gi=cd->gi;
@@ -808,7 +808,7 @@ I32s NewGenotype(Dem *cd, I32s hash, SList Fp Fp lsl, I32s flags)
     else
         for (i = 0; i < lsl[size]->a_num; i++)
             if (!lsl[size]->g[i])
-            {   gi = (I32s)i;
+            {   gi = (int32_t)i;
                 found = 1;
                 break;
             }
@@ -816,8 +816,8 @@ I32s NewGenotype(Dem *cd, I32s hash, SList Fp Fp lsl, I32s flags)
     {   gi = lsl[size]->a_num;
         lsl[size]->g = (Pgl Fp) trecalloc((void *) (lsl[size]->g),
             sizeof(Pgl) * (gi + 4), sizeof(Pgl) * gi, 1401);
-        lsl[size]->hash = (I32s Fp) trecalloc((void *) (lsl[size]->hash),
-            sizeof(I32s) * (gi + 4), sizeof(I32s) * gi, 1405);
+        lsl[size]->hash = (int32_t Fp) trecalloc((void *) (lsl[size]->hash),
+            sizeof(int32_t) * (gi + 4), sizeof(int32_t) * gi, 1405);
         lsl[size]->a_num += 4;
     }
     lsl[size]->hash[gi] = hash;
@@ -848,7 +848,7 @@ I32s NewGenotype(Dem *cd, I32s hash, SList Fp Fp lsl, I32s flags)
 /*
    tgl->track = cd->tr;
  */
-    return (I32s)gi;
+    return (int32_t)gi;
 }
 
 /*
@@ -860,7 +860,7 @@ I32s NewGenotype(Dem *cd, I32s hash, SList Fp Fp lsl, I32s flags)
  */
 GList *gq_read(int si, int gi)
 {   GList *p = sl[si]->g[gi];
-    I32s n;
+    int32_t n;
     FILE *fp;
     head_t head;
     indx_t *indx, *tindx;
@@ -869,7 +869,7 @@ GList *gq_read(int si, int gi)
         return p;
     tsprintf((char *)(&(Buff[0])),
         "%s%.4d.%s", GenebankPath,
-        si, (((I32u)((unsigned long)p))==(I32u)1)?"gen":"mem");
+        si, (((uint32_t)((unsigned long)p))==(uint32_t)1)?"gen":"mem");
     if (!(fp = open_ar(Buff, si, 0)))
     {   tsprintf((char *)(&(Fbuf[0])),
             "Tierra gq_read() unable to open genome file %s", Buff);
@@ -877,7 +877,7 @@ GList *gq_read(int si, int gi)
     }
     head = read_head(fp);
     indx = read_indx(fp, &head);
-    if ((n = (I32s)find_gen(indx, Int2Lbl(gi), head.n)) == head.n)
+    if ((n = (int32_t)find_gen(indx, Int2Lbl(gi), head.n)) == head.n)
     {   tsprintf((char *)(&(Fbuf[0])), "genome not found");
         FEError(-1444, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -898,14 +898,14 @@ GList *gq_read(int si, int gi)
  *
  * Returns:
  */
-void VerifyGB(I32s zeropopchk, I32s cellgbgenchk) /* verify genebank */
-{   I32s gNumSizes = 0, cNumSizes = 0, cgNumSizes = 0;
-    I32s gNumGenot = 0, cNumGenot = 0, cgNumGenot = 0;
-    I32s gNumCells = 0, cNumCells = 0, cgNumCells = 0;
-    I32s cgsNumGenot = 0, ggNumGenot = 0;
-    I32s cgsNumCells = 0, ggNumCells = 0;
-    I32s tsiz_sl = 1, si, ar, ci, i, j;
-    I32s gi, origgi, maxgi;
+void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
+{   int32_t gNumSizes = 0, cNumSizes = 0, cgNumSizes = 0;
+    int32_t gNumGenot = 0, cNumGenot = 0, cgNumGenot = 0;
+    int32_t gNumCells = 0, cNumCells = 0, cgNumCells = 0;
+    int32_t cgsNumGenot = 0, ggNumGenot = 0;
+    int32_t cgsNumCells = 0, ggNumCells = 0;
+    int32_t tsiz_sl = 1, si, ar, ci, i, j;
+    int32_t gi, origgi, maxgi;
     Cpu *tcpu;
     Pcells cp;
     GList Fp pgl;
@@ -977,8 +977,8 @@ void VerifyGB(I32s zeropopchk, I32s cellgbgenchk) /* verify genebank */
                 {   tsl[si] = (SList Fp) tcalloc(1, sizeof(SList), 1400);
                     tsl[si]->g = (Pgl Fp) tcalloc(
                         maxgi+1, sizeof(Pgl), 1401);
-                    tsl[si]->hash = (I32s Fp) tcalloc(
-                        maxgi+1, sizeof(I32s), 1405);
+                    tsl[si]->hash = (int32_t Fp) tcalloc(
+                        maxgi+1, sizeof(int32_t), 1405);
                     tsl[si]->a_num = maxgi+1;
                     InitDynArr((DynArr *)(&(tsl[si]->
                         slst_gendef)), sizeof(GenDef), 0);
@@ -995,10 +995,10 @@ void VerifyGB(I32s zeropopchk, I32s cellgbgenchk) /* verify genebank */
                 {   tsl[si]->g = (Pgl Fp) trecalloc((void *) (tsl[si]->g),
                         (maxgi+1) * sizeof(Pgl),
                         tsl[si]->a_num * sizeof(Pgl), 1401);
-                    tsl[si]->hash = (I32s Fp)
+                    tsl[si]->hash = (int32_t Fp)
                         trecalloc((void *) (tsl[si]->hash),
-                        (maxgi+1) * sizeof(I32s),
-                        tsl[si]->a_num * sizeof(I32s), 1405);
+                        (maxgi+1) * sizeof(int32_t),
+                        tsl[si]->a_num * sizeof(int32_t), 1405);
                     tsl[si]->a_num = maxgi + 1;
                 }
                 if(TNULL(tsl[si]->g[gi]))
@@ -1137,7 +1137,7 @@ void VerifyGB(I32s zeropopchk, I32s cellgbgenchk) /* verify genebank */
                 }
                 tfree((void *) (tsl[si]->g), tsl[si]->a_num * sizeof(Pgl),
                     1401);
-                tfree((void *) (tsl[si]->hash), tsl[si]->a_num * sizeof(I32s),
+                tfree((void *) (tsl[si]->hash), tsl[si]->a_num * sizeof(int32_t),
                     1405);
                 FreeGenDef(&(tsl[si]->slst_gendef), &(tsl[si]->genelkup), si);
                 tfree((void *) tsl[si], sizeof(SList), 1400);
@@ -1215,9 +1215,9 @@ void VerifyGB(I32s zeropopchk, I32s cellgbgenchk) /* verify genebank */
  * Returns:
  */
 void GBGarbageCollect(void)
-{   I32s i, j, maxsiz = 0, tail;
+{   int32_t i, j, maxsiz = 0, tail;
     GList Fp pgl;
-    I8s path[80];
+    int8_t path[80];
     FILE *fp;
     head_t head;
     indx_t *indx;
@@ -1257,7 +1257,7 @@ void GBGarbageCollect(void)
                         }
                         if (sl[i]->hash)
                         {   tfree((void *) (sl[i]->hash),
-                                sl[i]->a_num * sizeof(I32s), 1405);
+                                sl[i]->a_num * sizeof(int32_t), 1405);
                             sl[i]->hash = NULL;
                         }
                         if (sl[i])
@@ -1272,10 +1272,10 @@ void GBGarbageCollect(void)
                     {   sl[i]->g = (Pgl Fp) trecalloc((void *) (sl[i]->g),
                             (tail + 1) * sizeof(Pgl),
                             sl[i]->a_num * sizeof(Pgl), 1401);
-                        sl[i]->hash = (I32s Fp)
+                        sl[i]->hash = (int32_t Fp)
                             trecalloc((void *) (sl[i]->hash),
-                            (tail + 1) * sizeof(I32s),
-                            sl[i]->a_num * sizeof(I32s), 1405);
+                            (tail + 1) * sizeof(int32_t),
+                            sl[i]->a_num * sizeof(int32_t), 1405);
                         sl[i]->a_num = tail + 1;
                     }
                 }
@@ -1309,7 +1309,7 @@ void GBGarbageCollect(void)
                     sl[i]->g = NULL;
                 }
                 if (sl[i]->hash)
-                {   tfree((void *) (sl[i]->hash), sl[i]->a_num * sizeof(I32s),
+                {   tfree((void *) (sl[i]->hash), sl[i]->a_num * sizeof(int32_t),
                         1405);
                     sl[i]->hash = NULL;
                 }
@@ -1322,7 +1322,7 @@ void GBGarbageCollect(void)
             }
         }
     }
-    if (maxsiz < (I32s) (.5 * (siz_sl - 1)))
+    if (maxsiz < (int32_t) (.5 * (siz_sl - 1)))
     {   sl = (SList Fp Fp) trecalloc((void *) sl,
             (maxsiz + 1) * sizeof(SList Fp),
             siz_sl * sizeof(SList Fp), 1903);
@@ -1341,11 +1341,11 @@ void GBGarbageCollect(void)
  *
  * Returns:
  */
-void GenExTemp(I32s adrt, I32s tsize, I32s tmpcall, I32s tmpcmplflg)
-{   I32s i;
-    I32u who;   /* 0 same cell; 1 daughter cell; 2 other cell; */
+void GenExTemp(int32_t adrt, int32_t tsize, int32_t tmpcall, int32_t tmpcmplflg)
+{   int32_t i;
+    uint32_t who;   /* 0 same cell; 1 daughter cell; 2 other cell; */
     /* 3 daughter of other cell; 4 free memory */
-    I32s dist, thrdanacolflg, watchflg, hoffset, tmplbytadr;
+    int32_t dist, thrdanacolflg, watchflg, hoffset, tmplbytadr;
     Pgl tgl, ogl, anatgl;
     Pcells ct;
 
@@ -1362,14 +1362,14 @@ void GenExTemp(I32s adrt, I32s tsize, I32s tmpcall, I32s tmpcmplflg)
                     case 1:
                     case 2:
                         if(watchflg||thrdanacolflg)
-                            (tgl->bits)|=(I32UONE<<((I32u)(12+who)));
-                        ThrdAnaTdtBits(thrdanacolflg, (I32u)(12+who));
+                            (tgl->bits)|=(I32UONE<<((uint32_t)(12+who)));
+                        ThrdAnaTdtBits(thrdanacolflg, (uint32_t)(12+who));
                         break;
                     case 3:
                     default:
                         if(watchflg||thrdanacolflg)
-                            (tgl->bits)|=(I32UONE<<((I32u)(11+who)));
-                        ThrdAnaTdtBits(thrdanacolflg, (I32u)(11+who));
+                            (tgl->bits)|=(I32UONE<<((uint32_t)(11+who)));
+                        ThrdAnaTdtBits(thrdanacolflg, (uint32_t)(11+who));
                         break;
                 }
     
@@ -1400,7 +1400,7 @@ void GenExTemp(I32s adrt, I32s tsize, I32s tmpcall, I32s tmpcmplflg)
                     case 2:
                         if(watchflg||thrdanacolflg)
                         {   ogl=sl[ct->d.gen.size]->g[ct->d.gi];
-                            (ogl->bits)|=(I32UONE<<((I32u)(12+4)));
+                            (ogl->bits)|=(I32UONE<<((uint32_t)(12+4)));
                             dist=ad((ce->c.c->ip)+1+i)-(ct->mm.p);
                             dist=ad(dist);
 #ifdef ERRORTIE
@@ -1424,14 +1424,14 @@ void GenExTemp(I32s adrt, I32s tsize, I32s tmpcall, I32s tmpcmplflg)
                     case 1:
                     case 2:
                         if(watchflg||thrdanacolflg)
-                            tgl->bits|=(I32UONE<<((I32u)(7+who)));
-                        ThrdAnaTdtBits(thrdanacolflg, (I32u)(7+who));
+                            tgl->bits|=(I32UONE<<((uint32_t)(7+who)));
+                        ThrdAnaTdtBits(thrdanacolflg, (uint32_t)(7+who));
                         break;
                     case 3:
                     default:
                         if(watchflg||thrdanacolflg)
-                            (tgl->bits)|=(I32UONE<<((I32u)(6+who)));
-                        ThrdAnaTdtBits(thrdanacolflg, (I32u)(6+who));
+                            (tgl->bits)|=(I32UONE<<((uint32_t)(6+who)));
+                        ThrdAnaTdtBits(thrdanacolflg, (uint32_t)(6+who));
                         break;
                 }
     
@@ -1462,7 +1462,7 @@ void GenExTemp(I32s adrt, I32s tsize, I32s tmpcall, I32s tmpcmplflg)
                         {   dist=ad(adrt+i)-(ct->mm.p);
                             dist=ad(dist);
                             ogl=sl[ct->d.gen.size]->g[ct->d.gi];
-                            (ogl->bits)|=(I32UONE<<((I32u)(7+4)));
+                            (ogl->bits)|=(I32UONE<<((uint32_t)(7+4)));
 #ifdef ERRORTIE
                             if((!(ogl->genome))||(dist<0)||
                                 (dist>=(ogl->gen.size)))
@@ -1487,13 +1487,13 @@ void GenExTemp(I32s adrt, I32s tsize, I32s tmpcall, I32s tmpcmplflg)
  *
  * Returns:
  */
-void GenExMov(I32s to, I32s from, I32s srccpysegofst, I32s dstcpysegofst)
+void GenExMov(int32_t to, int32_t from, int32_t srccpysegofst, int32_t dstcpysegofst)
 {   Pcells ct;
     Pgl tgl, ogl;
-    I32u thrdanacolflg, watchflg, dist;
-    I32u who;     /* 0 same cell; 1 daughter cell; 2 other cell; */
+    uint32_t thrdanacolflg, watchflg, dist;
+    uint32_t who;     /* 0 same cell; 1 daughter cell; 2 other cell; */
     /* 3 daughter of other cell; 4 free memory */
-    I32s hoffset;
+    int32_t hoffset;
 
     tgl=sl[ce->d.gen.size]->g[ce->d.gi];
     thrdanacolflg=ThrdAnaCollTst();
@@ -1510,50 +1510,50 @@ void GenExMov(I32s to, I32s from, I32s srccpysegofst, I32s dstcpysegofst)
                 case 1:
                 case 2:
                     if(watchflg||thrdanacolflg)
-                        tgl->bits|=(I32UONE<<((I32u)(17+who)));
+                        tgl->bits|=(I32UONE<<((uint32_t)(17+who)));
                     ThrdAnaGenExMov(thrdanacolflg,
                         srccpysegofst, from, to, who);
                     break;
                 case 3:
                 default:
                     if(watchflg||thrdanacolflg)
-                        tgl->bits|=(I32UONE<<((I32u)(16+who)));
+                        tgl->bits|=(I32UONE<<((uint32_t)(16+who)));
                     ThrdAnaGenExMov(thrdanacolflg,
-                        srccpysegofst, from, to, (I32u)(16+who));
+                        srccpysegofst, from, to, (uint32_t)(16+who));
                     break;
             }
             if(who==2)
                 if(watchflg||thrdanacolflg)
                 {   ogl=sl[ct->d.gen.size]->g[ct->d.gi];
-                    ogl->bits|=(I32UONE<<((I32u)(17+4)));
+                    ogl->bits|=(I32UONE<<((uint32_t)(17+4)));
                 }
             switch(who=WhoIs(&ct, to, &hoffset)) /* who is it moved to */
             {   case 0:
                 case 1:
                 case 2:
                     if(watchflg||thrdanacolflg)
-                        tgl->bits|=(I32UONE<<((I32u)(22+who)));
+                        tgl->bits|=(I32UONE<<((uint32_t)(22+who)));
                     if(thrdanacolflg)
                         ce->cell_thrdanadat.mtad_thdatara.
                             mtda_thdatara[is.othreadid]->
                             mtdt_basthrdat.tdt_bits|=
-                            (I32UONE<<((I32u)(22+who)));
+                            (I32UONE<<((uint32_t)(22+who)));
                     break;
                 case 3:
                 default:
                     if(watchflg||thrdanacolflg)
-                        tgl->bits|=(I32UONE<<((I32u)(21+who)));
+                        tgl->bits|=(I32UONE<<((uint32_t)(21+who)));
                     if(thrdanacolflg)
                         ce->cell_thrdanadat.mtad_thdatara.
                             mtda_thdatara[is.othreadid]->
                             mtdt_basthrdat.tdt_bits|=
-                            (I32UONE<<((I32u)(21+who)));
+                            (I32UONE<<((uint32_t)(21+who)));
                     break;
             }
             if(who==2)
                 if(watchflg||thrdanacolflg)
                 {   ogl = sl[ct->d.gen.size]->g[ct->d.gi];
-                    ogl->bits|=(I32UONE<<((I32u)(22+4)));
+                    ogl->bits|=(I32UONE<<((uint32_t)(22+4)));
                 }
         }
         else /* these are moved from while executing instructions that */
@@ -1565,19 +1565,19 @@ void GenExMov(I32s to, I32s from, I32s srccpysegofst, I32s dstcpysegofst)
                 case 1:
                 case 2:
                     if(watchflg||thrdanacolflg)
-                        tgl->bits|=(I32UONE<<((I32u)(27+who)));
+                        tgl->bits|=(I32UONE<<((uint32_t)(27+who)));
                     break;
                 case 3:
                 default:
                     if(watchflg||thrdanacolflg)
-                        tgl->bits|=(I32UONE<<((I32u)(26+who)));
+                        tgl->bits|=(I32UONE<<((uint32_t)(26+who)));
                     break;
             }
             /* ct is cell from which inst is moved */
             if(who==2)
             {   if(watchflg||thrdanacolflg)
                 {   ogl=sl[ct->d.gen.size]->g[ct->d.gi];
-                    ogl->bits|=(I32UONE<<((I32u)(27+4)));
+                    ogl->bits|=(I32UONE<<((uint32_t)(27+4)));
                 }
             }
         }
@@ -1591,11 +1591,11 @@ void GenExMov(I32s to, I32s from, I32s srccpysegofst, I32s dstcpysegofst)
  *
  * Returns:
  */
-void GenExExe(I32s adrt)
+void GenExExe(int32_t adrt)
 {   Pcells ct;
     Pgl tgl, ogl, anatgl;
-    I32s watchflg, dist, thrdanacolflg, hoffset;
-    I32u who;  /* 0 same cell; 1 daughter cell; 2 other cell; */
+    int32_t watchflg, dist, thrdanacolflg, hoffset;
+    uint32_t who;  /* 0 same cell; 1 daughter cell; 2 other cell; */
     /* 3 daughter of other cell; 4 free memory */
 
     if((GeneBnker&&WatchExe)||ThreadAnalysis)
@@ -1609,14 +1609,14 @@ void GenExExe(I32s adrt)
                 case 1 :
                 case 2 :
                     if(watchflg||thrdanacolflg)
-                        tgl->bits|=(I32UONE<<((I32u)(2+who)));
-                    ThrdAnaTdtBits(thrdanacolflg, (I32u)(2+who));
+                        tgl->bits|=(I32UONE<<((uint32_t)(2+who)));
+                    ThrdAnaTdtBits(thrdanacolflg, (uint32_t)(2+who));
                     break;
                 case 3 :
                 default:
                     if(watchflg||thrdanacolflg)
-                        tgl->bits|=(I32UONE<<((I32u)(1+who)));
-                    ThrdAnaTdtBits(thrdanacolflg, (I32u)(1+who));
+                        tgl->bits|=(I32UONE<<((uint32_t)(1+who)));
+                    ThrdAnaTdtBits(thrdanacolflg, (uint32_t)(1+who));
                     break;
             }
             switch(who)
@@ -1641,7 +1641,7 @@ void GenExExe(I32s adrt)
                     if(watchflg||thrdanacolflg)
                     {   dist=adrt-(ct->mm.p);
                         ogl=sl[ct->d.gen.size]->g[ct->d.gi];
-                        (ogl->bits)|=(I32UONE<<((I32u)(2+4)));
+                        (ogl->bits)|=(I32UONE<<((uint32_t)(2+4)));
 #ifdef ERRORTIE
                         if ((!(ogl->gbits))||(dist<0)||
                             (dist>=(ogl->gen.size)))
@@ -1711,7 +1711,7 @@ void OpenGeneBanker(void)
  * Returns:
  */
 void CloseGeneBanker(void)
-{   I32s MinGeneBnkUsage;
+{   int32_t MinGeneBnkUsage;
 
     MinGeneBnkUsage=(GeneBnkerOvrd)?1:0;
     GeneBnkUsage=(GeneBnkUsage>MinGeneBnkUsage)?

@@ -58,11 +58,11 @@ typedef struct
 int main (int argc,char **argv);
 static GenAlignSide *OpenGenAlignSide (char *file,char *genlbl);
 static void CloseGenAlignSide (GenAlignSide *GenAlignSideBuf);
-static I8s GetGbits (Pgl g,int idx,int trk,int useglist);
+static int8_t GetGbits (Pgl g,int idx,int trk,int useglist);
 static void usage (args *argbuf);
 static int getargs (int argc,char **argv,args *argbuf);
 static void argdefaults (char **argv,args *argbuf);
-static int PrintNewGenes (int trk,I16s *genelkup,
+static int PrintNewGenes (int trk,int16_t *genelkup,
     args *argbuf,GenAlignSide *UnknownSide,
     GeneDefArr *unkgendef,FILE *ofp);
 static int FindGenDef (GeneDefArr *gendef,int genstrt,int genend);
@@ -70,7 +70,7 @@ static int newgensizcatcmp (const void *el1,const void *el2);
 static void AddNewGeneSizeCat (GeneDefArr
     *newgensizcat,int genstrt,int genend);
 static int NewGeneSizeCat (GeneDefArr *newgensizcat,
-    int size,int trk,int useglist,I16s *genelkup,
+    int size,int trk,int useglist,int16_t *genelkup,
     GenAlignSide *UnknownSide);
 static int GeneSetAlign (GeneDefArr *knwgendef,
     args *argbuf,int trk,int *fstlinprtd,
@@ -115,7 +115,7 @@ int main(int argc, char **argv)
     GenAlignSide *UnknownSide,*KnownSide;
     int trk,fstlinprtd=0,errflag=0;
     GeneDefArr gendef[NUMSTRINGS];
-    I16s *(genelkup[NUMSTRINGS]);
+    int16_t *(genelkup[NUMSTRINGS]);
     FILE *ofp;
     char ofn[MAXOFNLEN],tmpn[MAXOFNLEN],*gendir;
 
@@ -124,7 +124,7 @@ int main(int argc, char **argv)
 
     enc_size_precomp();
     if(!getargs(argc,argv,&argbuf))
-    {   GetAMap((I8s *)"opcode.map");
+    {   GetAMap((int8_t *)"opcode.map");
 
         if((KnownSide=OpenGenAlignSide(
             (argbuf.arg_files)[KNOWNSIDE],
@@ -133,7 +133,7 @@ int main(int argc, char **argv)
             ReadGenDef(&(gendef[KNOWNSIDE]),
                 &(genelkup[KNOWNSIDE]),
                 KnownSide->gasd_head.size,&(KnownSide->
-                gasd_g->gen.label[0]),(I8s *)"");
+                gasd_g->gen.label[0]),(int8_t *)"");
 
             if((UnknownSide=OpenGenAlignSide(
                 (argbuf.arg_files)[UNKNOWNSIDE],
@@ -168,7 +168,7 @@ int main(int argc, char **argv)
                         }
                         fclose(ofp);
                         if(!errflag)
-                        {   if((gendir=(char *)getdirnam((I8s *)(argbuf.
+                        {   if((gendir=(char *)getdirnam((int8_t *)(argbuf.
                                 arg_files)[UNKNOWNSIDE])))
                             {   sprintf(&(ofn[0]),"%s%.4d%s.gdf",gendir,
                                     UnknownSide->gasd_g->gen.size,
@@ -225,7 +225,7 @@ static GenAlignSide *OpenGenAlignSide(char *file, char *genlbl)
             if(((GenAlignSideBuf->n)=(
                 strlen(genlbl))?find_gen(
                 GenAlignSideBuf->gasd_indx,
-                (I8s *)genlbl,GenAlignSideBuf->
+                (int8_t *)genlbl,GenAlignSideBuf->
                 gasd_head.n):0)<(GenAlignSideBuf->
                 gasd_head.n))
             {   if(!(GenAlignSideBuf->gasd_g=
@@ -265,8 +265,8 @@ static void CloseGenAlignSide(GenAlignSide *GenAlignSideBuf)
     free(GenAlignSideBuf);
 }
 
-static I8s GetGbits(Pgl g, int idx, int trk, int useglist)
-{   I8s gbits=0;
+static int8_t GetGbits(Pgl g, int idx, int trk, int useglist)
+{   int8_t gbits=0;
 
     if(idx>=0)
     {   if(g->glst_thrdanadat.mtad_codsegbti.mgda_segbti)
@@ -383,7 +383,7 @@ static int getargs(int argc, char **argv, args *argbuf)
     return exitflag;
 }
 
-static int PrintNewGenes(int trk, I16s *genelkup, args *argbuf,
+static int PrintNewGenes(int trk, int16_t *genelkup, args *argbuf,
     GenAlignSide *UnknownSide, GeneDefArr *unkgendef, FILE *ofp)
 {   GeneDefArr newgensizcat;
     int fstlinprtd=0,errflag=0;
@@ -412,7 +412,7 @@ static int FindGenDef(GeneDefArr *gendef, int genstrt, int genend)
 }
 
 static int NewGeneSizeCat(GeneDefArr *newgensizcat, int size, int trk,
-    int useglist, I16s *genelkup, GenAlignSide *UnknownSide)
+    int useglist, int16_t *genelkup, GenAlignSide *UnknownSide)
 {   int i,fstgen=0,genstrt=0,genend=0,gencnt=0,errflag=0;
     char gdfnam[MAXGENDEFLINLEN];
 
@@ -438,7 +438,7 @@ static int NewGeneSizeCat(GeneDefArr *newgensizcat, int size, int trk,
     for(i=0;i<(newgensizcat->gdf_ctrl.dync_elmused);i++)
     {   sprintf(&(gdfnam[0]),"%s%d","gene",++gencnt);
         if(!(newgensizcat->gdf_array[i].gdf_name=
-            calloc(strlen(&(gdfnam[0]))+1,sizeof(I8s))))
+            calloc(strlen(&(gdfnam[0]))+1,sizeof(int8_t))))
         {   perror("NewGeneSizeCat");
             errflag=1;
             break;
@@ -455,7 +455,7 @@ static void AddNewGeneSizeCat(GeneDefArr *newgensizcat, int genstrt,
     char cmnt[MAXGENDEFLINLEN];
     genlen=(genend-genstrt)+1;
     sprintf(&(cmnt[0]),"; primary is %d instr",genlen);
-    AddGenDef(newgensizcat,NULL,(I8s *)(&(cmnt[0])),genstrt,genend,0);
+    AddGenDef(newgensizcat,NULL,(int8_t *)(&(cmnt[0])),genstrt,genend,0);
 }
 
 static int newgensizcatcmp(const void *el1, const void *el2)
@@ -763,10 +763,10 @@ static void prt_align_enteralign(void *userdat, match *F, int *ix, int *dims,
                 fprintf(((PrtAlignDat *)userdat)->prald_ofp,
                     "-------------------------------------\n");
             AddGenDef(((PrtAlignDat *)userdat)->
-                prald_unkgendef,(I8s *)(&(gdfnam[0])),
+                prald_unkgendef,(int8_t *)(&(gdfnam[0])),
                 (((PrtAlignDat *)userdat)->
-                prald_nancgenmtch)?((I8s *)&(cmnt[0])):
-                ((I8s *)(((PrtAlignDat *)userdat)->
+                prald_nancgenmtch)?((int8_t *)&(cmnt[0])):
+                ((int8_t *)(((PrtAlignDat *)userdat)->
                 prald_gdfelm->gdf_cmnt)),
                 genstrt,genend,((PrtAlignDat *)userdat)->
                 prald_gdfelm->gdf_typ);

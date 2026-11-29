@@ -13,13 +13,13 @@
  * and only XDR_ENCODE and XDR_DECODE.
  *
  * Encoding of the item types:
- *   I32s, I32u      4 bytes, big-endian
- *   I8s, I8u        as a 4-byte int: I8s sign-extended, I8u zero-extended;
+ *   int32_t, uint32_t      4 bytes, big-endian
+ *   int8_t, uint8_t        as a 4-byte int: int8_t sign-extended, uint8_t zero-extended;
  *                   decoding keeps the low 8 bits
- *   N32u (xdrwrd)   the 4 bytes as they are in memory (network order)
+ *   uint32_t (xdrwrd)   the 4 bytes as they are in memory (network order)
  *   double          IEEE 754, 8 bytes, big-endian
  *   array <>        element count (4 bytes), then the elements
- *   I8s x[4]        4 items, no count
+ *   int8_t x[4]        4 items, no count
  * A call that does not fit in the rest of the buffer returns FALSE. Items
  * before the one that did not fit are already encoded or decoded, as with
  * libtirpc.
@@ -62,46 +62,46 @@ extern u_int xdr_getpos(XDR *xdrs);
 /* ---- items (formerly port_xdr.c) ---- */
 
 #define xdr_xdrwrd xdr_N32u
-extern bool_t xdr_I8s(XDR *xdrs, I8s *objp);
-extern bool_t xdr_I8u(XDR *xdrs, I8u *objp);
-extern bool_t xdr_I32s(XDR *xdrs, I32s *objp);
-extern bool_t xdr_I32u(XDR *xdrs, I32u *objp);
-extern bool_t xdr_N32u(XDR *xdrs, N32u *objp);
+extern bool_t xdr_I8s(XDR *xdrs, int8_t *objp);
+extern bool_t xdr_I8u(XDR *xdrs, uint8_t *objp);
+extern bool_t xdr_I32s(XDR *xdrs, int32_t *objp);
+extern bool_t xdr_I32u(XDR *xdrs, uint32_t *objp);
+extern bool_t xdr_N32u(XDR *xdrs, uint32_t *objp);
 extern bool_t xdr_double(XDR *xdrs, double *objp);
 
 /* ---- structures (formerly tiexdrcom.x) ---- */
 
 struct DynArrCtrl {
-	I32s dync_elsize;
-	I32s dync_elmused;
-	I32s dync_elmaloc;
-	I32s dync_indir;
+	int32_t dync_elsize;
+	int32_t dync_elmused;
+	int32_t dync_elmaloc;
+	int32_t dync_indir;
 };
 typedef struct DynArrCtrl DynArrCtrl;
 
 struct Mem {
-	I32s p;
-	I32s s;
+	int32_t p;
+	int32_t s;
 };
 typedef struct Mem Mem;
 
 struct Event {
-	I32s m;
-	I32s i;
+	int32_t m;
+	int32_t i;
 };
 typedef struct Event Event;
 
 /* ---- structures (formerly genebank.x) ---- */
 
 struct head_t {
-	I32s g_off;
-	I32s size;
-	I32s n;
-	I32s n_alloc;
-	I32s n_thread;
+	int32_t g_off;
+	int32_t size;
+	int32_t n;
+	int32_t n_alloc;
+	int32_t n_thread;
 	double hdsucsiznslrat;
-	I32s hdsvsiznsl;
-	I32s hdsvsucsiznsl;
+	int32_t hdsvsiznsl;
+	int32_t hdsvsucsiznsl;
 };
 typedef struct head_t head_t;
 
@@ -122,32 +122,32 @@ struct GBGenBits {
 typedef struct GBGenBits GBGenBits;
 
 struct Metabolism {
-	I32s inst;
-	I32s instP;
-	I32s flags;
-	I32s mov_daught;
-	I32s BreedTrue;
+	int32_t inst;
+	int32_t instP;
+	int32_t flags;
+	int32_t mov_daught;
+	int32_t BreedTrue;
 };
 typedef struct Metabolism Metabolism;
 
 struct indx_t {
-	I8s gen[4];
-	I8s pgen[4];
-	I32s psize;
+	int8_t gen[4];
+	int8_t pgen[4];
+	int32_t psize;
 	Mem mg;
-	I32s hash;
-	I32u bits;
-	I32s originC;
+	int32_t hash;
+	uint32_t bits;
+	int32_t originC;
 	Event originI;
 	Event mppT;
-	I32s mpp;
-	I32s mpi;
-	I32s MaxPop;
+	int32_t mpp;
+	int32_t mpi;
+	int32_t MaxPop;
 	Metabolism d1;
 	Metabolism d2;
-	I32s pt;
-	I32s max_cpus;
-	I32s g_off;
+	int32_t pt;
+	int32_t max_cpus;
+	int32_t g_off;
 };
 typedef struct indx_t indx_t;
 
@@ -160,13 +160,13 @@ struct GBindx_t {
 typedef struct GBindx_t GBindx_t;
 
 struct BaseThrdAnaDat {
-	I32s btad_extrnterm;
-	I32s btad_termcause;
-	I32s btad_termthrdid;
-	I32s btad_termInstP;
-	I32s btad_FilInstrThrd_ct;
-	I32s btad_CalLvlIntByID_ct;
-	I32s btad_callvlintcnt;
+	int32_t btad_extrnterm;
+	int32_t btad_termcause;
+	int32_t btad_termthrdid;
+	int32_t btad_termInstP;
+	int32_t btad_FilInstrThrd_ct;
+	int32_t btad_CalLvlIntByID_ct;
+	int32_t btad_callvlintcnt;
 };
 typedef struct BaseThrdAnaDat BaseThrdAnaDat;
 
@@ -176,107 +176,107 @@ struct FilThrdAnaDat {
 	DynArrCtrl ftad_codsegbti_ctrl;
 	DynArrCtrl ftad_event_ctrl;
 	DynArrCtrl ftad_soupupdevt_ctrl;
-	I32s ftad_rtcalvlint;
+	int32_t ftad_rtcalvlint;
 	BaseThrdAnaDat ftad_base;
 };
 typedef struct FilThrdAnaDat FilThrdAnaDat;
 
 struct BaseCallLvlIntrv {
-	I32s clb_id;
-	I32s clb_parentid;
-	I32s clb_celcallvl;
-	I32s clb_thdcallvl;
-	I32s clb_entinp;
-	I32s clb_enthipofsttype;
-	I32s clb_enthipofst;
-	I32s clb_extinp;
-	I32s clb_exthipofsttype;
-	I32s clb_exthipofst;
-	I32s clb_prom;
-	I32s clb_subintrvcnt;
+	int32_t clb_id;
+	int32_t clb_parentid;
+	int32_t clb_celcallvl;
+	int32_t clb_thdcallvl;
+	int32_t clb_entinp;
+	int32_t clb_enthipofsttype;
+	int32_t clb_enthipofst;
+	int32_t clb_extinp;
+	int32_t clb_exthipofsttype;
+	int32_t clb_exthipofst;
+	int32_t clb_prom;
+	int32_t clb_subintrvcnt;
 };
 typedef struct BaseCallLvlIntrv BaseCallLvlIntrv;
 
 struct BasThreadDat {
-	I32s tdt_dght1bytcpd;
-	I32s tdt_dght1instex;
-	I32s tdt_dght2bytcpd;
-	I32s tdt_dght2instex;
-	I32s tdt_instex;
-	I32s tdt_fstinstex;
-	I32s tdt_fstofsttyp;
-	I32s tdt_lstinstex;
-	I32s tdt_lstofsttyp;
-	I32s tdt_locrepl;
-	I32s tdt_nlocrepl;
-	I32s tdt_parent;
-	I32u tdt_bits;
-	I32s tdt_cpu;
-	I32s tdt_termcause;
-	I32s tdt_fstInstP;
-	I32s tdt_lstInstP;
+	int32_t tdt_dght1bytcpd;
+	int32_t tdt_dght1instex;
+	int32_t tdt_dght2bytcpd;
+	int32_t tdt_dght2instex;
+	int32_t tdt_instex;
+	int32_t tdt_fstinstex;
+	int32_t tdt_fstofsttyp;
+	int32_t tdt_lstinstex;
+	int32_t tdt_lstofsttyp;
+	int32_t tdt_locrepl;
+	int32_t tdt_nlocrepl;
+	int32_t tdt_parent;
+	uint32_t tdt_bits;
+	int32_t tdt_cpu;
+	int32_t tdt_termcause;
+	int32_t tdt_fstInstP;
+	int32_t tdt_lstInstP;
 };
 typedef struct BasThreadDat BasThreadDat;
 
 struct IdxThreadDat {
-	I32s xtdt_threadid;
+	int32_t xtdt_threadid;
 	BasThreadDat xtdt_thrdat;
 };
 typedef struct IdxThreadDat IdxThreadDat;
 
 struct ThrdAnaEvent {
-	I8u taev_eventcode;
-	I8u taev_ipoffsettype;
-	I32u taev_ipoffset;
-	I32u taev_thrd;
-	I8u taev_dstoffsettype;
-	I32s taev_dstoffset;
-	N32u taev_i32a;
-	I8u taev_nodetype;
-	I8u taev_genetrn;
-	I32s taev_instP;
+	uint8_t taev_eventcode;
+	uint8_t taev_ipoffsettype;
+	uint32_t taev_ipoffset;
+	uint32_t taev_thrd;
+	uint8_t taev_dstoffsettype;
+	int32_t taev_dstoffset;
+	uint32_t taev_i32a;
+	uint8_t taev_nodetype;
+	uint8_t taev_genetrn;
+	int32_t taev_instP;
 };
 typedef struct ThrdAnaEvent ThrdAnaEvent;
 
 struct SoupUpdEvent {
-	I8u supd_eventcode;
-	I8u supd_ipoffsettype;
-	I8u supd_extrk;
-	I32u supd_ipoffset;
-	I32u supd_thrd;
-	I8u supd_dstoffsettype;
-	I8u supd_dtra;
-	I32s supd_dstoffset;
-	I8u supd_srcoffsettype;
-	I8u supd_stra;
-	I32s supd_srcoffset;
-	I32s supd_instP;
+	uint8_t supd_eventcode;
+	uint8_t supd_ipoffsettype;
+	uint8_t supd_extrk;
+	uint32_t supd_ipoffset;
+	uint32_t supd_thrd;
+	uint8_t supd_dstoffsettype;
+	uint8_t supd_dtra;
+	int32_t supd_dstoffset;
+	uint8_t supd_srcoffsettype;
+	uint8_t supd_stra;
+	int32_t supd_srcoffset;
+	int32_t supd_instP;
 };
 typedef struct SoupUpdEvent SoupUpdEvent;
 
 struct BasGenThrdDat {
-	I32s gdt_opcnt;
-	I32s gdt_dght1opcnt;
-	I32s gdt_dght2opcnt;
-	I8s gdt_gbits;
+	int32_t gdt_opcnt;
+	int32_t gdt_dght1opcnt;
+	int32_t gdt_dght2opcnt;
+	int8_t gdt_gbits;
 };
 typedef struct BasGenThrdDat BasGenThrdDat;
 
 struct FilGenThrdDat {
-	I32s xgdt_bytoffst;
+	int32_t xgdt_bytoffst;
 	DynArrCtrl xgdt_thrd_ara_ctrl;
 	BasGenThrdDat xgdt_gbdt;
 };
 typedef struct FilGenThrdDat FilGenThrdDat;
 
 struct BasInstrThrd {
-	I32s ith_nonprom;
-	I32s ith_prom;
+	int32_t ith_nonprom;
+	int32_t ith_prom;
 };
 typedef struct BasInstrThrd BasInstrThrd;
 
 struct FilInstrThrd {
-	I32s fith_threadid;
+	int32_t fith_threadid;
 	BasInstrThrd fith_base;
 	DynArrCtrl fith_calvlint_ctrl;
 };

@@ -15,9 +15,9 @@
 #endif /* TIEAUDIO */
 #undef   EXTERN
 
-static void Deconstruct (I32s di, I32s lip, I32s cellstrt,
-    I32s threadid, Dem *celldem);
-static void GenName (I32s  offset, char  *gbuf);
+static void Deconstruct (int32_t di, int32_t lip, int32_t cellstrt,
+    int32_t threadid, Dem *celldem);
+static void GenName (int32_t  offset, char  *gbuf);
 
 static time_t KbdMseSlpStrt (void);
 
@@ -28,11 +28,11 @@ static time_t KbdMseSlpStrt (void);
 
 
 #if defined(TIERRA)
-static I16s GetCurGene (void);
+static int16_t GetCurGene (void);
 #endif /* defined(TIERRA) */
 
-I32s FindCell;
-I32s itime, mtime;
+int32_t FindCell;
+int32_t itime, mtime;
 
 int t = 432432423;
 
@@ -119,14 +119,14 @@ void life(void)
  *
  * Returns:
  */
-void TimeSlice(I32s size_slice)
-{   I32s c, di, newintrvl;
+void TimeSlice(int32_t size_slice)
+{   int32_t c, di, newintrvl;
 
 /*        USE FOR DEBUGGING PURPOSES  
-    I8s a = 0, b = 0;
+    int8_t a = 0, b = 0;
          END FOR DEBUGGING PURPOSES */
 
-    ce->c.ib += (I32s)size_slice;
+    ce->c.ib += (int32_t)size_slice;
     for (is.ts = ce->c.ib; is.ts > 0;)  /* do each inst of the slice */
     {   CellHalt=0;
         /* do each cpu of the cell */
@@ -196,7 +196,7 @@ void TimeSlice(I32s size_slice)
 
                 (*id[di].execute)();
 
-                Deconstruct((I32s)di, is.oip, is.ocellmem.p,
+                Deconstruct((int32_t)di, is.oip, is.ocellmem.p,
                     is.othreadid, &is.odem);
 
                 if((!CellHalt)&&(!CpuHalt)&&(!TierraWait))
@@ -257,7 +257,7 @@ void TimeSlice(I32s size_slice)
  * offset - given cell offset
  * gbuf   - pointer to gene name buffer
  */
-static void GenName(I32s offset, char *gbuf)
+static void GenName(int32_t offset, char *gbuf)
 {
 /*  BEGIN: for 8313aaa
     if (0 <= offset && offset <= 31)
@@ -335,10 +335,10 @@ static void GenName(I32s offset, char *gbuf)
  *            instruction
  *
  */
-static void Deconstruct(I32s di, I32s lip, I32s cellstrt, I32s threadid,
+static void Deconstruct(int32_t di, int32_t lip, int32_t cellstrt, int32_t threadid,
     Dem *celldem)
-{   I32s offset, ooffset, loip, logtrace;
-    I8s  buf[100], gbuf[8], ogbuf[8], tgbuf[20];
+{   int32_t offset, ooffset, loip, logtrace;
+    int8_t  buf[100], gbuf[8], ogbuf[8], tgbuf[20];
 
     logtrace=0;
     if(DeconstructOn)
@@ -404,8 +404,8 @@ static void Deconstruct(I32s di, I32s lip, I32s cellstrt, I32s threadid,
 /*
  * FetchDecode - prepare to execute next instruction
  */
-I32s FetchDecode(void)
-{   I32s di;
+int32_t FetchDecode(void)
+{   int32_t di;
     Pcells cp;
 
     is.eins = &soup[ce->c.c->ip];
@@ -416,7 +416,7 @@ I32s FetchDecode(void)
     is.oac = ce->c.ac;
     is.oip = ce->c.c->ip;
     is.cipofst = ce->c.c->ip-ce->mm.p;
-    is.hipofsttype=(I8u)WhoIs(&cp, ce->c.c->ip, &(is.hipofst));
+    is.hipofsttype=(uint8_t)WhoIs(&cp, ce->c.c->ip, &(is.hipofst));
     is.othreadid = ce->c.c->threadid;
     ce->c.c->prvgene=ce->c.c->curgene;
     ce->c.c->curgene=GetCurGene();
@@ -449,7 +449,7 @@ I32s FetchDecode(void)
     is.di = di;
     is.dmod=is.dran=0;
     (*id[di].decode) ();
-    is.dib = (I8u)(id[di].cyc);
+    is.dib = (uint8_t)(id[di].cyc);
 
 #ifdef MICRO
     if (MC_step > -1L)
@@ -550,7 +550,7 @@ void SystemWork(void)
  */
 
 void ReapCheck(void)
-{   I32s i, t, dtime;
+{   int32_t i, t, dtime;
     Event result;
 
     if (DistFreq < -.00001 || !reaped || (!DistNext.m && !DistNext.i))
@@ -559,7 +559,7 @@ void ReapCheck(void)
     if (dtime > 0)
     {   Disturb = InstExe;
         DistNext.m = DistNext.i = 0L;
-        t = (I32s) (DistProp * (float) NumCells);
+        t = (int32_t) (DistProp * (float) NumCells);
         while (t >= NumCells - NumCellsMin)
             t--;
         for (i = 0; i < t; i++)
@@ -580,13 +580,13 @@ void ReapCheck(void)
  *          1 - no reaping done, suitable cell could not be located
  *
  */
-I32s reaper(
-    I32s ex, /* is a creature executing now ? */
-    I32s sad, /* suggested address for reaping */
-    I32s extrmcod) /* cell term code for mtad_extrnterm */
+int32_t reaper(
+    int32_t ex, /* is a creature executing now ? */
+    int32_t sad, /* suggested address for reaping */
+    int32_t extrmcod) /* cell term code for mtad_extrnterm */
 {   Pcells cr=NULL;             /* cell to be reaped */
     Event result;
-    I32s reap_range, i, j, ll, ul, goon, rtime, found = 0;
+    int32_t reap_range, i, j, ll, ul, goon, rtime, found = 0;
 
     if (NumCells <= NumCellsMin)
         return 1;
@@ -626,7 +626,7 @@ I32s reaper(
     }
     /* This is default: if we didn't locate a cell using the above, then: */
     if (!found)
-    {   reap_range = (I32s)(ReapRndProp * NumCells);
+    {   reap_range = (int32_t)(ReapRndProp * NumCells);
         if (reap_range < 2)
             cr = TopReap;
         else
@@ -652,7 +652,7 @@ I32s reaper(
     if (cr->mm.s) /* if cr is a cell, we call ReapCell() */
     {   if (ex && DistFreq > -.00001 && !DistNext.m && !DistNext.i)
         {   rtime = SubEvent(&InstExe, &Disturb, &result);
-            rtime = (I32s) (DistFreq * (float) rtime);
+            rtime = (int32_t) (DistFreq * (float) rtime);
             DistNext = Disturb = InstExe;
             DistNext.m += rtime / 1000000L;
             DistNext.i += rtime % 1000000L;
@@ -678,7 +678,7 @@ I32s reaper(
  * extrmcod      = cell termination code for mtad_extrnterm
  *
  */
-void ReapCell(Pcells cr, I32s extrmcod)
+void ReapCell(Pcells cr, int32_t extrmcod)
 {   Pcells nc;                  /* daughter of cell to be reaped */
 
 #ifdef ERRORTIE
@@ -751,12 +751,12 @@ static time_t KbdMseSlpStrt(void)
 /*
  * GetCurGene - get gene index for current instruction
  */
-static I16s GetCurGene(void)
-{   I16s curgene=-1;
-    I32s gensize=ce->d.gen.size;
-    I16s *genelkup;
-    I32s mgp=ce->d.mg.p;
-    I32s mgs=ce->d.mg.s;
+static int16_t GetCurGene(void)
+{   int16_t curgene=-1;
+    int32_t gensize=ce->d.gen.size;
+    int16_t *genelkup;
+    int32_t mgp=ce->d.mg.p;
+    int32_t mgs=ce->d.mg.s;
     
     if(!(is.hipofsttype))
         if(((is.hipofst)>=mgp)&&((is.hipofst)<(mgp+mgs)))

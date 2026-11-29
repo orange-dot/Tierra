@@ -15,7 +15,7 @@
 
 
 
-I8s corefile[120];
+int8_t corefile[120];
 
 /*
  * GetAVar - read or set Tierra parameter values
@@ -27,8 +27,8 @@ I8s corefile[120];
  *
  * Returns:
  */
-I8s GetAVar(I8s *data, I32s alterflag, I32s MonReq, I32s buflen)
-{   I32s rtncode, fldwdth;
+int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
+{   int32_t rtncode, fldwdth;
     char fmtbuf[MAXPRINTFMTSIZ], *fldnam;
 
 #ifdef SIGBLOCK
@@ -1848,7 +1848,7 @@ I8s GetAVar(I8s *data, I32s alterflag, I32s MonReq, I32s buflen)
     TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
 
-    return (I8s)rtncode;
+    return (int8_t)rtncode;
 }
 
 /*
@@ -1914,8 +1914,8 @@ void tieinitvar(void)
  */
 void GetSoup(int argc, char *argv[])
 {   FILE *inf;
-    I32s AlocGenInList=0, AlocGenInBuf=0, feofrtn, lrandval, svNumCells;
-    I32u i;
+    int32_t AlocGenInList=0, AlocGenInBuf=0, feofrtn, lrandval, svNumCells;
+    uint32_t i;
 
 #ifdef SIGBLOCK       
     sigset_t SigSaveSet;  
@@ -1943,7 +1943,7 @@ void GetSoup(int argc, char *argv[])
     {
         tsprintf((char *)(&(soup_fn[0])), "soup_in");
     }
-    inf = tfopen((I8s *)(&(soup_fn[0])), (I8s *)"r");
+    inf = tfopen((int8_t *)(&(soup_fn[0])), (int8_t *)"r");
     if (inf == NULL)
     {   tsprintf((char *)(&(Fbuf[0])),
             "Tierra GetSoup() file %s not opened, exiting\n", soup_fn);
@@ -1981,7 +1981,7 @@ void GetSoup(int argc, char *argv[])
 
     Speed=(MinSpeed<ARBLRGSPEED)?ARBLRGSPEED:MinSpeed;
     tsprintf((char *)(&(Fbuf[0])), "%s%s", GenebankPath, "instrec");
-    sgfile=tfopen(&(Fbuf[0]), (I8s *)"w");
+    sgfile=tfopen(&(Fbuf[0]), (int8_t *)"w");
     if (sgfile == NULL)
     {   tsprintf((char *)(&(Fbuf[0])),
             "instrec file %s not opened, exiting\n", soup_fn);
@@ -2009,9 +2009,9 @@ void GetSoup(int argc, char *argv[])
     if(ThreadAnalysis)
         ThrdAnaTimeLastOn=tiestrtme;
     if(TierraSleep)
-    {   CpuLoadLimitRunTime=(I32s)(CpuLoadLimitProp*
+    {   CpuLoadLimitRunTime=(int32_t)(CpuLoadLimitProp*
             ((double)CpuLoadLimitPeriod));
-        CpuLoadLimitSleepTime=(I32s)((1.0-CpuLoadLimitProp)*
+        CpuLoadLimitSleepTime=(int32_t)((1.0-CpuLoadLimitProp)*
             ((double)CpuLoadLimitPeriod));
     }
 
@@ -2019,10 +2019,10 @@ void GetSoup(int argc, char *argv[])
     if (strncmp((const char *)(&(IMapFile[0])),
         (const char *)"-.map", 5))  /* not the default inst map */
     {   tsprintf((char *)(&(Buf85b[0])), "%s%s", GenebankPath, IMapFile);
-        GetAMap((I8s *)(&(Buf85b[0])));
+        GetAMap((int8_t *)(&(Buf85b[0])));
     }
     if (!seed)
-    {   seed = (I32s) tietime(NULL);
+    {   seed = (int32_t) tietime(NULL);
         tsrand(seed);
         seed = tlrand();
         if (!new_soup)
@@ -2036,13 +2036,13 @@ void GetSoup(int argc, char *argv[])
         tsprintf((char *)(&(Fbuf[0])), "seed = %d\n", seed);
         FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
         if (NumCells)
-        {   GenInList = (I8s **) tcalloc((I32u)
-                NumCells, sizeof(I8s *), 1904);
-            AlocGenInList = NumCells * sizeof(I8s *);
-            GenInBuf = (I8s *) tcalloc((I32u)
-                NumCells * 30, sizeof(I8s), 1905);
-            AlocGenInBuf = NumCells * 30 * sizeof(I8s);
-            for (i = 0; i < (I32u)NumCells; i++)
+        {   GenInList = (int8_t **) tcalloc((uint32_t)
+                NumCells, sizeof(int8_t *), 1904);
+            AlocGenInList = NumCells * sizeof(int8_t *);
+            GenInBuf = (int8_t *) tcalloc((uint32_t)
+                NumCells * 30, sizeof(int8_t), 1905);
+            AlocGenInBuf = NumCells * 30 * sizeof(int8_t);
+            for (i = 0; i < (uint32_t)NumCells; i++)
             {   GenInList[i] = GenInBuf + (i * 30);
 
 #ifdef SIGBLOCK
@@ -2071,14 +2071,14 @@ void GetSoup(int argc, char *argv[])
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
     if (new_soup)
     {   if (!SoupSize)
-            SoupSize=MinSoupSize+((I32s)                  
+            SoupSize=MinSoupSize+((int32_t)                  
                 (((MaxSoupSize-MinSoupSize)+1)*tdrand()));
-        soup = (HpInst) thcalloc((I32u) InstrXdrWrdSize(SoupSize),     
+        soup = (HpInst) thcalloc((uint32_t) InstrXdrWrdSize(SoupSize),     
             sizeof(xdrwrd), 1906);
         tsprintf((char *)(&(Fbuf[0])), "%d bytes allocated for soup\n",
             SoupSize * sizeof(Instruction));
         FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-        CelArSiz = CellsSize = (I32s) 16384 / (I32s) sizeof(TCell);
+        CelArSiz = CellsSize = (int32_t) 16384 / (int32_t) sizeof(TCell);
         NumCelAr = 1;
         if (NumCells > CellsSize - 2)
         {   NumCelAr = (NumCells + 2) / CelArSiz;
@@ -2087,7 +2087,7 @@ void GetSoup(int argc, char *argv[])
             CellsSize = NumCelAr * CelArSiz;
         }
         cells = (Pcells Fp) tcalloc(NumCelAr, sizeof(Pcells), 1900);
-        for (i = 0; i < (I32u)NumCelAr; i++)
+        for (i = 0; i < (uint32_t)NumCelAr; i++)
         {   cells[i] = (Pcells) tcalloc(CelArSiz, sizeof(TCell), 1901);
             InitThrdAnaDat(&(cells[i]->cell_thrdanadat));
         }
@@ -2125,7 +2125,7 @@ void GetSoup(int argc, char *argv[])
         GetNewSoup();
     else
         GetOldSoup(inf);
-    ToggleLog(TierraLog, &tfp_log, (I8s *)TIERRALOGNAME, &tielogpos);
+    ToggleLog(TierraLog, &tfp_log, (int8_t *)TIERRALOGNAME, &tielogpos);
 
 
 #ifdef SIGBLOCK
@@ -2142,7 +2142,7 @@ void GetSoup(int argc, char *argv[])
     tsprintf((char *)(&(Fbuf[0])),"tsetup: soup gotten\n");
     FEPrintf(MSG_X, PLN_Y, 0, 0, &(Fbuf[0]));
     if (SliceStyle == 1)
-    {   PhotonSize = (I32s) strlen((const char *)(&(PhotonWord[0])));
+    {   PhotonSize = (int32_t) strlen((const char *)(&(PhotonWord[0])));
         PhotonTranslate(PhotonInst, PhotonWord);
         slicer = SlicerPhoton;
     }
@@ -2177,9 +2177,9 @@ void GetSoup(int argc, char *argv[])
     FEClrmsg(MSG_Y,
         ((OPSYS == BCDOS) || (OPSYS == DJGPPDOS) ||
             ((OPSYS == AMIGADOS) && (FRONTEND == BASIC))
-            || (OPSYS == MACTIE) || (OPSYS == WIN32TIE) ?(I8s *)
+            || (OPSYS == MACTIE) || (OPSYS == WIN32TIE) ?(int8_t *)
 "                       Press Any Key for Menu ...                             "
-            :(I8s *)
+            :(int8_t *)
 "                    Press Interrupt Key for Menu ...                          "
         ));
 
@@ -2191,7 +2191,7 @@ void GetSoup(int argc, char *argv[])
  * GetNewSoup - startup for new run
  */
 void GetNewSoup(void)
-{   I32s i, j, ar = 0, ci = 2, cs, sad = 0, tNumCells = NumCells;
+{   int32_t i, j, ar = 0, ci = 2, cs, sad = 0, tNumCells = NumCells;
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
@@ -2584,8 +2584,8 @@ void GetOldSoup(FILE *inf)
                 "%sbreak.%d", GenebankPath, BrkupCou);
         else
             tsprintf((char *)(&(Buff[0])), "%stierra.run", GenebankPath);
-        if ((oufr = tfopen(Buff, (I8s *)"r+"))== NULL)
-        {   oufr = tfopen(Buff, (I8s *)"w");
+        if ((oufr = tfopen(Buff, (int8_t *)"r+"))== NULL)
+        {   oufr = tfopen(Buff, (int8_t *)"w");
             if (oufr == NULL)
             {   tsprintf((char *)(&(Fbuf[0])),
                     "Tierra GetOldSoup() 1 file %s not opened, exiting", Buff);
@@ -2596,7 +2596,7 @@ void GetOldSoup(FILE *inf)
             }
             else
             {   tfclose(oufr);
-                oufr = tfopen(&(Buff[0]), (I8s *)"r+");
+                oufr = tfopen(&(Buff[0]), (int8_t *)"r+");
                 if (oufr == NULL)
                 {   tsprintf((char *)(&(Fbuf[0])),
                         "Tierra GetOldSoup() 1 file %s not opened, exiting",
@@ -2624,10 +2624,10 @@ void GetOldSoup(FILE *inf)
  * close_disk 0 = do not close open files
  *            >0 = close open files (used for save before exit)
  */
-void WriteSoup(I32s close_disk)
+void WriteSoup(int32_t close_disk)
 {   FILE *ouf;
     time_t tp;
-    I8s soupoutf[80];
+    int8_t soupoutf[80];
     if (DiskOut)
     {   pos = tftell(oufr);
         if (close_disk)
@@ -2641,8 +2641,8 @@ void WriteSoup(I32s close_disk)
 
     tsprintf((char *)(&(soupoutf[0])), "%ssoup_out", GenebankPath);
 
-    tp = (I32s) tietime(NULL);
-    ouf = tfopen(soupoutf, (I8s *)"w");
+    tp = (int32_t) tietime(NULL);
+    ouf = tfopen(soupoutf, (int8_t *)"w");
     if (ouf == NULL)
     {   tsprintf((char *)(&(Fbuf[0])),
             "Tierra WriteSoup() 0 file %s not opened, exiting", soupoutf);
@@ -2867,33 +2867,33 @@ void WriteSoup(I32s close_disk)
  * SavDynMem - build core_out file - called from WriteSoup
  */
 void SavDynMem(void)
-{   I32s i, j;
+{   int32_t i, j;
     FILE *ouf;
     CellInd cind[3];
     Pcells cw;                  /* cell to be written */
 
     tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
 
-    ouf = tfopen((I8s *)(&(corefile[0])), (I8s *)"wb");
+    ouf = tfopen((int8_t *)(&(corefile[0])), (int8_t *)"wb");
     if (ouf == NULL)
     {   tsprintf((char *)(&(Fbuf[0])),
             "Tierra SavDynMem() file %s not opened, exiting", corefile);
         FEError(-1925, EXIT, NOWRITE, (char *)(&(Fbuf[0])));
     }
-    tfwrite((I8s Hp) soup, sizeof(Instruction), SoupSize, ouf);
+    tfwrite((int8_t Hp) soup, sizeof(Instruction), SoupSize, ouf);
     if (DiskOut)
-        tfwrite((I8s *)&lo, sizeof(LastOut), 1, ouf);
-    tfwrite((I8s *)&is, sizeof(PInst), 1, ouf);
-    tfwrite((I8s *)&(TrandArray[0]), sizeof(double), 98, ouf);
+        tfwrite((int8_t *)&lo, sizeof(LastOut), 1, ouf);
+    tfwrite((int8_t *)&is, sizeof(PInst), 1, ouf);
+    tfwrite((int8_t *)&(TrandArray[0]), sizeof(double), 98, ouf);
     cind[0].a = BottomReap->q.htis.a;
     cind[0].i = BottomReap->q.htis.i;
     cind[1].a = TopReap->q.htis.a;
     cind[1].i = TopReap->q.htis.i;
     cind[2].a = ce->q.htis.a;
     cind[2].i = ce->q.htis.i;
-    tfwrite((I8s *)&(cind[0]), sizeof(CellInd), 3, ouf);
+    tfwrite((int8_t *)&(cind[0]), sizeof(CellInd), 3, ouf);
     for (i = 0; i < NumCelAr; i++)
-    {   tfwrite((I8s Fp) cells[i], sizeof(TCell), CelArSiz, ouf);
+    {   tfwrite((int8_t Fp) cells[i], sizeof(TCell), CelArSiz, ouf);
         for (j = 0; j < CelArSiz; j++)
         {   cw = &(cells[i][j]);
 
@@ -2902,11 +2902,11 @@ void SavDynMem(void)
 #endif /* EXEINSTSIZTIMSLC */
 
             if (cw->c.sy.sy)
-                tfwrite((I8s Fp) cw->c.sy.sy, sizeof(Sync), cw->c.sy.n, ouf);
+                tfwrite((int8_t Fp) cw->c.sy.sy, sizeof(Sync), cw->c.sy.n, ouf);
             if (cw->c.ar)
-                tfwrite((I8s Fp) cw->c.ar, sizeof(Cpu), cw->c.n, ouf);
+                tfwrite((int8_t Fp) cw->c.ar, sizeof(Cpu), cw->c.n, ouf);
             if (cw->c.sig.sig)
-                tfwrite((I8s Fp) cw->c.sig.sig, sizeof(I8s), cw->c.sig.siz,
+                tfwrite((int8_t Fp) cw->c.sig.sig, sizeof(int8_t), cw->c.sig.siz,
                     ouf);
 #ifdef IO
             SavePGbf(&(cw->c.pg.pgb_put), ouf);
@@ -2915,10 +2915,10 @@ void SavDynMem(void)
             WriteThrdAnaDat(&(cw->cell_thrdanadat),ouf);
         }
     }
-    tfwrite((I8s Hp) FreeMemry, sizeof(MemFr), MaxFreeBlocks, ouf);
-    tfwrite((I8s Fp) & tmpl, sizeof(TmpList), 1, ouf);
+    tfwrite((int8_t Hp) FreeMemry, sizeof(MemFr), MaxFreeBlocks, ouf);
+    tfwrite((int8_t Fp) & tmpl, sizeof(TmpList), 1, ouf);
     if (tmpl.n)
-        tfwrite((I8s Fp) tmpl.l, sizeof(I32s), tmpl.n, ouf);
+        tfwrite((int8_t Fp) tmpl.l, sizeof(int32_t), tmpl.n, ouf);
     tfclose(ouf);
 }
 
@@ -2926,7 +2926,7 @@ void SavDynMem(void)
  * ReadDynMem - read core_out file for run resume - called by GetOldSoup
  */
 void ReadDynMem(void)
-{   I32s i, j, l;
+{   int32_t i, j, l;
     CellInd cind[3];
     FILE *inf;
     Pcells cr;                  /* cell to be read */
@@ -2934,23 +2934,23 @@ void ReadDynMem(void)
 
     tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
 
-    inf = tfopen((I8s *)(&(corefile[0])), (I8s *)"rb");
+    inf = tfopen((int8_t *)(&(corefile[0])), (int8_t *)"rb");
     if (inf == NULL)
     {   tsprintf((char *)(&(Fbuf[0])),
             "Tierra ReadDynMem() file %s not opened, exiting", corefile);
         FEError(-1926, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
-    soup = (HpInst) thcalloc((I32u) SoupSize, sizeof(Instruction), 1906);
-    tfread((I8s Hp) soup, sizeof(Instruction), SoupSize, inf);
+    soup = (HpInst) thcalloc((uint32_t) SoupSize, sizeof(Instruction), 1906);
+    tfread((int8_t Hp) soup, sizeof(Instruction), SoupSize, inf);
     if (DiskOut)
-        tfread((I8s *)&lo, sizeof(LastOut), 1, inf);
-    tfread((I8s *)&is, sizeof(PInst), 1, inf);
-    tfread((I8s *)&(TrandArray[0]), sizeof(double), 98, inf);
-    tfread((I8s *)&(cind[0]), sizeof(CellInd), 3, inf);
+        tfread((int8_t *)&lo, sizeof(LastOut), 1, inf);
+    tfread((int8_t *)&is, sizeof(PInst), 1, inf);
+    tfread((int8_t *)&(TrandArray[0]), sizeof(double), 98, inf);
+    tfread((int8_t *)&(cind[0]), sizeof(CellInd), 3, inf);
     cells = (Pcells *) tcalloc(NumCelAr, sizeof(Pcells), 1900);
     for (i = 0; i < NumCelAr; i++)
     {   cells[i] = (Pcells) tcalloc(CelArSiz, sizeof(TCell), 1901);
-        tfread((I8s Fp) cells[i], sizeof(TCell), CelArSiz, inf);
+        tfread((int8_t Fp) cells[i], sizeof(TCell), CelArSiz, inf);
         for (j = 0; j < CelArSiz; j++)
         {   cr = &(cells[i][j]);
 
@@ -2960,16 +2960,16 @@ void ReadDynMem(void)
 
             if (cr->c.sy.sy)
             {   cr->c.sy.sy = (Sync *) tcalloc(cr->c.sy.n, sizeof(Sync), 707);
-                tfread((I8s Fp) cr->c.sy.sy, sizeof(Sync), cr->c.sy.n, inf);
+                tfread((int8_t Fp) cr->c.sy.sy, sizeof(Sync), cr->c.sy.n, inf);
             }
             if (cr->c.ar)
             {   cr->c.ar = (Cpu *) tcalloc(cr->c.n, sizeof(Cpu), 1902);
-                tfread((I8s Fp) cr->c.ar, sizeof(Cpu), cr->c.n, inf);
+                tfread((int8_t Fp) cr->c.ar, sizeof(Cpu), cr->c.n, inf);
             }
             if (cr->c.sig.sig)
-            {   cr->c.sig.sig = (I8s *) tcalloc(cr->c.sig.siz, sizeof(I8s),
+            {   cr->c.sig.sig = (int8_t *) tcalloc(cr->c.sig.siz, sizeof(int8_t),
                     706);
-                tfread((I8s Fp) cr->c.sig.sig, sizeof(I8s), cr->c.sig.siz, inf);
+                tfread((int8_t Fp) cr->c.sig.sig, sizeof(int8_t), cr->c.sig.siz, inf);
             }
 #ifdef IO
             ReadPGbf(&(cr->c.pg.pgb_put), inf);
@@ -2986,11 +2986,11 @@ void ReadDynMem(void)
         }
     }
     FreeMemry = (MemFr Fp) tcalloc(MaxFreeBlocks, sizeof(MemFr), 1907);
-    tfread((I8s Hp) FreeMemry, sizeof(MemFr), MaxFreeBlocks, inf);
-    tfread((I8s Fp) & tmpl, sizeof(TmpList), 1, inf);
+    tfread((int8_t Hp) FreeMemry, sizeof(MemFr), MaxFreeBlocks, inf);
+    tfread((int8_t Fp) & tmpl, sizeof(TmpList), 1, inf);
     if (tmpl.n)
-    {   tmpl.l = (I32s *) tcalloc(tmpl.n, sizeof(I32s), 1406);
-        tfread((I8s Fp) tmpl.l, sizeof(I32s), tmpl.n, inf);
+    {   tmpl.l = (int32_t *) tcalloc(tmpl.n, sizeof(int32_t), 1406);
+        tfread((int8_t Fp) tmpl.l, sizeof(int32_t), tmpl.n, inf);
     }
 
     tfclose(inf);
@@ -3009,11 +3009,11 @@ void ReadDynMem(void)
 void ReadGeneBank(void)
 {
 #ifdef ERRORTIE
-    I32s tgi;
+    int32_t tgi;
 #endif /* ERRORTIE */
-    I32s si, ar, ci, oNumGenotypes, oNumSizes;
+    int32_t si, ar, ci, oNumGenotypes, oNumSizes;
     Pcells cr;                  /* cell to be read */
-    I32s old_hash, old_gi, gi, flag, old_origgi;
+    int32_t old_hash, old_gi, gi, flag, old_origgi;
     Dem origdemo;
 
     oNumGenotypes = NumGenotypes;
@@ -3138,8 +3138,8 @@ void ReadGeneBank(void)
  * Returns:
  */
 void SavGeneBank(void)
-{   I32s si, gi;
-    I8s path[80], tpath[80];
+{   int32_t si, gi;
+    int8_t path[80], tpath[80];
     GList *tgl;
     FILE *fp, *tf;
     head_t head, thead;
@@ -3150,7 +3150,7 @@ void SavGeneBank(void)
     tmpt.l = NULL;
     if (tmpl.n)
     {   tmpt.n = tmpl.n;
-        tmpt.l = (I32s *) tcalloc(tmpt.n, sizeof(I32s), 1406);
+        tmpt.l = (int32_t *) tcalloc(tmpt.n, sizeof(int32_t), 1406);
         for (si = 0; si < tmpt.n; si++)
             tmpt.l[si] = tmpl.l[si];
     }
@@ -3202,7 +3202,7 @@ void SavGeneBank(void)
                     GenebankPath, tmpt.l[si]);
                 tunlink(tpath);
             }
-            tfree(tmpt.l, tmpt.n * sizeof(I32s), 1406);
+            tfree(tmpt.l, tmpt.n * sizeof(int32_t), 1406);
             tmpt.l = NULL;
             tmpt.n = 0;
         }
@@ -3215,10 +3215,10 @@ void SavGeneBank(void)
  *          corresponding to cell to be initialized
  * cp - pointer to cell array element
  */
-void InitCell(I32s ar, I32s ci, Pcells cp)
-{   I32s i;
+void InitCell(int32_t ar, int32_t ci, Pcells cp)
+{   int32_t i;
 #ifdef SHADOW
-    I32s j;
+    int32_t j;
 #endif /* SHADOW */
 
     FreeThrdAnaDatCell(cp);
@@ -3231,7 +3231,7 @@ void InitCell(I32s ar, I32s ci, Pcells cp)
         cp->c.ar = NULL;
     }
     if (cp->c.sig.sig)
-    {   tfree((void *) (cp->c.sig.sig), cp->c.sig.siz * sizeof(I8s), 706);
+    {   tfree((void *) (cp->c.sig.sig), cp->c.sig.siz * sizeof(int8_t), 706);
         cp->c.sig.siz = 0;
         cp->c.sig.sig = NULL;
     }
@@ -3244,17 +3244,17 @@ void InitCell(I32s ar, I32s ci, Pcells cp)
     strcpy((char *)(&(cp->d.gen.label[0])),(const char *)"---");
     strcpy((char *)(&(cp->d.parent.label[0])),(const char *)"---");
     cp->d.RanID = tintrand();
-    cp->d.origgi = cp->d.gi = (I32s) -1L;  /* index to genome in bank */
-    cp->d.ploidy = (I8s) PLOIDY;  /* how many tracks */
-    cp->q.htis.a = (I32u)ar;
-    cp->q.htis.i = (I32u)ci;
+    cp->d.origgi = cp->d.gi = (int32_t) -1L;  /* index to genome in bank */
+    cp->d.ploidy = (int8_t) PLOIDY;  /* how many tracks */
+    cp->q.htis.a = (uint32_t)ar;
+    cp->q.htis.i = (uint32_t)ci;
     cp->d.ne = cp->q.n_time = cp->q.p_time = cp->q.n_reap
         = cp->q.p_reap = cp->q.htis;
     cp->c.n = PLOIDY;
     cp->c.threadct=0;
     cp->c.ar = (Cpu *) tcalloc(cp->c.n, sizeof(Cpu), 1902);
     for (i = 0; i < cp->c.n; i++)
-    {   cp->c.ar[i].sp = (I32s) STACK_SIZE - 1;
+    {   cp->c.ar[i].sp = (int32_t) STACK_SIZE - 1;
         cp->c.ar[i].sy.G = -1;
         if (IDregs.Se.n)
             cp->c.ar[i].cf.Se.i = IDregs.Se.r[0];
@@ -3290,7 +3290,7 @@ void InitCpu(Cpu *cpu)
  * Returns:
  */
 void FreeDynMem(void)
-{  I32s i, j;
+{  int32_t i, j;
    Pcells cp;
 
     FreeGB(&sl, &siz_sl);
@@ -3314,7 +3314,7 @@ void FreeDynMem(void)
                 }
                 if (cp->c.sig.sig)
                 {   tfree((void *) (cp->c.sig.sig),
-                        cp->c.sig.siz * sizeof(I8s), 706);
+                        cp->c.sig.siz * sizeof(int8_t), 706);
                     cp->c.sig.siz = 0;
                     cp->c.sig.sig = NULL;
                 }
@@ -3340,7 +3340,7 @@ void FreeDynMem(void)
         FreeMemry = NULL;
     }
     if (tmpl.n)
-    {   tfree(tmpl.l, tmpl.n * sizeof(I32s), 1406);
+    {   tfree(tmpl.l, tmpl.n * sizeof(int32_t), 1406);
         tmpl.l = NULL;
         tmpl.n = 0;
     }

@@ -17,11 +17,11 @@
 
 InstDef *id;
 
-static I32s expttsarrarg (char *tisarg, I32s *expttsarr,
-    I32s *expttsarrcnt, I32s maxtiscnt, I32s *bufpsn);
-static I32s tisstrend (char *buf, I32s *bufpsn, char *fmt, void *fldval);
-static I32s expttsarradd (I32s *expttsarr, I32s *expttsarrcnt,
-    I32s tistyp, I32s maxtiscnt);
+static int32_t expttsarrarg (char *tisarg, int32_t *expttsarr,
+    int32_t *expttsarrcnt, int32_t maxtiscnt, int32_t *bufpsn);
+static int32_t tisstrend (char *buf, int32_t *bufpsn, char *fmt, void *fldval);
+static int32_t expttsarradd (int32_t *expttsarr, int32_t *expttsarrcnt,
+    int32_t tistyp, int32_t maxtiscnt);
 static int tiscmp (const void *obj1, const void *obj2);
 
 /*
@@ -32,8 +32,8 @@ static int tiscmp (const void *obj1, const void *obj2);
  * Returns:
  */
 int main(int argc, char *argv[])
-{   I8s com, *mod;
-    I16s *genelkup;
+{   int8_t com, *mod;
+    int16_t *genelkup;
     GeneDefArr gendef;
 
    char *u = "usage:\n\
@@ -42,23 +42,23 @@ int main(int argc, char *argv[])
    arg x[v]p tiss[-tiss][,tiss[-tiss]...] archive [genotype [genotype...]]\n\
    arg x[a[d[l][u[s]]]][v][i=<fract>] archive [genotype [genotype...]]\n";
 
-    I8s *file = 0, m[20];
-    I32s i, tarpt, v = 0, dtlrpt, clstrfmt, symclstranafmt, exeptrn, bufpsn;
-    I32s spltisana;
+    int8_t *file = 0, m[20];
+    int32_t i, tarpt, v = 0, dtlrpt, clstrfmt, symclstranafmt, exeptrn, bufpsn;
+    int32_t spltisana;
     FILE *afp = 0;
-    I32s j, splits;
-    I8s rep[64];                /* added by kurt for e (entropy) option */
-    I32s hist[64];              /* added by kurt for e (entropy) option */
-    I32u di;                    /* added by kurt for e (entropy) option */
-    I32s t;                     /* added by kurt for e (entropy) option */
+    int32_t j, splits;
+    int8_t rep[64];                /* added by kurt for e (entropy) option */
+    int32_t hist[64];              /* added by kurt for e (entropy) option */
+    uint32_t di;                    /* added by kurt for e (entropy) option */
+    int32_t t;                     /* added by kurt for e (entropy) option */
     double h, p;                /* added by kurt for e (entropy) option */
 
     GList *g = 0;
     head_t head;
     indx_t *indx, *tindx;
 
-    I32s expttsarr[EXPTARRSIZ], expttsarrcnt=0;
-    I32s argvidx=0;
+    int32_t expttsarr[EXPTARRSIZ], expttsarrcnt=0;
+    int32_t argvidx=0;
 
 
     tarpt=0;
@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
     {   fprintf(stderr, u);
         exit(1);
     }
-    GetAMap((I8s *)"opcode.map");
+    GetAMap((int8_t *)"opcode.map");
     argvidx++;
     switch (com = *argv[argvidx])
     {   case 'c':
@@ -95,7 +95,7 @@ int main(int argc, char *argv[])
             fprintf(stderr, u);
             exit(4);
     }
-    for (mod=(I8s *)(++(argv[argvidx])); *mod; mod++)
+    for (mod=(int8_t *)(++(argv[argvidx])); *mod; mod++)
         switch (*mod)
         {   case 'v':
                 ++v;
@@ -143,12 +143,12 @@ int main(int argc, char *argv[])
         }
     }
     argvidx++;
-    file = (I8s *)argv[argvidx];
+    file = (int8_t *)argv[argvidx];
     switch (com)
     {
     case 'k':
         for (j = argvidx; j < argc; j++)
-        {   file = (I8s *)argv[j];
+        {   file = (int8_t *)argv[j];
             if (!(afp = fopen((const char *)file, (const char *)"rb")))
             {   perror(argv[0]);
                 exit(7);
@@ -175,7 +175,7 @@ int main(int argc, char *argv[])
                             tindx->d1.mov_daught, tindx->d1.instP, 0.0);
                     /* only works if PLOIDY == 1 */
                     splits = 0;
-                    for (t = 0; t < (I32s)(g->gen.size); t++)
+                    for (t = 0; t < (int32_t)(g->gen.size); t++)
                     {   di = g->genome[t];
                         if (strcmp((const char *)
                             (&(id[di%InstNum].mn[0])),
@@ -193,7 +193,7 @@ int main(int argc, char *argv[])
         g = (GList *) calloc(1, sizeof(GList));
         InitThrdAnaDat(&(g->glst_thrdanadat));
         argvidx++;
-        GetAscGen(g, (I8s *)argv[argvidx]);
+        GetAscGen(g, (int8_t *)argv[argvidx]);
         if(com == 'c')
             fprintf(stdout, "creating archive \"%s\"\n", file);
         else
@@ -212,7 +212,7 @@ int main(int argc, char *argv[])
         InitThrdAnaDat(&(g->glst_thrdanadat));
         for (i = argvidx; i < argc; i++)
         {   int j;
-            GetAscGen(g, (I8s *)argv[i]);
+            GetAscGen(g, (int8_t *)argv[i]);
             if (head.size != g->gen.size)
             {   fprintf(stderr, "%s is wrong size\n", g->gen.label);
                 continue;
@@ -269,7 +269,7 @@ int main(int argc, char *argv[])
         if(!strncmp(argv[argvidx],"i=",2))
         {   LifeCycFrct=atof(&(argv[argvidx][2]));
             argvidx++;
-            file = (I8s *)argv[argvidx];
+            file = (int8_t *)argv[argvidx];
         }
         if (!(afp = fopen((const char *)file, (const char *)"rb")))
         {   perror(argv[0]);
@@ -281,7 +281,7 @@ int main(int argc, char *argv[])
         if(argc>argvidx)
             for(i = argvidx; i < argc; i++)
             {   int j;
-                if ((j = find_gen(indx, (I8s *)argv[i], head.n)) == head.n)
+                if ((j = find_gen(indx, (int8_t *)argv[i], head.n)) == head.n)
                 {   fprintf(stderr, "%s not in archive\n", argv[i]);
                     continue;
                 }
@@ -289,9 +289,9 @@ int main(int argc, char *argv[])
                 g = get_gen(afp, &head, tindx, j);
 
                 ReadGenDef(&gendef, &genelkup,
-                    head.size, (I8s *)"", (I8s *)"");
+                    head.size, (int8_t *)"", (int8_t *)"");
 
-                file = (I8s *) malloc(8);
+                file = (int8_t *) malloc(8);
                 sprintf((char *)file, "%.4d%3s", head.size, g->gen.label);
     
                 WritAscFile(g, file, tarpt, 0.0, 0, 0,
@@ -336,9 +336,9 @@ int main(int argc, char *argv[])
                 g = get_gen(afp, &head, tindx, i);
 
                 ReadGenDef(&gendef, &genelkup,
-                    head.size, (I8s *)"", (I8s *)"");
+                    head.size, (int8_t *)"", (int8_t *)"");
 
-                file = (I8s *) malloc(12);
+                file = (int8_t *) malloc(12);
                 sprintf((char *)file, "%.4d%3s", head.size, g->gen.label);
                 WritAscFile(g, file, tarpt, 0.0, 0, 0,
                     dtlrpt, clstrfmt, symclstranafmt, exeptrn,
@@ -384,15 +384,15 @@ int main(int argc, char *argv[])
             for (j = 0; j < i; j++)
             {   if (strncmp((const char *)(&(id[i].mn[0])),
                     (const char *)(&(id[j].mn[0])), 9) == 0)
-                {   rep[i] = (I8s)j;
+                {   rep[i] = (int8_t)j;
                     break;
                 }
                 else
-                    rep[i] = (I8s)i;
+                    rep[i] = (int8_t)i;
             }
 
         for (j = argvidx; j < argc; j++)
-        {   file = (I8s *)argv[j];
+        {   file = (int8_t *)argv[j];
             if (!(afp = fopen((const char *)file, (const char *)"rb")))
             {   perror(argv[0]);
                 exit(7);
@@ -461,10 +461,10 @@ int main(int argc, char *argv[])
  * returns: errflag = 0 - no error
  *                    1 - error
  */
-static I32s expttsarrarg(char *tisarg, I32s *expttsarr, I32s *expttsarrcnt,
-    I32s maxtiscnt, I32s *bufpsn)
-{   I32s brkflg=0, intrvstr=0, i;
-    I32s intrvend=0, rtnval, errflag=1;
+static int32_t expttsarrarg(char *tisarg, int32_t *expttsarr, int32_t *expttsarrcnt,
+    int32_t maxtiscnt, int32_t *bufpsn)
+{   int32_t brkflg=0, intrvstr=0, i;
+    int32_t intrvend=0, rtnval, errflag=1;
     char delim='\0';
 
     (*bufpsn)=0;
@@ -523,8 +523,8 @@ static I32s expttsarrarg(char *tisarg, I32s *expttsarr, I32s *expttsarrcnt,
  *             1 - error
  *             2 - end of string
  */
-static I32s tisstrend(char *buf, I32s *bufpsn, char *fmt, void *fldval)
-{   I32s rtnval=0, bufpsninc;
+static int32_t tisstrend(char *buf, int32_t *bufpsn, char *fmt, void *fldval)
+{   int32_t rtnval=0, bufpsninc;
     if(buf[*bufpsn])
         if(sscanf((const char *)(&(buf[*bufpsn])),
             fmt, fldval, &bufpsninc))
@@ -549,9 +549,9 @@ static I32s tisstrend(char *buf, I32s *bufpsn, char *fmt, void *fldval)
  * returns: rtnval = 0 - no error
  *                   1 - error
  */
-static I32s expttsarradd(I32s *expttsarr, I32s *expttsarrcnt, I32s tistyp,
-    I32s maxtiscnt)
-{   I32s i, rtnval=1;
+static int32_t expttsarradd(int32_t *expttsarr, int32_t *expttsarrcnt, int32_t tistyp,
+    int32_t maxtiscnt)
+{   int32_t i, rtnval=1;
     if(tistyp>=0)
         if((*expttsarrcnt)<maxtiscnt)
         {   for(i=0;i<(*expttsarrcnt);i++)

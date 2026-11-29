@@ -13,114 +13,114 @@
 #include "license.h"
 
 #ifdef TIERRA
-I32s BrkupSiz = 1024; /* size of output file in K: break.1, break.2 ... */
-I32s CumGeneBnk = 0;  /* Use cumulative gene files, or overwrite */
-I32s debug = 0;       /* 0 = off, 1 = on, printf statements for debugging */
-I32s DiskBank = 1;    /* turn disk-genebanker on and off */
-I32s DiskOut = 1;     /* output data to disk (1 = on, 0 = off) */
-I32s FindTimeM = 0;   /* set trap at certain InstExe, for debugging */
-I32s FindTimeI = 0;   /* set trap at certain InstExe, for debugging */
-I32s GeneBnkerOvrd = 0;
-I32s DeconstructOn = 0; /* instruction trace log switch */
-I32s MaxSigBufSiz = 8; /* max signal buffer size */
-I32s MaxFreeBlocks = 600; /* initial # of structure for memory allocation */
-I32s SaveFreq = 100;  /* frequency of saving core_out, soup_out and list */
-I32s SavRenewMem = 1; /* free and renew dynamic memory after saving to disk */
-I32s SavMinNum = 2;   /* minimum number of individuals to save genotype */
+int32_t BrkupSiz = 1024; /* size of output file in K: break.1, break.2 ... */
+int32_t CumGeneBnk = 0;  /* Use cumulative gene files, or overwrite */
+int32_t debug = 0;       /* 0 = off, 1 = on, printf statements for debugging */
+int32_t DiskBank = 1;    /* turn disk-genebanker on and off */
+int32_t DiskOut = 1;     /* output data to disk (1 = on, 0 = off) */
+int32_t FindTimeM = 0;   /* set trap at certain InstExe, for debugging */
+int32_t FindTimeI = 0;   /* set trap at certain InstExe, for debugging */
+int32_t GeneBnkerOvrd = 0;
+int32_t DeconstructOn = 0; /* instruction trace log switch */
+int32_t MaxSigBufSiz = 8; /* max signal buffer size */
+int32_t MaxFreeBlocks = 600; /* initial # of structure for memory allocation */
+int32_t SaveFreq = 100;  /* frequency of saving core_out, soup_out and list */
+int32_t SavRenewMem = 1; /* free and renew dynamic memory after saving to disk */
+int32_t SavMinNum = 2;   /* minimum number of individuals to save genotype */
 float SavThrMem = (float).015; /* threshold memory occupancy to save genotype */
 float SavThrPop = (float).015; /* threshold population proportion to save genotype */
-I32s TierraLog = 0; /* 0 = no log file, 1 = write tierra.log file to disk */
-I32s ThreadAnalysis = 0; /* 0 = thread analysis off, 1 = thread analysis on */
-I32s SplitTissueAna = 0; /* 0 = do not collect split tissue data */
+int32_t TierraLog = 0; /* 0 = no log file, 1 = write tierra.log file to disk */
+int32_t ThreadAnalysis = 0; /* 0 = thread analysis off, 1 = thread analysis on */
+int32_t SplitTissueAna = 0; /* 0 = do not collect split tissue data */
                          /* 1 = collect split tissue data */
-I32s SouUpdTrk = 0; /* 0 = do not track soup memory updates */
+int32_t SouUpdTrk = 0; /* 0 = do not track soup memory updates */
                     /* 1 = track soup memory updates */
-I32s ThrdAnaMaxFec = -1;
-I32s ThrdAnaStop = 0;
-I32s ThrdAnaTrmCode = 0;
-I32s ThrdAnaPartSave = 0;
-I32s DeadMemInit=0;   /* 0 = no change */
+int32_t ThrdAnaMaxFec = -1;
+int32_t ThrdAnaStop = 0;
+int32_t ThrdAnaTrmCode = 0;
+int32_t ThrdAnaPartSave = 0;
+int32_t DeadMemInit=0;   /* 0 = no change */
                       /* 1 = zero      */
                       /* 2 = randomize */
-I32s TierraSleep = 0; /* sleep (sec) if key or mouse detected 0 - no sleep */
+int32_t TierraSleep = 0; /* sleep (sec) if key or mouse detected 0 - no sleep */
                       /* for Win32 - if > 0 sleep on signal */
-I32s WatchExe = 0;      /* mark executed instructions in genome in genebank */
-I32s WatchMov = 0;      /* set mov bits in genome in genebank */
-I32s WatchTem = 0;      /* set template bits in genome in genebank */
-I32s TierraNice = 19;        /* Nice value for cpu */
-I16u MonPort = 17501; /*  Port number for network monitor */
-I16u MigrCtrlPort = 17503; /*  Port number for Beagle short connexion */
-I32s alive = 500;    /* how many millions of instruction will we run */
-I32s AliveGen=1;     /* 0=alive in InstExe.m, 1=alive in generations */
+int32_t WatchExe = 0;      /* mark executed instructions in genome in genebank */
+int32_t WatchMov = 0;      /* set mov bits in genome in genebank */
+int32_t WatchTem = 0;      /* set template bits in genome in genebank */
+int32_t TierraNice = 19;        /* Nice value for cpu */
+uint16_t MonPort = 17501; /*  Port number for network monitor */
+uint16_t MigrCtrlPort = 17503; /*  Port number for Beagle short connexion */
+int32_t alive = 500;    /* how many millions of instruction will we run */
+int32_t AliveGen=1;     /* 0=alive in InstExe.m, 1=alive in generations */
 float DistFreq = (float).3; /* freq of disturbance, factor of recovery time */
 float DistProp = (float).2; /* prop of population affected by disturbance */
-I32s DivSameSiz = 0; /* produce offspring of same size, stop size change */
-I32s DivSameGen = 0; /* produce offspring of same genotype, stop evolution */
-I32s DropDead = 5;   /* stop system if no reproduction in last x million */
-I32s MinSpeed = -1; /* min speed to continue run (-1 = no effect) */
-I32s EjectRate = 50; /* rate at which cells are randomly ejected from soup */
-I32s GenPerBkgMut = 16; /* mut rate control by generations ("cosmic ray") */
-I32s GenPerFlaw = 32;   /* flaw control by generations */
-I32s GenPerMovMut = 8; /* mutation rate control by generations (copy mut) */
-I32s GenPerDivMut = 64;
-I32s GenPerCroInsSamSiz = 64;
-I32s GenPerInsIns = 64;
-I32s GenPerDelIns = 64;
-I32s GenPerCroIns = 64;
-I32s GenPerDelSeg = 64;
-I32s GenPerInsSeg = 64;
-I32s GenPerCroSeg = 64;
+int32_t DivSameSiz = 0; /* produce offspring of same size, stop size change */
+int32_t DivSameGen = 0; /* produce offspring of same genotype, stop evolution */
+int32_t DropDead = 5;   /* stop system if no reproduction in last x million */
+int32_t MinSpeed = -1; /* min speed to continue run (-1 = no effect) */
+int32_t EjectRate = 50; /* rate at which cells are randomly ejected from soup */
+int32_t GenPerBkgMut = 16; /* mut rate control by generations ("cosmic ray") */
+int32_t GenPerFlaw = 32;   /* flaw control by generations */
+int32_t GenPerMovMut = 8; /* mutation rate control by generations (copy mut) */
+int32_t GenPerDivMut = 64;
+int32_t GenPerCroInsSamSiz = 64;
+int32_t GenPerInsIns = 64;
+int32_t GenPerDelIns = 64;
+int32_t GenPerCroIns = 64;
+int32_t GenPerDelSeg = 64;
+int32_t GenPerInsSeg = 64;
+int32_t GenPerCroSeg = 64;
 float MutBitProp = (float).2; /* proportion of mutations that are bit flips */
-I8s IMapFile[80] = "opcode.map";  /* map of instructions set into space */
+int8_t IMapFile[80] = "opcode.map";  /* map of instructions set into space */
 float JmpSouTra = (float)1.;     /* source track switches per average size */
 float JumpTrackProb = (float).2; /* prob of switching track during jump of IP */
-I32s LazyTol = 5; /* tolerance for non-reproductive cells */
-I32s MalMode = 2;   /* 0 = first fit, 1 = better fit, 2 = random preference,
+int32_t LazyTol = 5; /* tolerance for non-reproductive cells */
+int32_t MalMode = 2;   /* 0 = first fit, 1 = better fit, 2 = random preference,
                        3 = near mother's address, 4 = near dx address,
                        5 = near top of stack address */
-I32s MalReapTol = 1;/* 0 = reap by queue, 1 = reap oldest creat wthn MalTol */
-I32s MalSamSiz = 0; /* force memory alloc to be same size as parent */
-I32s MalTol = 5;    /* multiple of avgsize to search for free block */
-I32s MateSizeEp = 1;   /* critters size +- val => allowed to mate with */
-I32s MaxCpuPerCell = 16;   /* maximum number of CPUs allowed per cell */
-I32s MaxIOBufSiz = 8;      /* maximum size for IOS buffer */
+int32_t MalReapTol = 1;/* 0 = reap by queue, 1 = reap oldest creat wthn MalTol */
+int32_t MalSamSiz = 0; /* force memory alloc to be same size as parent */
+int32_t MalTol = 5;    /* multiple of avgsize to search for free block */
+int32_t MateSizeEp = 1;   /* critters size +- val => allowed to mate with */
+int32_t MaxCpuPerCell = 16;   /* maximum number of CPUs allowed per cell */
+int32_t MaxIOBufSiz = 8;      /* maximum size for IOS buffer */
 float MaxMalMult = (float)3.; /* multiple of cell size allowed for mal() */
-I32s MaxPutBufSiz = 4;     /* maximum size for put IO buffer */
-I32s MaxGetBufSiz = 4;     /* maximum size for get IO buffer */
-I32s MinCellSize = 12;     /* minimum size for cells */
-I32s MinGenMemSiz = 12;    /* minimum size for genetic memory of cells */
-I32s MinTemplSize = 1;     /* minimum size for templates */
+int32_t MaxPutBufSiz = 4;     /* maximum size for put IO buffer */
+int32_t MaxGetBufSiz = 4;     /* maximum size for get IO buffer */
+int32_t MinCellSize = 12;     /* minimum size for cells */
+int32_t MinGenMemSiz = 12;    /* minimum size for genetic memory of cells */
+int32_t MinTemplSize = 1;     /* minimum size for templates */
 float MovPropThrDiv = (float).7;  /* min prop of dghtr cell filled by mov */
-I32s MemModeFree = 0; /* unix chmod for when mem is dealloced,  */
-I32s MemModeMine = 0; /* unix chmod for when mem is owned by creature,  */
-I32s MemModeProt = 2; /* unix chmod, mem is owned by another creature */
-I32s new_soup = 1;    /* 1 = this a new soup, 0 = restarting an old run */
-I32s NumCellsMin = 1; /* minimum # cells allowed (after inoculation) */
+int32_t MemModeFree = 0; /* unix chmod for when mem is dealloced,  */
+int32_t MemModeMine = 0; /* unix chmod for when mem is owned by creature,  */
+int32_t MemModeProt = 2; /* unix chmod, mem is owned by another creature */
+int32_t new_soup = 1;    /* 1 = this a new soup, 0 = restarting an old run */
+int32_t NumCellsMin = 1; /* minimum # cells allowed (after inoculation) */
 double PhotonPow = 1.5; /* power for photon match slice size */
-I32s PhotonWidth = 8;   /* amount by which photons slide to find best fit */
-I8s PhotonWord[80] = "chlorophill";  /* word used to define photon */
+int32_t PhotonWidth = 8;   /* amount by which photons slide to find best fit */
+int8_t PhotonWord[80] = "chlorophill";  /* word used to define photon */
 float PutLimit = (float)20.;    /* distance for intercellular communication */
 float ReapRndProp = (float)0.0; /* rnd prop of top of reaper Q to reap from */
 float SearchLimit = (float)5.;  /* distance for template search */
-I32s AbsSearchLimit = 0;  /* absolute template search range limit */
-I32s seed = 0; /* seed for random number generator, 0 uses time to set seed */
-I32s SizDepSlice = 1; /* set slice size by size of creature */
+int32_t AbsSearchLimit = 0;  /* absolute template search range limit */
+int32_t seed = 0; /* seed for random number generator, 0 uses time to set seed */
+int32_t SizDepSlice = 1; /* set slice size by size of creature */
 double SlicePow = 1;  /* set power for slice size, use when SizDepSlice = 1 */
 double CpuLoadLimitProp = 1.0; /* portion of CpuLoadLimitPeriod to run */
-I32s CpuLoadLimitPeriod = 0; /* seconds, default 0 - no cpu load limit */
-I32s SliceSize = 25;  /* slice size when SizDepSlice = 0 */
-I32s SliceStyle = 2;  /* choose style of determining slice size */
+int32_t CpuLoadLimitPeriod = 0; /* seconds, default 0 - no cpu load limit */
+int32_t SliceSize = 25;  /* slice size when SizDepSlice = 0 */
+int32_t SliceStyle = 2;  /* choose style of determining slice size */
 float SlicFixFrac = (float)0.; /* fixed fraction of slice size */
 float SlicRanFrac = (float)2.; /* random fraction of slice size */
-I32s SpeedUpdate = 60; /* freq, in seconds, of updating calculation of speed */
-I32s StrictIP = 1; /* 1 = IP must be valid, 0 = IP mapped by Hamming dist */
-I32s MinSoupSize=60000L; /* min size of soup in instructions */
-I32s MaxSoupSize=60000L; /* max size of soup in instructions */
+int32_t SpeedUpdate = 60; /* freq, in seconds, of updating calculation of speed */
+int32_t StrictIP = 1; /* 1 = IP must be valid, 0 = IP mapped by Hamming dist */
+int32_t MinSoupSize=60000L; /* min size of soup in instructions */
+int32_t MaxSoupSize=60000L; /* max size of soup in instructions */
 Event DistNext = {0,0};   /* time of next disturbance */
-I32s M_tvWait_sec = 25;    /* time out for select in OV mode (sec.) */
-I32s M_OV_threshold = 100; /* Threshold for time out in OV mode */
+int32_t M_tvWait_sec = 25;    /* time out for select in OV mode (sec.) */
+int32_t M_OV_threshold = 100; /* Threshold for time out in OV mode */
 
-I8s GenebankPath[80] = "gb/";   /* path for genebanker output */
+int8_t GenebankPath[80] = "gb/";   /* path for genebanker output */
 
 
 
@@ -254,7 +254,7 @@ InstDef idt[] =
 #endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)
-I32s hangup = 0;   /* 0 = exit on error, 1 = hangup on error for debugging */
+int32_t hangup = 0;   /* 0 = exit on error, 1 = hangup on error for debugging */
 double MinComSizRat = 0.41; /* >= MinComSizRat : same narrow tissue */
 double LifeCycFrct = -1.0;  /* taev_instP<= LifeCycFrct :     */
                             /* list gene as executed in       */
@@ -262,14 +262,14 @@ double LifeCycFrct = -1.0;  /* taev_instP<= LifeCycFrct :     */
 #endif /* defined(TIERRA)||defined(ARGTIE) */
 
 #if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
-I32s GeneBnker = 0;   /* turn genebanker on and off */
-I32s NumCells = 1;    /* # of creatures and gaps used to inoculate new soup */
+int32_t GeneBnker = 0;   /* turn genebanker on and off */
+int32_t NumCells = 1;    /* # of creatures and gaps used to inoculate new soup */
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||defined(SOUPUPDTRC)
-I32s XDRBufMaxSize = 200000; /* max XDR encode/decode buffer size */
+int32_t XDRBufMaxSize = 200000; /* max XDR encode/decode buffer size */
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||defined(SOUPUPDTRC) */

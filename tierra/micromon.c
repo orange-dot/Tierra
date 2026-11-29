@@ -69,7 +69,7 @@ void SavBrkDat(void)
  * thrdid - track cpu with given threadid
  *
  */
-void TrkCPU(Pcells cp, I32s newcpu, I32s thrdid)
+void TrkCPU(Pcells cp, int32_t newcpu, int32_t thrdid)
 {   TrkCell(cp);
     BrkTrapCondBuf.NewCpuI=-1;
     if(newcpu)
@@ -112,18 +112,18 @@ void UnTrkCell(void)
 }
 
 /*
- * EnterLongVal - enter I32s value for break trap parameter
+ * EnterLongVal - enter int32_t value for break trap parameter
  *
  * promptline - line on which to display prompt
  * prompttext - prompt text
  * abort - pointer to abort flag
  *
- * returns : I32s value for break trap parameter
+ * returns : int32_t value for break trap parameter
  *           *abortflag - 1 = entry aborted
  */
-I32s EnterLongVal(I32s promptline, char *prompttext, I32s *abortflag)
+int32_t EnterLongVal(int32_t promptline, char *prompttext, int32_t *abortflag)
 {   int scanfrtn;
-    I32s rtnlongint;
+    int32_t rtnlongint;
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
@@ -171,7 +171,7 @@ I32s EnterLongVal(I32s promptline, char *prompttext, I32s *abortflag)
  * returns : floating point value for break trap parameter
  *           *abortflag - 1 = entry aborted
  */
-double EnterFloatVal(I32s promptline, char *prompttext, I32s *abortflag)
+double EnterFloatVal(int32_t promptline, char *prompttext, int32_t *abortflag)
 {   int scanfrtn;
     double rtnfloatval;
 #ifdef SIGBLOCK
@@ -222,12 +222,12 @@ double EnterFloatVal(I32s promptline, char *prompttext, I32s *abortflag)
  * returns : GlIndex structure for break trap parameter
  *           *abortflag - 1 = entry aborted
  */
-GlIndex EnterGenotype(I32s promptline, char *prompttext, I32s *abortflag,
-    I32s genchk)
+GlIndex EnterGenotype(int32_t promptline, char *prompttext, int32_t *abortflag,
+    int32_t genchk)
 {   char gen[4];
-    I32s size;
+    int32_t size;
     int scanfrtn;
-    I32s gidx=0;
+    int32_t gidx=0;
     GlIndex rtngenome;
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -254,7 +254,7 @@ GlIndex EnterGenotype(I32s promptline, char *prompttext, I32s *abortflag,
 #endif /* SIGBLOCK */
 
             if (scanfrtn == 2)
-            {   gidx = Lbl2Int((I8s *)(&(gen[0])));
+            {   gidx = Lbl2Int((int8_t *)(&(gen[0])));
                 if (genchk)
                 {   if(!((size<1)||(size>(siz_sl-1))||(!(sl[size]))))
                     {   if (gidx < sl[size]->a_num)
@@ -340,12 +340,12 @@ void GoMicroToggle(void)
 /*             settings              */
 /*************************************/
 void GoBrkMenu(void)
-{   I8s answer;
+{   int8_t answer;
 
     tsprintf((char *)(&(Fbuf[0])),
         "b-Set Brk  c-Clr Brk  r-Rpt Brk->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-    answer = (I8s)FEGetch(HLP_X + strlen((
+    answer = (int8_t)FEGetch(HLP_X + strlen((
         const char *)(&(Fbuf[0]))), HLP_Y);
     switch (answer)
     {   case 'b':  /* Break Set */
@@ -378,7 +378,7 @@ void GoBrkSet(void)
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
-    I32s loopflag;
+    int32_t loopflag;
 
     menutitles[0]="Given Genotype / Offset";
     menutitles[1]="Current cell / Offset";
@@ -518,10 +518,10 @@ void GoBrkSet(void)
  *
  */
 void Micro_Spy(Pcells cp)
-{   I32s tlog;
-    I8s cc;
-    I32s MicroSpyLoop;
-    I32s dbgentry;
+{   int32_t tlog;
+    int8_t cc;
+    int32_t MicroSpyLoop;
+    int32_t dbgentry;
 
     tlog = TierraLog;
     TierraLog = 0;    /*note: file not closed, we just wont scream at it */
@@ -567,7 +567,7 @@ void Micro_Spy(Pcells cp)
                     "u-Untrk thd" : "Trk U-cur N-New thd");
                 FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
                 tfprintf(stdout, "\n");
-                cc = (I8s)FEGetch(HLP_X + strlen(
+                cc = (int8_t)FEGetch(HLP_X + strlen(
                     (char *)(&(Fbuf[0]))), HLP_Y);
                 if (cc == 'q')
                 {   FEMenu();
@@ -677,10 +677,10 @@ void DisplayHostCell(Pcells cp, char *hostbuf1, char *hostbuf2, char *hostbuf3,
  *    hostbuf2
  *    hostbuf3
  */
-void ViewSoupHost(I32s soupviewaddr, char *hostbuf1, char *hostbuf2,
+void ViewSoupHost(int32_t soupviewaddr, char *hostbuf1, char *hostbuf2,
     char *hostbuf3)
 {   Pcells scncp;
-    I32s hosttype, hostoffset;
+    int32_t hosttype, hostoffset;
 
     scncp = FindHost(soupviewaddr, &hosttype);
 
@@ -735,14 +735,14 @@ void ViewSoupHost(I32s soupviewaddr, char *hostbuf1, char *hostbuf2,
  * cp - pointer to cell
  */
 void DebugDisplay(Pcells cp)
-{   I8s off_char = ' ', d_data[80];
+{   int8_t off_char = ' ', d_data[80];
     char hostbuf1[30];
     char hostbuf2[30];
     char hostbuf3[30];
     char hostbuf4[30];
     char hostbuf5[30];
     char hostbuf6[30];
-    I32s off_int;
+    int32_t off_int;
     char regcol[NUMSPECREG+1];
 
 
@@ -790,7 +790,7 @@ void DebugDisplay(Pcells cp)
 #endif /* STACK_SIZE > 1 */
         ,cp->c.c->ip, off_char, off_int
         ,soup[ad(cp->c.c->ip)]
-        ,(I8u *)(id[soup[ad(cp->c.c->ip)]%InstNum].mn)
+        ,(uint8_t *)(id[soup[ad(cp->c.c->ip)]%InstNum].mn)
 #if STACK_SIZE > 1
         ,cp->c.c->st[1]
 #endif /* STACK_SIZE > 1 */
@@ -1064,7 +1064,7 @@ void DebugDisplay(Pcells cp)
  *                                   1 - "     "    "         found
  */
 int ChkBrk(Pcells cp)
-{   I32s waitforbrk, hosttype, off_int;
+{   int32_t waitforbrk, hosttype, off_int;
     Pcells hostcp;
 
     waitforbrk = 0;
@@ -1313,7 +1313,7 @@ Event Str2Event(char *eventbuf)
  * RclBrkDat - restore previous break trap data for break trap repeat
  */
 void RclBrkDat(void)
-{   I32s result1, svBrkSet;
+{   int32_t result1, svBrkSet;
     Event result;
 
     svBrkSet=BrkTrapCondBuf.curbrkdat.BrkSet;
@@ -1377,9 +1377,9 @@ void RclBrkDat(void)
  *                     1 - adult
  *                     2 - daughter
  */
-Pcells FindHost(I32s soupaddr, I32s *hosttype)
+Pcells FindHost(int32_t soupaddr, int32_t *hosttype)
 {   Pcells scncp;
-    I32s hostend, daughtend;
+    int32_t hostend, daughtend;
 
     (*hosttype)=0;
 
@@ -1428,8 +1428,8 @@ void GoRepeatBrk(void)
  * returns: soupviewstrt - global
  */
 void ViewSoupStartAddr(void)
-{   I32s tsoupviewstrt;
-    I32s abortflag;
+{   int32_t tsoupviewstrt;
+    int32_t abortflag;
 
     abortflag = 0;
     soupviewstrt = 0;
@@ -1469,7 +1469,7 @@ void ViewSoupStartAddr(void)
 void DisplaySoupPage(void)
 {
 
-    I32s soupviewaddr, maxviewstrt;
+    int32_t soupviewaddr, maxviewstrt;
     int souppglnct,viewsouplines=LINES-(PLN_Y+VIEWSOUPHDRLINES+1);
     char hostbuf1[20], hostbuf2[10], hostbuf3[7];
 
@@ -1499,8 +1499,8 @@ void DisplaySoupPage(void)
                     "      [%7d]  [0x%.2x]  %-9s  %-19s  %-9s  %-6s\n",
                     soupviewaddr,
                     soup[soupviewaddr],
-                    (soup[soupviewaddr]>=InstNum)?(I8u *)"data" :
-                    (I8u *)(id[soup[soupviewaddr]].mn),
+                    (soup[soupviewaddr]>=InstNum)?(uint8_t *)"data" :
+                    (uint8_t *)(id[soup[soupviewaddr]].mn),
                     &(hostbuf1[0]), &(hostbuf2[0]), &(hostbuf3[0]));
                 FEPrintf(PLN_X,PLN_Y+3+souppglnct,
                     0,0,(char *)(&(Fbuf[0])));
@@ -1526,7 +1526,7 @@ void DisplaySoupPage(void)
  */
 double CalcAvgPopSizRng(void)
 {   int i, j;
-    I32s totsizpoprng, totsizcntrng;
+    int32_t totsizpoprng, totsizcntrng;
     double avgpoprng;
 
     totsizpoprng = 0;
@@ -1583,7 +1583,7 @@ double CalcAvgPopSizRng(void)
  */
 void DbgDisplCtrl(Pcells cp)
 {   char cc;
-    I32s loopflag=0,viewsouplines=LINES-(PLN_Y+VIEWSOUPHDRLINES+1);
+    int32_t loopflag=0,viewsouplines=LINES-(PLN_Y+VIEWSOUPHDRLINES+1);
 
     loopflag=1;
     while(loopflag)
@@ -1597,13 +1597,13 @@ void DbgDisplCtrl(Pcells cp)
                 "%s%s", "a-addr  U/D-page  u/d-scroll",
                 "  i-IP  t-toggle display  q-quit->");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-        cc = (I8s)FEGetch(HLP_X + strlen(
+        cc = (int8_t)FEGetch(HLP_X + strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
         switch (cc)
         {   case 'a':
             if (dbgdisptype == 1)
             {   ViewSoupStartAddr();
-                FEClrmsg(MSG_Y, (I8s *)"");
+                FEClrmsg(MSG_Y, (int8_t *)"");
                 FEBanner();
                 FEStats();
                 DisplaySoupPage();
@@ -1612,7 +1612,7 @@ void DbgDisplCtrl(Pcells cp)
         case 'U':
             if (dbgdisptype == 1)
             {   soupviewstrt+=viewsouplines;
-                FEClrmsg(MSG_Y, (I8s *)"");
+                FEClrmsg(MSG_Y, (int8_t *)"");
                 FEBanner();
                 FEStats();
                 DisplaySoupPage();
@@ -1621,7 +1621,7 @@ void DbgDisplCtrl(Pcells cp)
         case 'D':
             if (dbgdisptype==1)
             {   soupviewstrt-=viewsouplines;
-                FEClrmsg(MSG_Y, (I8s *)"");
+                FEClrmsg(MSG_Y, (int8_t *)"");
                 FEBanner();
                 FEStats();
                 DisplaySoupPage();
@@ -1630,7 +1630,7 @@ void DbgDisplCtrl(Pcells cp)
         case 'u':
             if (dbgdisptype == 1)
             {   soupviewstrt++;
-                FEClrmsg(MSG_Y, (I8s *)"");
+                FEClrmsg(MSG_Y, (int8_t *)"");
                 FEBanner();
                 FEStats();
                 DisplaySoupPage();
@@ -1639,7 +1639,7 @@ void DbgDisplCtrl(Pcells cp)
         case 'd':
             if (dbgdisptype == 1)
             {   soupviewstrt--;
-                FEClrmsg(MSG_Y, (I8s *)"");
+                FEClrmsg(MSG_Y, (int8_t *)"");
                 FEBanner();
                 FEStats();
                 DisplaySoupPage();
@@ -1648,7 +1648,7 @@ void DbgDisplCtrl(Pcells cp)
         case 'i':
             if (dbgdisptype == 1)
             {   soupviewstrt = ce->c.c->ip;
-                FEClrmsg(MSG_Y, (I8s *)"");
+                FEClrmsg(MSG_Y, (int8_t *)"");
                 FEBanner();
                 FEStats();
                 DisplaySoupPage();
@@ -1656,7 +1656,7 @@ void DbgDisplCtrl(Pcells cp)
             break;
         case 't':
             if (dbgdisptype == 0)
-            {   FEClrmsg(MSG_Y, (I8s *)"");
+            {   FEClrmsg(MSG_Y, (int8_t *)"");
                 FEBanner();
                 FEStats();
                 dbgdisptype = 1;
@@ -1664,7 +1664,7 @@ void DbgDisplCtrl(Pcells cp)
                 DisplaySoupPage();
             }
             else
-            {   FEClrmsg(MSG_Y, (I8s *)"");
+            {   FEClrmsg(MSG_Y, (int8_t *)"");
                 FEBanner();
                 FEStats();
                 DebugDisplay(cp);
@@ -1717,7 +1717,7 @@ void DisasmMenu(Pcells cp)
 {   int menuline, menuopt, abortflag;
     char *menutitles[5];
     int scanfrtn;
-    I32s loopflag;
+    int32_t loopflag;
 
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -1800,10 +1800,10 @@ void DisasmMenu(Pcells cp)
  * lineoffset - offset relative to MSG_Y at which to start dialog prompts
  *
  */
-void Disasm_Creature(Pcells cp, I32s lineoffset)
-{   I32s tarpt, abortflag, curlineoffset, dtlrpt;
+void Disasm_Creature(Pcells cp, int32_t lineoffset)
+{   int32_t tarpt, abortflag, curlineoffset, dtlrpt;
     char curorig, ynspec, file[80], sumdtl;
-    I32s gidx;
+    int32_t gidx;
     FILE *srcfilptr;
 
     tarpt=0;
@@ -1818,7 +1818,7 @@ void Disasm_Creature(Pcells cp, I32s lineoffset)
         tsprintf((char *)(&(file[0])), "%s%.4d%3s",
             &(GenebankPath[0]), cp->d.gen.size,
             sl[cp->d.gen.size]->g[gidx]->gen.label);
-        if((srcfilptr=tfopen((I8s *)(&(file[0])), (I8s *)"rb")))
+        if((srcfilptr=tfopen((int8_t *)(&(file[0])), (int8_t *)"rb")))
         {   ynspec=YNSpec(MSG_Y+(curlineoffset++), MSG_X,
                 "disassembly exists (replace) ?", &abortflag);
             if((!abortflag)&&(ynspec=='n'))
@@ -1840,7 +1840,7 @@ void Disasm_Creature(Pcells cp, I32s lineoffset)
                 }
                 if(!abortflag)
                 {   WritAscFile(sl[cp->d.gen.size]->
-                        g[gidx], (I8s *)(&(file[0])), tarpt,
+                        g[gidx], (int8_t *)(&(file[0])), tarpt,
                         0.0, 0, 0
                         , dtlrpt, 0, 0, 0, NULL, 0,
                         sl[cp->d.gen.size]->genelkup,
@@ -1857,13 +1857,13 @@ void Disasm_Creature(Pcells cp, I32s lineoffset)
  *
  * lineoffset - offset relative to MSG_Y at which to start dialog prompts
  */
-void Disasm_SpecGenome(I32s lineoffset)
+void Disasm_SpecGenome(int32_t lineoffset)
 {   GlIndex tmpgen;
-    I32s tarpt, abortflag, curlineoffset, dtlrpt,n;
+    int32_t tarpt, abortflag, curlineoffset, dtlrpt,n;
     char ynspec, file[80], sumdtl;
     FILE *srcfilptr, *afp;
     indx_t *indx, *tindx;
-    I32u errflag;
+    uint32_t errflag;
     head_t head;
 
     tarpt=0;
@@ -1879,7 +1879,7 @@ void Disasm_SpecGenome(I32s lineoffset)
         if(!abortflag)
         {   tsprintf((char *)(&(file[0])), "%s%.4d%3s",
                 &(GenebankPath[0]), tmpgen.si, Int2Lbl(tmpgen.gi));
-            if((srcfilptr=tfopen((I8s *)(&(file[0])), (I8s *)"rb")))
+            if((srcfilptr=tfopen((int8_t *)(&(file[0])), (int8_t *)"rb")))
             {   ynspec=YNSpec(MSG_Y+(curlineoffset++), MSG_X,
                     "disassembly exists (replace) ?", &abortflag);
                 if((!abortflag)&&(ynspec=='n'))
@@ -1894,12 +1894,12 @@ void Disasm_SpecGenome(I32s lineoffset)
                         tarpt=(ynspec=='y')?1:0;
                 }
                 if(!abortflag)
-                {   if(((I32u)((unsigned long)(
-                        sl[tmpgen.si]->g[tmpgen.gi])))==(I32u)1)
+                {   if(((uint32_t)((unsigned long)(
+                        sl[tmpgen.si]->g[tmpgen.gi])))==(uint32_t)1)
                     {   tsprintf((char *)(&(Buff[0])),
                             "%s%.4d.gen",
                             GenebankPath, tmpgen.si);
-                        if((afp=tfopen(Buff, (I8s *)"rb")))
+                        if((afp=tfopen(Buff, (int8_t *)"rb")))
                         {   head = read_head(afp);
                             indx = read_indx(afp, &head);
                             if(indx)
@@ -1930,7 +1930,7 @@ void Disasm_SpecGenome(I32s lineoffset)
                         }
                         if(!abortflag)
                         {   WritAscFile(sl[tmpgen.si]->
-                                g[tmpgen.gi], (I8s *)(&(file[0])), tarpt,
+                                g[tmpgen.gi], (int8_t *)(&(file[0])), tarpt,
                                 0.0, 0, 0
                             , dtlrpt, 0, 0, 0, NULL, 0,
                             sl[tmpgen.si]->genelkup,
@@ -1957,13 +1957,13 @@ void Disasm_SpecGenome(I32s lineoffset)
  *
  * lineoffset - offset relative to MSG_Y at which to start dialog prompts
  */
-void Disasm_Resident(I32s lineoffset)
-{   I32s disasmaddr, tarpt, abortflag, curlineoffset;
-    I32s hosttype, dtlrpt, loopflag;
+void Disasm_Resident(int32_t lineoffset)
+{   int32_t disasmaddr, tarpt, abortflag, curlineoffset;
+    int32_t hosttype, dtlrpt, loopflag;
     Pcells rescp;
     char curorig, ynspec, file[80], sumdtl;
     FILE *srcfilptr;
-    I32s gidx;
+    int32_t gidx;
 
     tarpt=0;
     abortflag=0;
@@ -2006,8 +2006,8 @@ void Disasm_Resident(I32s lineoffset)
                                     &(GenebankPath[0]), rescp->d.gen.size,
                                     sl[rescp->d.gen.size]->
                                     g[gidx]->gen.label);
-                                if((srcfilptr=tfopen((I8s *)
-                                    (&(file[0])), (I8s *)"rb")))
+                                if((srcfilptr=tfopen((int8_t *)
+                                    (&(file[0])), (int8_t *)"rb")))
                                 {   ynspec=YNSpec(
                                         MSG_Y+(curlineoffset++),
                                         MSG_X,
@@ -2036,7 +2036,7 @@ void Disasm_Resident(I32s lineoffset)
                                         }
                                         if(!abortflag)
                                         {   WritAscFile(sl[rescp->d.gen.size]->
-                                                g[gidx], (I8s *)(&(file[0])), tarpt,
+                                                g[gidx], (int8_t *)(&(file[0])), tarpt,
                                                 0.0, 0, 0
                                                 , dtlrpt, 0, 0, 0, NULL, 0,
                                                 sl[rescp->d.gen.size]->
@@ -2089,10 +2089,10 @@ void Disasm_Resident(I32s lineoffset)
  *
  * lineoffset - offset relative to MSG_Y at which to start dialog prompts
  */
-void Disasm_ThrdAnaDatRdy(I32s lineoffset)
+void Disasm_ThrdAnaDatRdy(int32_t lineoffset)
 {   GList *tgl;
     char sumdtl;
-    I32s dtlrpt, abortflag, curlineoffset;
+    int32_t dtlrpt, abortflag, curlineoffset;
 
     abortflag=0;
     curlineoffset=lineoffset;
@@ -2141,7 +2141,7 @@ void Disasm_ThrdAnaDatRdy(I32s lineoffset)
  *                     t - temporary genotypes
  *                     b - both permanent and temporary genotypes
  */
-char PermTempBothSpec(I32s lineoffset, char *speclbl, I32s *abortflag)
+char PermTempBothSpec(int32_t lineoffset, char *speclbl, int32_t *abortflag)
 {   int loopflag;
     char permtemp;
 
@@ -2197,7 +2197,7 @@ char PermTempBothSpec(I32s lineoffset, char *speclbl, I32s *abortflag)
  *          ynspec - 'y' - yes
  *                   'n' - no
  */
-char YNSpec(I32s line, I32s col, char *prompt, I32s *abortflag)
+char YNSpec(int32_t line, int32_t col, char *prompt, int32_t *abortflag)
 {   int loopflag;
     char ynspec;
 
@@ -2245,7 +2245,7 @@ char YNSpec(I32s line, I32s col, char *prompt, I32s *abortflag)
  *          cospec - 'c' - current
  *                   'o' - original
  */
-char CurrOrigSpec(I32s lineoffset, I32s *abortflag)
+char CurrOrigSpec(int32_t lineoffset, int32_t *abortflag)
 {   int loopflag;
     char cospec;
 
@@ -2293,7 +2293,7 @@ char CurrOrigSpec(I32s lineoffset, I32s *abortflag)
  * returns: *abortflag - 0 - entry not aborted
  *                       1 - entry aborted
  */
-char SummDtlSpec(I32s lineoffset, I32s *abortflag)
+char SummDtlSpec(int32_t lineoffset, int32_t *abortflag)
 {   int loopflag;
     char sdspec;
 
@@ -2377,9 +2377,9 @@ int ChkPermTemp(int permtempsub, Pcells cp)
  *          szclsgn - 's' - size class
  *                    'g' - genotype
  */
-I8s SzClsGenSpec(I32s promptline, I32s *abortflag)
-{   I32s loopflag;
-    I8s szclsgn;
+int8_t SzClsGenSpec(int32_t promptline, int32_t *abortflag)
+{   int32_t loopflag;
+    int8_t szclsgn;
 
     (*abortflag)=0;
     szclsgn='s';
@@ -2426,8 +2426,8 @@ I8s SzClsGenSpec(I32s promptline, I32s *abortflag)
 /*************************************/
 void Brk_GivenGen_Offset(void)
 {   GlIndex brkgen;
-    I32s offset=0;
-    I32s abortflag;
+    int32_t offset=0;
+    int32_t abortflag;
 
     abortflag = 0;
     GoBrkClr();
@@ -2465,10 +2465,10 @@ void Brk_GivenGen_Offset(void)
 /* Current cell/offset               */
 /*************************************/
 void Brk_CurCell_Offset(void)
-{   I32s offset;
-    I32s abortflag;
+{   int32_t offset;
+    int32_t abortflag;
     char thrdtrk;
-    I32s trkthrdid=0;
+    int32_t trkthrdid=0;
 
     abortflag = 0;
     GoBrkClr();
@@ -2517,7 +2517,7 @@ void Brk_CurCell_Offset(void)
 /*************************************/
 void Brk_AbsTimeInst(void)
 {   Event stoptime;
-    I32s abortflag;
+    int32_t abortflag;
 
     abortflag = 0;
     GoBrkClr();
@@ -2572,7 +2572,7 @@ void Brk_AbsTimeInst(void)
 /*************************************/
 void Brk_IntrvlTimeInst(void)
 {   Event stoptime, intervaltime;
-    I32s abortflag;
+    int32_t abortflag;
 
     abortflag = 0;
     GoBrkClr();
@@ -2626,7 +2626,7 @@ void Brk_IntrvlTimeInst(void)
 /*************************************/
 void Brk_GivenParaGivenHost(void)
 {   GlIndex para_gen, host_gen;
-    I32s abortflag;
+    int32_t abortflag;
 
     abortflag = 0;
     GoBrkClr();
@@ -2665,8 +2665,8 @@ void Brk_GivenParaGivenHost(void)
 /* Pct Chg in Population             */
 /*************************************/
 void Brk_PctChgPop(void)
-{   I32s abortflag;
-    I32s lowlim=0, hilim=0;
+{   int32_t abortflag;
+    int32_t lowlim=0, hilim=0;
     double pctchg=0;
     char permtemp=0;
 
@@ -2753,7 +2753,7 @@ void Brk_PctChgPop(void)
 /*************************************/
 void Brk_AnyParaAnyHostTime(void)
 {   Event begtime;
-    I32s abortflag;
+    int32_t abortflag;
     char permtemp[2];
 
     abortflag = 0;
@@ -2806,7 +2806,7 @@ void Brk_AnyParaAnyHostTime(void)
 /*************************************/
 void Brk_AnyGenGivenTime(void)
 {   Event begtime;
-    I32s abortflag;
+    int32_t abortflag;
     char permtemp=0;
 
     abortflag = 0;
@@ -2858,7 +2858,7 @@ void Brk_AnyGenGivenTime(void)
 /*************************************/
 void Brk_GivenParaAnyHost(void)
 {   GlIndex para_gen;
-    I32s abortflag;
+    int32_t abortflag;
     char permtemp=0;
 
     abortflag = 0;
@@ -2896,7 +2896,7 @@ void Brk_GivenParaAnyHost(void)
 /*************************************/
 void Brk_AnyParaGivenHost(void)
 {   GlIndex host_gen;
-    I32s abortflag;
+    int32_t abortflag;
     char permtemp;
 
     abortflag = 0;
@@ -2932,7 +2932,7 @@ void Brk_AnyParaGivenHost(void)
 /* Any Genotype / Size Range         */
 /*************************************/
 void Brk_AnyGenSizeRange(void)
-{   I32s abortflag, lowlim=0, hilim=0, offset=0, trkthrdid=0;
+{   int32_t abortflag, lowlim=0, hilim=0, offset=0, trkthrdid=0;
     char permtemp=0, thrdtrk;
 
     abortflag = 0;
@@ -3021,8 +3021,8 @@ void Brk_AnyGenSizeRange(void)
 /* Any Parasite / Host Size Range    */
 /*************************************/
 void Brk_AnyPara_HostSizeRange(void)
-{   I32s abortflag;
-    I32s lowlim, hilim=0;
+{   int32_t abortflag;
+    int32_t lowlim, hilim=0;
     char permtemp[2];
 
     abortflag = 0;
@@ -3088,7 +3088,7 @@ void Brk_AnyPara_HostSizeRange(void)
 /* Any Host / Parasite Size Range    */
 /*************************************/
 void Brk_AnyHost_ParaSizeRange(void)
-{   I32s abortflag, lowlim, hilim=0;
+{   int32_t abortflag, lowlim, hilim=0;
     char permtemp[2];
 
     abortflag = 0;
@@ -3155,8 +3155,8 @@ void Brk_AnyHost_ParaSizeRange(void)
 /*************************************/
 void Brk_ThrdAnaDatRdy(void)
 {   GlIndex brkgen;
-    I32s abortflag, sizecls=0;
-    I8s szclsgn;
+    int32_t abortflag, sizecls=0;
+    int8_t szclsgn;
 
     abortflag=0;
     GoBrkClr();

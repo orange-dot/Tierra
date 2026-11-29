@@ -31,14 +31,11 @@
 #define Hp     *
 #define Fp     *
 #define Np     *
-typedef signed char I8s;        /*  8 bit integer */
-typedef unsigned char I8u;      /*  8 bit integer */
-typedef signed short I16s;      /* 16 bit integer */
-typedef unsigned short I16u;    /* 16 bit integer */
-typedef signed int I32s;        /* 32 bit integer */
-typedef unsigned int I32u;      /* 32 bit integer */
-typedef unsigned int N32u;      /* 32 bit integer - net format */
-typedef unsigned short N16u;    /* 16 bit integer - net format */
+/* V6.02 had its own integer types here: I8s, I8u, I16s, I16u, I32s,
+ * I32u, and N16u and N32u for values in network byte order. Phase 3,
+ * step 3, replaced them with the <stdint.h> types of the same width:
+ * int8_t, uint8_t, int16_t, uint16_t, int32_t, uint32_t. */
+#include <stdint.h>
 
 
 
@@ -46,18 +43,20 @@ typedef unsigned short N16u;    /* 16 bit integer - net format */
 
 
 
-#define  I8U_MAX  ((I8u) (~0))
-#define  I8S_MAX  ((I8s) ( I8U_MAX >> 1))
-#define I16U_MAX ((I16u) (~0))
-#define I16S_MAX ((I16s) (I16U_MAX >> 1))
-#define I32U_MAX ((I32u) (~0))
-#define I32S_MAX ((I32s) (I32U_MAX >> 1))
+#define  I8U_MAX  ((uint8_t) (~0))
+#define  I8S_MAX  ((int8_t) ( I8U_MAX >> 1))
+#define I16U_MAX ((uint16_t) (~0))
+#define I16S_MAX ((int16_t) (I16U_MAX >> 1))
+#define I32U_MAX ((uint32_t) (~0))
+#define I32S_MAX ((int32_t) (I32U_MAX >> 1))
 #define INTU_MAX  ((unsigned int)(~0))
 #define INTS_MAX  ((int)(INTU_MAX>>1))
 
 
-typedef N32u             xdrwrd;
-typedef I32s Ints;
-typedef I32u Intu;
+typedef uint32_t             xdrwrd;
+/* The genebank stores genomes and GenBits in 4-byte XDR words. */
+static_assert(sizeof(xdrwrd) == 4, "xdrwrd must be 4 bytes");
+typedef int32_t Ints;
+typedef uint32_t Intu;
 
 #endif /* #ifndef PORTABLE_H */

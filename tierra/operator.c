@@ -10,24 +10,24 @@
 #include "globals.h"
 
 Pcells NextSliceQueue (Pcells  oc);
-Pcells MoveSliceQueue (Pcells  oc, I32s  n);
+Pcells MoveSliceQueue (Pcells  oc, int32_t  n);
 Pcells RandomCell (Pcells  cp);
 Pcells RandomFecundCell (Pcells  cp);
 void MutationOps (void);
-Pcells FindRandCellOfSize (Pcells  cp, I32s  size, I32s  tol);
+Pcells FindRandCellOfSize (Pcells  cp, int32_t  size, int32_t  tol);
 void CrossoverInstSamSiz (void);
-void CopyCode (HpInst  dest, HpInst  source, I32s  size);
-HpInst AssembleDaught (I32s  NumFrag, I32s  Adr1, I32s  Siz1,
-    I32s  Adr2, I32s  Siz2, I32s  Adr3, I32s  Siz3);
+void CopyCode (HpInst  dest, HpInst  source, int32_t  size);
+HpInst AssembleDaught (int32_t  NumFrag, int32_t  Adr1, int32_t  Siz1,
+    int32_t  Adr2, int32_t  Siz2, int32_t  Adr3, int32_t  Siz3);
 void InsertionInst (void);
 void DeletionInst (void);
 void CrossoverInst (void);
-I32s SharedGenOps (I32s  NumFrag, I32s  Adr1, I32s  Siz1,
-    I32s  Adr2, I32s  Siz2, I32s  Adr3, I32s  Siz3);
-I32s IsNop (HpInst  inst);
-I32s CountSegments (I32s  Adr, I32s  Siz);
-I32s FindStartSegN (I32s  Adr, I32s  Siz, I32s  SegN);
-I32s FindEndSegN (I32s  Adr, I32s  Siz, I32s  SegN);
+int32_t SharedGenOps (int32_t  NumFrag, int32_t  Adr1, int32_t  Siz1,
+    int32_t  Adr2, int32_t  Siz2, int32_t  Adr3, int32_t  Siz3);
+int32_t IsNop (HpInst  inst);
+int32_t CountSegments (int32_t  Adr, int32_t  Siz);
+int32_t FindStartSegN (int32_t  Adr, int32_t  Siz, int32_t  SegN);
+int32_t FindEndSegN (int32_t  Adr, int32_t  Siz, int32_t  SegN);
 void DeletionSeg (void);
 void InsertionSeg (void);
 void CrossoverSeg (void);
@@ -132,12 +132,12 @@ Pcells NextSliceQueue(Pcells oc)
 }
 
 /*
- * Pcells MoveSliceQueue(Pcells  oc, I32s  n)
+ * Pcells MoveSliceQueue(Pcells  oc, int32_t  n)
  *
  * Returns: pointer to cell structure located "n" places beyond the
  * reference cell (oc) in the slicer queue
  */
-Pcells MoveSliceQueue(Pcells oc, I32s n)
+Pcells MoveSliceQueue(Pcells oc, int32_t n)
 {   Pcells tc = oc;
 
     n %= NumCells;
@@ -182,7 +182,7 @@ Pcells RandomFecundCell(Pcells cp)
  * Returns:
  */
 void mutate(void)
-{   I32s i,nclist=0;
+{   int32_t i,nclist=0;
     Pcells *clist=NULL;
 
     i = tlrand() % SoupSize;
@@ -203,14 +203,14 @@ void mutate(void)
  *
  * Returns: void
  */
-void mut_site(HpInst s, I32s track)
+void mut_site(HpInst s, int32_t track)
 {   if (tdrand() < MutBitProp) /* flip bit in instruction */
     {
-    s[0] ^= (1 << (tirand() % (I32s) InstBitNum));
+    s[0] ^= (1 << (tirand() % (int32_t) InstBitNum));
     }
     else /* replace instruction with randomly selected instruction */
     {
-    s[0]=(Instruction)(tirand()%(I32s)InstNum);
+    s[0]=(Instruction)(tirand()%(int32_t)InstNum);
     }
 }
 
@@ -222,7 +222,7 @@ void mut_site(HpInst s, I32s track)
  * Returns:
  */
 void MutationOps(void)
-{   I32s  site, DaughtSize, DaughtGenStart;
+{   int32_t  site, DaughtSize, DaughtGenStart;
 
     while (GenPerDivMut && !(tlrand() % GenPerDivMut))
     {   TotDivMut++;
@@ -234,13 +234,13 @@ void MutationOps(void)
 }
 
 /*
- * n a m e: Pcells FindRandCellOfSize(Pcells  cp, I32s  size, I32s  tol)
+ * n a m e: Pcells FindRandCellOfSize(Pcells  cp, int32_t  size, int32_t  tol)
  *
  * Returns: pointer to a cell of the requested (genetic memory) size (size),
  * within the requested size tolerance (tol)
  * If a cell of the requested size can not be found, returns NULL
  */
-Pcells FindRandCellOfSize(Pcells cp, I32s size, I32s tol)
+Pcells FindRandCellOfSize(Pcells cp, int32_t size, int32_t tol)
 {   Pcells tc, start;
 
     start = tc = RandomCell(cp);
@@ -252,8 +252,8 @@ Pcells FindRandCellOfSize(Pcells cp, I32s size, I32s tol)
     return tc;
 }
 
-void CopyCode(HpInst dest, HpInst source, I32s size)
-{   I32s  i;
+void CopyCode(HpInst dest, HpInst source, int32_t size)
+{   int32_t  i;
 
     for (i = 0; i < size; i++)
         *(dest + i) = *(source + i);
@@ -268,8 +268,8 @@ void CopyCode(HpInst dest, HpInst source, I32s size)
  * Returns:
  */
 void CrossoverInstSamSiz(void)
-{   I32s  CrossPoint, DaughtSize, DaughtGenStart, MateGenStart;
-    I32s  MateSize, Siz, Adr1, Adr2;
+{   int32_t  CrossPoint, DaughtSize, DaughtGenStart, MateGenStart;
+    int32_t  MateSize, Siz, Adr1, Adr2;
     Pcells  mp;  /* pointer to mate cell */
 
     while (GenPerCroInsSamSiz && !(tlrand() % GenPerCroInsSamSiz))
@@ -306,9 +306,9 @@ void CrossoverInstSamSiz(void)
  *
  * Returns:
  */
-HpInst AssembleDaught(I32s NumFrag, I32s Adr1, I32s Siz1, I32s Adr2, I32s Siz2,
-    I32s Adr3, I32s Siz3)
-{   I32s  DaughtSiz;
+HpInst AssembleDaught(int32_t NumFrag, int32_t Adr1, int32_t Siz1, int32_t Adr2, int32_t Siz2,
+    int32_t Adr3, int32_t Siz3)
+{   int32_t  DaughtSiz;
     HpInst  daught;
 
     DaughtSiz = Siz1;
@@ -316,7 +316,7 @@ HpInst AssembleDaught(I32s NumFrag, I32s Adr1, I32s Siz1, I32s Adr2, I32s Siz2,
         DaughtSiz += Siz2;
     if (NumFrag > 2)
         DaughtSiz += Siz3;
-    daught = (HpInst) thcalloc((I32u) DaughtSiz, sizeof(Instruction), 2300);
+    daught = (HpInst) thcalloc((uint32_t) DaughtSiz, sizeof(Instruction), 2300);
     CopyCode(daught, soup + Adr1, Siz1);
     if (NumFrag > 1)
         CopyCode(daught + Siz1, soup + Adr2, Siz2);
@@ -330,11 +330,11 @@ HpInst AssembleDaught(I32s NumFrag, I32s Adr1, I32s Siz1, I32s Adr2, I32s Siz2,
  *
  * Returns: 0 on success, 1 on failure
  */
-I32s SharedGenOps(I32s NumFrag, I32s Adr1, I32s Siz1, I32s Adr2, I32s Siz2,
-    I32s Adr3, I32s Siz3)
-{   I32s  NDaughtGenSize, ODaughtGenStart, ODaughtDataSize, NDaughtCellSize;
-    I32s  GenSpace, ODaughtGenSize, NGenSiz, MovOffMin, MovOffMax;
-    I32s  Thresh, mov_daught;
+int32_t SharedGenOps(int32_t NumFrag, int32_t Adr1, int32_t Siz1, int32_t Adr2, int32_t Siz2,
+    int32_t Adr3, int32_t Siz3)
+{   int32_t  NDaughtGenSize, ODaughtGenStart, ODaughtDataSize, NDaughtCellSize;
+    int32_t  GenSpace, ODaughtGenSize, NGenSiz, MovOffMin, MovOffMax;
+    int32_t  Thresh, mov_daught;
     HpInst  daught;
 
     NDaughtGenSize = Siz1 + Siz2 + Siz3;
@@ -342,7 +342,7 @@ I32s SharedGenOps(I32s NumFrag, I32s Adr1, I32s Siz1, I32s Adr2, I32s Siz2,
     ODaughtGenSize  = ce->d.MovOffMax - ce->d.MovOffMin + 1;
     ODaughtDataSize = ce->md.s - ODaughtGenSize;
     NDaughtCellSize = NDaughtGenSize + ODaughtDataSize;
-    Thresh = (I32s) (NDaughtCellSize * MovPropThrDiv * PLOIDY);
+    Thresh = (int32_t) (NDaughtCellSize * MovPropThrDiv * PLOIDY);
     if ((NDaughtCellSize > MaxMalMult * ce->mm.s) ||
         (NDaughtCellSize < MinCellSize) ||
         (NDaughtGenSize < MinGenMemSiz) ||
@@ -411,9 +411,9 @@ I32s SharedGenOps(I32s NumFrag, I32s Adr1, I32s Siz1, I32s Adr2, I32s Siz2,
  * Returns:
  */
 void InsertionInst(void)
-{   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
-    I32s  Siz3, Adr3, MateGenStart, MateGenSize, InsOff;
-    I32s  MateChunkStart, MateChunkSize;
+{   int32_t  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
+    int32_t  Siz3, Adr3, MateGenStart, MateGenSize, InsOff;
+    int32_t  MateChunkStart, MateChunkSize;
     Pcells  mp;  /* pointer to mate cell */
 
     /*  0) Decide if it is time to do this operation
@@ -473,8 +473,8 @@ void InsertionInst(void)
  * Returns:
  */
 void DeletionInst(void)
-{   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
-    I32s  DelSiz, DelOff;
+{   int32_t  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
+    int32_t  DelSiz, DelOff;
 
     /*  0) Decide if it is time to do this operation
      */
@@ -507,8 +507,8 @@ void DeletionInst(void)
  * Returns:
  */
 void CrossoverInst(void)
-{   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
-    I32s  DCrossPoint, MCrossPoint, MateGenStart, MateSize;
+{   int32_t  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
+    int32_t  DCrossPoint, MCrossPoint, MateGenStart, MateSize;
     Pcells  mp;  /* pointer to mate cell */
 
     /*  0) Decide if it is time to do this operation
@@ -553,28 +553,28 @@ void CrossoverInst(void)
  *
  * Returns:
  */
-I32s IsNop(HpInst inst)
+int32_t IsNop(HpInst inst)
 {   if (*inst == Nop0 || *inst == Nop1)
         return 1;
     return 0;
 }
 
 /*
- * I32s CountSegments(I32s  Adr, I32s  Siz)
+ * int32_t CountSegments(int32_t  Adr, int32_t  Siz)
  *
  * counts the number of segments in cell tc
  * segments are rather arbitrarily defined as being
  * bounded by Nop0 and Nop1.  Therefore, the sequence:
  * inc Nop0 inc
  * has two segments
- * I32s  Adr - is the offset into the soup where the "cell" begins
+ * int32_t  Adr - is the offset into the soup where the "cell" begins
  *             this should be the start of the genetic data
- * I32s  Siz - is the size in bytes of the genetic part of the "cell"
+ * int32_t  Siz - is the size in bytes of the genetic part of the "cell"
  *
  * Returns: the number of segments
  */
-I32s CountSegments(I32s Adr, I32s Siz)
-{   I32s    i, NumSegs = 0, IsTempl = 1, stop;
+int32_t CountSegments(int32_t Adr, int32_t Siz)
+{   int32_t    i, NumSegs = 0, IsTempl = 1, stop;
     HpInst  site;
 
     stop  = Adr + Siz;
@@ -599,19 +599,19 @@ I32s CountSegments(I32s Adr, I32s Siz)
 }
 
 /*
- * I32s FindStartSegN(I32s  Adr, I32s  Siz, I32s  SegN)
+ * int32_t FindStartSegN(int32_t  Adr, int32_t  Siz, int32_t  SegN)
  *
- * I32s  Adr - is the offset into the soup where the "cell" begins
+ * int32_t  Adr - is the offset into the soup where the "cell" begins
  *             this should be the start of the genetic data
- * I32s  Siz - is the size in bytes of the genetic part of the "cell"
- * I32s  SegN - is the count of the segment to be located.  The first
+ * int32_t  Siz - is the size in bytes of the genetic part of the "cell"
+ * int32_t  SegN - is the count of the segment to be located.  The first
  *              segment in the "cell" is counted as #1.
  *
  * Returns: offset into soup of the start of segment N of cell tc
  * includes the starting template, if there is one
  */
-I32s FindStartSegN(I32s Adr, I32s Siz, I32s SegN)
-{   I32s    NumSegs = 1, IsTempl = 1, stop;
+int32_t FindStartSegN(int32_t Adr, int32_t Siz, int32_t SegN)
+{   int32_t    NumSegs = 1, IsTempl = 1, stop;
     HpInst  site;
 
     if (SegN == 1)
@@ -638,19 +638,19 @@ I32s FindStartSegN(I32s Adr, I32s Siz, I32s SegN)
 }
 
 /*
- * I32s FindEndSegN(I32s  Adr, I32s  Siz, I32s  SegN)
+ * int32_t FindEndSegN(int32_t  Adr, int32_t  Siz, int32_t  SegN)
  *
- * I32s  Adr - is the offset into the soup where the "cell" begins
+ * int32_t  Adr - is the offset into the soup where the "cell" begins
  *             this should be the start of the genetic data
- * I32s  Siz - is the size in bytes of the genetic part of the "cell"
- * I32s  SegN - is the count of the segment to be located.  The first
+ * int32_t  Siz - is the size in bytes of the genetic part of the "cell"
+ * int32_t  SegN - is the count of the segment to be located.  The first
  *              segment in the "cell" is counted as #1.
  *
  * Returns: offset into soup of the end of segment N of the "cell"
  * not including the terminating template
  */
-I32s FindEndSegN(I32s Adr, I32s Siz, I32s SegN)
-{   I32s    NumSegs = 1, IsTempl = 1, stop;
+int32_t FindEndSegN(int32_t Adr, int32_t Siz, int32_t SegN)
+{   int32_t    NumSegs = 1, IsTempl = 1, stop;
     HpInst  site;
 
     stop  = Adr + Siz;
@@ -691,9 +691,9 @@ I32s FindEndSegN(I32s Adr, I32s Siz, I32s SegN)
  * Returns:
  */
 void DeletionSeg(void)
-{   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
-    I32s  DelSiz, DelOff, ODaughtNumSegs;
-    I32s  DelNumSeg, DelOffSeg, ODaughtGenEnd;
+{   int32_t  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
+    int32_t  DelSiz, DelOff, ODaughtNumSegs;
+    int32_t  DelNumSeg, DelOffSeg, ODaughtGenEnd;
 
     /*  0) Decide if it is time to do this operation
      */
@@ -749,10 +749,10 @@ void DeletionSeg(void)
  * Returns:
  */
 void InsertionSeg(void)
-{   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Siz3, Adr1, Adr2, Adr3;
-    I32s  MateGenStart, MChunkNumSegs;
-    I32s  ODaughtNumSegs, DCrossSeg, MateGenSize, MateNumSegs, MChunkStartSeg;
-    I32s  MateChunkStart, MateChunkSize, DCrossOff;
+{   int32_t  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Siz3, Adr1, Adr2, Adr3;
+    int32_t  MateGenStart, MChunkNumSegs;
+    int32_t  ODaughtNumSegs, DCrossSeg, MateGenSize, MateNumSegs, MChunkStartSeg;
+    int32_t  MateChunkStart, MateChunkSize, DCrossOff;
     Pcells  mp;  /* pointer to mate cell */
 
     /*  0) Decide if it is time to do this operation
@@ -823,10 +823,10 @@ void InsertionSeg(void)
  * Returns:
  */
 void CrossoverSeg(void)
-{   I32s  ODaughtGenStart, ODaughtGenSize, ODaughtNumSegs;
-    I32s  Siz1, Siz2, Adr1, Adr2;
-    I32s  MateGenStart, DCrossSeg;
-    I32s  MCrossSeg, MateNumSegs, MateGenSize;
+{   int32_t  ODaughtGenStart, ODaughtGenSize, ODaughtNumSegs;
+    int32_t  Siz1, Siz2, Adr1, Adr2;
+    int32_t  MateGenStart, DCrossSeg;
+    int32_t  MCrossSeg, MateNumSegs, MateGenSize;
     Pcells  mp;  /* pointer to mate cell */
 
     /*  0) Decide if it is time to do this operation

@@ -7,14 +7,14 @@
 #define EXTERN extern
 #endif
 
-extern I32s AudioPopThresh;
-extern I32s AudioPort; /* audio socket port */
-extern I32s AudConnProcFreq; /* audio socket port */
+extern int32_t AudioPopThresh;
+extern int32_t AudioPort; /* audio socket port */
+extern int32_t AudConnProcFreq; /* audio socket port */
 EXTERN int audlstnskt,audcnctskt;
-EXTERN I32s LastAudConnProc;
+EXTERN int32_t LastAudConnProc;
 
 extern void OpnTieAud (void);
-extern void SndTieAudDat (I32s sizcls);
+extern void SndTieAudDat (int32_t sizcls);
 extern void ClsTieAud (void);
 extern void AcceptClient (void);
 

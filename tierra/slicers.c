@@ -16,9 +16,9 @@
  *
  */
 void SlicerPhoton(void)
-{   I32s size_slice;
-    I32s a;
-    I8s md;
+{   int32_t size_slice;
+    int32_t a;
+    int8_t md;
 
     if (!NumCells)
         return;
@@ -27,13 +27,13 @@ void SlicerPhoton(void)
     while (IsFree(a));
     WhichCell(a, &ce, &md);
     size_slice = PhotonSlide(a, PhotonInst, PhotonSize, PhotonWidth);
-    size_slice = (I32s) (10. * pow((double) size_slice, (double) PhotonPow));
+    size_slice = (int32_t) (10. * pow((double) size_slice, (double) PhotonPow));
     if (SizDepSlice)
     {   if(SlicePow==1.0)
-            size_slice=(I32s)(((double)size_slice)*
+            size_slice=(int32_t)(((double)size_slice)*
                 (((double)ce->mm.s)/((double)AverageSize)));
         else
-            size_slice=(I32s)(((double)size_slice)*
+            size_slice=(int32_t)(((double)size_slice)*
                 pow(((double)ce->mm.s)/((double)AverageSize),
                 (double)SlicePow));
     }
@@ -50,8 +50,8 @@ void SlicerPhoton(void)
  *
  * Returns: tfit - largest fit count of all tracks of photon
  */
-I32s PhotonFit(I32s a, Instruction *PhotonInst, I32s PhotonSize)
-{   I32s i, j, fit, tfit = 0;
+int32_t PhotonFit(int32_t a, Instruction *PhotonInst, int32_t PhotonSize)
+{   int32_t i, j, fit, tfit = 0;
 
     for (j = 0; j < PLOIDY; j++)
     {   fit = 0;
@@ -75,9 +75,9 @@ I32s PhotonFit(I32s a, Instruction *PhotonInst, I32s PhotonSize)
  * Returns: fit - largest fit count of all tracks of photon
  *                in search area
  */
-I32s PhotonSlide(I32s a, Instruction *PhotonInst, I32s PhotonSize,
-    I32s PhotonWidth)
-{   I32s i, ws2, tfit, fit = 0;
+int32_t PhotonSlide(int32_t a, Instruction *PhotonInst, int32_t PhotonSize,
+    int32_t PhotonWidth)
+{   int32_t i, ws2, tfit, fit = 0;
 
     ws2 = (PhotonSize + PhotonWidth) / 2;
     for (i = 0; i < PhotonWidth; i++)
@@ -98,8 +98,8 @@ I32s PhotonSlide(I32s a, Instruction *PhotonInst, I32s PhotonSize,
  *
  * Returns:
  */
-void PhotonTranslate(Instruction *PhotonInst, I8s *PhotonWord)
-{   I32s i, j;
+void PhotonTranslate(Instruction *PhotonInst, int8_t *PhotonWord)
+{   int32_t i, j;
 
     for (j = 0; j < PLOIDY; j++)
     {
@@ -122,12 +122,12 @@ void PhotonTranslate(Instruction *PhotonInst, I8s *PhotonWord)
  * Returns:
  */
 void SlicerQueue(void)
-{   I32s size_slice;
+{   int32_t size_slice;
 
     if (!NumCells)
         return;
     if (SizDepSlice)
-        size_slice = (I32s) pow((double) ce->mm.s, (double) SlicePow);
+        size_slice = (int32_t) pow((double) ce->mm.s, (double) SlicePow);
     else
         size_slice = SliceSize;
     TimeSlice(size_slice);
@@ -147,7 +147,7 @@ void SlicerQueue(void)
  * Returns:
  */
 void RanSlicerQueue(void)
-{   I32s size_slice, base_slice;
+{   int32_t size_slice, base_slice;
 
     if (!NumCells)
         return;
@@ -163,12 +163,12 @@ void RanSlicerQueue(void)
         if (SlicePow == 1.0)  /* Speed hack by dan july 92 */
             size_slice = base_slice;
         else
-            size_slice=(I32s)pow((double)base_slice, (double)SlicePow);
+            size_slice=(int32_t)pow((double)base_slice, (double)SlicePow);
     }
     else
         size_slice = SliceSize;
-    size_slice = ((I32s)(SlicFixFrac*size_slice))+
-        (tlrand()%(((I32s)(SlicRanFrac*size_slice))+1));
+    size_slice = ((int32_t)(SlicFixFrac*size_slice))+
+        (tlrand()%(((int32_t)(SlicRanFrac*size_slice))+1));
     TimeSlice(size_slice);
     if (!NumCells)
         return;

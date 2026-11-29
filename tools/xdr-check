@@ -31,13 +31,14 @@ w=$(mktemp -d)
 trap 'find "$w" -delete' EXIT
 mkdir "$w/ref"
 git -C "$root" archive "$ref" tierra | tar -x -C "$w/ref"
-cflags="-std=gnu89 -g -DPLOIDY=1 -DHAVE_TDT_FST_LST_OFSTTYP -Wall -Wno-unused"
+common="-g -DPLOIDY=1 -DHAVE_TDT_FST_LST_OFSTTYP -Wall -Wno-unused"
+# the reference tree is gnu89 (K&R definitions); this tree is C23
 # shellcheck disable=SC2046
-gcc $cflags -DXDRCHECK_REF -I"$w/ref/tierra" $(pkg-config --cflags libtirpc) \
+gcc -std=gnu89 $common -DXDRCHECK_REF -I"$w/ref/tierra" $(pkg-config --cflags libtirpc) \
     "$root/tools/xdr-check.c" "$w/ref/tierra/genebank_xdr.c" \
     "$w/ref/tierra/tiexdrcom_xdr.c" "$w/ref/tierra/port_xdr.c" \
     $(pkg-config --libs libtirpc) -o "$w/ref.bin"
-gcc $cflags -I"$root/tierra" "$root/tools/xdr-check.c" \
+gcc -std=c23 -D_DEFAULT_SOURCE $common -I"$root/tierra" "$root/tools/xdr-check.c" \
     "$root/tierra/xdr_codec.c" -o "$w/new.bin"
 fail=0
 "$w/ref.bin" vectors > "$w/ref.vec"

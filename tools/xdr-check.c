@@ -21,6 +21,8 @@
  * even when encoding the decoded value gives the original bytes back.
  */
 
+#include <stdint.h>
+
 #ifdef XDRCHECK_REF
 #include <rpc/rpc.h>
 #include "genebank.h"
@@ -184,11 +186,11 @@ static void vectors(void)
         (unsigned long)sizeof(FilThrdAnaDat),
         (unsigned long)sizeof(ThrdAnaEvent),
         (unsigned long)sizeof(SoupUpdEvent), (unsigned long)sizeof(XDR));
-    plain("I8s", (proc)xdr_I8s, sizeof(I8s), 300);
-    plain("I8u", (proc)xdr_I8u, sizeof(I8u), 300);
-    plain("I32s", (proc)xdr_I32s, sizeof(I32s), 300);
-    plain("I32u", (proc)xdr_I32u, sizeof(I32u), 300);
-    plain("N32u", (proc)xdr_N32u, sizeof(N32u), 300);
+    plain("int8_t", (proc)xdr_I8s, sizeof(int8_t), 300);
+    plain("uint8_t", (proc)xdr_I8u, sizeof(uint8_t), 300);
+    plain("int32_t", (proc)xdr_I32s, sizeof(int32_t), 300);
+    plain("uint32_t", (proc)xdr_I32u, sizeof(uint32_t), 300);
+    plain("uint32_t", (proc)xdr_N32u, sizeof(uint32_t), 300);
     plain("double", (proc)xdr_double, sizeof(double), 1000);
     PLAIN(DynArrCtrl);
     PLAIN(Mem);
@@ -265,7 +267,7 @@ static u_int pec(proc f, size_t size)
 
 static int calltree(long *off)
 {   BaseCallLvlIntrv c;
-    I32s i, n;
+    int32_t i, n;
 
     if (!item("BaseCallLvlIntrv", (proc)xdr_BaseCallLvlIntrv, &c,
             sizeof(c), off))
@@ -277,10 +279,10 @@ static int calltree(long *off)
     return 1;
 }
 
-static int segbti(I32s count, long *off)
+static int segbti(int32_t count, long *off)
 {   FilGenThrdDat g;
     FilInstrThrd t;
-    I32s i, j, k, l, n, m, id;
+    int32_t i, j, k, l, n, m, id;
 
     for (i = 0; i < count; i++)
         for (k = 0; k < PLOIDY; k++)
@@ -294,7 +296,7 @@ static int segbti(I32s count, long *off)
                     return 0;
                 m = t.fith_calvlint_ctrl.dync_elmused;
                 for (l = 0; l < m; l++)
-                    if (!item("I32s", (proc)xdr_I32s, &id, sizeof(id), off))
+                    if (!item("int32_t", (proc)xdr_I32s, &id, sizeof(id), off))
                         return 0;
             }
         }
@@ -473,7 +475,7 @@ done:
 /* ---- synth ---- */
 
 static XDR sx;
-static I32s nodes, instrs, ids;
+static int32_t nodes, instrs, ids;
 
 static void put(proc f, void *obj)
 {   if (!f(&sx, obj))
@@ -484,33 +486,33 @@ static void put(proc f, void *obj)
 
 static void synthtree(int depth)
 {   BaseCallLvlIntrv c;
-    I32s i;
+    int32_t i;
 
     fill(&c, sizeof(c));
-    c.clb_subintrvcnt = depth < 3 ? (I32s)(rnd() % 3) : 0;
+    c.clb_subintrvcnt = depth < 3 ? (int32_t)(rnd() % 3) : 0;
     put((proc)xdr_BaseCallLvlIntrv, &c);
     nodes++;
     for (i = 0; i < c.clb_subintrvcnt; i++)
         synthtree(depth + 1);
 }
 
-static void synthseg(I32s count)
+static void synthseg(int32_t count)
 {   FilGenThrdDat g;
     FilInstrThrd t;
-    I32s i, j, k, l, id;
+    int32_t i, j, k, l, id;
 
     for (i = 0; i < count; i++)
         for (k = 0; k < PLOIDY; k++)
         {   fill(&g, sizeof(g));
-            g.xgdt_thrd_ara_ctrl.dync_elmused = (I32s)(rnd() % 4);
+            g.xgdt_thrd_ara_ctrl.dync_elmused = (int32_t)(rnd() % 4);
             put((proc)xdr_FilGenThrdDat, &g);
             for (j = 0; j < g.xgdt_thrd_ara_ctrl.dync_elmused; j++)
             {   fill(&t, sizeof(t));
-                t.fith_calvlint_ctrl.dync_elmused = (I32s)(rnd() % 4);
+                t.fith_calvlint_ctrl.dync_elmused = (int32_t)(rnd() % 4);
                 put((proc)xdr_FilInstrThrd, &t);
                 instrs++;
                 for (l = 0; l < t.fith_calvlint_ctrl.dync_elmused; l++)
-                {   id = (I32s)rnd();
+                {   id = (int32_t)rnd();
                     put((proc)xdr_I32s, &id);
                     ids++;
                 }
@@ -534,7 +536,7 @@ static void synth(const char *name)
     SoupUpdEvent se;
     xdrwrd words[40];
     FILE *fp;
-    I32s i, j, nev[3], seg[2];
+    int32_t i, j, nev[3], seg[2];
     u_int p_head, p_indx, tlen;
     long off;
 
@@ -547,11 +549,11 @@ static void synth(const char *name)
     fill(ix, sizeof(ix));
     off = p_head + 4 + h.n_alloc * p_indx;
     for (i = 0; i < h.n; i++)
-    {   ix[i].gen[0] = (I8s)('a' + i);
+    {   ix[i].gen[0] = (int8_t)('a' + i);
         ix[i].gen[1] = 'a';
         ix[i].gen[2] = 'a';
         ix[i].gen[3] = 0;
-        ix[i].g_off = (I32s)off;
+        ix[i].g_off = (int32_t)off;
         xdrmem_create(&sx, (char *)out + off, sizeof(out) - off, XDR_ENCODE);
         fill(words, sizeof(words));
         gg.array.array_len = 20;
@@ -565,11 +567,11 @@ static void synth(const char *name)
             nodes = instrs = ids = 0;
             xdrmem_create(&sx, (char *)tbuf, sizeof(tbuf), XDR_ENCODE);
             fill(&fa, sizeof(fa));
-            fa.ftad_rtcalvlint = (rnd() & 3) ? (I32s)(rnd() % 1000) : -1;
+            fa.ftad_rtcalvlint = (rnd() & 3) ? (int32_t)(rnd() % 1000) : -1;
             if (fa.ftad_rtcalvlint >= 0)
                 synthtree(0);
             for (j = 0; j < 3; j++)
-                nev[j] = (I32s)(rnd() % 6);
+                nev[j] = (int32_t)(rnd() % 6);
             for (j = 0; j < nev[0]; j++)
             {   fill(&it, sizeof(it));
                 put((proc)xdr_IdxThreadDat, &it);
@@ -582,8 +584,8 @@ static void synth(const char *name)
             {   fill(&se, sizeof(se));
                 put((proc)xdr_SoupUpdEvent, &se);
             }
-            seg[0] = (I32s)(rnd() % 4);
-            seg[1] = (I32s)(rnd() % 4);
+            seg[0] = (int32_t)(rnd() % 4);
+            seg[1] = (int32_t)(rnd() % 4);
             synthseg(seg[0]);
             synthseg(seg[1]);
             tlen = xdr_getpos(&sx);
@@ -602,7 +604,7 @@ static void synth(const char *name)
         memcpy(out + off, tbuf, tlen);
         off += tlen;
     }
-    h.g_off = (I32s)off;
+    h.g_off = (int32_t)off;
     xdrmem_create(&sx, (char *)out, p_head, XDR_ENCODE);
     put((proc)xdr_head_t, &h);
     gi.array.array_len = (u_int)h.n_alloc;

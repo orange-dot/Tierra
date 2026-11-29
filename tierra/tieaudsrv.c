@@ -7,10 +7,10 @@
 #include "globals.h"
 #include "tieaudsrv.h"
 
-static I32s tmevaldifms (struct timeval *tm1,struct timeval *tm2);
+static int32_t tmevaldifms (struct timeval *tm1,struct timeval *tm2);
 static void SendToClient (void *buf,int buflen);
 
-void SndTieAudDat(I32s sizcls)
+void SndTieAudDat(int32_t sizcls)
 {   if(GeneBnker&&(audcnctskt>=0))
     {   tsprintf(&(Fbuf[0]),"size %d;pop %d;\n",
             sizcls,((sl[sizcls]->num_c)>
@@ -37,7 +37,7 @@ static void SendToClient(void *buf, int buflen)
     }
 }
 
-static I32s tmevaldifms(struct timeval *tm1, struct timeval *tm2)
+static int32_t tmevaldifms(struct timeval *tm1, struct timeval *tm2)
 {   return (1000*((tm1->tv_sec)-(tm2->tv_sec)))+
            (((tm1->tv_usec)-(tm2->tv_usec))/1000);
 }
@@ -60,8 +60,8 @@ void OpnTieAud(void)
                 SOL_SOCKET,SO_REUSEADDR,
                 &optval,sizeof(optval)))
             {   lstnaddr.sin_family=AF_INET;
-                lstnaddr.sin_port=htons((I16s)AudioPort);
-                if(!tgethostname((I8s *)(&(hostname[0])),sizeof(hostname)))
+                lstnaddr.sin_port=htons((int16_t)AudioPort);
+                if(!tgethostname((int8_t *)(&(hostname[0])),sizeof(hostname)))
                     if((hostentbuf=tgethostbyname(&(hostname[0]))))
                     {   lstnaddr.sin_addr.s_addr=((struct in_addr *)
                             &(hostentbuf->h_addr_list[0][0]))->s_addr;
@@ -118,8 +118,8 @@ void AcceptClient(void)
 #ifdef TIEAUDMP
 
 void OpnTieAudDmp()
-{   I8s audmpfiln[MAXAUDMPFILNAMLEN];
-    tsprintf((I8s *)(&(audmpfiln[0])),
+{   int8_t audmpfiln[MAXAUDMPFILNAMLEN];
+    tsprintf((int8_t *)(&(audmpfiln[0])),
         "%s%s", GenebankPath, AUDMPFILNAM);
     if(!(audmptr=tfopen(&(audmpfiln[0]),"w")))
         porterrmsg(2600,NULL,1);

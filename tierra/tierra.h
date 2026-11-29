@@ -161,13 +161,13 @@ extern int nice __P((int __val));
 #if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
 
 #ifndef I32UONE
-#define I32UONE (I32u) 1
+#define I32UONE (uint32_t) 1
 #endif /* I32UONE */
 
-#define IsBit(seed, bit) ((((I32u) seed) & (I32UONE << ((I32u) bit))) ? 1 : 0)
+#define IsBit(seed, bit) ((((uint32_t) seed) & (I32UONE << ((uint32_t) bit))) ? 1 : 0)
 #define ad(A) ((A) >=0 ? ((A)%SoupSize) \
                : ((SoupSize-(-(A)%SoupSize))%SoupSize))
-#define TNULL(pData) (((I32u)((unsigned long)(pData)))<((I32u)5))
+#define TNULL(pData) (((uint32_t)((unsigned long)(pData)))<((uint32_t)5))
 
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
 
@@ -177,28 +177,28 @@ extern int nice __P((int __val));
 #define tuintrand() ((unsigned int)(tdrand()*(((double)INTU_MAX)+1.0)))
 #define tintrand()  ((int)(tdrand()*(((double)INTS_MAX)+1.0)))
 #ifdef RAND64BIT
-#define tlrand()    ((I32s)((((I32s)tintrand())<<\
-                    ((I32s)((sizeof(I32s)*CHAR_BIT)/2)))|\
-                    ((I32u)tuintrand())))
-#define tulrand()   ((I32u)((((I32u)tuintrand())<<\
-                    ((I32u)((sizeof(I32u)*CHAR_BIT)/2)))|\
-                    ((I32u)tuintrand())))
+#define tlrand()    ((int32_t)((((int32_t)tintrand())<<\
+                    ((int32_t)((sizeof(int32_t)*CHAR_BIT)/2)))|\
+                    ((uint32_t)tuintrand())))
+#define tulrand()   ((uint32_t)((((uint32_t)tuintrand())<<\
+                    ((uint32_t)((sizeof(uint32_t)*CHAR_BIT)/2)))|\
+                    ((uint32_t)tuintrand())))
 #else /* RAND64BIT */
-#define tulrand()   ((I32u)(tdrand()*(((double)I32U_MAX)+1.0)))
-#define tlrand()    ((I32s)(tdrand()*(((double)I32S_MAX)+1.0)))
+#define tulrand()   ((uint32_t)(tdrand()*(((double)I32U_MAX)+1.0)))
+#define tlrand()    ((int32_t)(tdrand()*(((double)I32S_MAX)+1.0)))
 #endif /* RAND64BIT */
 
 /* returns random 16 bit positive signed integer */
-#define tirand()  ((I16s)(tdrand()*(((double)I16S_MAX)+1.0)))
+#define tirand()  ((int16_t)(tdrand()*(((double)I16S_MAX)+1.0)))
 
 /* returns random 16 bit unsigned integer */
-#define tuirand() ((I16u)(tdrand()*(((double)I16U_MAX)+1.0)))
+#define tuirand() ((uint16_t)(tdrand()*(((double)I16U_MAX)+1.0)))
 
 /* returns random 8 bit positive signed integer */
-#define tcrand()  ((I8s)(tdrand()*(((double)I8S_MAX)+1.0)))
+#define tcrand()  ((int8_t)(tdrand()*(((double)I8S_MAX)+1.0)))
 
 /* returns random 8 bit unsigned integer */
-#define tucrand() ((I8u)(tdrand()*(((double)I8U_MAX)+1.0)))
+#define tucrand() ((uint8_t)(tdrand()*(((double)I8U_MAX)+1.0)))
 
 #define mo(A,B) ((A) >=0 ? ((A)%(B)) : (((B)-(-(A)%(B)))%(B)))
 
@@ -239,7 +239,9 @@ extern int nice __P((int __val));
 
 typedef unsigned char Inst;
 typedef Inst Instruction;
-typedef I8s GenBits;
+/* A genome in the genebank (.gen) is one byte per instruction. */
+static_assert(sizeof(Instruction) == 1, "Instruction must be one byte");
+typedef int8_t GenBits;
 
 /*
  * contiguous genome offsets with identical sets of associated threads
@@ -248,26 +250,26 @@ typedef I8s GenBits;
  * sets of associated threads are grouped in different intervals
  */
 typedef struct
-{   I32s oftd_start;   /* interval start  */
-    I32s oftd_end;     /* interval end    */
-    I32s oftd_thrd;    /* thread id       */
-    I32s oftd_devstat; /* 0 - nonpromoted */
+{   int32_t oftd_start;   /* interval start  */
+    int32_t oftd_end;     /* interval end    */
+    int32_t oftd_thrd;    /* thread id       */
+    int32_t oftd_devstat; /* 0 - nonpromoted */
                        /* 1 - promoted    */
 } ofst_thd;
 
 typedef struct {
-    I32s tsdf_tsdfstrt; /* ofst_thd array index of tissue */
+    int32_t tsdf_tsdfstrt; /* ofst_thd array index of tissue */
                         /*    definition start            */
-    I32s tsdf_tsdfcnt[2];  /* number of ofst_thd elements in */
+    int32_t tsdf_tsdfcnt[2];  /* number of ofst_thd elements in */
                            /*    tissue definition           */
                            /* 0 - nonpromoted */
                            /* 1 - promoted    */
 } TissueDef;
 
 typedef struct {
-    I32s thdi_thrd;
-    I32s thdi_thdtistrt;
-    I32s thdi_thdticnt[2];
+    int32_t thdi_thrd;
+    int32_t thdi_thdtistrt;
+    int32_t thdi_thdticnt[2];
 } ThdTis;
 
 typedef Instruction Fp FpInst;
@@ -295,11 +297,11 @@ typedef struct g_list Fp Pgl;
           defined(PROBE)||defined(SOUPUPDTRC) */
 
 #ifdef TIERRA
-typedef I32s Reg;   /* type for use in CPU registers */
+typedef int32_t Reg;   /* type for use in CPU registers */
 typedef Reg *Preg;  /* pointer to register */
 typedef struct
-{   I32s n;     /* allocated size of file list */
-    I32s *l;    /* pointer to list of .tmp file names */
+{   int32_t n;     /* allocated size of file list */
+    int32_t *l;    /* pointer to list of .tmp file names */
 } TmpList;      /* list of names of .tmp files in genebank */
 #endif /* TIERRA */
 
@@ -307,8 +309,8 @@ typedef struct
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||defined(SOUPUPDTRC)
 typedef struct
-{   I32s size;     /* size class (~species) */
-    I8s label[4];  /* genotype label */
+{   int32_t size;     /* size class (~species) */
+    int8_t label[4];  /* genotype label */
 } Genotype;
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
@@ -316,8 +318,8 @@ typedef struct
 
 #ifdef TIERRA
 typedef struct
-{   I32s si;    /* size index */
-    I32s gi;    /* genotype index */
+{   int32_t si;    /* size index */
+    int32_t gi;    /* genotype index */
 } GlIndex;
 #endif /* TIERRA */
 
@@ -374,7 +376,7 @@ typedef struct
 
 typedef struct
 {   TissueDefArr bdy_tisdefar;   /* tissue definitions */
-    I32s         bdy_splttiscnt; /* split tissue count */
+    int32_t         bdy_splttiscnt; /* split tissue count */
 } BodyDef;
 
 typedef struct
@@ -383,7 +385,7 @@ typedef struct
 } ThdTisArr;
 
 typedef struct /* "tissue type" lookup table - indexed by thread id */
-{   I32s          *ttta_thdtsty;  /* structure array   */
+{   int32_t          *ttta_thdtsty;  /* structure array   */
     DynArrCtrl     ttta_ctrl;     /* control structure */
 } ThdTsTyArr;
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
@@ -408,49 +410,49 @@ typedef struct /* segment data indexed by offset */
 
 #ifdef TIERRA
 typedef struct /* structure for indexing cells in the cells arrays */
-{   I32u a; /* which array */
-    I32u i; /* which element of the array */
+{   uint32_t a; /* which array */
+    uint32_t i; /* which element of the array */
 } CellInd;
 
 #ifdef EXEINSTSIZTIMSLC
 #define INSTEXECD 0 /* instruction executed */
-typedef I8u CellGenBits;
+typedef uint8_t CellGenBits;
 #endif /* EXEINSTSIZTIMSLC */
 
 typedef struct /* structure for demographic data */
 {   Genotype gen; /* size and genotype name of cell */
-    I32s RanID;   /* random ID # of for this cell */
-    I32s gi;      /* index to this genotype in the gl array */
-    I32s hash;    /* hash value for this genotype */
+    int32_t RanID;   /* random ID # of for this cell */
+    int32_t gi;      /* index to this genotype in the gl array */
+    int32_t hash;    /* hash value for this genotype */
     Mem  mg;        /* main cell genetic memory */
-    I32s fecundity; /* count of number of daughter cells produced */
-    I32s sensattempt; /* count of number of sensory system attempts */
-    I32s flags;     /* count of flags (error conditions) set */
-    I32s mov_daught; /* count of number of instructions moved to daughter */
-    I32s MovOffMin; /* minimun offset into daughter movii-ed to */
-    I32s MovOffMax; /* maximum offset into daughter movii-ed to */
-    I32s inst;   /* count of instructions executed */
-    I32s repinst;   /* count of instructions executed in each reproduction */
-    I32s instP;   /* count of parallel instructions executed */
-    I32s mut;    /* 0 = no somatic mutations, >= 1 = somatic mutations */
-    I32s flaw;   /* 0 = no flaws, >= 1 = flaws */
-    I32s max_cpus; /* max number CPUs simultaneously used during lifetime */
+    int32_t fecundity; /* count of number of daughter cells produced */
+    int32_t sensattempt; /* count of number of sensory system attempts */
+    int32_t flags;     /* count of flags (error conditions) set */
+    int32_t mov_daught; /* count of number of instructions moved to daughter */
+    int32_t MovOffMin; /* minimun offset into daughter movii-ed to */
+    int32_t MovOffMax; /* maximum offset into daughter movii-ed to */
+    int32_t inst;   /* count of instructions executed */
+    int32_t repinst;   /* count of instructions executed in each reproduction */
+    int32_t instP;   /* count of parallel instructions executed */
+    int32_t mut;    /* 0 = no somatic mutations, >= 1 = somatic mutations */
+    int32_t flaw;   /* 0 = no flaws, >= 1 = flaws */
+    int32_t max_cpus; /* max number CPUs simultaneously used during lifetime */
     Metabolism d1; /* metabolic data for first daughter */
     Genotype parent; /* size and genotype name of parent */
     CellInd ne;      /* address of daughter cell */
-    I8s is;      /* 1 = this cpu is active, in the slicer; 0 = not active */
-    I8s dm;          /* 0 = mother, 1 = daughter */
-    I8s ploidy;      /* how many tracks */
+    int8_t is;      /* 1 = this cpu is active, in the slicer; 0 = not active */
+    int8_t dm;          /* 0 = mother, 1 = daughter */
+    int8_t ploidy;      /* how many tracks */
     FpInst genome;   /* pointer to genome itself, in soup */
-    I32s   origgi;   /* original cell genotype */
-    I32s nonslfmut;  /* "non-self" mutated */
-    I32s srctrksw;  /* source track has switched */
-    I32s thrdanacolldone; /* thread analysis data collection done */
-    I32s birthtime; /* time of birth */
+    int32_t   origgi;   /* original cell genotype */
+    int32_t nonslfmut;  /* "non-self" mutated */
+    int32_t srctrksw;  /* source track has switched */
+    int32_t thrdanacolldone; /* thread analysis data collection done */
+    int32_t birthtime; /* time of birth */
 #ifdef EXEINSTSIZTIMSLC
     CellGenBits *cellgenbits;
-    I32s ExeSegSiz; /* total executed segments */
-    I32s PExeSegSiz; /* total executed segments in parent */
+    int32_t ExeSegSiz; /* total executed segments */
+    int32_t PExeSegSiz; /* total executed segments in parent */
 #endif /* EXEINSTSIZTIMSLC */
 } Dem;
 
@@ -468,7 +470,7 @@ typedef struct /* pointers to this, previous and next cells in queues */
 
 typedef struct
 {   Preg pgbf_buf; /* put-get buffer pointer */
-    I32s pgbf_siz; /* currently allocated size of buffer */
+    int32_t pgbf_siz; /* currently allocated size of buffer */
 } PGbf;
 
 typedef struct /* structure for put-get communications */
@@ -477,27 +479,27 @@ typedef struct /* structure for put-get communications */
 } PGb;
 
 typedef struct /* structure for global communications */
-{   I32s gb; /* global buffer for inter-cpu communications */
-    I8s ty;  /* type of communication */
-    I8s np;  /* number participating so far */
+{   int32_t gb; /* global buffer for inter-cpu communications */
+    int8_t ty;  /* type of communication */
+    int8_t np;  /* number participating so far */
 } GloCom;
 
 #endif /* IO */
 
 typedef struct /* structure for communications data */
-{   I32s len; /* length of message */
-    I8s *d;   /* array for data communications */
+{   int32_t len; /* length of message */
+    int8_t *d;   /* array for data communications */
 } ComData;
 
 typedef struct /* structure for IO for communication */
-{   I32s t;    /* tag for type of message 0 reserved for free struct */
+{   int32_t t;    /* tag for type of message 0 reserved for free struct */
     ComData d; /* data */
 } IOS;
 
 typedef struct /* structure for IO for communications buffer */
 {
-    I32s siz; /* currently allocated size of IOS buffer */
-    I32s nio; /* index of next free IOS for incoming messages */
+    int32_t siz; /* currently allocated size of IOS buffer */
+    int32_t nio; /* index of next free IOS for incoming messages */
     IOS *io;  /* pointer to IOS buffer; 0 struct for outgoing */
 } IOb;        /* 1 to (siz - 1) for incoming */
 #endif /* TIERRA */
@@ -507,8 +509,8 @@ typedef struct /* structure for IO for communications buffer */
     defined(PROBE)||defined(SOUPUPDTRC)
 
 typedef struct
-{   I8s n;  /* number of register to toggle */
-    I8s *r; /* list of n registers to toggle */
+{   int8_t n;  /* number of register to toggle */
+    int8_t *r; /* list of n registers to toggle */
 } Rtog;     /* for keeping track of toggled registers */
 
 typedef struct /* there will be only one global copy of this structure */
@@ -529,12 +531,12 @@ typedef struct
 } IDflags;
 
 typedef struct /* structure for instruction set definitions */
-{   I8s op;                     /* op code */
-    I32s cyc;                   /* the cost in cpu cycles of this instruct */
-    I8s mn[9];                  /* assembler mnemonic */
+{   int8_t op;                     /* op code */
+    int32_t cyc;                   /* the cost in cpu cycles of this instruct */
+    int8_t mn[9];                  /* assembler mnemonic */
     void (*execute) (void); /* pointer to execute function */
     void (*decode) (void);  /* pointer to decode function */
-    I8s re[8];                  /* register assignments */
+    int8_t re[8];                  /* register assignments */
     IDflags idf;                /* flags usage */
 } InstDef;
 #endif /* defined(TIERRA)||defined(ARGTIE)||
@@ -554,8 +556,8 @@ typedef struct
 } Flags;
 
 typedef struct
-{   I8s i; /* index into Cpu.re array of registers */
-    I8s t; /* index into Rtog.r list of registers */
+{   int8_t i; /* index into Cpu.re array of registers */
+    int8_t t; /* index into Rtog.r list of registers */
 } TRind;                          /* register toggle indexes */
     /* note that TRind.t will be toggled by incrementing it with the
        modulus Rtog.n, after each toggle, TRind.i will be updated to
@@ -568,28 +570,28 @@ typedef struct
 } CRflags;      /* CPU register flags */
 
 typedef struct
-{   I8s siz;    /* current allocated size of this buffer */
-    I8s *sig;   /* signal buffer */
+{   int8_t siz;    /* current allocated size of this buffer */
+    int8_t *sig;   /* signal buffer */
 } TSignal;      /* Signal buffer for cell */
 
 typedef struct
-{   I32s ncpu; /* number of CPUs in this sync group */
-    I32s sync; /* 0 = sync not started, !0 = count remaining unsynced CPUs */
+{   int32_t ncpu; /* number of CPUs in this sync group */
+    int32_t sync; /* 0 = sync not started, !0 = count remaining unsynced CPUs */
 } Sync;        /* synchronization group structure */
 
 typedef struct
-{   I32s n;   /* allocated size of sync group array */
+{   int32_t n;   /* allocated size of sync group array */
     Sync *sy; /* sync group array */
 } SyncA;      /* sync group array structure */
 
 typedef struct
-{   I32s G;    /* sync group #, -1 = no group */
-    I8s  sync; /* wait for sync */
+{   int32_t G;    /* sync group #, -1 = no group */
+    int8_t  sync; /* wait for sync */
 } CSync;       /* CPU sync structure */
 /* Structures for new soup allocator. CJS, July 1992. */
 
 typedef struct /* Describes a free area of the soup */
-{  I32s l,     /* Index of left son in cartesian tree; 
+{  int32_t l,     /* Index of left son in cartesian tree; 
                    or index of 1st recycled node (>0);
                    or -(number of untouched nodes)   */
         r,      /* Index of rt son in cartesian tree */
@@ -605,15 +607,15 @@ typedef MemFr Fp Pmf;
     defined(PROBE)||defined(SOUPUPDTRC)
 
 typedef struct      /* gene definition  */
-{   I8s *gdf_name;  /* name             */
-    I32s gdf_start; /* start            */
-    I32s gdf_end;   /* end              */
-    I32s gdf_typ;   /* type             */
+{   int8_t *gdf_name;  /* name             */
+    int32_t gdf_start; /* start            */
+    int32_t gdf_end;   /* end              */
+    int32_t gdf_typ;   /* type             */
                     /*    0 - ordinary  */
                     /*    1 - dev       */
-    I8s *gdf_cmnt;  /* comment          */
+    int8_t *gdf_cmnt;  /* comment          */
 #ifdef GENALIGN
-    I32s gdf_cnt;   /* name usage count */
+    int32_t gdf_cnt;   /* name usage count */
 #endif /* GENALIGN */
 } GenDef;
 
@@ -663,50 +665,50 @@ typedef struct
  */
 
 typedef struct /* structure for size list */
-{   I32s num_c; /* # adult creatures of this size in soup */
-    I32s num_g; /* # genotypes of this size extant in soup */
-    I32s a_num; /* allocated size of *g array */
+{   int32_t num_c; /* # adult creatures of this size in soup */
+    int32_t num_g; /* # genotypes of this size extant in soup */
+    int32_t a_num; /* allocated size of *g array */
     GList **g;  /* array of GList structures */
-    I32s *hash; /* hash array */
+    int32_t *hash; /* hash array */
     double AvgRpdEff[2]; /* size class average reproduction efficiency */
                          /* (instructions executed / bytes copied */
-    I32s AvgEffCnt[2];   /* count of genotypes included in average */
+    int32_t AvgEffCnt[2];   /* count of genotypes included in average */
                          /* reproduction efficiency */
     double sucsiznslrat; /* succ divide frac, prev million */
 
 
-    I16s *genelkup;  /* gene lookup table */
+    int16_t *genelkup;  /* gene lookup table */
     GeneDefArr slst_gendef;
 } SList;
 
 typedef struct
-{   I32u size;
-    I32s lbl;
-    I32s count;
+{   uint32_t size;
+    int32_t lbl;
+    int32_t count;
     double dblcount;
-    I8u nstar;
+    uint8_t nstar;
 } HistType;
 
 typedef struct /* record of last data output to disk */
-{   I32s time;  /* elapsed time */
-    I32s mtime; /* millions of instructions */
-    I8s bd;     /* b = birth, d = death */
-    I32s size;  /* size of creature */
-    I8s label[4]; /* genotype name of creature, e.g., aaa */
+{   int32_t time;  /* elapsed time */
+    int32_t mtime; /* millions of instructions */
+    int8_t bd;     /* b = birth, d = death */
+    int32_t size;  /* size of creature */
+    int8_t label[4]; /* genotype name of creature, e.g., aaa */
 } LastOut;
 
 #ifdef MEM_PROF
 
 typedef struct
-{   I32s label; /* arbitrary label for this kind of allocation */
-    I32s num;   /* current number of allocations of this type */
-    I32s siz;   /* amount of memory held in allocations of this type, bytes */
+{   int32_t label; /* arbitrary label for this kind of allocation */
+    int32_t num;   /* current number of allocations of this type */
+    int32_t siz;   /* amount of memory held in allocations of this type, bytes */
 } MemProf;
 
 typedef struct
-{   I32s DynMemUse;  /* total dynamic memory allocated */
-    I32s TotNumAloc; /* total number of dynamic memory blocks allocated */
-    I32s AlocSiz;    /* current allocated size of MemProf array */
+{   int32_t DynMemUse;  /* total dynamic memory allocated */
+    int32_t TotNumAloc; /* total number of dynamic memory blocks allocated */
+    int32_t AlocSiz;    /* current allocated size of MemProf array */
     MemProf *mpa;    /* pointer to MemProf array */
 } MemProfStat;
 #endif /* MEM_PROF */
@@ -715,8 +717,8 @@ typedef struct
 #ifndef MON
 
 typedef struct /* Multiple Monitor Socket */
-{   I32s fd;   /* File descriptor */
-    I8s flg;   /* Flag for if this socket is used(=T) or unused(=F) */
+{   int32_t fd;   /* File descriptor */
+    int8_t flg;   /* Flag for if this socket is used(=T) or unused(=F) */
 } MonSock;
 
 #endif /* MON */
@@ -726,29 +728,29 @@ typedef struct /* Multiple Monitor Socket */
 
 typedef struct
 {   Pcells MicroSlice;   /* cell that is selected */
-    I32s MicroCpuI;      /* selected thread */
+    int32_t MicroCpuI;      /* selected thread */
 #ifdef MICRO
-    I32s TrapType;       /* trap type */
-    I32s BrkSet;         /* "break point set" flag */
-    I32s BrkFnd;         /* "break point found" flag */
-    I8s szclsgn;         /* size class or genotype */
+    int32_t TrapType;       /* trap type */
+    int32_t BrkSet;         /* "break point set" flag */
+    int32_t BrkFnd;         /* "break point found" flag */
+    int8_t szclsgn;         /* size class or genotype */
     GlIndex prim_genome; /* primary genome */
-    I32s sizecls;        /* size class */
+    int32_t sizecls;        /* size class */
     GlIndex host_genome; /* host genome */
-    I32s genoffset;      /* genome offset */
+    int32_t genoffset;      /* genome offset */
     Event AbsTime;       /* absolute stop time. */
     Event IntervalTime;  /* interval stop time. */
     double pctchg;       /* percent change */
-    I32s lowlim;         /* lower boundary of limit */
-    I32s hilim;          /* upper boundary of limit */
-    I8s permtemp[2];     /* p-permanent, t-temporary, b-both */
+    int32_t lowlim;         /* lower boundary of limit */
+    int32_t hilim;          /* upper boundary of limit */
+    int8_t permtemp[2];     /* p-permanent, t-temporary, b-both */
     double avgpoprng;    /* average population over range. */
-    I32s trkcurthrd;     /* 1 = track current thread */
+    int32_t trkcurthrd;     /* 1 = track current thread */
 #endif /* MICRO */
 } BrkTrapDat;
 
 typedef struct
-{   I32s NewCpuI;
+{   int32_t NewCpuI;
     BrkTrapDat curbrkdat;
     BrkTrapDat savbrkdat;
 } BrkTrapCond;
@@ -774,24 +776,24 @@ typedef struct
 #endif /* MICRO */
 
 typedef struct
-{   I32s count;
-    I32s lbl;
-    I32s moves;
-    I32s flags;
-    I32u bits;
+{   int32_t count;
+    int32_t lbl;
+    int32_t moves;
+    int32_t flags;
+    uint32_t bits;
 } size_buf;
 #endif /* TIERRA */
 
 #ifdef TIERRA
 typedef struct
-{   I8s type;
-    I8s *s;
-    I32u h;
-    I32s i;
+{   int8_t type;
+    int8_t *s;
+    uint32_t h;
+    int32_t i;
     float f;
     double d;
-    I8s name[40];
-    I8s value[40];
+    int8_t name[40];
+    int8_t value[40];
 } VarQuer;
 #endif /* TIERRA */
 
@@ -815,95 +817,95 @@ struct CallLvlIntrv /* call level interval structure */
 typedef struct  /* struct for passing arguments from decode to execute */
 {   Preg sreg;  /* pointer to source register */
     FpIns sins; /* pointer to source instruction */
-    I32s sval;  /* source value */
-    I8s stra;   /* source track */
+    int32_t sval;  /* source value */
+    int8_t stra;   /* source track */
 
     Preg dreg;  /* pointer to destination register */
-    I32s dval;  /* original destination value */
+    int32_t dval;  /* original destination value */
     FpIns dins; /* pointer to destination instruction */
-    I8s dtra;   /* destination track */
-    I32s dmod;  /* destination modulused positive this size */
-    I32s dran;  /* destination kept in signed range of this value */
+    int8_t dtra;   /* destination track */
+    int32_t dmod;  /* destination modulused positive this size */
+    int32_t dran;  /* destination kept in signed range of this value */
     Pcells dcel; /* destination cell */
 
     Preg sreg2; /* pointer to 2nd source register */
     FpIns sins2;/* pointer to 2nd source instruction */
-    I32s sval2; /* 2nd source value */
-    I8s stra2;  /* 2nd source track */
+    int32_t sval2; /* 2nd source value */
+    int8_t stra2;  /* 2nd source track */
 
     Preg dreg2; /* pointer to 2nd destination register */
-    I32s dval2; /* original destination value */
+    int32_t dval2; /* original destination value */
     FpIns dins2;/* pointer to 2nd destination instruction */
-    I8s dtra2;  /* 2nd destination track */
-    I32s dmod2; /* 2nd dest modulused positive this size */
-    I32s dran2; /* 2nd dest kept in signed range of this value */
+    int8_t dtra2;  /* 2nd destination track */
+    int32_t dmod2; /* 2nd dest modulused positive this size */
+    int32_t dran2; /* 2nd dest kept in signed range of this value */
 
     Preg sreg3; /* pointer to 3rd source register */
     FpIns sins3;/* pointer to source instruction */
-    I32s sval3; /* 3rd source value */
-    I8s stra3;  /* 3rd source track */
+    int32_t sval3; /* 3rd source value */
+    int8_t stra3;  /* 3rd source track */
 
     Preg dreg3; /* pointer to 3rd destination register */
-    I32s dval3; /* original destination value */
+    int32_t dval3; /* original destination value */
     FpIns dins3;/* pointer to 3rd destination instruction */
-    I8s dtra3;  /* 3rd destination track */
-    I32s dmod3; /* 3rd dest modulused positive this size */
-    I32s dran3; /* 3rd dest kept in signed range of this value */
+    int8_t dtra3;  /* 3rd destination track */
+    int32_t dmod3; /* 3rd dest modulused positive this size */
+    int32_t dran3; /* 3rd dest kept in signed range of this value */
 
     Preg sreg4; /* pointer to 4th source register */
     FpIns sins4;/* pointer to 4th instruction */
-    I32s sval4; /* 4th source value */
-    I8s stra4;  /* 3rd source track */
+    int32_t sval4; /* 4th source value */
+    int8_t stra4;  /* 3rd source track */
 
     Preg dreg4; /* pointer to 4th destination register */
-    I32s dval4; /* original destination value */
+    int32_t dval4; /* original destination value */
     FpIns dins4;/* pointer to 4th destination instruction */
-    I8s dtra4;  /* 4th destination track */
-    I32s dmod4; /* 4th dest modulused positive this size */
-    I32s dran4; /* 4th dest kept in signed range of this value */
+    int8_t dtra4;  /* 4th destination track */
+    int32_t dmod4; /* 4th dest modulused positive this size */
+    int32_t dran4; /* 4th dest kept in signed range of this value */
 
-    I8s mode;   /* mode of instruction */
-    I8s mode2;  /* 2nd mode of instruction */
-    I8s mode3;  /* 3rd mode of instruction */
+    int8_t mode;   /* mode of instruction */
+    int8_t mode2;  /* 2nd mode of instruction */
+    int8_t mode3;  /* 3rd mode of instruction */
 
-    I8s expr;   /* execute protection 0 = no protection, 1 = protected */
-    I32s oip;   /* address of instruction being executed: ce->c.ip */
-    I32s cipofst; /* ip offset relative to currently executing cell */
+    int8_t expr;   /* execute protection 0 = no protection, 1 = protected */
+    int32_t oip;   /* address of instruction being executed: ce->c.ip */
+    int32_t cipofst; /* ip offset relative to currently executing cell */
 
-    I8u hipofsttype; /* type of host */
+    uint8_t hipofsttype; /* type of host */
                      /* 0 - own memory */
                      /* 1 - own daughter */
                      /* 2 - host memory */
                      /* 3 - host daughter */
                      /* 4 - free */
-    I32s hipofst; /* ip offset relative to host */
-    I32s oncpu; /* number of allocated cpus */
-    I32s oac;   /* number of this active cpu */
-    I32s othreadid; /* currently executing thread id */
+    int32_t hipofst; /* ip offset relative to host */
+    int32_t oncpu; /* number of allocated cpus */
+    int32_t oac;   /* number of this active cpu */
+    int32_t othreadid; /* currently executing thread id */
     Dem odem; /* cell demographic data */
     Mem ocellmem;
-    I32s oextrk; /* execution track */
+    int32_t oextrk; /* execution track */
 
-    I8u odstoffsettype; /* type of host */
+    uint8_t odstoffsettype; /* type of host */
                         /* 0 - own memory */
                         /* 1 - own daughter */
                         /* 2 - host memory */
                         /* 3 - host daughter */
                         /* 4 - free */
-    I32s odstoffset; /* destination offset */
+    int32_t odstoffset; /* destination offset */
 
-    N32u oi32a;
-    N16u oport;
-    I8u  onodetype;
-    I32s divide; /* 1 - last instruction was divide */
+    uint32_t oi32a;
+    uint16_t oport;
+    uint8_t  onodetype;
+    int32_t divide; /* 1 - last instruction was divide */
     FpIns eins; /* pointer to instruction being executed */
-    I32s  di;   /* decoded instruction (current)  for debugging */
-    I32s pdi;   /* decoded instruction (previous) for debugging */
-    I8s iip;    /* amount to increment instruction pointer */
-    I8s dib;    /* amount to decrement instruction bank */
-    I32s ts;    /* size of time slice, used to control central loop */
-    I32s oipic1; /* first index into IPMapC list, of NumNodesC */
-    I32s oipis1; /* first index into IPMapS list, of NumNodesS */
+    int32_t  di;   /* decoded instruction (current)  for debugging */
+    int32_t pdi;   /* decoded instruction (previous) for debugging */
+    int8_t iip;    /* amount to increment instruction pointer */
+    int8_t dib;    /* amount to decrement instruction bank */
+    int32_t ts;    /* size of time slice, used to control central loop */
+    int32_t oipic1; /* first index into IPMapC list, of NumNodesC */
+    int32_t oipis1; /* first index into IPMapS list, of NumNodesS */
     CallLvlIntrv *crcalvlint; /* current cpu current call interval */
 } PInst;
 #endif /* TIERRA */
@@ -965,25 +967,25 @@ typedef struct                         /* thread analysis data           */
 } MemThrdAnaDat;
 
 struct g_list /* structure for genotype list */
-{   I32s pop;           /* current number of adults of this genotype in soup */
-    I32s origpop;       /* curr num of adults originally of this genotype */
+{   int32_t pop;           /* current number of adults of this genotype in soup */
+    int32_t origpop;       /* curr num of adults originally of this genotype */
     Genotype gen;       /* genotype of creature */
     Genotype parent;    /* genotype of parent genotype (ancestor) */
     Mem  mg;            /* cell genetic memory */
-    I32s hash;          /* hash number for genome identification */
-    I32u bits;          /* see below */
+    int32_t hash;          /* hash number for genome identification */
+    uint32_t bits;          /* see below */
     Metabolism d1;      /* metabolic data for first daughter */
     Metabolism d2;      /* metabolic data for second daughter */
     Event originI;      /* time of origin, in instruction time */
-    I32s originC;       /* time of first origin of genotype, in clock time */
+    int32_t originC;       /* time of first origin of genotype, in clock time */
     double MaxPropPop;   /* max. propor. of NumCells reached by this gen. */
     double MaxPropInst;  /* max. propor. of SoupSize reached by this gen. */
-    I32s  MaxPop;     /* max population reached by this gen */
+    int32_t  MaxPop;     /* max population reached by this gen */
     Event mpp_time;     /* most recent time of MaxPropPop update */
-    I8s ploidy;         /* how many tracks */
+    int8_t ploidy;         /* how many tracks */
     FpInst genome;      /* pointer to genome itself */
     FpGenB gbits;       /* pointer to genome bit field */
-    I32s max_cpus;      /* max number CPUs simult used during lifetime */
+    int32_t max_cpus;      /* max number CPUs simult used during lifetime */
 
 
     MemThrdAnaDat glst_thrdanadat; /* thread analysis data */    
@@ -1002,36 +1004,36 @@ typedef struct /* structure for registers of virtual cpu */
     Flags fl;                 /* flags */
     CRflags cf;               /* CPU Register flags */
     CSync sy;                 /* CPU sync structure */
-    I8s slicexit;             /* this cpu exits the current slice */
-    I32s threadid;            /* thread id */
-    I32s parthrdid;           /* parent thread id */
-    I16s prvgene;             /* previous gene */
-    I16s curgene;             /* current gene */
+    int8_t slicexit;             /* this cpu exits the current slice */
+    int32_t threadid;            /* thread id */
+    int32_t parthrdid;           /* parent thread id */
+    int16_t prvgene;             /* previous gene */
+    int16_t curgene;             /* current gene */
 
-    I32s prvcallins;          /* 1 = previous instruction was a "call" */
+    int32_t prvcallins;          /* 1 = previous instruction was a "call" */
     /* if previous instr was a "call" and templ compl existed */
-    I32s prvcalltcmpstr;      /* template complement start, else -1 */
-    I32s prvcalltcmplen;      /* template complement length, else 0 */
+    int32_t prvcalltcmpstr;      /* template complement start, else -1 */
+    int32_t prvcalltcmplen;      /* template complement length, else 0 */
 
-    I32s callins;             /* 1 = current instruction is a "call" */
+    int32_t callins;             /* 1 = current instruction is a "call" */
     /* if current instr is a "call" and templ compl exists */
-    I32s calltcmpstr;         /* template complement start, else -1 */
-    I32s calltcmplen;         /* template complement length, else 0 */
+    int32_t calltcmpstr;         /* template complement start, else -1 */
+    int32_t calltcmplen;         /* template complement length, else 0 */
 
-    I32s prvretins;          /* 1 = previous instruction was a "ret" */
-    I32s retins;             /* 1 = current instruction is a "ret" */
-    I32s curcallvlcell;       /*    cell                      */
-    I32s curcallvlthrd;       /*    thread                    */
-    I32s          cpu_crcalvlid;  /* current call level interval id */
+    int32_t prvretins;          /* 1 = previous instruction was a "ret" */
+    int32_t retins;             /* 1 = current instruction is a "ret" */
+    int32_t curcallvlcell;       /*    cell                      */
+    int32_t curcallvlthrd;       /*    thread                    */
+    int32_t          cpu_crcalvlid;  /* current call level interval id */
     CallLvlIntrv *cpu_crcalvlint; /* current call level interval */
 } Cpu;
 
 typedef struct /* structure for cpu array */
 {   TSignal sig;    /* signal buffer for this cell */
-    I32s ib;        /* instruction bank */
-    I32s ac;        /* number of this active cpu */
+    int32_t ib;        /* instruction bank */
+    int32_t ac;        /* number of this active cpu */
     Cpu *c;         /* pointer to currently active cpu */
-    I32s n;         /* number of allocated cpus */
+    int32_t n;         /* number of allocated cpus */
     Cpu *ar;        /* pointer to array of cpus */
     SyncA sy;       /* sync group array */
     InstDef *d;     /* pointer to current InstDef structure for parsing */
@@ -1040,7 +1042,7 @@ typedef struct /* structure for cpu array */
     PGb pg;         /* IO buffer for put - get communications */
     GloCom gc;
 #endif /* IO */
-    I32s threadct; /* cell thread count */
+    int32_t threadct; /* cell thread count */
 } CpuA;
 
 struct cell /* structure for cell of organisms */
@@ -1049,9 +1051,14 @@ struct cell /* structure for cell of organisms */
     Mem mm; /* main cell memory */
     Mem md; /* daughter cell memory */
     CpuA c; /* virtual cpus */
-    I8s ld; /* 0 = dead, 1 = alive */
+    int8_t ld; /* 0 = dead, 1 = alive */
     MemThrdAnaDat cell_thrdanadat; /* cell thread analysis data */
 };          /* sizeof(struct cell) = XX */
+
+/* core_out stores the cell arrays and the free-memory nodes as raw memory,
+ * and the startup output reports these sizes. */
+static_assert(sizeof(TCell) == 528, "struct cell layout changed");
+static_assert(sizeof(MemFr) == 16, "MemFr layout changed");
 
 /* type for tracking communication */
 typedef enum {M_normal, M_apocalypse, M_sleep, M_mutated} MigrStatus;
@@ -1060,7 +1067,7 @@ typedef enum {M_normal, M_apocalypse, M_sleep, M_mutated} MigrStatus;
    #include <dmalloc.h>
 #endif /* DMALLOC */
 
-typedef I32s HAMMINGDIST;
+typedef int32_t HAMMINGDIST;
 
 #endif /* TIERRA */
 
@@ -1074,16 +1081,16 @@ typedef I32s HAMMINGDIST;
     defined(SOUPUPDTRC)
 
 typedef struct
-{   I32s pec_head_t;
-    I32s pec_indx_t;
-    I32s pec_FilThrdAnaDat;
-    I32s pec_BaseCallLvlIntrv;
-    I32s pec_IdxThreadDat;
-    I32s pec_ThrdAnaEvent;
-    I32s pec_SoupUpdEvent;
-    I32s pec_FilGenThrdDat;
-    I32s pec_FilInstrThrd;
-    I32s pec_pkthdr;
+{   int32_t pec_head_t;
+    int32_t pec_indx_t;
+    int32_t pec_FilThrdAnaDat;
+    int32_t pec_BaseCallLvlIntrv;
+    int32_t pec_IdxThreadDat;
+    int32_t pec_ThrdAnaEvent;
+    int32_t pec_SoupUpdEvent;
+    int32_t pec_FilGenThrdDat;
+    int32_t pec_FilInstrThrd;
+    int32_t pec_pkthdr;
 } prec_enc_size;
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
@@ -1093,16 +1100,16 @@ typedef struct
 
 
 #ifdef TIERRA
-typedef I16u chksum;
-typedef I16s schksum;
-typedef I32u cksacc;
+typedef uint16_t chksum;
+typedef int16_t schksum;
+typedef uint32_t cksacc;
 #define ntohchksum ntohs
 #define htonchksum htons
 #define ARBLRGSPEED 30000
 typedef struct
 {   union
     {   chksum cksh_chksum;
-        I32u   cksh_pad;
+        uint32_t   cksh_pad;
     } cksmhdr_u;
 } cksmhdr;
 
@@ -1125,7 +1132,7 @@ typedef struct
 typedef struct Clstr Clstr;
 struct Clstr
 {   ListNode  clstr_node;
-    I32s      clstr_leafid;
+    int32_t      clstr_leafid;
     double    clstr_mrgval;
     Clstr    *clstr_parent;
 #ifdef CLSTRAVGLNK

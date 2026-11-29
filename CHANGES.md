@@ -897,6 +897,27 @@ gives the recorded V6.02 results until the checkpoint step.
       its own G1 run, also 17 `IDENTICAL`; step 1b changed no code.
     - An existing build directory keeps its `c_std`; `build/meson-debug`
       needs `meson setup --wipe` once.
+- **Step 3, `<stdint.h>` types.** V6.02's own integer types are gone:
+  `I8s`, `I8u`, `I16s`, `I16u`, `I32s`, `I32u`, `N16u` and `N32u` are now
+  `int8_t`, `uint8_t`, `int16_t`, `uint16_t`, `int32_t` and `uint32_t`
+  everywhere (3172 replacements in `tierra/` and `tools/xdr-check.c`,
+  word for word, so `xdr_I32s` and the other codec names stay).
+  `portable.h` includes `<stdint.h>` instead of the typedefs. On glibc
+  the new types are the same C types (`int8_t` is `signed char`, ...).
+  - `N16u` and `N32u` marked values in network byte order. They are
+    `uint16_t` and `uint32_t` now; `xdrwrd` and the comments in
+    `xdr_codec.h` still say where the bytes are in network order.
+  - **`static_assert` pins the layouts** that the formats depend on:
+    `sizeof(Instruction) == 1` and `sizeof(xdrwrd) == 4` (the genebank),
+    `sizeof(TCell) == 528` and `sizeof(MemFr) == 16` (`core_out`, and
+    the sizes that the startup output reports).
+  - `tools/xdr-check` compiles the reference tree with `-std=gnu89` and
+    this tree with `-std=c23 -D_DEFAULT_SOURCE`; its test program
+    includes `<stdint.h>`.
+  - **Checks.** `tools/func-hash` of all eight programs and the data
+    sections of all 49 objects are identical to step 2; 23 warnings.
+    `tools/xdr-check` passes.
+    - **Gate.** `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
 
 ## Data
 

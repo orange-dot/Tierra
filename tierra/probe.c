@@ -30,9 +30,9 @@
 
 InstDef *id;
 
-I32s usize = 80L , uLbl = 1L , umpp = 50 , umpi = 50, umpo = 2;
+int32_t usize = 80L , uLbl = 1L , umpp = 50 , umpi = 50, umpo = 2;
 Event uOeventB,uOeventE,uMeventB,uMeventE;
-I8s file_type[4]="gen",
+int8_t file_type[4]="gen",
 
     gb_in[255] = "gb0",
     gb_out[255] = "td",
@@ -80,18 +80,18 @@ char * bit_names[] = {
 "MBh = other creature uses another cpu to move your instructions "};
 
 static void FEClrscr (void);
-static void init_uparams  (I32s mode);
+static void init_uparams  (int32_t mode);
 static void set_imap (void);
-static I8s IsInBitSet (I8s bstr[32],I32s bits);
-static void WritEcoFuzzyB (I8s bits[33], I8s *buf);
-static I8s MatchesProfile (I32s usize,I32s uLbl,
-    I32s umpp,I32s umpi,I32s umpo, Event uOeventB,
+static int8_t IsInBitSet (int8_t bstr[32],int32_t bits);
+static void WritEcoFuzzyB (int8_t bits[33], int8_t *buf);
+static int8_t MatchesProfile (int32_t usize,int32_t uLbl,
+    int32_t umpp,int32_t umpi,int32_t umpo, Event uOeventB,
     Event uOeventE,Event uMeventB,Event uMeventE,
-    I8s ubits[32],Pgl Gen);
+    int8_t ubits[32],Pgl Gen);
 static void Probe (void);
 static void GetBits (void);
 static void Probe_ascii_io (void);
-static I32s FEGetch (I32s x, I32s y);
+static int32_t FEGetch (int32_t x, int32_t y);
 
 /*-----------------------------------------------------------------------*/
 static void FEClrscr(void)
@@ -100,7 +100,7 @@ static void FEClrscr(void)
 }
 
 /*-----------------------------------------------------------------------*/
-static I32s FEGetch(I32s x, I32s y)
+static int32_t FEGetch(int32_t x, int32_t y)
 {
     char data[84],c;
     fgets(data,84,stdin);
@@ -109,7 +109,7 @@ static I32s FEGetch(I32s x, I32s y)
 }
 
 /*-----------------------------------------------------------------------*/
-static void init_uparams(I32s mode)
+static void init_uparams(int32_t mode)
 {   if(mode == 0)
     {   usize = -1L;
         uLbl = -1L;
@@ -140,7 +140,7 @@ static void init_uparams(I32s mode)
 static void set_imap(void)
 {   
 #ifdef _DBG_
-    I32s i;
+    int32_t i;
 #endif
 
     sprintf((char *)(&(data[0])),"%s/%s",gb_in,imap);
@@ -156,8 +156,8 @@ static void set_imap(void)
 }
 /*-----------------------------------------------------------------------*/
 
-static I8s IsInBitSet(I8s bstr[32], I32s bits)
-{   I32s b,p;
+static int8_t IsInBitSet(int8_t bstr[32], int32_t bits)
+{   int32_t b,p;
     /* WARNING first 2 bits are not watch bits! */
     for(b=1,p=0; p < 32;p++, b = b << 1L)
     {   if ((bstr[p] == '?') || (bstr[p] == '1' && (b&bits)) ||
@@ -170,9 +170,9 @@ static I8s IsInBitSet(I8s bstr[32], I32s bits)
 
 /*-----------------------------------------------------------------------*/
 
-static void WritEcoFuzzyB(I8s bits[33], I8s *buf)
+static void WritEcoFuzzyB(int8_t bits[33], int8_t *buf)
 {
-    I32s b,i, j;
+    int32_t b,i, j;
 
     if(!buf) return;
     sprintf((char *)buf,"EX      TC      TP      MF      MT      MB      ");
@@ -192,9 +192,9 @@ static void WritEcoFuzzyB(I8s bits[33], I8s *buf)
 
 /*-----------------------------------------------------------------------*/
 
-static I8s MatchesProfile(I32s usize, I32s uLbl, I32s umpp, I32s umpi,
-    I32s umpo, Event uOeventB, Event uOeventE, Event uMeventB, Event uMeventE,
-    I8s ubits[32], Pgl Gen)
+static int8_t MatchesProfile(int32_t usize, int32_t uLbl, int32_t umpp, int32_t umpi,
+    int32_t umpo, Event uOeventB, Event uOeventE, Event uMeventB, Event uMeventE,
+    int8_t ubits[32], Pgl Gen)
 {   if ((Gen == NULL) ||
         ((usize > -1L) && (Gen->gen.size != usize)) ||
         ((uLbl > -1L) && (Lbl2Int(Gen->gen.label) != uLbl)) ||  
@@ -218,8 +218,8 @@ static I8s MatchesProfile(I32s usize, I32s uLbl, I32s umpp, I32s umpi,
 /*-----------------------------------------------------------------------*/
 
 static void Probe(void)
-{   I32s i;
-    I8s c, file[255];
+{   int32_t i;
+    int8_t c, file[255];
     head_t head;
     indx_t *indx, *tindx;
     GList *g = NULL;
@@ -258,7 +258,7 @@ static void Probe(void)
                     continue;
                 printf("\n\t%.4d%3s\n",g->gen.size,g->gen.label);
                 printf("Enter y to show, s to save, ESC to break out, any other key to continue ->");
-                c = (I8s)FEGetch(0,0);
+                c = (int8_t)FEGetch(0,0);
                 if (c == 0x1b)
                 {   if (g)
                     {   if (g->genome)
@@ -313,16 +313,16 @@ static void Probe(void)
         }
         printf("\n\nEND   Probing Genebank\n\n");
         printf("Enter to continue \n");
-        c = (I8s)FEGetch(0,0);
+        c = (int8_t)FEGetch(0,0);
 }
 /*-----------------------------------------------------------------------*/
 static void GetBits(void)
-{   I32s b;
-    I8s c;
+{   int32_t b;
+    int8_t c;
 
     for(b = 0; b < 32; b++)
     {   printf("Bit %2d %65.65s (%c)>",b,bit_names[b],ubits[b]);
-        c= (I8s)FEGetch(0,0);
+        c= (int8_t)FEGetch(0,0);
         if( c == 0x1b)
             return; 
         if( c == '1')
@@ -337,7 +337,7 @@ static void GetBits(void)
 /*-----------------------------------------------------------------------*/
 
 static void Probe_ascii_io(void)
-{   I8s  answer = ' ', bbuf[4], data[120];
+{   int8_t  answer = ' ', bbuf[4], data[120];
     int ll;
 
     while(1)
@@ -345,7 +345,7 @@ static void Probe_ascii_io(void)
         printf("\nTIERRA Genebank Probe\t\t\tby Daniel Pirone\n\n");
         printf("1 - Size                                     (%d)\n",usize);
         printf("2 - Label                                    (%3s)\n",
-            (uLbl > -1)? (I8s *)Int2Lbl(uLbl) :(I8s *)"-1");
+            (uLbl > -1)? (int8_t *)Int2Lbl(uLbl) :(int8_t *)"-1");
         printf("3 - MaxPropPop  threshold [0-100]%%           (%d) \n",umpp);
         printf("4 - MaxPropInst threshold [0-100]%%           (%d) \n",umpi);
         printf("P - MaxPop                                   (%d) \n",umpo);
@@ -367,7 +367,7 @@ static void Probe_ascii_io(void)
         printf("v - Set Gene Output viewer                   (%s)\n",viewer);
         printf("G - Begin Probe\n\n");
         printf("PROBE | (1-9) = edit param, 0 = init params, G=go <ESC> = quit      -> ");
-        answer = (I8s) FEGetch(0,0);
+        answer = (int8_t) FEGetch(0,0);
         switch (answer)
         {   case 0x1b :
                 exit(-1);

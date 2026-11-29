@@ -16,7 +16,7 @@
  * cp - pointer to given cell
  * a  - soup address
  */
-I8s IsPriv(Pcells cp, I32s a)
+int8_t IsPriv(Pcells cp, int32_t a)
 {
 #ifdef ERRORTIE
     if (a >= SoupSize || a < 0)
@@ -41,11 +41,11 @@ I8s IsPriv(Pcells cp, I32s a)
  *        1 - write
  *        2 - read
  */
-I8s IsBitPriv(
+int8_t IsBitPriv(
     Pcells cp,
-    I32s a, /* address being checked */
-    I32s mode) /* modes: 1 bit = execute, 2 bit = write, 4 bit = read */
-{   I32s gmode;
+    int32_t a, /* address being checked */
+    int32_t mode) /* modes: 1 bit = execute, 2 bit = write, 4 bit = read */
+{   int32_t gmode;
 
     if (a < 0 || a >= SoupSize)
         return 0;
@@ -73,16 +73,16 @@ I8s IsBitPriv(
  * cp - pointer to given cell
  * a  - given soup address
  */
-I8s PrivExec(cp, a)             /* return 1 if you have execute privelage */
+int8_t PrivExec(cp, a)             /* return 1 if you have execute privelage */
     Pcells cp;
-    I32s a;                     /* address being checked */
-{   I32s gmode;
+    int32_t a;                     /* address being checked */
+{   int32_t gmode;
 
     if (a < 0 || a >= SoupSize)
         return 0;
 
     if (IsInsideCell(cp, a))
-        return (I8s) (!IsBit(MemModeMine, 0));
+        return (int8_t) (!IsBit(MemModeMine, 0));
     else if (IsFree(a))
         gmode = MemModeFree;
     else
@@ -104,14 +104,14 @@ I8s PrivExec(cp, a)             /* return 1 if you have execute privelage */
  * a  - given soup address
  */
 
-I8s PrivWrite(Pcells cp, I32s a)
-{   I32s gmode;
+int8_t PrivWrite(Pcells cp, int32_t a)
+{   int32_t gmode;
 
     if (a < 0 || a >= SoupSize)
         return 0;
 
     if (IsInsideCell(cp, a))
-        return (I8s) (!IsBit(MemModeMine, 1));
+        return (int8_t) (!IsBit(MemModeMine, 1));
     else if (IsFree(a))
         gmode = MemModeFree;
     else
@@ -132,10 +132,10 @@ I8s PrivWrite(Pcells cp, I32s a)
  * cp - pointer to given cell
  * from, to  - given soup address range
  */
-I8s PrivReadRange(cp, from, to) /* return 1 if you have read privelage */
+int8_t PrivReadRange(cp, from, to) /* return 1 if you have read privelage */
     Pcells cp;
-    I32s from, to;              /* address range being checked */
-{   I32s i;
+    int32_t from, to;              /* address range being checked */
+{   int32_t i;
 
     for (i = from; i <= to; i++)
     {   if (!PrivRead(cp, i))
@@ -151,17 +151,17 @@ I8s PrivReadRange(cp, from, to) /* return 1 if you have read privelage */
  * cp - pointer to given cell
  * a  - given soup address
  */
-I8s PrivRead(cp, a)
+int8_t PrivRead(cp, a)
     Pcells cp;
-    I32s a;
-{   I32s gmode, tmp;
+    int32_t a;
+{   int32_t gmode, tmp;
 
     if (a < 0 || a >= SoupSize)
         return 0;
 
     if (IsInsideCell(cp, a))
     {   tmp = !IsBit(MemModeMine, 2);
-        return (I8s) tmp;
+        return (int8_t) tmp;
     }
     else if (IsFree(a))
         gmode = MemModeFree;
@@ -184,7 +184,7 @@ I8s PrivRead(cp, a)
  *
  */
 /* check to see if address is inside allocated memory cell cp */
-I8s IsInsideCell(Pcells cp, I32s a)
+int8_t IsInsideCell(Pcells cp, int32_t a)
 {
 #ifdef ERRORTIE
     if (a >= SoupSize || a < 0)
@@ -213,10 +213,10 @@ I8s IsInsideCell(Pcells cp, I32s a)
  *
  */
 void WhichCell(
-    I32s a, /* note: a must be in a cell!, call IsFree() before */
+    int32_t a, /* note: a must be in a cell!, call IsFree() before */
     Pcells Fp wce, /* WhichCell() to find out if a is in a cell or not */
-    I8s *md) /* find cell with address a */
-{   I32s ar, ci;
+    int8_t *md) /* find cell with address a */
+{   int32_t ar, ci;
     Pcells te;
 
     for (ar = 0; ar < NumCelAr; ar++)
@@ -259,14 +259,14 @@ void WhichCell(
  * 
  * returns: actual size, or 0 on failure */
 
-I32s mal(I32s *sug_addr, I32s sug_size, I32s mode)
-{   I32s padr = -1;
-    I32s size, sad;
+int32_t mal(int32_t *sug_addr, int32_t sug_size, int32_t mode)
+{   int32_t padr = -1;
+    int32_t size, sad;
 
     if (sug_size <= 0 || sug_size == ce->md.s ||
         sug_size > MaxMalMult * ce->mm.s)
         return 0;
-    size = (I32s) sug_size + flaw();
+    size = (int32_t) sug_size + flaw();
     if (MalSamSiz)
         size = ce->mm.s;
     if (!size)
@@ -353,11 +353,11 @@ I32s mal(I32s *sug_addr, I32s sug_size, I32s mode)
  *        1 = zero
  *        2 = randomize
  */
-void InitDeadMem(I32s start, I32s size, I32s type)
-{   I32s i, end=start+size;
+void InitDeadMem(int32_t start, int32_t size, int32_t type)
+{   int32_t i, end=start+size;
 
     if(type)
         for(i=start; i<end; i++)
             soup[i]=(Instruction)((type==1)?0:
-                (tirand()%((I32s)InstNum)));
+                (tirand()%((int32_t)InstNum)));
 }

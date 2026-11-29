@@ -37,7 +37,7 @@ u_int xdr_getpos(XDR *xdrs)
 }
 
 /* One 4-byte unit, big-endian. */
-static bool_t put_unit(XDR *xdrs, I32u v)
+static bool_t put_unit(XDR *xdrs, uint32_t v)
 {   unsigned char *p;
 
     if (xdrs->x_handy < 4)
@@ -52,59 +52,59 @@ static bool_t put_unit(XDR *xdrs, I32u v)
     return TRUE;
 }
 
-static bool_t get_unit(XDR *xdrs, I32u *v)
+static bool_t get_unit(XDR *xdrs, uint32_t *v)
 {   const unsigned char *p;
 
     if (xdrs->x_handy < 4)
         return FALSE;
     xdrs->x_handy -= 4;
     p = (const unsigned char *)xdrs->x_private;
-    *v = ((I32u)p[0] << 24) | ((I32u)p[1] << 16) |
-         ((I32u)p[2] << 8) | (I32u)p[3];
+    *v = ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
+         ((uint32_t)p[2] << 8) | (uint32_t)p[3];
     xdrs->x_private += 4;
     return TRUE;
 }
 
 /* ---- items ---- */
 
-bool_t xdr_I32u(XDR *xdrs, I32u *objp)
+bool_t xdr_I32u(XDR *xdrs, uint32_t *objp)
 {   if (xdrs->x_op == XDR_ENCODE)
         return put_unit(xdrs, *objp);
     return get_unit(xdrs, objp);
 }
 
-bool_t xdr_I32s(XDR *xdrs, I32s *objp)
-{   I32u v;
+bool_t xdr_I32s(XDR *xdrs, int32_t *objp)
+{   uint32_t v;
 
     if (xdrs->x_op == XDR_ENCODE)
-        return put_unit(xdrs, (I32u)*objp);
+        return put_unit(xdrs, (uint32_t)*objp);
     if (!get_unit(xdrs, &v))
         return FALSE;
-    *objp = (I32s)v;
+    *objp = (int32_t)v;
     return TRUE;
 }
 
-bool_t xdr_I8s(XDR *xdrs, I8s *objp)
-{   I32s i = *objp;    /* sign-extended, as libtirpc's xdr_char */
+bool_t xdr_I8s(XDR *xdrs, int8_t *objp)
+{   int32_t i = *objp;    /* sign-extended, as libtirpc's xdr_char */
 
     if (!xdr_I32s(xdrs, &i))
         return FALSE;
-    *objp = (I8s)i;
+    *objp = (int8_t)i;
     return TRUE;
 }
 
-bool_t xdr_I8u(XDR *xdrs, I8u *objp)
-{   I32u u = *objp;    /* zero-extended, as libtirpc's xdr_u_char */
+bool_t xdr_I8u(XDR *xdrs, uint8_t *objp)
+{   uint32_t u = *objp;    /* zero-extended, as libtirpc's xdr_u_char */
 
     if (!xdr_I32u(xdrs, &u))
         return FALSE;
-    *objp = (I8u)u;
+    *objp = (uint8_t)u;
     return TRUE;
 }
 
-/* N32u holds its value in network order, so its 4 bytes go out as they
+/* uint32_t holds its value in network order, so its 4 bytes go out as they
  * are. V6.02 did the same with ntohl, xdr_u_int and htonl. */
-bool_t xdr_N32u(XDR *xdrs, N32u *objp)
+bool_t xdr_N32u(XDR *xdrs, uint32_t *objp)
 {   if (xdrs->x_handy < 4)
         return FALSE;
     xdrs->x_handy -= 4;
@@ -118,7 +118,7 @@ bool_t xdr_N32u(XDR *xdrs, N32u *objp)
 
 /* IEEE 754 double: the high 32 bits first, then the low 32 bits. */
 bool_t xdr_double(XDR *xdrs, double *objp)
-{   I32u w[2];
+{   uint32_t w[2];
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
     enum { HI = 0, LO = 1 };
 #else
@@ -145,7 +145,7 @@ bool_t xdr_double(XDR *xdrs, double *objp)
  * filled in place, as libtirpc's xdr_array does. */
 
 static bool_t array_count(XDR *xdrs, u_int *len, u_int elsize)
-{   if (!xdr_I32u(xdrs, (I32u *)len))
+{   if (!xdr_I32u(xdrs, (uint32_t *)len))
         return FALSE;
     return !(UINT_MAX / elsize < *len);
 }

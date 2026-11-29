@@ -86,7 +86,7 @@ static int bg_compare(const void *i, const void *j)
  *
  * Returns:
  */
-size_buf *InitSizeQuery(I32s size_class, int num_spec)
+size_buf *InitSizeQuery(int32_t size_class, int num_spec)
 {   size_buf *buf;
     int qbufidx, genidx;
 
@@ -121,7 +121,7 @@ size_buf *InitSizeQuery(I32s size_class, int num_spec)
  *
  * Returns:
  */
-void DispSizeQuery(size_buf *buf, int num_spec, I32s size_class)
+void DispSizeQuery(size_buf *buf, int num_spec, int32_t size_class)
 {   int querypgidx, loopflag, displinecnt;
     char cc;
 
@@ -137,7 +137,7 @@ void DispSizeQuery(size_buf *buf, int num_spec, I32s size_class)
         /* menu bar - page up, page down, quit */
         tsprintf((char *)(&(Fbuf[0])), "U/D-page up/down  q-quit->");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-        cc = (I8s)FEGetch(HLP_X+strlen((
+        cc = (int8_t)FEGetch(HLP_X+strlen((
             const char *)(&(Fbuf[0]))), HLP_Y);
 
         switch (cc)
@@ -164,7 +164,7 @@ void DispSizeQuery(size_buf *buf, int num_spec, I32s size_class)
  * Returns:
  */
 void DispQueryPage(int *querypgidx, size_buf *buf, int displinecnt,
-    int num_spec, I32s size_class)
+    int num_spec, int32_t size_class)
 {   int qbufidx, displine, maxquerypgidx, scrnline;
 
     maxquerypgidx = (displinecnt > num_spec) ? 0 : num_spec - displinecnt;
@@ -217,9 +217,9 @@ void DispQueryPage(int *querypgidx, size_buf *buf, int displinecnt,
  *
  * Returns:
  */
-void query_species(I32s num)
-{   I32s num_ent = 0, nnn = 0, ci, t, n_star = 0;
-    I32s maxhistostrt;
+void query_species(int32_t num)
+{   int32_t num_ent = 0, nnn = 0, ci, t, n_star = 0;
+    int32_t maxhistostrt;
     double reprodeff=0.0;
 
     int i;
@@ -264,10 +264,10 @@ void query_species(I32s num)
                     {   if ((TNULL(sl[ci]->g[t])) || (sl[ci]->g[t]->pop < 1))
                             continue;
                     }
-                    Hist[nnn].size = (I32u)ci;
-                    Hist[nnn].lbl = (I32s)t;  /* int form of label */
+                    Hist[nnn].size = (uint32_t)ci;
+                    Hist[nnn].lbl = (int32_t)t;  /* int form of label */
                     if (IMode == GEN_EFF)
-                    {   Hist[nnn].count = (I32s) reprodeff;
+                    {   Hist[nnn].count = (int32_t) reprodeff;
                         Hist[nnn].dblcount = reprodeff;
                     }
                     else
@@ -283,9 +283,9 @@ void query_species(I32s num)
                     if (reprodeff == 0.0)
                         continue;
                 }
-                Hist[nnn].size = (I32u)ci;
+                Hist[nnn].size = (uint32_t)ci;
                 if (IMode == SIZ_EFF)
-                {   Hist[nnn].count = (I32s) reprodeff;
+                {   Hist[nnn].count = (int32_t) reprodeff;
                     Hist[nnn].dblcount = reprodeff;
                 }
                 else
@@ -328,11 +328,11 @@ void query_species(I32s num)
     HistSize = nnn;
     HistNStars = ((float) (fe_width - 20) / (float) Max_hits);
     FEClrmsg(PLN_Y,
-        (FRONTEND==STDIO)?((I8s *)"") :
+        (FRONTEND==STDIO)?((int8_t *)"") :
         (((INTERFACE == BASICB) || (INTERFACE == BASICM) ||
-        (INTERFACE == BASICW)) ?(I8s *)
+        (INTERFACE == BASICW)) ?(int8_t *)
 "                       Press Any Key for Menu ...                           "
-:(I8s *)
+:(int8_t *)
 "                    Press Interrupt Key for Menu ...                        "
         ));
 
@@ -341,8 +341,8 @@ void query_species(I32s num)
             continue;
         Buff[0] = '*';
         Buff[1] = '\0';
-        n_star = (I32s)(HistNStars * Hist[t].count);
-              Hist[t].nstar = (I8u) n_star;
+        n_star = (int32_t)(HistNStars * Hist[t].count);
+              Hist[t].nstar = (uint8_t) n_star;
         if ((IMode == GEN_HIST) || (IMode == GEN_EFF))
         {   if ((t > 0) && (Hist[t].size == Hist[t - 1].size))
             {   if (IMode == GEN_HIST)
@@ -423,7 +423,7 @@ void query_species(I32s num)
 
 void T_sig_read(int sig)
 {   FILE *inf;
-    I8s data[85];
+    int8_t data[85];
     sigset_t SigSaveSet;
 
     FEError(-2102, NOEXIT, NOWRITE,
@@ -431,7 +431,7 @@ void T_sig_read(int sig)
     tsprintf((char *)(&(Fbuf[0])),
         "TIERRA: re-read soup_in (%s) ...", soup_fn);
     FEError(-2103, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
-    inf = tfopen(soup_fn, (I8s *)"r");
+    inf = tfopen(soup_fn, (int8_t *)"r");
     if (inf == NULL)
     {   tsprintf((char *)(&(Fbuf[0])),
             "Tierra T_sig_read() GetSoupIn: file %s not opened, exiting",
@@ -457,7 +457,7 @@ void T_sig_read(int sig)
 
     FEError(-2106, NOEXIT, NOWRITE,
         "==========================================================");
-    ToggleLog(TierraLog, &tfp_log, (I8s *)TIERRALOGNAME, &tielogpos);
+    ToggleLog(TierraLog, &tfp_log, (int8_t *)TIERRALOGNAME, &tielogpos);
 }
 
 /*-----------------------------------------------------------------------*/
@@ -497,7 +497,7 @@ void T_sig_write(int sig)
 
 
 void T_sig_info(int sig)
-{   I32s t_hist_print = HistPrint;
+{   int32_t t_hist_print = HistPrint;
 
     if (!HistPrint)
         HistPrint = 1L;
@@ -523,18 +523,18 @@ void T_sig_info(int sig)
  *
  * Returns:
  */
-void FESoupImage(FILE *fp, I32s x, I32s y, I32s n)
-{   I32s addr, fsz, sz;
+void FESoupImage(FILE *fp, int32_t x, int32_t y, int32_t n)
+{   int32_t addr, fsz, sz;
     Pcells cp;
-    I8s tmd;
+    int8_t tmd;
     float cpb;
 
-    if(!fp&&((fp=tfopen((I8s *)"soup.img", (I8s *)"w")) == NULL))
+    if(!fp&&((fp=tfopen((int8_t *)"soup.img", (int8_t *)"w")) == NULL))
         FEError(-2113, NOEXIT, NOWRITE,
             "FESoupImage - can't open file soup.img\n");
     addr = 0;
     cpb = (float) (x * y) / (float) SoupSize;  /* char per byte */
-    fsz = (I32s)(cpb * (MinCellSize - 1));  /* chars per Free step */
+    fsz = (int32_t)(cpb * (MinCellSize - 1));  /* chars per Free step */
     while (1)
     {   if (IsFree(addr))
         {   FEPrintSI(fp, addr, x, n, fsz, 0);  /* 0 is char for Free */
@@ -560,9 +560,9 @@ void FESoupImage(FILE *fp, I32s x, I32s y, I32s n)
  *
  * Returns:
  */
-void FEPrintSI(FILE *fp, I32s addr, I32s x, I32s n, I32s sz, I32s md)
-{   I32s l;
-    I8s ch;
+void FEPrintSI(FILE *fp, int32_t addr, int32_t x, int32_t n, int32_t sz, int32_t md)
+{   int32_t l;
+    int8_t ch;
 
     ch = (md) ? ((md == 'm') ? ('A' + (sz % n)) : ('a' + (sz % n))) : '.';
     for (l = 0; l < sz; l++)
