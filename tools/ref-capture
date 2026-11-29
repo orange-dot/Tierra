@@ -15,18 +15,18 @@ set -eu
 export LC_ALL=C
 root=$(cd "$(dirname "$0")/.." && pwd)
 host=H1
-while getopts H: o; do
-    case $o in
-    H) host=$OPTARG ;;
-    *) exit 2 ;;
+all=no
+while [ $# -gt 0 ]; do
+    case $1 in
+    -H) host=$2; shift 2 ;;
+    --all) all=yes; shift ;;
+    -*) echo "ref-capture: unknown option $1" >&2; exit 2 ;;
+    *) break ;;
     esac
 done
-shift $((OPTIND - 1))
-[ $# -ge 1 ] || { sed -n '2,13s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 cases=$root/ref/cases.tsv
-if [ "$1" = --all ]; then
-    set -- $(awk -F'\t' '!/^#/ {print $1}' "$cases")
-fi
+[ $all = no ] || set -- $(awk -F'\t' '!/^#/ {print $1}' "$cases")
+[ $# -ge 1 ] || { sed -n '2,13s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 
 commit=$(git -C "$root" rev-parse HEAD)
 build=$root/build/ref-${commit:0:12}
