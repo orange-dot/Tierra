@@ -1,0 +1,581 @@
+# Tierra modernization plan: C23 core and a new Linux GUI
+
+Status: draft, 2026-11-29. Nothing below is implemented yet. The only
+changes so far are the build-only additions on `fedora-build`
+(`build-fedora.sh`, `compat/termio.h`, `.gitignore`, a README section).
+
+This is an altered version of Tierra V6.02 (Copyright (c) 1990-2004
+Thomas S. Ray). See [Licensing](#licensing) for how the changes are
+documented and marked.
+
+## Goals
+
+- A core simulator in C23 that builds without warnings on current GCC and
+  Clang (`-std=c23 -Wall -Wextra -Wpedantic -Werror`) on Linux.
+- The same evolution as V6.02. For the same parameters, seed and
+  instruction set, the modernized simulator produces bit-identical
+  birth/death logs, genebank contents and statistics.
+- A new observer GUI on GTK4 and libadwaita. It runs natively on Wayland,
+  in a separate process, and does not perturb the run it observes.
+
+## Non-goals
+
+- Changes to the virtual machine, the instruction sets, the slicer, the
+  reaper, the mutation model or the genebank file format.
+- New simulation features.
+- Windows, macOS or other non-Linux platforms.
+- A compatible replacement for the Beagle protocol.
+
+## Baseline (measured 2026-11-29)
+
+| Component | Lines of C | Role |
+| --- | ---: | --- |
+| `tierra/` | 54,000 | simulator, `arg`, analysis tools, bundled XDR, network, audio, Windows library |
+| `Bglcom/`, `Bglserv/`, `Bglclnt/`, `Bgl-GUI_X11/`, `Bgl-UI_stdio/` | 38,000 | Beagle protocol, server and clients |
+| `clstrsrvr/` | 1,500 | cluster server for network Tierra |
+
+- Build: autoconf 2.13, `rpcgen`, libtirpc. Builds on GCC 16 only with
+  `-std=gnu89`, the tirpc flags and the `termio.h` shim (`build-fedora.sh`).
+- The default build uses `-g` and no optimization (`DEBUG=yes` in
+  `Makefile.in`), with `FRONTEND=bgl` and `NET` off.
+- The `tierra` build gives 23 warnings. Six are `-Wsequence-point` in
+  `instruct.c`, in instruction execution.
+- About 1,000 functions use K&R definitions. About 683 lines are
+  `#if`/`#ifdef` for old platforms (Mac, Amiga, DOS, Watcom, IBM3090,
+  Windows).
+- `tie_inc.c`, `arg_inc.c` and similar files are unity builds that
+  `#include` other `.c` files.
+- On Linux the `portable.h` types are `I8s` = `signed char`, `I16s` =
+  `short`, and `I32s` = `int`. They keep their widths on LP64.
+- The RNG is local (`trand.c`, from *Numerical Recipes*) and does not use
+  libc `rand()`.
+- Wall-clock time appears in recorded fields (`birthtime`, genotype
+  `originC`, stdout dates), in the CPU-load sleep, and in the `NET` backlog
+  timer. Phase 0 checks whether any of these affect evolution.
+- Test inputs: soup configurations `si0`-`si3`, `si7`, `si8` and gene banks
+  `gb0`-`gb3`, `gb7`, `gb8`, each with its own `opcode.map`. `gb0` has 21
+  `.tie` genomes.
+
+## Decisions
+
+These are proposed defaults. They need confirmation before Phase 1.
+
+| ID | Decision | Default |
+| --- | --- | --- |
+| D1 | Beagle (protocol, server, X11 and stdio clients) | **Decided 2026-11-29: remove.** The new GUI replaces it. |
+| D2 | Network Tierra and `clstrsrvr/` | **Decided 2026-11-29: remove.** Its idea comes back as multiple soups on one machine (Phase 7). |
+| D3 | Audio (`tieaudsrv`, `tieaudcl`, `tie2pd`) | **Decided 2026-11-29: keep.** Modernize with the core, and extend to drive the Mamut Analog line of tonewheel91 over live ALSA MIDI (Phase 8). |
+| D4 | Basic curses frontend (`FRONTEND=basic`) | **Decided 2026-11-29: remove.** The only text mode is headless: statistics go to stdout, and control goes through the observer interface (Phase 4). |
+| D5 | Branch | **Decided 2026-11-29: work directly on `fedora-build`.** Every commit there passes G1. |
+| D6 | Build system | **Decided 2026-11-29: Meson**, for the core and the GUI. |
+| D7 | XDR | **Decided 2026-11-29: a local codec.** Drop `rpcgen` and libtirpc, and keep the `.gen` format byte-compatible. |
+| D8 | Instruction sets | Keep all sets and opcode maps, which are runtime configuration, except the network set, which goes with D2. |
+| D9 | Order | **Decided 2026-11-29:** Phase 3b (performance) comes before Phases 4 and 5 (observer and GUI). |
+
+Removed code stays in Git history and on the `v6.02-original` branch.
+
+## Phase 0: reference capture and determinism
+
+The reference is the current gnu89 build. Every later change is compared
+with it.
+
+1. **Determinism.** Run `si0` twice with the same fixed seed. Compare
+   `tierra.log`, every genebank file and the stdout statistics. Mask
+   wall-clock fields, which are listed in a mask file and kept to a minimum.
+   If anything else differs, find the cause before going further.
+2. **Clock influence.** Confirm that `birthtime`, `originC` and
+   `TierraClock` are only recorded, never read for a decision. If a clock
+   value does influence a decision, the plan needs an explicit fixed-clock
+   mode. That mode is then also added to the reference build as a
+   documented, minimal patch.
+3. **Undefined behaviour.** For each of the six `-Wsequence-point` sites
+   and for every signed register overflow path (`add`, `sub`, `inc`,
+   `dec`, `shl`), record what GCC does now. The checks:
+   - build the reference at `-O0` and at `-O2` and compare the outputs;
+   - read the generated code at each site.
+
+   Write the chosen semantics into `docs/semantics.md`. The C23 code must
+   implement that semantics explicitly.
+4. **Reference matrix.** Every case runs to a fixed generation count
+   (`alive`):
+
+   | Case | Config | Purpose |
+   | --- | --- | --- |
+   | R0 | `si0`, three seeds, genebank on | main evolution path, parasites |
+   | R1 | `si1`, `si2`, `si3`, `si7`, `si8`, one seed each | the other instruction sets and ancestors |
+   | R2 | `si0` with `DiskBank=0`, `SizDepSlice=1`, `MalMode` 0..6 | rarely used slicer and allocator branches |
+   | R3 | `arg`: assemble every `.tie` in all gene banks, disassemble again | the assembler and the `.gen` format |
+
+5. **Artifacts.** For each reference run, write `runs/ref/<case>/`
+   containing:
+   - a manifest with the commit, compiler version, flags, seed and a hash
+     of the parameter file;
+   - SHA-256 hashes of the masked outputs.
+
+   Only manifests and hashes are tracked in Git. Raw outputs stay local.
+6. **Gate script.** `tools/compare-ref` runs a case and prints a single
+   verdict per case: `IDENTICAL` or the first differing record.
+
+Exit criterion: R0-R3 are reproducible on two consecutive runs.
+
+## Phase 1: scope cut (still gnu89, still identical)
+
+Remove in small commits. Run the gate after each one.
+
+1. The non-Linux branches of `#if`/`#ifdef` in all kept files, `msvcc/`,
+   `tiewinlib.c` and `si0-mac*`.
+2. The bundled XDR (`xdr.c`, `xdr_mem.c`, `xdr_array.c`, `xdr_float.c`),
+   which is used only on Windows and with `MEM_CHECKER`.
+3. Beagle (D1): `Bgl*/` and the `FRONTEND=bgl` paths in `tierra.c` and
+   `frontend.c`. This removes the hard-coded Beagle password files.
+4. Network Tierra (D2): `NET` code, `tiecomm*.c`, `netfunc.c`,
+   `opnsock.c`, `tieudptnl*.c`, `log2ipmap.c`, `mesg.x`, `datpkt.x`,
+   `clstrsrvr/`, `si-Net` and `gb-Net*`.
+5. The curses frontend (D4): the `FRONTEND=basic` paths in `frontend.c`
+   and `tierra.c`. Statistics output stays, and so do the `TIEAUDIO`
+   sources (D3).
+
+Exit criterion: everything still builds with `build-fedora.sh` (reduced),
+and R0-R3 are identical. Expect more than half of the code to be gone.
+
+## Phase 2: build system and XDR codec (still gnu89)
+
+1. **Meson.**
+   - A static library `libtierra` with the simulator core, then the
+     executables `tierra`, `arg` and the analysis tools.
+   - The unity-build `*_inc.c` files become normal translation units.
+     Each program links `libtierra`.
+   - Options: `debug` (the default, which matches the reference flags) and
+     `release` (`-O2`).
+   - `-ffp-contract=off` stays explicit in every configuration (see
+     [Risks](#risks)).
+2. **XDR codec.**
+   - `xdr_codec.c` and `xdr_codec.h` encode and decode, in big-endian with
+     RFC 4506 padding, the structures that `genebank.x` and `tiexdrcom.x`
+     describe today.
+   - Removes `rpcgen`, the generated `*_xdr.c`/`*.h` files and libtirpc.
+3. **Codec test.** Decode every `.gen` file in all gene banks and in the
+   R0 output, encode it again and compare the bytes. A test-only build
+   also compares against libtirpc for every structure.
+4. Remove autoconf (`configure`, `configure.in`, `Makefile.in`,
+   `config.*`) and `build-fedora.sh`. Update the README.
+
+Exit criterion: a Meson build with no tirpc, rpcgen or shim. R0-R3 are
+identical, and the codec test passes.
+
+## Phase 3: C23 conversion
+
+Work in batches: headers first, then leaf translation units, with
+`instruct.c` last. Run the gate after each batch.
+
+1. **Prototypes.**
+   - Convert K&R definitions to prototypes, and `prototyp.h` to real
+     declarations.
+   - Turn on `-Wold-style-definition`, `-Wstrict-prototypes` and
+     `-Wmissing-prototypes` and keep them on.
+2. **Language level.** Switch to `-std=c23` once (1) is done. With `()`
+   meaning `(void)` in C23, any remaining unprototyped calls become
+   compile errors, which is the intent.
+3. **Types.**
+   - `I8s`…`I32u`, `N16u` and `N32u` become `<stdint.h>` types. Linux
+     widths are unchanged, so the replacement is mechanical.
+   - `static_assert` pins layouts that the file format or VM depends on.
+     The current startup output reports `sizeof(Instruction)` = 1,
+     `sizeof(TCell)` = 528 and `sizeof(MemFr)` = 16.
+4. **C23 vocabulary, where it removes a real ambiguity:**
+   - `bool`;
+   - `nullptr`, which also fixes `(char)NULL` used as `'\0'`;
+   - `enum` with a fixed underlying type for opcodes and modes;
+   - `constexpr` for typed constants now written as `#define`;
+   - `[[nodiscard]]` on allocation and I/O results;
+   - `[[maybe_unused]]` in place of `-Wno-unused`;
+   - `typeof` in the few macros that need it.
+
+   No VLAs.
+5. **Undefined behaviour.**
+   - Implement the semantics from `docs/semantics.md`.
+   - Do register arithmetic in `uint32_t` and convert back. In C23,
+     signed types are two's complement, and GCC defines the out-of-range
+     conversion as modulo.
+   - Split the sequence-point expressions into ordered statements.
+6. **libc hygiene.** Replace `sprintf`/`tsprintf` into fixed buffers with
+   `snprintf`, replace unbounded `strcpy`/`strcat`, and fix `-Wformat`.
+7. **Checks.**
+   - GCC and Clang builds with `-Werror`.
+   - An ASan+UBSan build runs a short R0.
+   - Uninitialized reads (Valgrind or MSan under Clang) are checked
+     separately (see [Risks](#risks)).
+   - `-fanalyzer` is advisory.
+
+Exit criterion: zero warnings on GCC 16 and on Clang. R0-R3 are
+identical, and the sanitizer run is clean.
+
+Globals (`globals.h`) are not restructured in this phase. Phase 4 adds
+only what the observer needs.
+
+## Phase 3b: performance
+
+Applies after G3 and G4. Every optimization keeps G1, bit-identical
+evolution.
+
+### Evidence so far (2026-11-29)
+
+All three profiles below come from one session with one seed, so the
+numbers are indicative only:
+
+- the build is `-O3` V6.02 from `fedora-build`, run with `si0` and seed
+  20261129, with the Beagle ports moved;
+- the profiles are 20-30 s each with `perf record -e cycles:u`;
+- a second Tierra run was using the other core at the same time.
+
+| Symbol | Share | Path |
+| --- | ---: | --- |
+| `FindHost` | 75-79 % | `TimeSlice` → `FetchDecode` → `WhoIs` (inlined) → `FindHost` |
+| `__strcmp_avx2` | 5-6 % | called from `TimeSlice`. Exact sites to be confirmed with `perf annotate` |
+| `ctemplate` | 5-6 % | template matching |
+| `TimeSlice` + `FetchDecode` | 4-5 % | interpreter proper |
+
+- **The cause.**
+  - `tierra.c:578` calls `WhoIs(ce->c.c->ip)` for every executed
+    instruction.
+  - When the instruction pointer is outside the executing cell, which is
+    the normal case for a parasite running its host's copy loop,
+    `FindHost` walks every cell in the time queue.
+  - The result (`is.hipofst`, `is.hipofsttype`) is read only by the
+    thread-analysis code (`thrdana.c`). That code is off by default
+    (`ThreadAnalysis = 0`), but this still has to be confirmed.
+- **Throughput falls as parasites spread.** The genebank run
+  `runs/2026-11-29-gb1` started at about 0.8 million instructions/s. At
+  about 1,250 cells with an average size of 22 it ran at about 0.26
+  million instructions/s.
+- **Compiler optimization does not help.** `-O3` and the reference `-g`
+  build run at about the same speed. The cost is in the algorithm.
+
+### Measurement rules
+
+- Baselines are reported as best and median of five runs. The host
+  (i7-4600U, 2 cores / 4 threads, 2.1 GHz base, 32 KB L1d and 256 KB L2
+  per core, 4 MB shared L3) is noisy.
+- Runs are fixed-seed and fixed-length, by instruction count rather than
+  wall time. The metric is million instructions per second over the whole
+  run and over its last quarter, which is the parasite-heavy phase.
+- Profiles use `perf record --call-graph fp`.
+  `kernel.perf_event_paranoid=1` is set on the host since 2026-11-29.
+- Counters: `cycles`, `instructions`, `branch-misses`, `L1-dcache-load-misses`
+  and `LLC-load-misses`, all `:u`.
+- Each optimization is a separate commit that records its own before/after
+  numbers and a G1 verdict.
+
+### Optimizations, in order
+
+Each step is profiled again before the next one is chosen.
+
+1. **Owner map.**
+   - An array with one entry per soup slot, holding the index of the cell
+     that owns the slot as adult or daughter memory, or a free marker. It
+     is updated on `mal`, `divide`, death, reaping and memory release.
+   - `FindHost` and `WhoIs` become a single lookup.
+   - Cell memory never overlaps, so the result is the same as the linear
+     scan's. This includes the "no host" case, which returns the current
+     cell with type 0.
+   - With `MinCellSize = 12` and a 60,000 slot soup, there are at most
+     5,000 cells, so `int16_t` entries are enough: 120 KB, which fits in
+     one core's L2. Soups larger than about 393,000 slots need `int32_t`
+     entries.
+   - The observer's soup map (Phase 4) is built from the same array.
+   - A debug-build check walks the cells and verifies the map after every
+     memory event. It is enabled during G1 runs.
+2. **Skip work nobody reads.**
+   - If `is.hipofst` and the other per-instruction `WhoIs` results are
+     read only by thread analysis, compute them only when
+     `ThreadAnalysis` is on.
+   - The same applies to `AllocThrdAnaEvent` and its siblings, which show
+     about 1 % in the profile with analysis off.
+3. **No string compares at run time.**
+   - Resolve the mnemonics from `opcode.map` into an `enum` once, at load
+     time.
+   - Replace every `strcmp` against mnemonic strings on execution paths
+     (the `decode.c` `surf` and `getipp` branches, `FindPutCell`, and the
+     sites behind the `TimeSlice` samples) with enum compares.
+4. **Template search with AVX2.**
+   - This step is done only if `ctemplate` or `adrfindtmp` are still
+     significant after steps 1-3.
+   - It searches the complement `nop0`/`nop1` pattern 32 slots at a time:
+     `vpcmpeqb`, then `vpmovmskb`, then `tzcnt` forward or `lzcnt`
+     backward (BMI1).
+   - It must give exactly the scalar semantics: nearest match first,
+     `SearchLimit` bound, wrap at the soup ends, `MinTemplSize`.
+   - The scalar version stays as the reference and as the fallback.
+     Dispatch uses `__builtin_cpu_supports("avx2")` at startup, so a
+     non-AVX2 host runs the same results. A test compares both versions on
+     random soups and on recorded soups.
+5. **Genome hashing.**
+   - Find how the genebank hashes genomes for lookup.
+   - If the hash value never reaches an output file or the order of
+     genotype naming, replace it with CRC32C (SSE4.2 `crc32`). The lab
+     measured hardware CRC32C at about 16x a table version.
+   - If the hash value is visible in any output, leave the hash as it is.
+6. **Interpreter dispatch.**
+   - Measure `branch-misses` per virtual instruction first.
+   - Haswell predicts the indirect jump into each instruction handler well
+     (Rohou, Swamy, Seznec, CGO 2015, measured on Haswell). The lab
+     measured the cost of a mispredict on this host at about 23 cycles.
+   - Only if the misses are significant, try switch dispatch with
+     duplicated dispatch code. A computed-goto variant is a GNU
+     extension, not ISO C23, and would be kept only behind a build option.
+7. **Large pages.**
+   - These matter only for soups that no longer fit in L2/L3.
+   - For soups of several MB, back the soup and the owner map with 2 MB
+     pages (`madvise(MADV_HUGEPAGE)`). On this host the lab measured DRAM
+     latency at about 93 ns with 2 MB pages against up to 125 ns with
+     4 KB pages.
+   - Not applied at the default 60,000 slots.
+
+### Rejected or deferred
+
+- **Running several creatures in SIMD lanes.** It changes scheduling and
+  the order of RNG draws, which changes evolution. It is not compatible
+  with G1. If it is ever tried, it is a separate experimental engine.
+- **RDRAND.** It is not deterministic.
+- **TSX.** It is not present on this CPU (`rtm`/`hle` absent), and nothing
+  needs it.
+- **Vectorizing the instruction loop itself.** Each creature's
+  instructions are serially dependent.
+
+Exit criterion for each step: G1 identical, with a measured before/after
+on the reference cases. A step with no measurable gain is reverted and
+recorded as declined.
+
+## Phase 4: observer interface
+
+The simulator is the only authority over the run. The GUI observes it and
+issues a few commands.
+
+1. **Transport.**
+   - A Unix-domain `SOCK_SEQPACKET` socket at
+     `$XDG_RUNTIME_DIR/tierra/<pid>.sock`, enabled with a command-line
+     flag.
+   - The simulator polls it without blocking, between slicer rounds, in
+     the existing single thread. It needs no locks.
+2. **Wire format.**
+   - A small versioned binary format: a header with magic, version,
+     message type and length, then the payload, in little-endian.
+   - Bulk data is sent as plain arrays.
+   - No JSON for bulk data, and not XDR either. XDR stays only for the
+     genebank file format.
+3. **Messages, simulator to GUI.**
+   - **Soup map:** a genotype id per instruction slot. At 60,000 slots
+     and 4 bytes each, that is 240 KB per frame, sent on request at most
+     10 times a second.
+   - **Cell table:** address, size, genotype, age, CPU count.
+   - **Genotype table:** name, size, population, memory share, origin
+     instruction count, parent.
+   - **Statistics sample:** the fields in the stdout report.
+   - **Genome:** decoded instructions for a genotype, using the same
+     decode path as `arg`.
+4. **Commands, GUI to simulator:** pause, resume, step N instructions, and
+   save soup through the existing save path. Later possibly inject a
+   genome from a `.gen` file. Any command that changes the run is logged
+   in `tierra.log`.
+5. **Non-perturbation gate.** A run with an observer attached and
+   requesting snapshots must be identical to the same run without one.
+   The observer must not consume RNG values, change slice order or touch
+   reaper state.
+6. **Headless test client.** `tierra-observe --dump` prints messages for
+   tests and for debugging without the GUI.
+
+Shared memory with a seqlock is the fallback if socket snapshots are
+measurably too slow. It is not built unless that is measured.
+
+## Phase 5: GTK4 and libadwaita GUI
+
+A separate executable in C23, built with Meson, using GTK 4.22 and
+libadwaita 1.9 (installed versions). It starts with replay of finished
+runs, then adds live mode.
+
+1. **Soup map.**
+   - The 60,000 slots as a grid, for example 300 x 200. Colour is by
+     genotype or by size class.
+   - The grid is drawn from a pixel buffer uploaded as a `GdkTexture`.
+   - Hover shows the cell. Click selects its genotype.
+2. **Population over time.** A size x time heatmap or stacked bands. Host
+   (about 80) and parasite (about 45) cycles should be readable here.
+3. **Genotype table.** A `GtkColumnView` with sorting by population,
+   size, age and origin.
+4. **Genome view.**
+   - Disassembly of the selected genotype, side by side with its parent or
+     the ancestor.
+   - Highlighting of `nop` templates and their complement targets, and of
+     the code a parasite lacks.
+5. **Run controls.** A header bar with connect, pause, step, speed and the
+   live statistics.
+6. **Replay.**
+   - The simulator can record snapshots and statistics to a file.
+   - The GUI opens finished runs from that file, or from a genebank
+     directory and `tierra.log`.
+7. **Later:** a phylogeny view built from the parent links in the
+   genebank.
+
+The GUI has no genome editing at first. It follows the system light or
+dark style and HiDPI through libadwaita.
+
+## Phase 6: documentation and release
+
+- `CHANGES.md` lists every change against V6.02, phase by phase. The
+  license requires this.
+- The README marks the project plainly as an altered version, keeps the
+  credits from `Tierra.doc`, and links the original source and the
+  `v6.02-original` branch.
+- The `license.h` notice stays unaltered in every kept source file.
+- Notify the principal author before publishing modified sources (see
+  Licensing).
+- Tag the first modernized release on `fedora-build` once all gates pass.
+
+## Phase 7: multiple soups on one machine (draft)
+
+This phase replaces network Tierra (D2). It keeps the idea of migration
+between environments, but does not use the old network code.
+
+- Several soups run in one process or in several processes. Each soup is
+  single-threaded and can be pinned to a chosen CPU or core with
+  `sched_setaffinity`.
+- Migration between soups goes through bounded single-producer,
+  single-consumer queues.
+- **Determinism.** Soups run in epochs of N instructions. At each epoch
+  boundary, migrants are exchanged in a fixed order, by source soup and
+  then by sequence. The outcome then depends only on parameters and seeds,
+  not on thread timing or core placement.
+- **Pinning is for throughput, not an environment variable.** Measured CPU
+  speed or load is not deterministic, so soups never see it. To model
+  differences between environments, each soup gets its own simulated
+  parameters: instruction budget per epoch, soup size, mutation rates.
+- Open questions:
+  - which instructions creatures use to sense other soups and to migrate,
+    because the network instruction set goes with D2;
+  - the epoch length;
+  - how the observer GUI shows several soups.
+
+These are decided in a separate design discussion before Phase 7 starts.
+
+## Phase 8: sound through the Mamut Analog line of tonewheel91 (sketch)
+
+D3 keeps the Tierra audio path and extends it. This phase is only an
+outline. The mapping is designed in detail later as its own extension.
+
+- **What exists.**
+  - With `TIEAUDIO`, `tieaudsrv.c` sends a text event `size N;pop M;`
+    over TCP whenever the population of a size class changes (from
+    `rambank.c`, on birth and on death).
+  - `tieaudcl.c` turns these events into tones through OSS `/dev/dsp`:
+    size class gives pitch within `lofreq`-`hifreq`, and population gives
+    level.
+  - `tie2pd.c` forwards the events to Pure Data.
+- **Modernization.**
+  - `tieaudsrv` is modernized with the core, under G1. Sending events must
+    not change evolution.
+  - The event stream also becomes an observer message type (Phase 4).
+  - `tieaudcl` moves from OSS to ALSA. OSS is not available on a stock
+    Fedora system.
+- **New target.**
+  - A bridge process reads the event stream (and later other observer
+    data) and drives tonewheel91 live over ALSA MIDI. Only the Mamut Analog
+    line is used.
+  - The live Mamut Analog paths are `patchlab -m <port> --patch <name>`
+    (notes, bend, pressure, mod wheel, CC16-20 macros) and the hosted
+    controls of the MA3 renderer (CC107/108 effects, CC109-113 macros,
+    CC116-119 modulation-bus knobs). The exact live entry point is chosen
+    in the detailed design.
+- **Mapping, to be designed broadly later.** Candidate sources:
+  - the size distribution, with host, parasite and small-replicator bands;
+  - births and deaths per interval;
+  - the number of genotypes;
+  - the extinction or rise of a dominant genotype;
+  - parasite-host cycles.
+
+  Candidate targets: the Mamut macros, the modulation-bus knobs, the
+  effect sends, and note events.
+- **Order.** Live ALSA MIDI comes first, by user decision. A recorded
+  event log rendered through `render_midi -I mamutanalog` is the
+  deterministic twin, added when evidence is needed.
+- **Boundary.** tonewheel91 stays its own repository. The bridge speaks
+  MIDI only and does not link tonewheel91 code.
+
+## Gates
+
+| Gate | Applies after | Pass condition |
+| --- | --- | --- |
+| G0 determinism | Phase 0 | R0-R3 identical on two runs |
+| G1 identical | every commit in Phases 1-3 | R0-R3 identical to the reference |
+| G2 codec | Phase 2 | every `.gen` round-trips byte-exact, and matches libtirpc |
+| G3 warnings | Phase 3 | zero warnings, GCC 16 and Clang, `-Werror` |
+| G4 sanitizers | Phase 3 | ASan+UBSan clean on short R0, no uninitialized reads |
+| G4b performance | each Phase 3b step | G1 identical, measured before/after recorded |
+| G5 non-perturbation | Phase 4 | observed run identical to unobserved run |
+
+## Risks
+
+- **Uninitialized reads.**
+  - The reference build runs at `-O0`, where an uninitialized stack value
+    can be stable by accident. A fix that zero-initializes may change
+    evolution.
+  - If that happens, regenerate the reference with a documented, minimal
+    patch to the reference build, and record it in `docs/semantics.md`.
+- **Floating point.**
+  - Mutation and reaping decisions use doubles from `tdrand()`.
+  - GCC uses `-ffp-contract=fast` for GNU dialects and `off` for ISO
+    modes, so moving from `gnu89` to `c23` could change rounding wherever
+    FMA is available.
+  - Keep `-ffp-contract=off` explicit, and do not enable `-march` features
+    in reference comparisons.
+- **Hidden time dependence.** If Phase 0 finds clock-driven behaviour, the
+  plan needs a fixed-clock mode before any other change.
+- **Globals.**
+  - The simulator state is global. The observer must read it without
+    side effects, which needs care in `bookeep.c` and the genebank code.
+- **Unity builds.**
+  - Files such as `tie_inc.c` `#include` other `.c` files, so static names
+    and macro definitions leak across them. Splitting them into separate
+    units can surface name clashes and dependencies on definition order.
+
+## Licensing
+
+Tierra is not open source. The license in `license.h` and `Tierra.doc`
+permits free copying and distribution under these conditions:
+
+- no profit from distributing the package or "by using the process that
+  the code creates";
+- the notice stays unaltered;
+- the origin is not misrepresented, and the credits appear in the
+  documentation;
+- modified versions document their changes clearly, are plainly marked as
+  altered, and the principal author is notified.
+
+This plan meets these conditions through `CHANGES.md`, the README
+marking, the unaltered `license.h` notices, and a notification to Thomas
+S. Ray before the first modified sources are published.
+
+### AGPL-3.0 (under consideration)
+
+The fork's owner is considering AGPL-3.0 for this fork. Neither the
+repository nor its GitHub metadata declares a license file today, so the
+only license is the Tierra license in `license.h` and `Tierra.doc`. The
+fork cannot relicense the Tierra code on its own:
+
+- the copyright belongs to Thomas S. Ray;
+- the Tierra license forbids commercial use, which AGPL-3.0 permits, so
+  the two are incompatible.
+
+AGPL-3.0 is therefore possible only in two cases:
+
+1. Ray grants an exception. `license.h` itself invites requests for
+   exceptions ("Please contact Tom Ray ... if you ... would like an
+   exception to any of the above restrictions"). The letter asks for
+   the fork to be distributed under AGPL-3.0.
+2. Code that is genuinely new and not derived from Tierra. Examples are a
+   GUI or MIDI bridge that talks to the simulator only through the
+   observer protocol and contains no Tierra code, such as no copy of the
+   decoder. Such code can carry its own license, kept in its own
+   directory with its own license file.
+
+Until Ray answers, all code in this repository stays under the Tierra
+license.
