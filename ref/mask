@@ -1,0 +1,21 @@
+# Mask rules for reference comparison (Phase 0, docs/modernization-plan.md).
+# Each [section] is a sed -E script applied to one output before hashing.
+# They remove wall-clock values and values derived from them, nothing else.
+
+[run.out]
+# statistics header: seconds since the epoch and the date
+s/ [0-9]{10} +[A-Z][a-z]{2} [A-Z][a-z]{2} +[0-9]+ [0-9:]{8} [0-9]{4}$/ <clock>/
+s/Speed +[0-9]+/Speed <wall>/
+
+[tierra.log]
+s/ ti[0-9]+ .*$/ ti<clock>/
+s/ sp[0-9]+$/ sp<wall>/
+
+[soup_out]
+# date header, wall-clock counters, and the log position, which follows the
+# variable-length clock text in tierra.log
+/^(# tierra core:|TierraClock|Speed|tielogpos)/d
+
+[genotype]
+# Origin line of a disassembled genotype: wall-clock time of origin
+s/clock: [0-9]+ .*$/clock: <masked>/

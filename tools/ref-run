@@ -1,0 +1,67 @@
+#!/bin/bash
+# ref-run: run one reference case from ref/cases.tsv in a new directory.
+#
+#   tools/ref-run [-t TIERRA] [-a ARG] CASE DIR
+#
+# DIR must not exist. Soup cases are set up with tools/ref-setup and run with
+# HOSTNAME=localhost and no input; R3 runs the assembler round trip. Writes
+# DIR/rc.txt (exit status) and DIR/run.out. Defaults: tierra/tierra,
+# tierra/arg. Two runs must not overlap: Tierra binds fixed ports.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+tierra=$root/tierra/tierra
+arg=$root/tierra/arg
+while getopts t:a: o; do
+    case $o in
+    t) tierra=$OPTARG ;;
+    a) arg=$OPTARG ;;
+    *) exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -eq 2 ] || { sed -n '2,9s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+id=$1 dir=$2
+tierra=$(realpath "$tierra")
+arg=$(realpath "$arg")
+[ ! -e "$dir" ] || { echo "ref-run: $dir exists" >&2; exit 2; }
+
+row=$(awk -F'\t' -v id="$id" '!/^#/ && $1 == id' "$root/ref/cases.tsv")
+[ -n "$row" ] || { echo "ref-run: no case $id" >&2; exit 2; }
+IFS=$'\t' read -r _ si gbs _ _ _ end _ _ _ _ _ tie_sha _ <<<"$row"
+
+if [ "$end" != fixpoint ]; then
+    "$root/tools/ref-setup" -a "$arg" "$id" "$dir"
+    cd "$dir"
+    rc=0
+    HOSTNAME=localhost timeout 3600 "$tierra" si </dev/null >run.out 2>&1 ||
+        rc=$?
+    echo "rc=$rc" >rc.txt
+    exit 0
+fi
+
+# R3: every .tie listed in ref/r3-inputs.sha256, each in its own directory:
+# assemble, disassemble, assemble again, and require identical archives.
+inputs=$root/ref/r3-inputs.sha256
+[ "$(sha256sum "$inputs" | cut -d' ' -f1)" = "$tie_sha" ] ||
+    { echo "ref-run: $inputs does not match ref/cases.tsv" >&2; exit 1; }
+(cd "$root/tierra" && sha256sum --quiet -c "$inputs") ||
+    { echo "ref-run: R3 inputs differ from $inputs" >&2; exit 1; }
+mkdir -p "$dir"
+cd "$dir"
+rc=0
+for t in $(awk '$2 ~ /\.tie$/ {print $2}' "$inputs"); do
+    d=${t%.tie}
+    mkdir -p "$d"
+    cp "$root/tierra/$t" "$root/tierra/$(dirname "$t")/opcode.map" "$d/"
+    g=$(sed -n 's/^genotype: \([0-9]\{4\}[a-z]\{3\}\).*/\1/p' "$d/$(basename "$t")")
+    (
+        cd "$d"
+        "$arg" c "${g%???}.gen" "$(basename "$t")" >/dev/null 2>&1
+        "$arg" x "${g%???}.gen" "${g#????}" >/dev/null 2>&1
+        mv "$g" "$g.dis"
+        "$arg" c again.gen "$g.dis" >/dev/null 2>&1
+        cmp -s "${g%???}.gen" again.gen
+    ) >>run.out 2>&1 && echo "fixpoint $t" >>run.out ||
+        { echo "NOT A FIXPOINT $t" >>run.out; rc=1; }
+done
+echo "rc=$rc" >rc.txt

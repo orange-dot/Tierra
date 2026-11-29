@@ -1,0 +1,98 @@
+#!/bin/bash
+# ref-hash: hash the masked outputs of one tools/ref-run directory.
+#
+#   tools/ref-hash [-a ARG] RUNDIR OUTDIR
+#
+# Writes OUTDIR/expected.sha256, one line per artifact, and
+# OUTDIR/genebank.sha256, one line per genotype (or, for R3, per archive and
+# disassembly). An artifact that the run did not write is recorded as
+# "absent". The masked copies are kept in RUNDIR/masked/ for diffs.
+# Masks come from ref/mask. ARG disassembles the genebank (default
+# tierra/arg).
+set -eu
+export LC_ALL=C
+root=$(cd "$(dirname "$0")/.." && pwd)
+arg=$root/tierra/arg
+while getopts a: o; do
+    case $o in
+    a) arg=$OPTARG ;;
+    *) exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -eq 2 ] || { sed -n '2,11s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+run=$(realpath "$1")
+out=$2
+arg=$(realpath "$arg")
+m=$run/masked
+mkdir -p "$out" "$m"
+rm -f -r "${m:?}"/*
+
+# mask SECTION FILE: apply one section of ref/mask
+mask() {
+    sed -E -f <(awk -v s="[$1]" '/^\[/ {on = ($0 == s); next}
+        on && !/^#/ && NF' "$root/ref/mask") "$2"
+}
+line() { # line NAME FILE: "<sha256>  NAME", or "absent  NAME"
+    if [ -f "$2" ]; then
+        printf '%s  %s\n' "$(sha256sum "$2" | cut -d' ' -f1)" "$1"
+    else
+        printf 'absent  %s\n' "$1"
+    fi
+}
+
+exp=$out/expected.sha256
+gbl=$out/genebank.sha256
+: >"$gbl"
+line rc "$run/rc.txt" >"$exp"
+
+if [ ! -f "$run/si" ]; then # R3
+    line run.out "$run/run.out" >>"$exp"
+    (cd "$run" && find . -path ./masked -prune -o \
+        \( -name '[0-9][0-9][0-9][0-9].gen' -o -name '*.dis' \) -print |
+        sed 's|^\./||' | sort | while read -r f; do
+            case $f in
+            *.dis) mask genotype "$f" >"$m/${f//\//_}" ;;
+            *) cp "$f" "$m/${f//\//_}" ;;
+            esac
+            printf '%s  %s\n' "$(sha256sum "$m/${f//\//_}" | cut -d' ' -f1)" "$f"
+        done) >"$gbl"
+    line genebank "$gbl" >>"$exp"
+    exit 0
+fi
+
+gb=$run/gb
+[ -f "$run/run.out" ] && mask run.out "$run/run.out" >"$m/run.out"
+line run.out "$m/run.out" >>"$exp"
+[ -f "$gb/tierra.log" ] && mask tierra.log "$gb/tierra.log" >"$m/tierra.log"
+line tierra.log "$m/tierra.log" >>"$exp"
+[ -f "$gb/soup_out" ] && mask soup_out "$gb/soup_out" >"$m/soup_out"
+line soup_out "$m/soup_out" >>"$exp"
+
+# core_out is a raw memory dump of the V6.02 build. Only the soup and the
+# RNG state are compared: SoupSize instructions, then the PInst block
+# (520 bytes in this build), then TrandArray (98 doubles).
+if [ -f "$gb/core_out" ] && [ -f "$gb/soup_out" ]; then
+    soup=$(sed -n 's/^SoupSize = \([0-9]*\).*/\1/p' "$gb/soup_out")
+    { head -c "$soup" "$gb/core_out"
+      tail -c +$((soup + 520 + 1)) "$gb/core_out" | head -c 784; } >"$m/core"
+fi
+line core "$m/core" >>"$exp"
+
+mkdir "$m/gb"
+cp "$gb/opcode.map" "$m/gb/"
+(
+    cd "$m/gb"
+    for g in "$gb"/*.gen "$gb"/*.tmp; do
+        [ -f "$g" ] && "$arg" x "$g" >/dev/null 2>&1
+    done
+    rm -f opcode.map
+    for f in [0-9][0-9][0-9][0-9][a-z][a-z][a-z]; do
+        [ -f "$f" ] || continue
+        mask genotype "$f" >"$f.m"
+        rm -f "$f"
+        printf '%s  %s\n' "$(sha256sum "$f.m" | cut -d' ' -f1)" "$f"
+    done
+) >"$gbl"
+line genebank "$gbl" >>"$exp"
+printf '%s  genotypes\n' "$(wc -l <"$gbl")" >>"$exp"

@@ -1,0 +1,115 @@
+#!/bin/bash
+# ref-capture: record the reference of one host (Phase 0, step 5).
+#
+#   tools/ref-capture [-H HOST] CASE... | --all
+#
+# Builds the committed tree (git archive HEAD) with build-fedora.sh into
+# build/ref-<commit>, unless that build exists. Runs every case twice with
+# tools/ref-run into runs/ref/<HOST>/<case>/r1 and r2 (local, untracked),
+# hashes both with tools/ref-hash, and requires them to be identical and
+# to end as ref/cases.tsv says. Then writes ref/<HOST>/<case>/manifest,
+# expected.sha256 and genebank.sha256. HOST defaults to H1.
+#
+# Use only when a recorded decision regenerates the reference.
+set -eu
+export LC_ALL=C
+root=$(cd "$(dirname "$0")/.." && pwd)
+host=H1
+while getopts H: o; do
+    case $o in
+    H) host=$OPTARG ;;
+    *) exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -ge 1 ] || { sed -n '2,13s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+cases=$root/ref/cases.tsv
+if [ "$1" = --all ]; then
+    set -- $(awk -F'\t' '!/^#/ {print $1}' "$cases")
+fi
+
+commit=$(git -C "$root" rev-parse HEAD)
+build=$root/build/ref-${commit:0:12}
+mkdir -p "$root/build"
+if [ ! -x "$build/tierra/tierra" ] || [ ! -x "$build/tierra/arg" ]; then
+    "$root/build-fedora.sh" "$build" >"$root/build/ref-${commit:0:12}.log" 2>&1 ||
+        { echo "ref-capture: build failed, see $build.log" >&2; exit 1; }
+fi
+tierra=$build/tierra/tierra
+arg=$build/tierra/arg
+cflags=$(sed -n 's/^CC=//p' "$build/tierra/Makefile" | head -1 | sed -e "s|$build|<build>|g" -e "s|$root|<root>|g")
+debug=$(sed -n 's/^DEBUG=//p' "$build/tierra/Makefile" | head -1)
+
+fail=0
+for id in "$@"; do
+    row=$(awk -F'\t' -v id="$id" '!/^#/ && $1 == id' "$cases")
+    [ -n "$row" ] || { echo "ref-capture: no case $id" >&2; exit 2; }
+    IFS=$'\t' read -r _ si gb seed alive set end rc instexe anc \
+        si_sha map_sha tie_sha gen_sha <<<"$row"
+    raw=$root/runs/ref/$host/$id
+    [ ! -d "$raw" ] || find "$raw" -delete
+    mkdir -p "$raw"
+    for r in r1 r2; do
+        "$root/tools/ref-run" -t "$tierra" -a "$arg" "$id" "$raw/$r"
+        "$root/tools/ref-hash" -a "$arg" "$raw/$r" "$raw/$r.hash"
+    done
+
+    why=
+    cmp -s "$raw/r1.hash/expected.sha256" "$raw/r2.hash/expected.sha256" &&
+        cmp -s "$raw/r1.hash/genebank.sha256" "$raw/r2.hash/genebank.sha256" ||
+        why="the two runs differ"
+    got_rc=$(sed -n 's/^rc=//p' "$raw/r1/rc.txt")
+    [ "$got_rc" = "$rc" ] || why="${why:+$why; }exit status $got_rc, expected $rc"
+    case $end in
+    limit)
+        m=$(sed -n 's/^InstExe.m = //p' "$raw/r1/gb/soup_out")
+        i=$(sed -n 's/^InstExe.i = //p' "$raw/r1/gb/soup_out")
+        got=$((m * 1000000 + i))
+        ;;
+    extinct)
+        grep -q 'soup has died' "$raw/r1/run.out" || why="${why:+$why; }soup did not die"
+        got=$(awk '/^InstExeC/ {n = $2} END {print n "+"}' "$raw/r1/run.out")
+        ;;
+    fixpoint) got=- ;;
+    esac
+    [ "$got" = "$instexe" ] || why="${why:+$why; }InstExe $got, expected $instexe"
+    if [ -n "$why" ]; then
+        echo "FAILED     $id: $why"
+        fail=1
+        continue
+    fi
+
+    dst=$root/ref/$host/$id
+    mkdir -p "$dst"
+    cp "$raw/r1.hash/expected.sha256" "$raw/r1.hash/genebank.sha256" "$dst/"
+    {
+        echo "case = $id"
+        echo "host = $host"
+        echo "cpu = $(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1)"
+        echo "os = $(. /etc/os-release && echo "$PRETTY_NAME"), kernel $(uname -r)"
+        echo "commit = $commit"
+        echo "build = build-fedora.sh"
+        echo "compiler = $(gcc --version | head -1)"
+        echo "cc = $cflags"
+        echo "debug = $debug"
+        echo "tierra_sha256 = $(sha256sum "$tierra" | cut -d' ' -f1)"
+        echo "arg_sha256 = $(sha256sum "$arg" | cut -d' ' -f1)"
+        echo "si = $si"
+        echo "gb = $gb"
+        echo "seed = $seed"
+        echo "alive = $alive"
+        echo "set = $set"
+        echo "ancestors = $anc"
+        echo "si_sha256 = $si_sha"
+        echo "map_sha256 = $map_sha"
+        echo "tie_sha256 = $tie_sha"
+        echo "gen_sha256 = $gen_sha"
+        echo "end = $end"
+        echo "rc = $got_rc"
+        echo "instexe = $got"
+        echo "runs = 2, identical"
+        echo "captured = $(date +%F)"
+    } >"$dst/manifest"
+    echo "CAPTURED   $id ($end, InstExe $got)"
+done
+exit $fail
