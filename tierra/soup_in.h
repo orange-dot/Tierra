@@ -235,15 +235,9 @@ InstDef idt[] =
     {0, 1, "put", put, dec1d1s, "", {0}},  /* "rr" */
     {0, 1, "puticc", puticc, pputicc, "", {0}},  /* "rr" */
 #endif                          /* IO */
-#if PLOIDY > 1
-    {0, 1, "trso", trso, pnop, "", {0}},  /* no decode args */
-    {0, 1, "trde", trde, pnop, "", {0}},  /* no decode args */
-    {0, 1, "trex", trex, pnop, "", {0}},  /* no decode args */
-#else                           /* PLOIDY > 1 */
     {0, 1, "trso", NULL, NULL, "", {0}},
     {0, 1, "trde", NULL, NULL, "", {0}},
     {0, 1, "trex", NULL, NULL, "", {0}},
-#endif                          /* PLOIDY > 1 */
 #ifdef SHADOW
     {0, 1, "A", regorder, dec1s, "a", {0}},  /* "a" */
     {0, 1, "B", regorder, dec1s, "b", {0}},  /* "b" */

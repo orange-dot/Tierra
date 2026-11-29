@@ -19,13 +19,15 @@
 #
 # Usage:
 #   ./build-fedora.sh              in-tree build of tierra/, PLOIDY=1
-#   PLOIDY=2 ./build-fedora.sh DIR out-of-tree build of tierra/ only, in DIR,
-#                                  from the committed tree (git archive HEAD).
-#                                  Needed for the diploid ancestors (si7,
-#                                  gb7): every PLOIDY needs its own objects.
 #   EXTRA_CFLAGS=... ./build-fedora.sh DIR
-#                                  same, with extra compiler flags, e.g.
-#                                  -O3 for profiling.
+#                                  out-of-tree build of tierra/ only, in DIR,
+#                                  from the committed tree (git archive HEAD),
+#                                  with extra compiler flags, e.g. -O3 for
+#                                  profiling.
+#   PLOIDY=N                       is still passed to make, but only PLOIDY=1
+#                                  builds: any other value stops at the guard
+#                                  in tierra.h, because the diploid code was
+#                                  removed (D10).
 set -eu
 root=$(cd "$(dirname "$0")" && pwd)
 ploidy=${PLOIDY:-1}

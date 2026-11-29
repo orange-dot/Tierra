@@ -3274,9 +3274,6 @@ void InitCell(ar, ci, cp)
         for (j = 0; j < NUMREG; j++)
             cp->c.ar[i].re[NUMREG + j] = j;
 #endif /* SHADOW */
-#if PLOIDY > 1
-        cp->c.ar[i].ex=cp->c.ar[i].so = cp->c.ar[i].de = 0;
-#endif /* PLOIDY != 1 */
         InitCpu(&(cp->c.ar[i]));
     }
     cp->c.c = &(cp->c.ar[0]);

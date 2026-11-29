@@ -229,11 +229,7 @@ MemThrdAnaDat *memthrdanadat;
 I32s cpysegofst;
 {   return AllocThrdAna(cpysegofst, &(memthrdanadat->
         mtad_cpysegbti), COPY_SEG_INCR,
-#if PLOIDY == 1
         0,
-#else /* PLOIDY == 1 */
-        ce->c.c->so,
-#endif /* PLOIDY == 1 */
         is.othreadid, 2205, 2206, 2208, 2221);
 }
 
@@ -347,11 +343,7 @@ I32s srccpysegofst, cpysrc, cpydst;
             /* thread analysis data collection */
             if((ce->cell_thrdanadat.
                 mtad_cpysegbti.mgda_segbti[srccpysegofst]
-#if PLOIDY == 1
                 ->
-#else /* PLOIDY == 1 */
-                [ce->c.c->so].
-#endif /* PLOIDY == 1 */
                 mgdt_thrd_ara.mita_array)[is.othreadid])
                 (ce->cell_thrdanadat.mtad_base.
                     btad_FilInstrThrd_ct)++;
@@ -411,22 +403,14 @@ I32u whobit;
             mds&&(cpydst>=mdp)&&(cpydst<(mdp+mds)))
         {   cpysegbti_el=ce->cell_thrdanadat.
                 mtad_cpysegbti.mgda_segbti[srccpysegofst];
-#if PLOIDY == 1
             (cpysegbti_el->mgdt_gbdt.gdt_opcnt)++;
-#else /* PLOIDY == 1 */
-            (cpysegbti_el[ce->c.c->so].mgdt_gbdt.gdt_opcnt)++;
-#endif /* PLOIDY == 1 */
         }
         if((ce->d.fecundity)<1)
         {   (thdatara_el->mtdt_basthrdat.tdt_dght1bytcpd)++;
             if((cpysrc>=mmp)&&(cpysrc<(mmp+mms))&&
                 mds&&(cpydst>=mdp)&&(cpydst<(mdp+mds)))
             {
-#if PLOIDY == 1
                 (cpysegbti_el->mgdt_gbdt.gdt_dght1opcnt)++;
-#else /* PLOIDY == 1 */
-                (cpysegbti_el[ce->c.c->so].mgdt_gbdt.gdt_dght1opcnt)++;
-#endif /* PLOIDY == 1 */
             }
         }
         else if((ce->d.fecundity)<2)
@@ -434,11 +418,7 @@ I32u whobit;
             if((cpysrc>=mmp)&&(cpysrc<(mmp+mms))&&
                 mds&&(cpydst>=mdp)&&(cpydst<(mdp+mds)))
             {
-#if PLOIDY == 1
                 (cpysegbti_el->mgdt_gbdt.gdt_dght2opcnt)++;
-#else /* PLOIDY == 1 */
-                (cpysegbti_el[ce->c.c->so].mgdt_gbdt.gdt_dght2opcnt)++;
-#endif /* PLOIDY == 1 */
             }
         }
     }
@@ -2634,9 +2614,6 @@ MemThreadDatArr *thdatara;
             tfprintf(fp, " (by offset, thread)");
         tfprintf(fp, "\n");
     
-#if PLOIDY > 1
-        tfprintf(fp, "; track %d\n", trkidx);
-#endif /* PLOIDY */
 
         if(detailrpt)
         {   tfprintf(fp, "; %s = not %s\n", nothrdid, segtitle);
@@ -2772,9 +2749,6 @@ MemThreadDatArr *thdatara;
             {   /* print heading */
                 tfprintf(fp, 
                     "\n; code %s (by thread, offset)\n", segtitle);
-#if PLOIDY > 1
-                tfprintf(fp, "; track %d\n", trkidx);
-#endif /* PLOIDY > 1 */
 
                 tfprintf(fp, "; %s = not %s\n", nothrdid, segtitle);
                 tfprintf(fp, "; thrd   cpu    start    end\n");

@@ -76,9 +76,6 @@ I32s GetAscGen(g, ifile)
     I8s ifile[];
 {   I8s bit[4], buf[81], *gdat, inst[9];
     I32s j, k, stl, GenSiz, GenStart;
-#if PLOIDY > 1  /* diploid conditions are out of date */
-    I32s p;
-#endif
     I8u ti;
     I32u datti;
     FILE *inf;
@@ -378,7 +375,6 @@ I32s GetAscGen(g, ifile)
             break;
     }
     j = -1;
-#if PLOIDY == 1
     while (1)
     {   if (tfgets(gdat, 84, inf) == NULL)  /* break on end of file */
             break;
@@ -438,47 +434,6 @@ I32s GetAscGen(g, ifile)
         }
         g->genome[j] = ti;
     }
-#else /* PLOIDY > 1 */
-    for (p = 0; p < PLOIDY; p++)
-    {   if (p)
-            tfgets(gdat, 84, inf);
-        tfgets(gdat, 84, inf);
-        tfgets(gdat, 84, inf);
-        for (j = 0; j < g->gen.size; j++)
-        {   tfgets(gdat, 84, inf);
-
-#ifdef SIGBLOCK
-            SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-            stl = sscanf((char *)gdat, "%s%*s%s", inst, bit);
-#ifdef SIGBLOCK
-            TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-/*
-   if (stl > 1 && strlen(bit) == 3)
-   {   if (bit[0] - '0') g->gbits[j][p] |= (I8s) 1;
-   if (bit[1] - '0') g->gbits[j][p] |= (I8s) (1 << 1);
-   if (bit[2] - '0') g->gbits[j][p] |= (I8s) (1 << 2);
-   }
- */
-            for (k = 0; k < InstNum; k++)
-            {   if (!strcmp((const char *)inst,
-                    (const char *)(&(id[k].mn[0]))))
-                {   ti = id[k].op;
-                    break;
-                }
-            }
-            if (k == InstNum)
-            {   tsprintf((char *)(&(Fbuf[0])),
-                    "Tierra GetAscGen() mnemonic %s not recognized\n", inst);
-                porterrmsg(615,(char *)(&(Fbuf[0])),0);
-                ti = 0;
-            }
-            g->genome[j][p] = ti;
-        }
-    }
-#endif /* PLOIDY >  1 */
     tfclose(inf);
     if (j + 1 != g->gen.size)
     {   tsprintf((char *)(&(Fbuf[0])),
@@ -702,17 +657,9 @@ I32s Hash(size, v)
     FpInst v;
 {   I32s h = 0;
     I32s i;
-#if PLOIDY > 1
-    I32s j;
-#endif
 
     for (i = 0; i < size; i++)
-#if PLOIDY == 1
         h = (3 * h + *(v + i)) % 277218551L;  /* 277218551 is prime */
-#else /* PLOIDY > 1 */
-        for (j = 0; j < PLOIDY; j++)
-            h = (3 * h + v[i][j]) % 277218551L;
-#endif /* PLOIDY > 1 */
     return h;
 }
 
@@ -1774,11 +1721,7 @@ GeneDefArr *gendef;
 
             for (t = 0; t < (I32u)(g->gen.size); t++)
             {
-#if PLOIDY == 1
                 di = g->genome[t];
-#else /* PLOIDY > 1 */
-                di = g->genome[t][j];
-#endif /* PLOIDY > 1 */
                 bit[0]='0';
                 bit[1]='0';
                 bit[2]='0';
@@ -1791,20 +1734,12 @@ GeneDefArr *gendef;
                                 mgda_segbti[t])
                                 gdt_gbits=g->glst_thrdanadat.
                                     mtad_codsegbti.mgda_segbti[t]
-#if PLOIDY == 1
                                     ->
-#else /* PLOIDY > 1 */
-                                    [j].
-#endif /* PLOIDY > 1 */
                                     mgdt_gbdt.gdt_gbits;
                 }
                 else
                 {
-#if PLOIDY == 1
                                 gdt_gbits=g->gbits[t];
-#else /* PLOIDY > 1 */
-                                gdt_gbits=g->gbits[t][j];
-#endif /* PLOIDY == 1 */
                 }
 
                 bit[0]=IsBit((gdt_gbits), 0) ?'1':'0';

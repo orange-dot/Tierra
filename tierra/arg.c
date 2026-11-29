@@ -48,14 +48,12 @@ int main(argc, argv)
     I32s i, tarpt, v = 0, dtlrpt, clstrfmt, symclstranafmt, exeptrn, bufpsn;
     I32s spltisana;
     FILE *afp = 0;
-#if PLOIDY == 1
     I32s j, splits;
     I8s rep[64];                /* added by kurt for e (entropy) option */
     I32s hist[64];              /* added by kurt for e (entropy) option */
     I32u di;                    /* added by kurt for e (entropy) option */
     I32s t;                     /* added by kurt for e (entropy) option */
     double h, p;                /* added by kurt for e (entropy) option */
-#endif
 
     GList *g = 0;
     head_t head;
@@ -150,7 +148,6 @@ int main(argc, argv)
     file = (I8s *)argv[argvidx];
     switch (com)
     {
-#if PLOIDY == 1
     case 'k':
         for (j = argvidx; j < argc; j++)
         {   file = (I8s *)argv[j];
@@ -193,7 +190,6 @@ int main(argc, argv)
             fclose(afp);
         }
         break;
-#endif
     case 'c':
     case 'r':
         g = (GList *) calloc(1, sizeof(GList));
@@ -384,7 +380,6 @@ int main(argc, argv)
                 }
             }
         break;
-#if PLOIDY == 1
     case 'e':
         rep[0] = 0;
         for (i = 1; i < InstNum; i++)
@@ -452,7 +447,6 @@ int main(argc, argv)
             fclose(afp);
         }
         break;
-#endif
     }
     return 0;
 }

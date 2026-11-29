@@ -414,11 +414,7 @@ I32s FetchDecode()
 {   I32s di;
     Pcells cp;
 
-#if PLOIDY == 1
     is.eins = &soup[ce->c.c->ip];
-#else /* PLOIDY > 1 */
-    is.eins = &soup[ce->c.c->ip][ce->c.c->ex];
-#endif /* PLOIDY > 1 */
     di = (*(is.eins)) % InstNum;
     if (di < 0)
         di = -di;
@@ -443,11 +439,7 @@ I32s FetchDecode()
     ce->c.c->prvretins=ce->c.c->retins;
     ce->c.c->retins=0;
 
-#if PLOIDY == 1
     is.oextrk=0;
-#else
-    is.oextrk=ce->c.c->ex;
-#endif /* PLOIDY > 1 */
 
     is.odem=ce->d;
     is.odstoffsettype=0;
@@ -481,18 +473,6 @@ I32s FetchDecode()
 void IncrementIp()
 {   ce->c.c->ip += is.iip;
     ce->c.c->ip = ad(ce->c.c->ip);
-#if PLOIDY > 1  /* if there is an error, switch tracks & repeat instruction */
-    if (ce->c.c->fl.E && !flaw())
-    {   if (ce->c.c->wc < PLOIDY - 1)
-        {   ce->c.c->ip -= is.iip;
-            ce->c.c->ip = ad(ce->c.c->ip);
-            (ce->c.c->wc)++;
-        }
-        else
-            ce->c.c->wc = 0;
-        ChangeTrack(&(ce->c.c->ex));
-    }
-#endif /* PLOIDY > 1 */
 }
 
 /*

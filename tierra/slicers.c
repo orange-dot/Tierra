@@ -59,13 +59,8 @@ I32s PhotonFit(a, PhotonInst, PhotonSize)
     for (j = 0; j < PLOIDY; j++)
     {   fit = 0;
         for (i = 0; i < PhotonSize; i++)
-#if PLOIDY == 1
             if (soup[ad(a + i)] == *(PhotonInst + i))
                 fit++;
-#else /* PLOIDY > 1 */
-            if (soup[ad(a + i)][j] == PhotonInst[i][j])
-                fit++;
-#endif /* PLOIDY > 1 */
         if (fit > tfit)
             tfit = fit;
     }
@@ -115,7 +110,6 @@ void PhotonTranslate(PhotonInst, PhotonWord)
 
     for (j = 0; j < PLOIDY; j++)
     {
-#if PLOIDY == 1
         for (i = 0; i < PhotonSize; i++)
         {   if (*(PhotonWord + i) > 47 && *(PhotonWord + i) < 58)
                 *(PhotonInst + i) = *(PhotonWord + i) - 48;
@@ -124,16 +118,6 @@ void PhotonTranslate(PhotonInst, PhotonWord)
             else
                 *(PhotonInst + i) = 0;
         }
-#else /* PLOIDY > 1 */
-        for (i = 0; i < PhotonSize; i++)
-        {   if (*(PhotonWord + i) > 47 && *(PhotonWord + i) < 58)
-                PhotonInst[i][j] = (*(PhotonWord + i) - 48);
-            else if (*(PhotonWord + i) > 96 && *(PhotonWord + i) < 119)
-                PhotonInst[i][j] = (*(PhotonWord + i) - 87);
-            else
-                PhotonInst[i][j] = 0;
-        }
-#endif /* PLOIDY > 1 */
     }
 }
 

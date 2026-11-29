@@ -16,8 +16,10 @@ Phase 1 entries change them (see "Scope cut").
   `-std=gnu89`, libtirpc for XDR, configure cache values for `bool_t` and
   `enum_t`, and `compat/termio.h` for the removed `<termio.h>`. Until
   Phase 1, step 3, it also built the Beagle Explorer X11 client.
-- Out-of-tree builds: `PLOIDY=N ./build-fedora.sh DIR`. Extra compiler
-  flags: `EXTRA_CFLAGS=... ./build-fedora.sh DIR`.
+- Out-of-tree builds, for extra compiler flags:
+  `EXTRA_CFLAGS=... ./build-fedora.sh DIR`. The script still passes
+  `PLOIDY` to `make`, but a value other than 1 now stops at the guard in
+  `tierra.h`, because the diploid code is gone (D10, Phase 1, step 6).
 - **The reference build defines `SHADOW`.** `configur.h` leaves it
   commented out, but instruction set 1 (`si1`, `gb1`) needs shadow
   registers. For `si0`, `si3`, `si8` and the allocator and slicer variants,
@@ -282,6 +284,119 @@ reports `IDENTICAL` for all reference cases after each commit.
   - **Checks.**
     - **Source.** The `tools/cpp-snapshot` output is identical before and
       after, with 48 units in 8 programs.
+    - **Gate.** `tools/compare-ref --all` reports `IDENTICAL` for all 17
+      cases.
+    - **Resume.** `tools/compare-resume --all` gives the recorded V6.02
+      results: K1 for `RS-si0`, K2 for `RS-si8`.
+
+- **Step 6, diploid branches (D10).**
+  - The last tree with the diploid branches is `dca9de7`. Phase 9
+    recovers them from there.
+  - **Removed branches.** The `PLOIDY > 1` paths went from 18 of the
+    source and header files that the build compiles: `decode.c`,
+    `instruct.c`, `rambank.c`, `genio.c`, `thrdana.c`, `genalign.c`,
+    `memalloc.c`, `micromon.c`, `bookeep.c`, `arg.c`, `operator.c`,
+    `tierra.c`, `tierra.h`, `slicers.c`, `diskbank.c`, `prototyp.h`,
+    `soup_in.h` and `tsetup.c`. This removes 101 conditions: 56
+    `#if PLOIDY == 1`, 43 `#if PLOIDY > 1` (five written `PLOIDY>1`), and
+    one each of `#if PLOIDY > 2` and `#if PLOIDY == 2`.
+    - This removes the track model: the array types
+      `Instruction[PLOIDY]`, `GenBits[PLOIDY]` and
+      `MemGenThrdDat[PLOIDY]` in `tierra.h`, the track registers `ex`,
+      `so`, `de` and `wc` of `Cpu`, track indexing in the soup, the
+      switch to another track after an error (`tierra.c`), the track
+      jumps in `instruct.c` and `decode.c`, and the per-track loops of
+      the genebank, allocator and thread-analysis code.
+    - In `tierra.h` the haploid typedefs `typedef Inst Instruction;`,
+      `typedef I8s GenBits;` and `typedef MemGenThrdDatEl MemGenThrdDat;`
+      stay, unchanged.
+  - **Method.** `unifdef` 2.12 was given the value, not `-U`, because
+    `PLOIDY` is a value (`Makefile.in` passes `-DPLOIDY=1`):
+    ```sh
+    unifdef -m -DPLOIDY=1 FILES
+    ```
+    It ran on the 41 files that the build compiles, without `configur.h`,
+    `license.h`, the rpcgen outputs and `tieaudsrv.c`. It changed the 18
+    files above and no other.
+    - No `PLOIDY` condition mixes in another symbol or runs over a `\`
+      line, and no `#else` or `#endif` comment that names `PLOIDY` runs
+      over several lines, so no line was joined and no condition was
+      simplified by hand. No directive that names `PLOIDY` is left.
+    - Two `#if PLOIDY > 1` lines carried a trailing comment (`genio.c`,
+      "diploid conditions are out of date"; `tierra.c`, "if there is an
+      error, switch tracks & repeat instruction"). They went with their
+      blocks.
+    - **Empty blocks.** The step emptied none. The empty `#if TIERRA`
+      block in `genio.c` and `#ifdef TIERRA` block in `tierra.h` were
+      already empty before this step and stay.
+    - By hand, only a blank line that `unifdef` left at the end of
+      `instruct.c` was trimmed. The result removes lines only.
+  - **Runtime uses stay until Phase 3.** Some kept code uses `PLOIDY` in
+    C, not in `#if`. Folding them would change the preprocessed output, so
+    they stay:
+    - factors: `bookeep.c` (`RateMovMut = ... * AverageSize * PLOIDY`),
+      `instruct.c` and `operator.c` (`Thresh = ... * MovPropThrDiv *
+      PLOIDY`), `stralign.c` (two `*PLOIDY` in an index), and `thrdana.c`
+      (two `*(PLOIDY)` in size sums);
+    - loops over the tracks, which run once: `genalign.c` (1),
+      `genio.c` (2), `slicers.c` (2) and `thrdana.c` (8);
+    - array sizes: `codthdtstyarr[PLOIDY][NSTRTISTYP]` in `genio.c`, and
+      the matching parameter `(*codthdtstyarr)[PLOIDY][NSTRTISTYP]` in
+      `prototyp.h` and `thrdana.c`;
+    - values: `cp->d.ploidy = (I8s) PLOIDY` and `cp->c.n = PLOIDY` in
+      `tsetup.c`, and the version line `PLOIDY=%d` in `frontend.c` (two
+      places).
+
+    None of the kept uses calls the random number generator. The two
+    `tcrand() % PLOIDY` calls, in `mutate` in `operator.c` and in the
+    track switch in `instruct.c`, both sat in `PLOIDY > 1` branches and
+    went with them. The haploid branch of `mutate` calls
+    `mut_site(soup + i, 0)` and stays as it is.
+  - **The guard.** `tierra.h` now stops a build with a `PLOIDY` other
+    than 1, right after `#include "portable.h"`:
+    ```c
+    /* Only the haploid code is left (D10). The diploid branches were
+       removed in Phase 1, step 6; the last tree with them is dca9de7. */
+    #if PLOIDY != 1
+    #error "PLOIDY must be 1: the diploid code was removed (D10)"
+    #endif /* PLOIDY != 1 */
+    ```
+    - Without it, a `PLOIDY=2` build would compile the haploid code with
+      the runtime loops and array sizes set to 2, and would be wrong
+      without an error. A build without `-DPLOIDY` stops too, because an
+      undefined `PLOIDY` reads as 0 in `#if`.
+    - Every program that uses `PLOIDY` includes `tierra.h`: `tierra`,
+      `arg`, `genalign`, `probe`, `soupupdtrc` and `threadtree`.
+      `diffscan` and `reseq` do not include it and do not use `PLOIDY`.
+    - The guard was added after `unifdef`, which would have removed it.
+      It does not change the snapshot: with `PLOIDY=1` the condition is
+      false, and `gcc -E -P` prints nothing for a false group.
+    - The guard was checked with an out-of-tree build of the commit,
+      `PLOIDY=2 ./build-fedora.sh DIR`. It stops at the `#error` already
+      when `make` generates the dependencies (`gcc -M`), in the first unit
+      that includes `tierra.h`. That is `tierra.c` or `arg.c`, because
+      `make -j` runs the dependency jobs in parallel and their order
+      varies. No other error is reported:
+      ```
+      In file included from arg.c:9:
+      tierra.h:20:2: error: #error "PLOIDY must be 1: the diploid code was removed (D10)"
+      ```
+  - **Build.** The comments on `PLOIDY` in `build-fedora.sh` and above, under
+    "Build", now say that only `PLOIDY=1` builds. The code of the script
+    is unchanged.
+  - **Left in place:**
+    - `Makefile.in`, with `PLOIDY=1` and `-DPLOIDY=$(PLOIDY)` in
+      `OSFLAGS`, so the flags of every program are unchanged. Phase 2a
+      (Meson) decides whether the option goes;
+    - the code of the `PLOIDY` option in `build-fedora.sh`
+      (`ploidy=${PLOIDY:-1}`, `make ... PLOIDY="$ploidy"`);
+    - `si7` and `gb7`, the diploid ancestors, as data (D8, D10);
+    - the comments "only works if PLOIDY == 1" in `arg.c` (three), which
+      are plain comments, not conditions;
+    - `configure.in` and the tracked `configure`, until Phase 2a.
+  - **Checks.**
+    - **Source.** The `tools/cpp-snapshot` output is identical before and
+      after, with 48 units in 8 programs, guard included.
     - **Gate.** `tools/compare-ref --all` reports `IDENTICAL` for all 17
       cases.
     - **Resume.** `tools/compare-resume --all` gives the recorded V6.02

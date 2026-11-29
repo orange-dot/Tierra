@@ -803,14 +803,8 @@ void DebugDisplay(cp)
         "    IP [%11d] (%c%-7d) = 0x%.2x %9.9s                  "
 #endif /* STACK_SIZE > 1 */
         ,cp->c.c->ip, off_char, off_int
-#if PLOIDY == 1
         ,soup[ad(cp->c.c->ip)]
         ,(I8u *)(id[soup[ad(cp->c.c->ip)]%InstNum].mn)
-#else /* PLOIDY == 1 */
-        ,soup[ad(cp->c.c->ip)][cp->c.c->ex]
-        ,(I8u *)(id[(soup[ad(cp->c.c->ip)]
-        [cp->c.c->ex])%InstNum].mn)
-#endif /* PLOIDY == 1 */
 #if STACK_SIZE > 1
         ,cp->c.c->st[1]
 #endif /* STACK_SIZE > 1 */
@@ -1028,19 +1022,11 @@ void DebugDisplay(cp)
 
 
     tsprintf((char *)(&(Fbuf[0])),
-#if PLOIDY > 1
-#if STACK_SIZE > 8
-        "    Flag: %2d   Stk: %2d      Tracks: Ex So De       [%11d]  "
-#else /* STACK_SIZE > 8 */
-        "    Flag: %2d   Stk: %2d      Tracks: Ex So De                      "
-#endif /* STACK_SIZE > 8 */
-#else /* PLOIDY > 1 */
 #if STACK_SIZE > 8
         "    Flag: %2d   Stk: %2d                             [%11d]  "
 #else /* STACK_SIZE > 8 */
         "    Flag: %2d   Stk: %2d                                            "
 #endif /* STACK_SIZE > 8 */
-#endif /* PLOIDY == 1 */
         ,(int) cp->c.c->fl.E, cp->c.c->sp
 #if STACK_SIZE > 8
         ,cp->c.c->st[8]
@@ -1055,25 +1041,12 @@ void DebugDisplay(cp)
 
 
     tsprintf((char *)(&(Fbuf[0])),
-#if PLOIDY > 1
-#if STACK_SIZE > 9
-        "    %-30.30s  %2d %2d %2d       [%11d]  "
-#else /* STACK_SIZE > 9 */
-        "    %-30.30s  %2d %2d %2d                      "
-#endif /* STACK_SIZE > 9 */
-#else /* PLOIDY > 1 */
 #if STACK_SIZE > 9
         "    %-30.30s                 [%11d]  "
 #else /* STACK_SIZE > 9 */
         "    %-30.30s                                "
 #endif /* STACK_SIZE > 9 */
-#endif /* PLOIDY > 1 */
         ,d_data
-#if PLOIDY > 1
-        ,ce->c.c->ex
-        ,ce->c.c->so
-        ,ce->c.c->de
-#endif /* PLOIDY > 1 */
 #if STACK_SIZE > 9
         ,cp->c.c->st[9]
 #endif /* STACK_SIZE > 9 */
@@ -1543,16 +1516,9 @@ void DisplaySoupPage()
                 tsprintf((char *)(&(Fbuf[0])),
                     "      [%7d]  [0x%.2x]  %-9s  %-19s  %-9s  %-6s\n",
                     soupviewaddr,
-#if PLOIDY == 1
                     soup[soupviewaddr],
                     (soup[soupviewaddr]>=InstNum)?(I8u *)"data" :
                     (I8u *)(id[soup[soupviewaddr]].mn),
-#else /* PLOIDY == 1 */
-                    soup[soupviewaddr][ce->c.c->ex],
-                    ((soup[soupviewaddr][ce->c.c->ex])>=
-                    InstNum)?((I8u *)"data"):((I8u *)
-                    (id[soup[soupviewaddr][ce->c.c->ex]].mn)),
-#endif /* PLOIDY == 1 */
                     &(hostbuf1[0]), &(hostbuf2[0]), &(hostbuf3[0]));
                 FEPrintf(PLN_X,PLN_Y+3+souppglnct,
                     0,0,(char *)(&(Fbuf[0])));

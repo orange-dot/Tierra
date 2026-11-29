@@ -24,10 +24,6 @@ void pnop()                     /* do nothing */
 void dec1s()
 {   I32s tval;
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
         tval = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -79,10 +75,6 @@ void dec2s()
 {   I32s tval0, tval1;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -173,10 +165,6 @@ void dec3s() /* decode three source values */
 {   I32s tval0, tval1, tval2;  /* use with: offset(), mal(), divide */
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -220,10 +208,6 @@ void dec4s() /* decode four source values */
 {   I32s tval0, tval1, tval2, tval3;  /* use with: divide */
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -279,10 +263,6 @@ void dec1d()
 {   I32s tval;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
         tval = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -324,10 +304,6 @@ void dec1d()
 void dec1d1s()
 {   I32s a, tval0, tval1;
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -394,13 +370,8 @@ void dec1d1s()
             a = ad((ce->c.c->ip)+1);
             while (1)  /* find size of template, s = size */
             {
-#if PLOIDY == 1
                 if (soup[ad(a)] != Nop0 &&
                     soup[ad(a)] != Nop1)
-#else /* PLOIDY > 1 */
-                if (soup[ad(a)][is.stra] != Nop0 &&
-                    soup[ad(a)][is.stra] != Nop1)
-#endif /* PLOIDY > 1 */
                     break;
                 a++;
                 is.iip++;
@@ -423,10 +394,6 @@ void dec1d2s() /* decode one destination register, two source values */
 {   I32s tval0, tval1=0, tval2;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -477,10 +444,6 @@ void dec2d2s()
 {   I32s tval0, tval1, tval2, tval3;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -530,10 +493,6 @@ void dec3d2s() /* decode 3 destination registers, 2 source values */
 {   I32s tval0, tval1, tval2, tval3, tval4;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -589,10 +548,6 @@ void dec1d3s()
 {   I32s tval0, tval1, tval2, tval3;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -673,20 +628,11 @@ void pputicc()
     I8s md;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */
     while (1)   /* find size of template, s = size */
     {
-#if PLOIDY == 1
         if (soup[ad(a + s)] != Nop0 &&
             soup[ad(a + s)] != Nop1)
-#else /* PLOIDY > 1 */
-        if (soup[ad(a + s)][is.stra] != Nop0 &&
-            soup[ad(a + s)][is.stra] != Nop1)
-#endif /* PLOIDY > 1 */
             break;
         s++;
     }
@@ -746,10 +692,6 @@ void pmovid() /* soup [R0] = R1 */
 {   I32s  tval0, tval1, tval2;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -779,11 +721,7 @@ void pmovid() /* soup [R0] = R1 */
     else
         is.dval = ad(tval0);
     is.sval = ce->c.c->re[mo(tval1, NUMREG)] + flaw();
-#if PLOIDY == 1
     is.dins = &soup[is.dval];
-#else /* PLOIDY > 1 */
-    is.dins = &soup[is.dval][is.dtra];
-#endif /* PLOIDY > 1 */
     is.sval2 = *(is.dins);
 }
 
@@ -798,10 +736,6 @@ void pmovdi() /* R0 = soup [R1] */
 {   I32s tval0, tval1, tval2;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
@@ -831,11 +765,7 @@ void pmovdi() /* R0 = soup [R1] */
     }
     else
         is.sval = ad(tval1);
-#if PLOIDY == 1
     is.sins = &soup[is.sval];
-#else /* PLOIDY > 1 */
-    is.sins = &soup[is.sval][is.stra];
-#endif /* PLOIDY > 1 */
 }
 
 /* pmovii() - *(is.dins) = *(is.sins);
@@ -881,15 +811,8 @@ void pmovii()
     {   is.dval = ad(tval0);
         is.sval = ad(tval1);
     }
-#if PLOIDY == 1
     is.dins = &soup[is.dval];
     is.sins = &soup[is.sval];
-#else /* PLOIDY > 1 */
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-    is.dins = &soup[is.dval][is.dtra];
-    is.sins = &soup[is.sval][is.stra];
-#endif /* PLOIDY > 1 */
     is.sval2 = *(is.dins);
     is.iip = 1;
 }
@@ -921,20 +844,11 @@ void pmovii()
 void ptcall()                   /* push ip to stack, outward template jump */
 {   I32s a, s = 0;              /* this maps to adr followed by push */
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */
     while (1)   /* find size of template, s = size */
     {
-#if PLOIDY == 1
         if (soup[ad(a + s)] != Nop0 &&
             soup[ad(a + s)] != Nop1)
-#else /* PLOIDY > 1 */
-        if (soup[ad(a + s)][is.stra] != Nop0 &&
-            soup[ad(a + s)][is.stra] != Nop1)
-#endif /* PLOIDY > 1 */
             break;
         s++;
     }
@@ -999,20 +913,11 @@ void decadr()
 {   I32s a, s = 0, tval0=0, tval1=0, tval2=0, tval3;
 
     is.iip = 1;
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */
     while (1)   /* find size of template, s = size */
     {
-#if PLOIDY == 1
         if (soup[ad(a + s)] != Nop0 &&
             soup[ad(a + s)] != Nop1)
-#else /* PLOIDY > 1 */
-        if (soup[ad(a + s)][is.stra] != Nop0 &&
-            soup[ad(a + s)][is.stra] != Nop1)
-#endif /* PLOIDY > 1 */
             break;
         s++;
     }
@@ -1118,20 +1023,11 @@ void decadr()
 void decjmp() /* template jump: jmpo(), jmpb(), jmpf() */
 {   I32s a, s = 0, tval;
 
-#if PLOIDY > 1
-    is.dtra = ce->c.c->de;
-    is.stra = ce->c.c->so;
-#endif /* PLOIDY > 1 */
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */
     while (1)   /* find size of template, s = size */
     {
-#if PLOIDY == 1
         if (soup[ad(a + s)] != Nop0 &&
             soup[ad(a + s)] != Nop1)
-#else /* PLOIDY > 1 */
-        if (soup[ad(a + s)][is.stra] != Nop0 &&
-            soup[ad(a + s)][is.stra] != Nop1)
-#endif /* PLOIDY > 1 */
             break;
         s++;
     }

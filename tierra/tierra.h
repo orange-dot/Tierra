@@ -14,6 +14,12 @@
 #include "configur.h"
 #include "portable.h"
 
+/* Only the haploid code is left (D10). The diploid branches were
+   removed in Phase 1, step 6; the last tree with them is dca9de7. */
+#if PLOIDY != 1
+#error "PLOIDY must be 1: the diploid code was removed (D10)"
+#endif /* PLOIDY != 1 */
+
 
 #include <stdio.h>
 #ifndef SEEK_SET
@@ -242,13 +248,8 @@ extern int nice __P((int __val));
     defined(PROBE)||defined(SOUPUPDTRC)
 
 typedef unsigned char Inst;
-#if PLOIDY == 1
 typedef Inst Instruction;
 typedef I8s GenBits;
-#else /* PLOIDY == 1 */
-typedef Inst Instruction[PLOIDY];
-typedef I8s GenBits[PLOIDY];
-#endif /* PLOIDY == 1 */
 
 /*
  * contiguous genome offsets with identical sets of associated threads
@@ -952,11 +953,7 @@ typedef struct
     BasGenThrdDat mgdt_gbdt;     /* genome byte thread data */
 } MemGenThrdDatEl;
 
-#if PLOIDY == 1
 typedef MemGenThrdDatEl MemGenThrdDat;
-#else /* PLOIDY == 1 */
-typedef MemGenThrdDatEl MemGenThrdDat[PLOIDY];
-#endif /* PLOIDY == 1 */
 
 typedef struct /* segment data indexed by offset */
 {   MemGenThrdDat **mgda_segbti; /* structure array   */
@@ -1045,12 +1042,6 @@ typedef struct /* structure for registers of virtual cpu */
     I32s retins;             /* 1 = current instruction is a "ret" */
     I32s curcallvlcell;       /*    cell                      */
     I32s curcallvlthrd;       /*    thread                    */
-#if PLOIDY > 1
-    I8s ex;                   /* track of execution */
-    I8s so;                   /* source trace for reads */
-    I8s de;                   /* destination track for writes */
-    I8s wc;                   /* wait count for error-track switching */
-#endif /* PLOIDY > 1 */
     I32s          cpu_crcalvlid;  /* current call level interval id */
     CallLvlIntrv *cpu_crcalvlint; /* current call level interval */
 } Cpu;

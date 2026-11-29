@@ -818,9 +818,6 @@ I32s NewGenotype(cd, hash, lsl, flags)
     I32s flags;
 {   Pgl tgl;
     I32s i, size = cd->gen.size;
-#if PLOIDY > 1
-    I32s j;
-#endif /* PLOIDY > 1 */
     I32s gi=0;
     I8s found = 0;
 
@@ -851,12 +848,7 @@ I32s NewGenotype(cd, hash, lsl, flags)
     AllocGenome(tgl,size);
     AllocGenBits(tgl,size);
     for (i = 0; i < size; i++)
-#if PLOIDY == 1
         tgl->genome[i] = cd->genome[i];
-#else
-        for (j = 0; j < PLOIDY; j++)
-            tgl->genome[i][j] = cd->genome[i][j];
-#endif
     strcpy((char *)(&(tgl->gen.label[0])), (const char *)Int2Lbl(gi));
     tgl->originC = tietime(NULL);
     tgl->originI = InstExe;
@@ -1417,11 +1409,7 @@ void GenExTemp(adrt, tsize, tmpcall, tmpcmplflg)
                                     "Tierra GenExTemp() error 0");
     
 #endif /* ERRORTIE */
-#if PLOIDY == 1
                             ((tgl->gbits)[dist])|=1;
-#else /* PLOIDY == 1 */
-                            ((tgl->gbits)[dist][is.oextrk])|=1;
-#endif /* PLOIDY == 1 */
     
                             if(thrdanacolflg)
                             {   AllocThrdAnaCod(&(ce->
@@ -1443,11 +1431,7 @@ void GenExTemp(adrt, tsize, tmpcall, tmpcmplflg)
                                 FEError(-1439, EXIT, WRITE,
                                     "Tierra GenExTemp() error 1");
 #endif /* ERRORTIE */
-#if PLOIDY == 1
                             ((ogl->gbits)[dist])|=(1<<1);
-#else /* PLOIDY == 1 */
-                            ((ogl->gbits)[dist][is.oextrk])|=(1<<1);
-#endif /* PLOIDY == 1 */
                         }
                         break;
                     default:
@@ -1486,11 +1470,7 @@ void GenExTemp(adrt, tsize, tmpcall, tmpcmplflg)
                                 FEError(-1440, EXIT, WRITE,
                                     "Tierra GenExTemp() error 2");
 #endif /* ERRORTIE */
-#if PLOIDY == 1
                             ((tgl->gbits)[dist])|=1;
-#else /* PLOIDY == 1 */
-                            ((tgl->gbits)[dist][ce->c.c->de])|=1;
-#endif /* PLOIDY == 1 */
                             if(thrdanacolflg)
                             {   AllocThrdAnaCod(&(ce->
                                     cell_thrdanadat), tmplbytadr);
@@ -1511,11 +1491,7 @@ void GenExTemp(adrt, tsize, tmpcall, tmpcmplflg)
                                 FEError(-1441, EXIT, WRITE,
                                     "Tierra GenExTemp() error 3");
 #endif /* ERRORTIE */
-#if PLOIDY == 1
                             ((ogl->gbits)[dist])|=(1<<1);
-#else /* PLOIDY == 1 */
-                            ((ogl->gbits)[dist][ce->c.c->de])|=(1<<1);
-#endif /* PLOIDY == 1 */
                         }
                         break;
                     default:
@@ -1680,11 +1656,7 @@ void GenExExe(adrt)
                         if(((is.cipofst)>=(ce->d.mg.p))&&
                             ((is.cipofst)<((ce->d.mg.p)+(ce->d.mg.s))))
                         {
-#if PLOIDY == 1
                             tgl->gbits[is.cipofst] |= 1;
-#else /* PLOIDY == 1 */
-                            tgl->gbits[is.cipofst][is.oextrk] |= 1;
-#endif /* PLOIDY == 1 */
                         }
                     }
                     ThrdAnaGenExUsed(thrdanacolflg, is.oip);
@@ -1700,11 +1672,7 @@ void GenExExe(adrt)
                             FEError(-1443, EXIT, WRITE,
                                 "Tierra GenExExe() error 1");
 #endif /* ERRORTIE */
-#if PLOIDY == 1
                         ((ogl->gbits)[dist])|=(1<<1);
-#else /* PLOIDY == 1 */
-                        ((ogl->gbits)[dist][ce->c.c->ex])|=(1<<1);
-#endif /* PLOIDY == 1 */
                     }
                     break;
                 default:

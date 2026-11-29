@@ -680,9 +680,6 @@ SList Fp Fp MkGBFromSoup(lsiz_sl, lsl, flag)
     I32s *lsiz_sl, flag;
     SList Fp Fp Fp lsl;
 {   I32s si, ar, ci, i, tNumCells=0;
-#if PLOIDY > 1
-    I32s j;
-#endif
     I32s gi;
     Pgl tgl;
     Pcells tc;                  /* temporary cell pointer */
@@ -757,12 +754,7 @@ SList Fp Fp MkGBFromSoup(lsiz_sl, lsl, flag)
                     if(!tgl->genome)
                     {   AllocGenome(tgl,si);
                         for (i=0; i<si; i++)
-#if PLOIDY == 1
                             tgl->genome[i]=tc->d.genome[i];
-#else
-                            for (j=0; j<PLOIDY; j++)
-                                (tgl->genome[i][j])=(tc->d.genome[i][j]);
-#endif
                     }
                     if(!tgl->gbits)
                         AllocGenBits(tgl,si);
@@ -983,17 +975,9 @@ I8s IsSameGen(size, g1, g2)     /* compare two genomes */
     I32s size;
     FpInst g1, g2;
 {   I32s i;
-#if PLOIDY > 1
-    I32s j;
-#endif
 
     for (i = 0; i < size; i++)
-#if PLOIDY == 1
         if (*(g1 + i) != *(g2 + i))
-#else /* PLOIDY > 1 */
-        for (j = 0; j < PLOIDY; j++)
-            if (g1[i][j] != g2[i][j])
-#endif /* PLOIDY > 1 */
                 return 0;
     return 1;
 }

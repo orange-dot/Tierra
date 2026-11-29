@@ -413,12 +413,6 @@ extern void regorder P_((void));
 extern void pushst P_((void));
 #endif /* SHADOW */
 
-#if PLOIDY > 1
-extern void trex P_((void));
-extern void trso P_((void));
-extern void trde P_((void));
-extern void ptrack P_((void));
-#endif /* PLOIDY > 1 */
 
 
 #ifdef MEM_CHECKER

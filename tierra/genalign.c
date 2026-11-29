@@ -287,11 +287,7 @@ int idx,trk,useglist;
         }
         else if(useglist)
         {
-#if PLOIDY == 1
             gbits=g->gbits[idx];
-#else /* PLOIDY > 1 */
-            gbits=g->gbits[idx][trk];
-#endif /* PLOIDY == 1 */
         }
     }
     return gbits;
@@ -843,17 +839,11 @@ int *ix,*dims,mtch_type;
         {   mne[UNKNOWNSIDE]=(char *)&(id[(unsigned int)
                 (((((PrtAlignDat *)userdat)->
                 prald_bufs)[UNKNOWNSIDE][ix[UNKNOWNSIDE]-1]
-#if PLOIDY>1
-                [trk]
-#endif /* PLOIDY>1 */
                 )%InstNum)].mn[0]);
     
             mne[KNOWNSIDE]=(char *)&(id[(unsigned int)
                 (((((PrtAlignDat *)userdat)->
                 prald_bufs)[KNOWNSIDE][ix[KNOWNSIDE]-1]
-#if PLOIDY>1
-                [trk]
-#endif /* PLOIDY>1 */
                 )%InstNum)].mn[0]);
             fprintf(((PrtAlignDat *)userdat)->
                 prald_ofp,"%6d:%-10s %c %6d:%-10s\n",
@@ -878,9 +868,6 @@ int *ix,*dims,mtch_type;
                 PrtAlignDat *)userdat)->
                 prald_bufs)[UNKNOWNSIDE]
                 [ix[UNKNOWNSIDE]-1]
-#if PLOIDY>1
-                [trk]
-#endif /* PLOIDY>1 */
                 )%InstNum)].mn[0])," ",'-');
 
     }
@@ -899,9 +886,6 @@ int *ix,*dims,mtch_type;
                 &(id[(unsigned int)(((((
                 PrtAlignDat *)userdat)->
                 prald_bufs)[KNOWNSIDE][ix[KNOWNSIDE]-1]
-#if PLOIDY>1
-                [trk]
-#endif /* PLOIDY>1 */
                 )%InstNum)].mn[0]));
 }
 
@@ -926,8 +910,5 @@ int *ix,*dims,mtch_type;
             &(id[(unsigned int)(((((PrtAlignDat *)
             userdat)->prald_bufs)[UNKNOWNSIDE]
             [ix[UNKNOWNSIDE]-1]
-#if PLOIDY>1
-            [trk]
-#endif /* PLOIDY>1 */
             )%InstNum)].mn[0])," ",'.');
 }

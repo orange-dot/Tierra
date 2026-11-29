@@ -192,11 +192,7 @@ void mutate()
 
     i = tlrand() % SoupSize;
 
-#if PLOIDY == 1
     mut_site(soup + i, 0);
-#else /* PLOIDY > 1 */
-    mut_site(soup + i, tcrand() % PLOIDY);
-#endif /* PLOIDY > 1 */
 
    MutBookeep(i,0,&clist,&nclist);
    CellMutBookeep(clist,nclist);
@@ -217,19 +213,11 @@ HpInst s;
 I32s track;
 {   if (tdrand() < MutBitProp) /* flip bit in instruction */
     {
-#if PLOIDY == 1
     s[0] ^= (1 << (tirand() % (I32s) InstBitNum));
-#else /* PLOIDY > 1 */
-    s[0][track] ^= (1 << (tirand() % (I32s) InstBitNum));
-#endif /* PLOIDY > 1 */
     }
     else /* replace instruction with randomly selected instruction */
     {
-#if PLOIDY == 1
     s[0]=(Instruction)(tirand()%(I32s)InstNum);
-#else /* PLOIDY > 1 */
-    s[0][track]=(Instruction)(tirand()%(I32s)InstNum);
-#endif /* PLOIDY > 1 */
     }
 }
 

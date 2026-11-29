@@ -59,15 +59,9 @@ I8s IsBitPriv(cp, a, mode)
     else
         gmode = MemModeProt;
 
-#if PLOIDY == 1
     if ((IsBit(mode, 0) && IsBit(gmode, 0)) ||
         (IsBit(mode, 1) && IsBit(gmode, 1)) ||
         (IsBit(mode, 2) && IsBit(gmode, 2)))
-#else /* PLOIDY > 1 */
-    if ((IsBit(mode, 0) && IsBit(gmode, 0)) ||
-        (IsBit(mode, 1) && IsBit(gmode, 1)) ||
-        (IsBit(mode, 2) && IsBit(gmode, 2)))
-#endif /* PLOIDY > 1 */
         return 0;
 
     return 1;
@@ -96,11 +90,7 @@ I8s PrivExec(cp, a)             /* return 1 if you have execute privelage */
     else
         gmode = MemModeProt;
 
-#if PLOIDY == 1
     if (IsBit(gmode, 0))
-#else /* PLOIDY > 1 */
-    if (IsBit(gmode, 0))
-#endif /* PLOIDY > 1 */
         return 0;
 
     return 1;
@@ -131,11 +121,7 @@ I8s PrivWrite(cp, a)
     else
         gmode = MemModeProt;
 
-#if PLOIDY == 1
     if (IsBit(gmode, 1))
-#else /* PLOIDY > 1 */
-    if (IsBit(gmode, 1))
-#endif /* PLOIDY > 1 */
         return 0;
 
     return 1;
@@ -186,11 +172,7 @@ I8s PrivRead(cp, a)
     else
         gmode = MemModeProt;
 
-#if PLOIDY == 1
     if (IsBit(gmode, 2))
-#else /* PLOIDY > 1 */
-    if (IsBit(gmode, 2))
-#endif /* PLOIDY > 1 */
         return 0;
 
     return 1;
@@ -381,18 +363,9 @@ I32s mal(sug_addr, sug_size, mode)
 void InitDeadMem(start, size, type)
 I32s start, size, type;
 {   I32s i, end=start+size;
-#if PLOIDY > 1
-    I32s j;
-#endif /* PLOIDY > 1 */
 
     if(type)
         for(i=start; i<end; i++)
-#if PLOIDY == 1
             soup[i]=(Instruction)((type==1)?0:
                 (tirand()%((I32s)InstNum)));
-#else /* PLOIDY > 1 */
-            for(j=0; j<PLOIDY; j++)
-                soup[i][j]=(Instruction)((type==1)?0:
-                    (tirand()%((I32s)InstNum)));
-#endif /* PLOIDY > 1 */
 }

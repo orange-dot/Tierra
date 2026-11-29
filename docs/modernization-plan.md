@@ -496,6 +496,25 @@ Remove in small commits. Run the gate after each one.
      `tsetup.c` test `FRONTEND` and `INTERFACE` in C, not in `#if`.
      Folding them would change the preprocessed output.
 6. The `#if PLOIDY > 1` branches (D10).
+   - **Done 2026-11-29.** The details are in `CHANGES.md`. The last tree
+     with the diploid branches is `dca9de7`.
+   - **Check.** The snapshot is identical (48 units in 8 programs), and
+     so is the gate. The resume gate gives the V6.02 results, K1 and K2.
+   - **`PLOIDY` is a value.** `unifdef` got `-DPLOIDY=1`, never `-U`. It
+     removed all 101 conditions in 18 files. None needed joining or
+     simplifying by hand, and no block was emptied.
+   - **A guard in `tierra.h` stops every build with `PLOIDY` other than
+     1.** Without it, `PLOIDY=2` would compile the haploid code with the
+     track loops and array sizes set to 2, and give wrong results without
+     an error. The guard keeps the snapshot, because a false group
+     preprocesses to nothing.
+   - **Found on the way: no kept `PLOIDY` use touches the RNG.** Both
+     `tcrand() % PLOIDY` calls (`mutate` in `operator.c`, and the track
+     switch in `instruct.c`) sat in diploid branches. The haploid
+     `mutate` passes track 0 and draws nothing. The kept uses (factors,
+     loops that run once, array sizes and the version line) wait for
+     Phase 3, which can fold them without changing the random number
+     stream.
 
 Exit criterion: everything still builds with `build-fedora.sh` (reduced),
 and R0-R3 are identical. Expect more than half of the code to be gone.

@@ -10,9 +10,6 @@
 #include "globals.h"
 
 
-#if PLOIDY > 1
-static void JumpTrack P_((void));
-#endif /* PLOIDY > 1 */
 static void adrfindtmp P_((I32s tmpcall));
 
 /*
@@ -599,13 +596,8 @@ Pcells FindPutCell(cp, adre)
 {   Pcells lcp;
     I8s md;
 
-#if PLOIDY == 1
     if (strcmp((const char *)(&(id[
         soup[adre%InstNum]].mn[0])), (const char *)"get")
-#else /* PLOIDY > 1 */
-    if (strcmp((const char *)(&(id[soup[
-        adre%InstNum][cp->c.c->ex]].mn[0])), (const char *)"get")
-#endif /* PLOIDY > 1 */
         || adre < 0 || adre >= SoupSize || IsFree(adre))
         lcp = NULL;
     else
@@ -1373,9 +1365,6 @@ void pop()
         --ce->c.c->sp;
     DoMods();
     DoFlags();
-#if PLOIDY > 1
-    JumpTrack();
-#endif /* PLOIDY > 1 */
 }
 
 /*
@@ -1565,12 +1554,7 @@ void movid()
             ce->c.c->fl.E = 1;
         is.dval++;
         is.dval = ad(is.dval);
-#if PLOIDY == 1
         is.dins = &soup[is.dval];
-#else /* PLOIDY > 1 */
-        is.dtra = ce->c.c->de;
-        is.dins = &soup[is.dval][is.dtra];
-#endif /* PLOIDY > 1 */
         is.sval2 = *(is.dins);
     }
     CellMutBookeep(clist,nclist);
@@ -1638,12 +1622,7 @@ void movdi()
 #endif /* READPROT */
         (is.sval)++;
         is.sval=ad(is.sval);
-#if PLOIDY == 1
         is.sins=&soup[is.sval];
-#else /* PLOIDY > 1 */
-        is.stra=ce->c.c->so;
-        is.sins=&soup[is.sval][is.stra];
-#endif /* PLOIDY > 1 */
     }
     if(!(ce->c.c->fl.E))
     {   if(NumBytes==1)
@@ -1712,13 +1691,6 @@ void movii()
                 TotMovMut++;
                 ce->d.nonslfmut=1;
             }
-#if PLOIDY > 1
-            if (RateJmpSou && ++CountJmpSou >= RateJmpSou)
-            {   ce->d.srctrksw=1;
-                ChangeTrack(&(ce->c.c->so));
-                CountJmpSou = tlrand() % RateJmpSou;
-            }
-#endif /* PLOIDY > 1 */
 
             srccpysegofst=(is.sval)-(ce->mm.p);
             dstcpysegofst=(is.dval)-(ce->mm.p);
@@ -1774,15 +1746,8 @@ void movii()
         is.sval++;
         is.dval = ad(is.dval);
         is.sval = ad(is.sval);
-#if PLOIDY == 1
         is.dins = &soup[is.dval];
         is.sins = &soup[is.sval];
-#else /* PLOIDY > 1 */
-        is.dtra = ce->c.c->de;
-        is.stra = ce->c.c->so;
-        is.dins = &soup[is.dval][is.dtra];
-        is.sins = &soup[is.sval][is.stra];
-#endif /* PLOIDY > 1 */
         is.sval2 = *(is.dins);
     }           /* end of for loop */
     CellMutBookeep(clist,nclist);
@@ -1855,9 +1820,6 @@ I32s tmpcall;
     DoMods2();
     *(is.dreg) = adrt;
     DoMods();
-#if PLOIDY > 1
-    JumpTrack();
-#endif /* PLOIDY > 1 */
 
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
     return;
@@ -2203,7 +2165,6 @@ I32s ctemplate(f, b, slim, mode, tz, dir, tmpcall)
     while (1)
     {   while (1) /* this skips code that are not templates (NOPs) */
         {
-#if PLOIDY == 1
             if ((df &&  /* forward */
                     (soup[*f] == Nop0 || soup[*f] == Nop1)
 #ifdef READPROT
@@ -2216,20 +2177,6 @@ I32s ctemplate(f, b, slim, mode, tz, dir, tmpcall)
                     && PrivRead(ce, *b)
 #endif /* READPROT */
                 ))
-#else /* PLOIDY > 1 */
-            if ((df &&  /* forward */
-                    (soup[*f][is.dtra] == Nop0 || soup[*f][is.dtra] == Nop1)
-#ifdef READPROT
-                    && PrivRead(ce, *f)
-#endif /* READPROT */
-                )
-                || (db &&  /* backward */
-                    (soup[*b][is.dtra] == Nop0 || soup[*b][is.dtra] == Nop1)
-#ifdef READPROT
-                    && PrivRead(ce, *b)
-#endif /* READPROT */
-                ))
-#endif /* PLOIDY > 1 */
                 break;
             if (df)
             {   (*f)++;
@@ -2248,29 +2195,16 @@ I32s ctemplate(f, b, slim, mode, tz, dir, tmpcall)
         } /* inner while(1) this skips code that are not templates */
 
         /* forward */
-#if PLOIDY == 1
         if (df && (soup[*f] == Nop0  /* if NOPs */
                 || soup[*f] == Nop1))
-#else /* PLOIDY > 1 */
-        if (df && (soup[*f][is.dtra] == Nop0  /* if NOPs */
-                || soup[*f][is.dtra] == Nop1))
-#endif /* PLOIDY > 1 */
         {   fmatch = 1;
             for (i = 0; i < tz; i++)  /* over the full template size */
             {
-#if PLOIDY == 1
                 if (soup[ad(o + i)] +
                     soup[ad(*f + i)] - NopS
 #ifdef READPROT
                     || !PrivRead(ce, ad(*f + i))
 #endif /* READPROT */
-#else /* PLOIDY > 1 */
-                if (soup[ad(o + i)][is.stra] +
-                    soup[ad(*f + i)][is.dtra] - NopS
-#ifdef READPROT
-                    || !PrivRead(ce, ad(*f + i))
-#endif /* READPROT */
-#endif /* PLOIDY > 1 */
                     )
                 {   fmatch = 0;
                     break;
@@ -2281,29 +2215,16 @@ I32s ctemplate(f, b, slim, mode, tz, dir, tmpcall)
             fmatch = 0;
 
         /* backward */
-#if PLOIDY == 1
         if (db && (soup[*b] == Nop0  /* if NOPs */
                 || soup[*b] == Nop1))
-#else /* PLOIDY > 1 */
-        if (db && (soup[*b][is.dtra] == Nop0  /* if NOPs */
-                || soup[*b][is.dtra] == Nop1))
-#endif /* PLOIDY > 1 */
         {   bmatch = 1;
             for (i = 0; i < tz; i++)  /* over the full template size */
             {
-#if PLOIDY == 1
                 if (soup[ad(o + i)] +
                     soup[ad(*b + i)] - NopS
 #ifdef READPROT
                     || !PrivRead(ce, ad(*b + i))
 #endif /* READPROT */
-#else /* PLOIDY > 1 */
-                if (soup[ad(o + i)][is.stra] +
-                    soup[ad(*b + i)][is.dtra] - NopS
-#ifdef READPROT
-                    || !PrivRead(ce, ad(*b + i))
-#endif /* READPROT */
-#endif /* PLOIDY > 1 */
                     )
                 {   bmatch = 0;
                     break;
@@ -2409,62 +2330,3 @@ void getregs()
     for (i = 0; i < ALOC_REG; i++)
         ce->c.c->re[i] = ce->c.ar[s].re[i];
 }
-
-#if PLOIDY > 1
-
-/*
- * trex - switch track of execution
- */
-void trex()
-{   if (!flaw())
-        ChangeTrack(&(ce->c.c->ex));
-    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
-}
-
-/*
- * trso - switch track of source
- */
-void trso()
-{   if (!flaw())
-        ChangeTrack(&(ce->c.c->so));
-    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
-}
-
-/*
- * trde - switch track of destination
- */
-void trde()
-{   if (!flaw())
-        ChangeTrack(&(ce->c.c->de));
-    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
-}
-
-/*
- * JumpTrack - switch current execution track to randomly selected one
- */
-void JumpTrack()
-{   if(((is.dreg)==(&(ce->c.c->ip)))&&(tdrand()<JumpTrackProb))
-        ChangeTrack(&(ce->c.c->ex));
-    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
-}
-
-/*
- * ChangeTrack - change given track
- *
- * track - pointer to given track
- */
-void ChangeTrack(track)
-I8s *track;
-{
-#if PLOIDY > 2
-    I8s ttr=(*track);
-#endif
-#if PLOIDY == 2
-    (*track)=!(*track);
-#else /* PLOIDY == 2 */
-    while((*track)==ttr)
-        (*track)=(I8s)(tcrand()%PLOIDY);
-#endif /* PLOIDY == 2 */
-}
-
-#endif /* PLOIDY > 1 */

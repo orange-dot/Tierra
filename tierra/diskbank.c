@@ -39,9 +39,6 @@ N32u immsrcnode;
 
 {   float tReapRndProp = ReapRndProp;
     I32s j, flag, allocmemptr;
-#if PLOIDY > 1
-    I32s k;
-#endif
     Pcells cp = NULL;
     /* pointer to cell struct where injected creature will go */
     FpInst si;
