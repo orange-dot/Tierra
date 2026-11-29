@@ -99,6 +99,15 @@ plan.
 | BD-8 | **A full pool means starvation**: existing bodies shrink in proportion to their size until the request fits. Nobody is killed by the pool. | 2026-11-29 |
 | BD-9 | **The pool is 16 MiB** in the first version (16,777,216 cells) on H1. It is a parameter. | 2026-11-29 |
 | BD-10 | **Coordination: local commits only.** This file is committed in the local repository and not pushed. The user carries it between systems. | 2026-11-29 |
+| BD-11 | **At most 3 donors** per open embryo, so at most 4 mothers. The first writers fix the donor list; further writers get the error flag. | 2026-11-29 |
+| BD-12 | **Donor writes count toward `mov_daught`**, so several mothers can jointly complete a daughter. | 2026-11-29 |
+| BD-13 | **A closed embryo receives body only from its mother.** `eopen` opens both the genome and the pending body to donors. | 2026-11-29 |
+| BD-14 | **Maintenance: 1 work unit per 256 body cells per slice.** | 2026-11-29 |
+| BD-15 | **`BodyChunk` = 256 cells, `BodyMaxLen` = 1,048,576 cells.** | 2026-11-29 |
+| BD-16 | **Starvation shrinks pending bodies too**, after living bodies, in cell id order. | 2026-11-29 |
+| BD-17 | **A phenotype snapshot is recorded at every slice** of every cell, plus birth and death (section 15). | 2026-11-29 |
+| BD-18 | **`BodyFill` is the opcode of `ifz`.** | 2026-11-29 |
+| BD-19 | **Simulator-imposed crossover at `divide` stays on** in body experiments, as in `si0`. | 2026-11-29 |
 
 ---
 
@@ -576,8 +585,8 @@ running machinery.
 
 ## 13. Quasi-sexual reproduction: several mothers
 
-**BD-7 asks for a design.** This section proposes one. Its parameters are
-open questions (section 21).
+**BD-7 asks for a design.** This section gives one. Its parameters were
+decided as BD-11 to BD-13, and simulator crossover stays on (BD-19).
 
 ### 13.1 What already exists
 
@@ -650,9 +659,30 @@ BD-6.
 
 - **Genotype = genome only.** Naming, the genebank and assays use the genome,
   exactly as today.
-- **Phenotype record.** A body hash and length are recorded at birth, at
-  every 100th slice of each cell, and at death, for analysis. They are not
-  part of the genotype.
+- **Phenotype record (BD-17).**
+  - A body record is written at birth, at **every slice** of the cell, and
+    at death. It is for analysis only and is not part of the genotype.
+  - **Record format:** fixed-width little-endian binary, with no text and no
+    per-record header:
+
+    | Field | Type |
+    | --- | --- |
+    | work-unit time | `u64` |
+    | cell id | `u32` |
+    | birth genotype index | `u32` |
+    | body length | `u32` |
+    | flags (birth, slice, death, starved, gave, received) | `u32` |
+    | body hash | `u64` |
+
+    Each record is 32 bytes.
+  - **Cost of hashing.** Each cell keeps a dirty flag, which every body
+    write and every truncation sets. The hash is recomputed (FNV-1a 64 over
+    the body cells) only when the flag is set, and otherwise copied from the
+    cell's last record. A record every slice then costs a fixed-size write
+    plus hashing proportional to how much bodies actually change.
+  - **Volume.** About 1.25 million records per 50 M work units at a slice of
+    about 40, which is about 40 MB per run. Logging must not change the run
+    (section 17).
 - **Lineage:**
   - the mother through the genebank;
   - all parents through the event log (13.3).
@@ -791,17 +821,11 @@ Work that can start before the C23 core:
 Each question has a proposed default. The user decides. New questions from
 either agent take the next number with a host suffix (section 3).
 
+BD-Q1 to BD-Q9 were decided on 2026-11-29 as BD-11 to BD-19 (section 2).
+No question is open. New ones go here.
+
 | ID | Question | Proposed default |
 | --- | --- | --- |
-| BD-Q1 | Embryo opening: who may write, and how many donors | any cell; at most 3 donors (`MaxDonors`); the first writers fix the list |
-| BD-Q2 | Do donor writes count toward `mov_daught` | yes, so several mothers can jointly complete a daughter |
-| BD-Q3 | May donors give body to a **closed** embryo | no; only the mother gives to a closed embryo |
-| BD-Q4 | Maintenance rate | 1 work unit per 256 body cells per slice |
-| BD-Q5 | `BodyChunk` and `BodyMaxLen` | 256 cells, 1,048,576 cells |
-| BD-Q6 | Starvation tie rules: are pending bodies shrunk, and in which order | yes, after living bodies, in cell id order |
-| BD-Q7 | Phenotype snapshot frequency | birth, every 100th slice of the cell, death |
-| BD-Q8 | `BodyFill` value | the opcode of `ifz` |
-| BD-Q9 | Should crossover at `divide` (simulator-imposed) stay on in body experiments | yes, as in `si0`, so the comparison with the control is clean |
 
 ---
 
@@ -870,3 +894,8 @@ commit hash and branch.
   - Decisions BD-1 to BD-10 recorded from the user's answers.
   - Section 13 (several mothers) proposed. It is not decided; see BD-Q1 to
     BD-Q3.
+- **2026-11-29, H1.**
+  - BD-Q1 to BD-Q9 decided by the user, recorded as BD-11 to BD-19.
+  - BD-17 (a snapshot every slice) differs from the proposed default.
+    Section 15 now specifies a 32-byte binary record and dirty-flag hashing,
+    so that the volume and the cost stay bounded.
