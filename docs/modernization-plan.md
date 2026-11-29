@@ -1,8 +1,16 @@
 # Tierra modernization plan: C23 core and a new Linux GUI
 
-Status: draft, 2026-11-29. Nothing below is implemented yet. The only
-changes so far are the build-only additions on `fedora-build`
-(`build-fedora.sh`, `compat/termio.h`, `.gitignore`, a README section).
+Status: draft, 2026-11-29.
+
+- **Done: the Phase 0 measurements** (steps 0-3 below). They cover
+  determinism, the clock audit, the R0-R3 pair runs and the semantics of
+  undefined behaviour. The build-only repairs are recorded in
+  `CHANGES.md`.
+- **Not done: the Phase 0 automation** (steps 4-7). This means the case
+  file, the per-host manifests and hashes, `tools/compare-ref` and the
+  resume check. Until they exist, the reference can only be reproduced by
+  hand from local runs, and a clean checkout cannot check itself.
+- Phases 1-9 have not started.
 
 This is an altered version of Tierra V6.02 (Copyright (c) 1990-2004
 Thomas S. Ray). See [Licensing](#licensing) for how the changes are
@@ -89,6 +97,8 @@ These are proposed defaults. They need confirmation before Phase 1.
 | D7 | XDR | **Decided 2026-11-29: a local codec.** Drop `rpcgen` and libtirpc, and keep the `.gen` format byte-compatible. |
 | D8 | Instruction sets | Keep all sets and opcode maps, which are runtime configuration. The network set, its opcode map, `gb-Net9`, `gb-Netcluster` and `si-Net` stay as reference data for Phase 7b. |
 | D9 | Order | **Decided 2026-11-29:** Phase 3b (performance) comes before Phases 4 and 5 (observer and GUI). |
+| D11 | Legacy checkpoints | **Decided 2026-11-29: no.** The C23 build does not resume from a V6.02 `core_out`. `core_out` is a raw memory dump with pointers and struct padding. The C23 build gets its own checkpoint format, and GR compares behaviour, not files. `.gen` archives stay compatible either way (D7). |
+| D12 | First release | **Decided 2026-11-29:** the single-soup C23 core, an `arg` compatible with V6.02 archives, and the observer and GUI. The release passes G0-G5 and GR. Phases 7-9 follow their own gates and do not delay it. |
 | D10 | Ploidy | **Decided 2026-11-29: `PLOIDY=1` only for the modernization.** The `#if PLOIDY > 1` branches go in Phase 1, and `si7` and `gb7` (diploid ancestors) stay as data. With `PLOIDY=2`, V6.02 does not compile (21 errors in the thread-analysis code alone, checked 2026-11-29), so the diploid variant never ran in V6.02 and has no reference to compare against. Diploidy comes back later as its own extension (Phase 9). |
 
 Removed code stays in Git history and on the `v6.02-original` branch.
@@ -218,27 +228,78 @@ with it.
 
    Write the chosen semantics into `docs/semantics.md`. The C23 code must
    implement that semantics explicitly.
-4. **Reference matrix.** Every case runs to a fixed generation count
-   (`alive`):
+4. **Reference matrix.** The authoritative list of cases is one
+   machine-readable file, `ref/cases.tsv`, which `tools/compare-ref` reads.
+   This section describes it. If the two differ, the file is right.
+   - **One row per case:**
+     - the case id, the soup file and the seed;
+     - the instruction limit: `alive` in millions of instructions, with
+       `AliveGen = 0`. It is not a generation count;
+     - the expected end;
+     - SHA-256 of the soup file, of each ancestor (the `.tie` and the
+       assembled `.gen`) and of the `opcode.map`.
+   - **The expected end** is one of two values:
+     - `limit`, with the recorded final `InstExe`, including the
+       overshoot. For example, 20 M ends at 20,000,017;
+     - `extinct`, with the `InstExe` at which the soup died.
 
-   | Case | Config | Purpose |
-   | --- | --- | --- |
-   | R0 | `si0`, three seeds, genebank on | main evolution path, parasites |
-   | R1 | `si1`, `si2`, `si3`, `si7`, `si8`, one seed each | the other instruction sets and ancestors |
-   | R2 | `si0` with `DiskBank=0`, `SizDepSlice=1`, `MalMode` 0..6 | rarely used slicer and allocator branches |
-   | R3 | `arg`: assemble every `.tie` in all gene banks, disassemble again | the assembler and the `.gen` format |
+   | Case | Config | Limit | Purpose |
+   | --- | --- | ---: | --- |
+   | R0 | `si0`, seed 20261129 and two more seeds, genebank on | 20 M | the main evolution path, parasites |
+   | R0-long | `si0`, seed 20261129 | 150 M | the parasite-heavy phase. Run at phase exits, not on every commit |
+   | R1 | `si1`, `si2`, `si3`, `si8`, one seed each | 10 M | the other instruction sets and ancestors. `si1`-`si3` reach the signed-overflow sites in `docs/semantics.md` |
+   | R2 | `si0` with `DiskBank=0`, `SizDepSlice=1`, `MalMode` 0-4 and 6 | 10 M | rarely used slicer and allocator branches |
+   | R2x | `si0` with `MalMode=5` | until extinct | an expected extinction |
+   | R3 | `arg`: assemble every non-network `.tie`, disassemble, assemble again | none | the assembler and the `.gen` format |
 
-5. **Artifacts.** For each reference run, write `runs/ref/<case>/`
-   containing:
-   - a manifest with the commit, compiler version, flags, seed and a hash
-     of the parameter file;
-   - SHA-256 hashes of the masked outputs.
+   - `si7` is not a case (D10).
+   - The six network ancestors are not in R3 (D2, D8).
+5. **Artifacts.** These are tracked in Git, per host:
+   `ref/<host>/<case>/manifest` and `ref/<host>/<case>/expected.sha256`.
+   - The manifest records:
+     - the host, and on H2 also the core type;
+     - the commit, the compiler version and the flags;
+     - the seed and the input hashes from the case file;
+     - the final `InstExe` or the extinction point.
+   - `expected.sha256` holds the SHA-256 of each masked output: the exit
+     status, `run.out`, `tierra.log`, `soup_out`, the soup and RNG bytes
+     from `core_out`, and the disassembled genebank.
+   - The mask rules are a single tracked file, `ref/mask`. Capture and
+     comparison both use it.
+   - Raw outputs stay local under `runs/`, which is not tracked.
+6. **Gate script.** `tools/compare-ref` takes a `tierra` and an `arg`
+   binary and one or more cases, or `--all`.
+   - It runs each case from the case file in a fresh directory and checks
+     the input hashes first.
+   - It masks the outputs and compares them with the expected hashes of
+     the host.
+   - It prints one verdict per case: `IDENTICAL`, or the first differing
+     artifact and record.
+   - `--capture` writes a new manifest and new hashes instead. It is used
+     only when a recorded decision regenerates the reference.
+7. **Save and resume.** V6.02 writes `core_out` and `soup_out` every
+   `SaveFreq` million instructions and can resume from them
+   (`new_soup = 0`).
+   - **Case RS.** Run `si0` to 20 M without interruption. Then run it
+     again, stop it after a checkpoint at 10 M, and resume from that
+     checkpoint to 20 M. Both runs must end at the same `InstExe`.
+   - **Compared:**
+     - the soup bytes;
+     - the RNG state (`TrandArray`);
+     - `tierra.log` from the resume point on;
+     - the genebank;
+     - the final statistics.
 
-   Only manifests and hashes are tracked in Git. Raw outputs stay local.
-6. **Gate script.** `tools/compare-ref` runs a case and prints a single
-   verdict per case: `IDENTICAL` or the first differing record.
+     Raw `core_out` bytes are not compared, because they contain
+     pointers.
+   - **V6.02 is measured first.** If V6.02 itself does not resume
+     identically, that is recorded as a known issue. GR then means "the
+     same behaviour as V6.02" until a decision says otherwise.
+   - The C23 build does not load V6.02 checkpoints (D11). It gets its
+     own checkpoint format, and GR compares behaviour.
 
-Exit criterion: R0-R3 are reproducible on two consecutive runs.
+Exit criterion: from a clean checkout on H1, two consecutive runs of
+`tools/compare-ref --all` give `IDENTICAL` for every case, including RS.
 
 ## Phase 1: scope cut (still gnu89, still identical)
 
@@ -265,28 +326,52 @@ and R0-R3 are identical. Expect more than half of the code to be gone.
 
 ## Phase 2: build system and XDR codec (still gnu89)
 
-1. **Meson.**
-   - A static library `libtierra` with the simulator core, then the
-     executables `tierra`, `arg` and the analysis tools.
-   - The unity-build `*_inc.c` files become normal translation units.
-     Each program links `libtierra`.
-   - Options: `debug` (the default, which matches the reference flags) and
-     `release` (`-O2`).
-   - `-ffp-contract=off` stays explicit in every configuration (see
-     [Risks](#risks)).
-2. **XDR codec.**
-   - `xdr_codec.c` and `xdr_codec.h` encode and decode, in big-endian with
-     RFC 4506 padding, the structures that `genebank.x` and `tiexdrcom.x`
-     describe today.
-   - Removes `rpcgen`, the generated `*_xdr.c`/`*.h` files and libtirpc.
-3. **Codec test.** Decode every `.gen` file in all gene banks and in the
-   R0 output, encode it again and compare the bytes. A test-only build
-   also compares against libtirpc for every structure.
-4. Remove autoconf (`configure`, `configure.in`, `Makefile.in`,
-   `config.*`) and `build-fedora.sh`. Update the README.
+This phase is three changes, each verified on its own. That keeps a build
+regression apart from a format regression.
 
-Exit criterion: a Meson build with no tirpc, rpcgen or shim. R0-R3 are
-identical, and the codec test passes.
+### 2a. Meson around the existing sources
+
+- Meson builds the current unity sources (`tie_inc.c`, `arg_inc.c` and
+  the analysis tools' `*_inc.c`) unchanged. It still uses rpcgen,
+  libtirpc and the compat shim.
+- Options: `debug` (the default, which matches the reference flags) and
+  `release` (`-O2`).
+- `-ffp-contract=off` stays explicit in every configuration (see
+  [Risks](#risks)).
+- Gate: G1 is identical with the Meson binaries. Autoconf stays as a
+  fallback until 2c passes.
+
+### 2b. Separate translation units
+
+- The `*_inc.c` files become normal translation units.
+- **The compilation contexts stay apart.** Shared sources compile
+  differently under `-DTIERRA` (the simulator), `-DARGTIE` (`arg`) and
+  the analysis tools' settings.
+  - Each context gets its own object set or static library.
+  - No shared source is compiled once under merged macros.
+- Name clashes and order dependencies that the unity builds hid are fixed
+  here (see [Risks](#risks)).
+- Gate: G1 is identical, and the `arg` output is identical on R3.
+
+### 2c. Local XDR codec
+
+- `xdr_codec.c` and `xdr_codec.h` encode and decode the structures that
+  `genebank.x` and `tiexdrcom.x` describe today. The encoding is
+  big-endian, with RFC 4506 padding.
+- This removes `rpcgen`, the generated `*_xdr.c` and `*.h` files, and
+  libtirpc.
+- **Codec gate (G2).**
+  - Decode every `.gen` file in all gene banks and in the R0 output,
+    encode it again and compare the bytes.
+  - The old `arg` (libtirpc) and the new `arg` each read the archives
+    that the other wrote.
+  - From identical input, both write identical bytes.
+  - A test-only build also compares each structure against libtirpc.
+- Then remove autoconf (`configure`, `configure.in`, `Makefile.in`,
+  `config.*`) and `build-fedora.sh`, and update the README.
+
+Exit criterion: a Meson build with no tirpc, rpcgen or shim. G1 and G2
+pass.
 
 ## Phase 3: C23 conversion
 
@@ -334,7 +419,11 @@ Work in batches: headers first, then leaf translation units, with
    `snprintf`, replace unbounded `strcpy`/`strcat`, and fix `-Wformat`.
 8. **Checks.**
    - GCC and Clang builds with `-Werror`.
-   - An ASan+UBSan build runs a short R0.
+   - An ASan+UBSan build runs a short R0 and the R1 cases `si1`, `si2`
+     and `si3`. Only those three reach the signed-overflow sites in
+     `docs/semantics.md`. After step 5 they must be clean.
+   - A unit test checks `ad` and `mo` directly. It includes
+     `ad(INT_MIN) == 23648` for a 60,000-slot soup.
    - Uninitialized reads (Valgrind or MSan under Clang) are checked
      separately (see [Risks](#risks)).
    - `-fanalyzer` is advisory.
@@ -373,9 +462,22 @@ numbers are indicative only:
   - When the instruction pointer is outside the executing cell, which is
     the normal case for a parasite running its host's copy loop,
     `FindHost` walks every cell in the time queue.
-  - The result (`is.hipofst`, `is.hipofsttype`) is read only by the
-    thread-analysis code (`thrdana.c`). That code is off by default
-    (`ThreadAnalysis = 0`), but this still has to be confirmed.
+  - **Who reads the result** (`is.hipofst`, `is.hipofsttype`), from
+    reading the code on 2026-11-29:
+    - thread analysis (`thrdana.c`);
+    - `GetCurGene` (`tierra.c:1244`), which runs on every instruction
+      and sets `curgene`.
+  - **`GetCurGene` uses only the same-cell case** (`hipofsttype == 0`).
+    `WhoIs` already answers that case from the current cell without
+    calling `FindHost` (`bookeep.c:1145`). Only the foreign-cell case is
+    expensive.
+  - `curgene` is read only by thread analysis (`thrdana.c:693`).
+  - **This is not enough to skip the lookup.** The readings above come
+    from code alone and have not been tested. Optimization steps 1 and 3
+    test them.
+  - Instructions (`instruct.c:1494`, `1811`, `2562`) and the mutation
+    bookkeeping in `rambank.c` also call `WhoIs`. Those calls need the
+    full answer whatever the analysis settings.
 - **Throughput falls as parasites spread.** The genebank run
   `runs/2026-11-29-gb1` started at about 0.8 million instructions/s. At
   about 1,250 cells with an average size of 22 it ran at about 0.26
@@ -402,7 +504,16 @@ numbers are indicative only:
 
 Each step is profiled again before the next one is chosen.
 
-1. **Owner map.**
+1. **Cheap variants first.**
+   - Profile again with the genebank on and with gene definition files
+     loaded (`genelkup` not null). That is the path where `GetCurGene`
+     does real work.
+   - Try a per-CPU last-host cache. Before `FindHost`, check whether the
+     target lies in the cell found last time. The cache is invalidated on
+     every memory event, and the debug check from step 2 verifies it.
+   - Profile again. Build the owner map only if `FindHost` still
+     dominates.
+2. **Owner map.**
    - An array with one entry per soup slot, holding the index of the cell
      that owns the slot as adult or daughter memory, or a free marker. It
      is updated on `mal`, `divide`, death, reaping and memory release.
@@ -417,21 +528,25 @@ Each step is profiled again before the next one is chosen.
    - The observer's soup map (Phase 4) is built from the same array.
    - A debug-build check walks the cells and verifies the map after every
      memory event. It is enabled during G1 runs.
-2. **Skip work nobody reads.**
-   - If `is.hipofst` and the other per-instruction `WhoIs` results are
-     read only by thread analysis, compute them only when
-     `ThreadAnalysis` is on.
+3. **Skip work nobody reads.**
+   - Two conditions must hold:
+     - every reader of the `WhoIs` result at `tierra.c:578` is shown to
+       need only the same-cell answer when `ThreadAnalysis` is off. The
+       readers are `GetCurGene` and `thrdana.c`;
+     - G1 passes with the genebank on.
+   - Only then compute the foreign-cell part lazily. It is not dropped
+     just because thread analysis is off.
    - The same applies to `AllocThrdAnaEvent` and its siblings, which show
      about 1 % in the profile with analysis off.
-3. **No string compares at run time.**
+4. **No string compares at run time.**
    - Resolve the mnemonics from `opcode.map` into an `enum` once, at load
      time.
    - Replace every `strcmp` against mnemonic strings on execution paths
      (the `decode.c` `surf` and `getipp` branches, `FindPutCell`, and the
      sites behind the `TimeSlice` samples) with enum compares.
-4. **Template search with AVX2.**
+5. **Template search with AVX2.**
    - This step is done only if `ctemplate` or `adrfindtmp` are still
-     significant after steps 1-3.
+     significant after steps 1-4.
    - It searches the complement `nop0`/`nop1` pattern 32 slots at a time:
      `vpcmpeqb`, then `vpmovmskb`, then `tzcnt` forward or `lzcnt`
      backward (BMI1).
@@ -441,12 +556,6 @@ Each step is profiled again before the next one is chosen.
      Dispatch uses `__builtin_cpu_supports("avx2")` at startup, so a
      non-AVX2 host runs the same results. A test compares both versions on
      random soups and on recorded soups.
-5. **Genome hashing.**
-   - Find how the genebank hashes genomes for lookup.
-   - If the hash value never reaches an output file or the order of
-     genotype naming, replace it with CRC32C (SSE4.2 `crc32`). The lab
-     measured hardware CRC32C at about 16x a table version.
-   - If the hash value is visible in any output, leave the hash as it is.
 6. **Interpreter dispatch.**
    - Measure `branch-misses` per virtual instruction first.
    - Haswell predicts the indirect jump into each instruction handler well
@@ -471,6 +580,11 @@ Each step is profiled again before the next one is chosen.
 - **RDRAND.** It is not deterministic.
 - **TSX.** It is not present on this CPU (`rtm`/`hle` absent), and nothing
   needs it.
+- **CRC32C for the genome hash.** The hash is part of the file format:
+  - `genio.c:676` copies it into the archive index;
+  - `genebank_xdr.c:78` serializes it.
+
+  It stays unchanged.
 - **Vectorizing the instruction loop itself.** Each creature's
   instructions are serially dependent.
 
@@ -505,16 +619,41 @@ issues a few commands.
    - **Statistics sample:** the fields in the stdout report.
    - **Genome:** decoded instructions for a genotype, using the same
      decode path as `arg`.
-4. **Commands, GUI to simulator:** pause, resume, step N instructions, and
+4. **Flow control.** The simulator never blocks on a client. A slow or
+   stalled client cannot change the run.
+   - Every snapshot carries a frame ID and the `InstExe` at which it was
+     taken.
+   - A soup map is 240 KB at the default size. It is sent in bounded
+     chunks, for example 16 KB, and each chunk carries the frame ID and
+     its offset.
+   - Each client has a bounded send queue.
+     - When the queue is full, whole pending snapshot frames are
+       dropped, oldest first. The next frame states how many were
+       dropped.
+     - A frame that has started sending is either completed or abandoned
+       as a whole.
+   - **Command acknowledgements and error replies are never dropped.**
+     - They use a separate small queue, which is always sent first.
+     - If that queue overflows, the client is disconnected and the run
+       continues.
+   - The frame format is also the replay recording format (Phase 5).
+5. **Commands, GUI to simulator:** pause, resume, step N instructions, and
    save soup through the existing save path. Later possibly inject a
    genome from a `.gen` file. Any command that changes the run is logged
    in `tierra.log`.
-5. **Non-perturbation gate.** A run with an observer attached and
-   requesting snapshots must be identical to the same run without one.
-   The observer must not consume RNG values, change slice order or touch
-   reaper state.
-6. **Headless test client.** `tierra-observe --dump` prints messages for
-   tests and for debugging without the GUI.
+6. **Non-perturbation gate (G5).** The same case runs three times:
+   - with no client;
+   - with a client that requests snapshots at the maximum rate and reads
+     them;
+   - with a client that connects, requests snapshots and never reads.
+
+   All three must finish with identical evolutionary outputs, meaning the
+   G1 artifacts. The observer must not consume RNG values, change slice
+   order or touch reaper state.
+7. **Headless test client.**
+   - `tierra-observe --dump` prints messages for tests and for debugging
+     without the GUI.
+   - `tierra-observe --record FILE` writes the received frames to a file.
 
 Shared memory with a seqlock is the fallback if socket snapshots are
 measurably too slow. It is not built unless that is measured.
@@ -542,9 +681,11 @@ runs, then adds live mode.
 5. **Run controls.** A header bar with connect, pause, step, speed and the
    live statistics.
 6. **Replay.**
-   - The simulator can record snapshots and statistics to a file.
-   - The GUI opens finished runs from that file, or from a genebank
-     directory and `tierra.log`.
+   - The GUI opens frame recordings from Phase 4
+     (`tierra-observe --record`), so GUI work starts from real recorded
+     runs.
+   - It also opens finished runs from a genebank directory and
+     `tierra.log`.
 7. **Later:** a phylogeny view built from the parent links in the
    genebank.
 
@@ -561,7 +702,12 @@ dark style and HiDPI through libadwaita.
 - The `license.h` notice stays unaltered in every kept source file.
 - Notify the principal author before publishing modified sources (see
   Licensing).
-- Tag the first modernized release on `fedora-build` once all gates pass.
+- **First release (D12).**
+  - It contains the single-soup C23 core, an `arg` compatible with V6.02
+    archives, the observer interface and the GTK GUI.
+  - It is tagged on `fedora-build` when G0-G5 and GR pass.
+  - Phases 7, 8 and 9 are later extensions. They follow their own gates,
+    such as G7, and do not delay the release.
 
 ## Phase 7: multiple soups on one machine
 
@@ -733,14 +879,17 @@ model on top of the C23 core.
 
 | Gate | Applies after | Pass condition |
 | --- | --- | --- |
-| G0 determinism | Phase 0 | R0-R3 identical on two runs |
-| G1 identical | every commit in Phases 1-3 | R0-R3 identical to the reference |
-| G2 codec | Phase 2 | every `.gen` round-trips byte-exact, and matches libtirpc |
+| G0 determinism | Phase 0 | every case in `ref/cases.tsv` identical on two runs, from a clean checkout |
+| GR resume | Phase 0, then every phase exit | the resumed run is identical to the uninterrupted run in soup, RNG state, log after the resume point, genebank and statistics |
+| G1 identical | every commit in Phases 1-3 | `tools/compare-ref --all` reports `IDENTICAL` against the host's reference |
+| G2 codec | Phase 2c | every `.gen` round-trips byte-exact. Old and new `arg` read each other's archives and write identical bytes from identical input |
 | G3 warnings | Phase 3 | zero warnings, GCC 16 and Clang, `-Werror` |
-| G4 sanitizers | Phase 3 | ASan+UBSan clean on short R0, no uninitialized reads |
+| G4 sanitizers | Phase 3 | ASan+UBSan clean on short R0 and on R1 `si1`-`si3`. The `ad`/`mo` unit test passes, including `ad(INT_MIN) == 23648`. No uninitialized reads |
 | G4b performance | each Phase 3b step | G1 identical, measured before/after recorded |
-| G5 non-perturbation | Phase 4 | observed run identical to unobserved run |
+| G5 non-perturbation | Phase 4 | three runs identical: no client, reading client, stalled client |
 | G7 multi-soup | Phase 7 | identical across repeated runs and across CPU placements |
+
+The first release needs G0-G5 and GR (D12). G7 belongs to Phase 7.
 
 ## Risks
 
