@@ -11,9 +11,6 @@
 #include "tieaudsrv.h"
 #endif /* TIEAUDIO */
 
-#ifdef BGL
-#include "tbgl.h"
-#endif /* BGL */
 
 /*
  * CheckGenotype(ce, flags, lsiz_sl, lsl)
@@ -181,10 +178,10 @@ void DivGenBook(cp, InstExe, reaped, mom, same, disk, mutflag)
 #ifdef MICRO
     ChkBrkBd();
 #endif /* MICRO */
-#if defined(BGL)||(FRONTEND==BASIC)
+#if (FRONTEND==BASIC)
     if((!mom)&&HistoInEffect())
         query_spec_d(si, nc->d.gi);
-#endif /* defined(BGL)||(FRONTEND != STDIO) */
+#endif /* (FRONTEND != STDIO) */
 /* this might be a good place to keep track of multiple parental genotypes */
     if (reaped)
     {   maxp = (float) tgl->pop / (float) NumCells;
@@ -395,10 +392,10 @@ void ReapGenBook(cp, mutflag)
     if ((!sl[si]->num_c))
         NumSizes--;
 
-#if defined(BGL)||(FRONTEND==BASIC)
+#if (FRONTEND==BASIC)
     if(HistoInEffect())
         query_spec_d(si, gi);
-#endif /* defined(BGL)||(FRONTEND==BASIC) */
+#endif /* (FRONTEND==BASIC) */
 }
 
 /*

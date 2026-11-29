@@ -14,9 +14,6 @@
 #include "tieaudsrv.h"
 #endif /* TIEAUDIO */
 
-#ifdef BGL
-#include "tbgl.h"
-#endif /* BGL */
 
 
 I8s corefile[120];
@@ -2521,22 +2518,6 @@ I32s alterflag, MonReq, buflen;
 
 #endif /* NETTYPE == TCP */
 
-#ifdef BGL
-        if (!strncmp((char *)data, (char *)"TrackNormLike", 13))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TrackNormLike");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TrackNormLike);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"TrackNormLike = %d", &TrackNormLike);
-            vqu.type = 'i';
-            vqu.i = TrackNormLike;
-            rtncode=1;
-            break;
-        }
-#endif /* BGL */
 
 #endif /* NET */
         break;
@@ -2680,9 +2661,6 @@ void tieinitvar()
     tvWait.tv_sec=0;  /* time out for select */
     tvWait.tv_usec=0;
     NetWriteSoupFlg=0;
-#ifdef BGL
-    MigrBufReset();
-#endif /* BGL */
 #endif /* NET */
 
 #ifdef MEM_PROF
@@ -2713,10 +2691,8 @@ void GetSoup(argc, argv)
     struct hostent *LocalHost;
     struct in_addr LocalHostAddr;
     I8s tmpbuf1[39], tmpbuf2[39];
-#ifndef BGL
     I32s QLEN = 5;
     I8s MonPortStr[7];
-#endif /* BGL */
     I8s LocalPortStr[7];
 #endif /* NET */
 #ifdef SIGBLOCK       
@@ -2923,8 +2899,8 @@ void GetSoup(argc, argv)
     if (DivSameGen)
         DivSameSiz = 1;
 
-#if defined(NET)||defined(BGL)||defined(TIEAUDIO)
-#endif /* defined(NET)||defined(BGL) */
+#if defined(NET)||defined(TIEAUDIO)
+#endif /* defined(NET) */
 
 #ifdef TIEAUDIO
     OpnTieAud();
@@ -2990,7 +2966,6 @@ void GetSoup(argc, argv)
     tsprintf((char *)(&(LocalPortStr[0])), "%hu", LocalPort);
     tsprintf((char *)(&(Fbuf[0])), "LocalPort=%hu\n", LocalPort);
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-#ifndef BGL
     tsprintf(MonPortStr, "%hu", MonPort);
     MonSockUDP = (I32s)passiveUDP(MonPortStr);
     tsprintf((char *)(&(Fbuf[0])), "MonSockUDP = %d\n", MonSockUDP);
@@ -2998,7 +2973,6 @@ void GetSoup(argc, argv)
     MonSockTCP = (I32s)passiveTCP(MonPortStr, QLEN);
     tsprintf((char *)(&(Fbuf[0])), "MonSockTCP = %d\n", MonSockTCP);
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* BGL */
     FD_ZERO(&Afds);
     FD_ZERO(&Wfds);
     FD_ZERO(&Efds);
@@ -3051,9 +3025,6 @@ void GetSoup(argc, argv)
     }
     tfclose(inf);
 
-#ifdef BGL
-    TBglTierraSet();
-#endif /* BGL */
 
 
 /* added to GetSoup from old tierra.c */
@@ -3624,9 +3595,6 @@ void WriteSoup(close_disk)
     tfprintf(ouf, "LocalPort = %hu\n", LocalPort);
     tfprintf(ouf, "AutoAddIPMap = %d\n", AutoAddIPMap);
     tfprintf(ouf, "AutoRemIPMap = %d\n", AutoRemIPMap);
-#ifdef BGL
-    tfprintf(ouf, "TrackNormLike = %d\n", TrackNormLike);
-#endif /* BGL */
 #endif /* NET */
 
     tfprintf(ouf, "\n# environmental variables:\n\n");

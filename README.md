@@ -39,17 +39,9 @@ cd ..
 HOSTNAME=localhost ./tierra si0
 ```
 
-To visualize the Tierra runnning process, use Beagle Explorer.  
-Open new terminal and run following commands:
-```sh
-# Build Beagle Explorer
-cd ../Bglclnt/
-make -f Makefile.Bgl clean
-make -f Makefile.Bgl
-
-# Run Beagle Explorer
-HOSTNAME=localhost ./bgl-GUI_X11-Linux
-```
+The Beagle Explorer client is part of the `main` and `v6.02-original`
+branches. The `fedora-build` branch has removed it; a new GUI is planned
+(see `docs/modernization-plan.md`).
 For more detail, see [Tierra.doc](https://github.com/bioerrorlog/Tierra/blob/main/Tierra.doc).
 
 ### Building on Fedora 44
@@ -62,13 +54,11 @@ sudo dnf install -y gcc make ncurses-devel libXt-devel libXaw-devel libtirpc-dev
 ./build-fedora.sh
 ```
 
-The script builds `tierra/` and the Beagle Explorer X11 client
-(`Bglclnt/bgl-GUI_X11-Linux`) without source changes: it compiles with
-`-std=gnu89` and `-DSHADOW` (needed by instruction set 1), takes XDR from
-libtirpc, and adds a `<termio.h>` shim from `compat/`. All changes against
-V6.02 are listed in `CHANGES.md`. Avoid `make clean` in either directory, because it deletes the
-tracked rpcgen outputs. See the comments in `build-fedora.sh`. Run both
-programs as shown above. On a Wayland desktop the client runs under XWayland.
+The script builds `tierra/`. It compiles with `-std=gnu89` and `-DSHADOW`
+(needed by instruction set 1), takes XDR from libtirpc, and adds a
+`<termio.h>` shim from `compat/`. All changes against V6.02 are listed in
+`CHANGES.md`. Avoid `make clean`, because it deletes the tracked rpcgen
+outputs. See the comments in `build-fedora.sh`. Run Tierra as shown above.
 
 ## Running Tierra (Video)
 

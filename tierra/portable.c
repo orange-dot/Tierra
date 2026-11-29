@@ -17,19 +17,12 @@
 static I32s SetEndianType P_((void));
 #endif /* SETENDIAN */
 
-#ifndef BGL_CLNT
 
 #ifdef POSIX
 #include <sys/utsname.h>
 #endif /* POSIX */
 
 
-#ifdef BGL
-#ifdef TIERRA
-#include "tbgl.h"
-extern void BglError P_((I32s, I32s, I32s, I8s*));
-#endif /* TIERRA */
-#endif /* BGL */
 
 
 #ifdef NET
@@ -964,10 +957,6 @@ int status;
     }
 #endif /* NET */
 
-#ifdef BGL
-    tfree(BglVarBuf,TBglVarNumMax*sizeof(BglVarSt),12310);
-    tfree(BglMessageBuf,BGL_MAX_MES*sizeof(BglMessageSt),12311);
-#endif /* BGL */
 
     if (tfp_log)
     {
@@ -1014,21 +1003,12 @@ I32s sleepintrvl;
 
         while(!KEYHIT())
         {
-#ifdef BGL
-            if (MC_step == -1L)
-                TBglRecvFunc(BGL_NONBLOCK);
-            else
-                break;
-#endif /* BGL */
             if(starttime)
                 strttme=(*starttime)();
             if(((tietime(NULL)-strttme)<sleepintrvl)&&
                 (strttme>tiestrtme))
             {
 #ifdef NET
-#ifdef BGL
-                MigrSleepMesg();
-#endif /* BGL */
 #endif /* NET */
 
                 sleep(1);
@@ -1760,9 +1740,8 @@ I8s *Int2Lbl(i)
     return s;
 }
 #endif /* defined(TIERRA)||defined(PROBE) */
-#endif /* BGL_CLNT */
 
-#if defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR)
+#if defined(TIERRA)||defined(CLSTRSRVR)
 
 #ifdef SIGBLOCK
 /*
@@ -1862,10 +1841,10 @@ I32s sigval;
 }
 #endif /* QRYSIGNALHNDLR */
 #endif /* SIGBLOCK */
-#endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
+#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
-#if defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR)
-#if defined(NET)||defined(BGL)
+#if defined(TIERRA)||defined(CLSTRSRVR)
+#if defined(NET)
 
 /*
  * tgethostbyaddr - get hostent structure given host ip address
@@ -2016,10 +1995,8 @@ struct sockaddr *name;
 
 #ifdef NET
 #if NETTYPE == TCP
-#ifndef BGL_CLNT
     fd_set wrtfds, rdfds;
     struct timeval tmeout;
-#endif /* BGL_CLNT */
 #endif /* NETTYPE == TCP */
 #endif /* NET */
 
@@ -2035,9 +2012,7 @@ struct sockaddr *name;
 
 #ifdef NET
 #if NETTYPE == TCP
-#ifndef BGL_CLNT
     rtnval=SockBlkCtl(s, 0);
-#endif /* BGL_CLNT */
 #endif /* NETTYPE == TCP */
 #endif /* NET */
 
@@ -2045,15 +2020,12 @@ struct sockaddr *name;
     {   cnctrtn=connect(s, name, namelen);
         cncterrno=errno;
 
-#if (defined(NET)&&(NETTYPE == TCP))||defined(BGL_CLNT)
-#ifndef BGL_CLNT
+#if (defined(NET)&&(NETTYPE == TCP))
         if((rtnval=SockBlkCtl(s, 1))>=0)
         {
-#endif /* BGL_CLNT */
             if(cnctrtn<0)
                 if(cncterrno==EINPROGRESS)
                 {
-#ifndef BGL_CLNT
                     FD_ZERO(&rdfds);
                     FD_ZERO(&wrtfds);
                     FD_SET(s, &rdfds);
@@ -2074,18 +2046,13 @@ struct sockaddr *name;
                            rtnval=0;
                     else
                         rtnval=0;
-#else /* BGL_CLNT */
-                    rtnval=cnctrtn;
-#endif /* BGL_CLNT */
                 }
                 else
                     rtnval=cnctrtn;
             else
                 rtnval=cnctrtn;
-#ifndef BGL_CLNT
         }
-#endif /* BGL_CLNT */
-#endif /* (defined(NET)&&(NETTYPE == TCP))||defined(BGL_CLNT) */
+#endif /* (defined(NET)&&(NETTYPE == TCP)) */
     }
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
@@ -2114,9 +2081,9 @@ I8s *name, *proto;
 
     return rtnval;
 }
-#endif /* defined(NET)||defined(BGL) */
+#endif /* defined(NET) */
 
-#if defined(NET)||defined(BGL)||defined(TIEAUDIO)
+#if defined(NET)||defined(TIEAUDIO)
 
 /*
  * tgetprotobyname - get protoent structure by protocol name
@@ -2462,7 +2429,7 @@ I32s namelen;
 
    return rtnval;
 }
-#endif /* defined(NET)||defined(BGL)||defined(TIEAUDIO) */
+#endif /* defined(NET)||defined(TIEAUDIO) */
 
 
 
@@ -2518,11 +2485,11 @@ I32s fd, cmd, arg;
 
    return rtnval;
 }
-#endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
+#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(BGL_CLNT)||\
+    defined(PROBE)||\
     defined(CLSTRSRVR)||defined(SOUPUPDTRC)
 
 #ifdef HAVE_STDARG_H
@@ -3328,31 +3295,24 @@ I32s errlbl,fatal;
 char *errmsg;
 {	int sverrno;
 #if !defined(ARGTIE)&&!defined(PROBE)&&!defined(THREADTREE)&&\
-    !defined(GENALIGN)&&!defined(BGL_CLNT)&&!defined(SOUPUPDTRC)
+    !defined(GENALIGN)&&!defined(SOUPUPDTRC)
     char syserrtxt[256];
 #endif /* !defined(ARGTIE)&&!defined(PROBE)&&!defined(THREADTREE)&&
-       !defined(GENALIGN)&&!defined(BGL_CLNT)&&!defined(SOUPUPDTRC) */
+       !defined(GENALIGN)&&!defined(SOUPUPDTRC) */
 
     sverrno=errno;
 #if defined(ARGTIE)||defined(PROBE)||defined(THREADTREE)||\
-    defined(GENALIGN)||defined(BGL_CLNT)||defined(SOUPUPDTRC)
+    defined(GENALIGN)||defined(SOUPUPDTRC)
     tfprintf(stderr,"%s\n", (errmsg)?errmsg:(strerror(sverrno)));
     if(fatal)
         exit(sverrno);
 #else /* defined(ARGTIE)||defined(PROBE)||
-         defined(THREADTREE)||defined(GENALIGN)||
-         defined(BGL_CLNT)||defined(SOUPUPDTRC) */
-#ifndef BGL_CLNT
+         defined(THREADTREE)||defined(GENALIGN)||defined(SOUPUPDTRC) */
     if(!errmsg)
         strcpy(&(syserrtxt[0]),(errmsg)?errmsg:(strerror(sverrno)));
     FEError(-1*errlbl, (fatal)?EXIT:NOEXIT,NOWRITE,&(syserrtxt[0]));
-#else /* BGL_CLNT */
-    BglError(-1*errlbl, (fatal)?EXIT:NOEXIT,
-        (fatal)?WRITE:NOWRITE,&(syserrtxt[0]));
-#endif /* BGL_CLNT */
 #endif /* defined(ARGTIE)||defined(PROBE)||
-          defined(THREADTREE)||defined(GENALIGN)||
-          defined(BGL_CLNT)||defined(SOUPUPDTRC) */
+          defined(THREADTREE)||defined(GENALIGN)||defined(SOUPUPDTRC) */
 }
 
 /*
@@ -3555,5 +3515,5 @@ void *threcalloc(ptr, nsiz, osiz, label)
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(BGL_CLNT)||
+          defined(PROBE)||
           defined(CLSTRSRVR)||defined(SOUPUPDTRC) */

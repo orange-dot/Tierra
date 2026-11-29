@@ -3,8 +3,8 @@
 # integer value
 PLOIDY=1
 
-# bgl/basic/stdio
-FRONTEND=bgl
+# basic/stdio
+FRONTEND=stdio
 
 # yes/no
 DEBUG=yes
@@ -96,15 +96,6 @@ else # NETTYPE
 TIEBASNAM1+=tiecommtcp
 endif # NETTYPE
 endif # NET
-ifeq ($(FRONTEND),bgl)
-BGLHOME = ../
-BGLCOMHOME = $(BGLHOME)Bglcom/
-BGLSERVHOME = $(BGLHOME)Bglserv/
-TIEBASNAM1+=$(strip $(BGLSERVHOME)tbgl_com $(BGLSERVHOME)tbgl_dat \
-    $(BGLSERVHOME)tbgl_proc $(BGLCOMHOME)bgl_dat_xdr \
-    $(BGLCOMHOME)bglcode $(BGLCOMHOME)bglnet \
-    $(BGLCOMHOME)bglprint $(BGLCOMHOME)bgltcp)
-endif # FRONTEND
 TIEBASNAM=$(TIEBASNAM1) $(COMBASNAM)
 ifeq ($(NET),yes)
 TIEBASNAM+=$(NETXDRBASNAM)
@@ -122,11 +113,7 @@ endif # NET
 ifeq ($(FRONTEND),basic)
 TIECFLAGS+=-DFRONTEND=1
 else # FRONTEND
-ifeq ($(FRONTEND),bgl)
-TIECFLAGS+=-I$(BGLSERVHOME) -I$(BGLCOMHOME) -DBGL -DBGL_SERV
-else # FRONTEND
 TIECFLAGS+=-DFRONTEND=0
-endif # FRONTEND
 endif # FRONTEND
 TIEOBJS1=$(addsuffix .@OBJEXT@,$(TIEBASNAM1))
 
@@ -139,12 +126,6 @@ ARGOBJS=$(ARGSRCS:.c=.@OBJEXT@)
 ARGCFLAGS=$(COMCFLAGS) -DARGTIE
 ARGOBJS1=$(addsuffix .@OBJEXT@,$(ARGBASNAM1))
 
-ifeq ($(FRONTEND),bgl)
-TBGLPASSWDEXE = tbglpasswd
-TBGLPASSWDSRCS=$(addsuffix .c,$(TBGLPASSWDEXE))
-TBGLPASSWDOBJS=$(TBGLPASSWDSRCS:.c=.@OBJEXT@)
-TBGLPASSWDCFLAGS=$(COMCFLAGS) -DTBGLPASSWD
-endif # FRONTEND
 
 DIFFSCANEXE = diffscan
 DIFFSCANSRCS=$(addsuffix .c,$(DIFFSCANEXE))
@@ -282,9 +263,6 @@ programs: $(strip $(TIEEXE) $(ARGEXE) $(DIFFSCANEXE) $(RESEQEXE) \
           $(GENALIGNEXE) $(THREADTREEEXE) $(PROBEEXE) \
           $(SOUPUPDTRCEXE))
 
-ifeq ($(FRONTEND),bgl)
-programs: $(TBGLPASSWDEXE)
-endif # FRONTEND
 
 ifeq ($(NET),yes)
 programs: $(LOG2IPMAPEXE)
@@ -308,10 +286,6 @@ $(TIEEXE): $(TIEOBJS)
 $(ARGEXE): $(ARGOBJS)
 	$(CC) $(LDFLAGS) $^ @ARGLDLIBS@ -o $@
 
-ifeq ($(FRONTEND),bgl)
-$(TBGLPASSWDEXE): $(TBGLPASSWDOBJS)
-	$(CC) $(LDFLAGS) $^ @TBGLPASSWDLDLIBS@ -o $@
-endif # FRONTEND
 
 $(DIFFSCANEXE): $(DIFFSCANOBJS)
 	$(CC) $(LDFLAGS) $^ -o $@
@@ -381,11 +355,6 @@ ifeq ($(NETTYPE),udp)
                $(MAKEFILE)_$(TIEUDPTNLCEXE).d)
 endif # NETTYPE
 endif # NET
-ifeq ($(FRONTEND),bgl)
-	-$(RM) $(strip $(TBGLPASSWDEXE) $(TBGLPASSWDOBJS) \
-               $(MAKEFILE)_$(TBGLPASSWDEXE).d \
-               $(BGLCOMHOME)bgl_dat_xdr.c $(BGLCOMHOME)bgl_dat_xdr.h)
-endif # FRONTEND
 ifeq ($(TIEAUDIO),yes)
 
 	-$(RM) $(strip $(TIEAUDCLEXE) $(TIEAUDCLOBJS) \
@@ -403,9 +372,6 @@ ifeq ($(NETTYPE),udp)
 $(MAKEFILE)_$(TIEEXE).d: datpkt.h
 endif # NETTYPE
 endif # NET
-ifeq ($(FRONTEND),bgl)
-$(MAKEFILE)_$(TIEEXE).d: $(BGLCOMHOME)bgl_dat_xdr.h
-endif # FRONTEND
 	$(CC) -M $(TIECFLAGS) -c $(TIESRCS) > $@
 
 $(MAKEFILE)_$(ARGEXE).d: $(ARGSRCS) genebank.h tiexdrcom.h
@@ -414,18 +380,6 @@ $(MAKEFILE)_$(ARGEXE).d: mesg.h
 endif # NET
 	$(CC) -M $(ARGCFLAGS) -c $(ARGSRCS) > $@
 
-ifeq ($(FRONTEND),bgl)
-$(MAKEFILE)_$(TBGLPASSWDEXE).d: $(TBGLPASSWDSRCS)
-	$(CC) -M $(COMCFLAGS) -c $(TBGLPASSWDSRCS) > $@
-$(TBGLPASSWDOBJS):
-	$(CC) -c $(TBGLPASSWDCFLAGS) $(subst .@OBJEXT@,.c,$@)
-$(BGLCOMHOME)bgl_dat_xdr.c: $(BGLCOMHOME)bgl_dat_xdr.x
-	-$(RM) $(BGLCOMHOME)$@
-	rpcgen $(RPCGENFLAGS) -c -o $(BGLCOMHOME)$@ $<
-$(BGLCOMHOME)bgl_dat_xdr.h: $(BGLCOMHOME)bgl_dat_xdr.x
-	-$(RM) $(BGLCOMHOME)$@
-	rpcgen $(RPCGENFLAGS) -h -o $(BGLCOMHOME)$@ $<
-endif # FRONTEND
 
 $(MAKEFILE)_$(DIFFSCANEXE).d: $(DIFFSCANSRCS)
 	$(CC) -M $(COMCFLAGS) -c $(DIFFSCANSRCS) > $@
@@ -512,9 +466,6 @@ ifneq ($(MAKECMDGOALS),clean)
     $(MAKEFILE)_$(SOUPUPDTRCEXE).d \
     $(MAKEFILE)_$(PROBEEXE).d)
 
-ifeq ($(FRONTEND),bgl)
--include $(MAKEFILE)_$(TBGLPASSWDEXE).d
-endif # FRONTEND
 
 ifeq ($(NET),yes)
 -include $(MAKEFILE)_$(LOG2IPMAPEXE).d

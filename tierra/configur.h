@@ -29,11 +29,11 @@
 /* #define DYNIPADR */  /* define for dynamically assigned ip address */
 #endif
 
-#if defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR)
+#if defined(TIERRA)||defined(CLSTRSRVR)
 #ifndef MEM_CHECKER
 #define SIGBLOCK
 #endif /* MEM_CHECKER */
-#endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
+#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
 #define STACK_SIZE 10
 #ifdef SHADOW

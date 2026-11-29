@@ -9,9 +9,6 @@
 #include "tierra.h"
 #include "globals.h"
 
-#ifdef BGL
-#include "tbgl.h"
-#endif /* BGL */
 
 #if PLOIDY > 1
 static void JumpTrack P_((void));
@@ -1248,10 +1245,6 @@ void halt()
         CellHalt = 1;
         ThrdAnaDatColl(1,0, is.oip);
 #ifdef NET
-#ifdef BGL
-        if (ce->d.BglTrack.node) /* this cell currently being tracked */
-            MigrDeathMesg(ce);
-#endif /* BGL */
 #endif /* NET */
         ReapCell(ce, REAP_HALT);
         return;
@@ -2370,11 +2363,6 @@ void migrate()
                 ce->c.c->fl.E=0;
                 if(NEject(ce, index, is.sval3))
                 {
-#ifdef BGL
-                    /* this cell currently being tracked */
-                    if (ce->d.BglTrack.node)
-                        MigrMigrateMesg(ce, index);
-#endif /* BGL */
                     is.oi32a=IPMap[index].address.node;
 #ifdef USE_PORT
                     is.oport=IPMap[index].address.portnb;
@@ -2390,11 +2378,6 @@ void migrate()
         else
         {
             ce->c.c->fl.E=0;
-#ifdef BGL
-            /* this cell currently being tracked */
-            if(ce->d.BglTrack.node)
-                MigrDeathMesg(ce);
-#endif /* BGL */
             is.oi32a=IPMap[index].address.node;
 #ifdef USE_PORT
             is.oport=IPMap[index].address.portnb;
@@ -2792,10 +2775,6 @@ I32s  whichmap;
                             ntohs(IPMap[index].address.portnb));
                     }
                     FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-#ifdef BGL
-                    TBgl_make_femessages(&(Fbuf[0]),
-                        strlen((const char *)(&(Fbuf[0]))));
-#endif /* BGL */
 
 #ifdef TIERRA
 #if FRONTEND == BASIC

@@ -16,11 +16,7 @@
 
 #include "license.h"
 
-#ifdef BGL
-#include "../Bglcom/bgl_dat_xdr.h"
-#endif /* BGL */
 
-#ifndef BGL_CLNT
 
 #ifdef TIERRA
 extern I32s alive;          /* run simulator alive * 1,000,000 instructions */
@@ -384,10 +380,6 @@ extern I32s InstExeUpdFreq;
 EXTERN I32s InstExeUpdNow;
 extern I16u MonPort;            /* Port Number of Network Monitor */
 extern I16u MigrCtrlPort;       /* Port Number for Beagle short connection */
-#ifdef BGL
-extern I32s TrackNormLike;      /* more for size tracking and gene tracking */
-EXTERN BglMessageSt* BglMessageBuf;     /* Buffer for BglMessageBuf */
-#endif /* BGL */
 #endif /* TIERRA */
 
 #if defined(TIERRA)||defined(CLSTRSRVR)
@@ -548,36 +540,35 @@ extern I32s NumCells;    /* present number of cells in soup */
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(PROBE)||defined(CLSTRSRVR) */
 
-#endif /* BGL_CLNT */
 
-#if defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR)
+#if defined(TIERRA)||defined(CLSTRSRVR)
 #ifdef SIGBLOCK
 EXTERN sigset_t SigSet;
 #endif /* SIGBLOCK */
-#endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
+#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(BGL_CLNT)||defined(SOUPUPDTRC)
+    defined(PROBE)||defined(SOUPUPDTRC)
 EXTERN I32s InstNum;      /* number of instructions in set */
 EXTERN I8s Buf85[85];    /* nice global text buff for all sorts of messages */
 EXTERN I8s Buf85a[85];   /* nice global text buff for all sorts of messages */
 EXTERN I8s Buf85b[85];   /* nice global text buff for all sorts of messages */
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(BGL_CLNT)||
+          defined(PROBE)||
           defined(SOUPUPDTRC) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(BGL_CLNT)||\
+    defined(PROBE)||\
     defined(CLSTRSRVR)||defined(SOUPUPDTRC)
 extern I32s XDRBufMaxSize; /* max XDR encode/decode buffer size */
 EXTERN I8s Fbuf[90]; /* global text buff for FEPrintf & FEError messages */
 EXTERN I8s Buff[120];    /* nice global text buff for all sorts of messages */
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(BGL_CLNT)||
+          defined(PROBE)||
           defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
 
 #endif /* LEXTERN_H */

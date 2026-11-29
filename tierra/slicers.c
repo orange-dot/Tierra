@@ -159,10 +159,6 @@ void SlicerQueue()
         ce->d.repinst > RepInst * LazyTol)
     {
 #ifdef NET
-#ifdef BGL
-        if (ce->d.BglTrack.node) /* this cell currently being tracked */
-            MigrDeathMesg(ce);
-#endif /* BGL */
 #endif /* NET */
         ReapCell(ce, REAP_LAZY);
     }
@@ -206,10 +202,6 @@ void RanSlicerQueue()
         ce->d.repinst > RepInst * LazyTol)
     {
 #ifdef NET
-#ifdef BGL
-        if (ce->d.BglTrack.node) /* this cell currently being tracked */
-            MigrDeathMesg(ce);
-#endif /* BGL */
 #endif /* NET */
         ReapCell(ce, REAP_LAZY);
     }

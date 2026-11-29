@@ -1,7 +1,7 @@
 #!/bin/bash
 # ref-setup: prepare one reference case from ref/cases.tsv.
 #
-#   tools/ref-setup [-a ARG] CASE DIR   create DIR with si, gb/ and etc/ for
+#   tools/ref-setup [-a ARG] CASE DIR   create DIR with si and gb/ for
 #                                       CASE, and verify the input hashes
 #   tools/ref-setup [-a ARG] -h CASE    print the input hashes of CASE as they
 #                                       are now, in case-file column order
@@ -96,7 +96,6 @@ if [ "$set" != - ]; then
     for kv in ${set//,/ }; do set_key "$work/si" "${kv%%=*}" "${kv#*=}"; done
 fi
 rm -f "$work/gb"/*.tie
-cp -r "$root/tierra/etc" "$work/"
 
 mkdir -p "$2"
 cp -r "$work/." "$2/"

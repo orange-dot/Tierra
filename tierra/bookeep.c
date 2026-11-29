@@ -8,9 +8,6 @@
 #include "tierra.h"
 #include "globals.h"
 
-#ifdef BGL
-#include "tbgl.h"
-#endif /* BGL */
 
 /*
  * n a m e
@@ -29,12 +26,6 @@ I32s eject;
 {   I8s same = 0;
     I32s flag;
 #ifdef NET
-#ifdef BGL
-    BglTrackFlag migr;
-    I32s size;
-    GList *tgl;
-    I8s               label[4];
-#endif /* BGL */
 #endif /* NET */
 
     LastDiv = InstExe;
@@ -103,50 +94,6 @@ I32s eject;
     }
     nc->d.birthtime = (I32s) tietime(NULL);
 #ifdef NET
-#ifdef BGL
-    if (MigrStartGet(&migr, &(nc->d.gen))) /* we need a new cell to track */
-    {   nc->d.BglTrack.node    = migr.node;
-        nc->d.BglTrack.portnb  = migr.portnb;
-        nc->d.BglTrack.session = migr.session;
-        strcpy((char *)(&(nc->d.BglTrack.param[0])),
-            (const char *)(&(migr.param[0])));
-
-        if (MigrStopGet(migr))
-        {   MigrToolTerminateMesg(nc, M_normal);
-            nc->d.BglTrack.node=0;
-            nc->d.BglTrack.portnb=0;
-            nc->d.BglTrack.session=0;
-            nc->d.BglTrack.param[0]='\0';
-        }
-        else
-        {   if((sscanf((const char *)(&(migr.param[0])),
-                (const char *)"%d%3s", &size, label) == 2)&&
-                (label[0] <= 'z') && (label[0] >= 'a')&&
-                (label[1] <= 'z') && (label[1] >= 'a') &&
-                (label[2] <= 'z') && (label[2] >= 'a'))
-                if (TrackNormLike)
-                {   tgl=sl[nc->d.gen.size]->g[nc->d.gi];
-                    if (!IsBit(tgl->bits, 0)) /* if name is not permanent */
-                    {   SetBit(&tgl->bits, 0, 1);
-                        SetBit(&tgl->bits, 1, 0);
-                        extract(nc->d.gen.size, 0, nc->d.gi, 0);
-                    }
-                }
-            /* fprintf(stderr, "%d\n", nc->d.hash); */
-            MigrationTrackCount++;
-            if (eject != -1)
-                MigrToolRemotbirthMesg(nc);
-            else
-                MigrToolBirthMesg(nc);
-        }
-    }
-    else
-    {   nc->d.BglTrack.node=0;
-        nc->d.BglTrack.portnb=0;
-        nc->d.BglTrack.session=0;
-        nc->d.BglTrack.param[0]='\0';
-    }
-#endif /* BGL */
 #endif /* NET */
     mc->d.repinst++;
     if(mc->d.mov_daught)

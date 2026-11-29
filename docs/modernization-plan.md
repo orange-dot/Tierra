@@ -424,6 +424,31 @@ Remove in small commits. Run the gate after each one.
      changes them (see `build-fedora.sh`).
 3. Beagle (D1): `Bgl*/` and the `FRONTEND=bgl` paths in `tierra.c` and
    `frontend.c`. This removes the hard-coded Beagle password files.
+   - **Done 2026-11-29.** The details are in `CHANGES.md`.
+   - **The check, in two parts.**
+     - **Behaviour.** A `FRONTEND=stdio` build of the unchanged source
+       matched the reference in every artifact except `run.out`.
+       - There, the stdio frontend's "Press any key to continue" prompt
+         after each warning showed up. V6.02 compiled that prompt only
+         without `BGL`.
+       - The prompt also waits for a key, which stalls a headless run.
+         So it was removed (`FEError`), and the output matches the
+         reference again.
+     - **Source.** The stdio build's snapshot was identical before and
+       after the `BGL` branches were removed. The final snapshot differs
+       only by the removed prompt.
+   - `tierra/etc/` (Beagle passwords) is gone, and `tools/ref-setup` no
+     longer copies it.
+   - **Found on the way: out-of-tree builds regenerate the rpcgen
+     outputs.**
+     - `git archive` gives every file the same time stamp, so `make`
+       regenerates them with Fedora's rpcgen. The reference build
+       (`build/ref-*`) therefore uses regenerated rpcgen outputs, while
+       the in-tree build uses the tracked ones.
+     - The two sets differ only in a comment and an `#ifndef _WIN32`
+       guard, so the preprocessed output is the same, and both builds
+       pass the gate.
+     - Phase 2c removes rpcgen altogether.
 4. Network Tierra (D2): `NET` code, `tiecomm*.c`, `netfunc.c`,
    `opnsock.c`, `tieudptnl*.c`, `log2ipmap.c`, `mesg.x`, `datpkt.x` and
    `clstrsrvr/`. This includes the `NET`-only instruction

@@ -9,9 +9,6 @@
 #include "tierra.h"
 #include "globals.h"
 
-#ifdef BGL
-#include "tbgl.h"
-#endif /* BGL */
 
 /* This is the file memtree.c 
 
@@ -886,10 +883,6 @@ I32s MemAlloc(size, pref, tol)
   foot:
     FreeMemCurrent -= size;  /* Maintain all the books */
 
-#ifdef BGL
-    if (FD_ISSET(BGL_MASK_OV, &BglMask))
-        TBglBirth(y, size);
-#endif /* BGL */
 
 
     return (y); /* Supply this soup addr */
@@ -1266,10 +1259,6 @@ void MemDealloc(addr, size)
   foot:
     FreeMemCurrent += size;  /* Maintain all the books */
 
-#ifdef BGL
-    if (FD_ISSET(BGL_MASK_OV, &BglMask))
-        TBglDeath(addr, size);
-#endif /* BGL */
 
     return;     /* And return exhausted */
 

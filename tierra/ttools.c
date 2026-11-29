@@ -9,9 +9,6 @@
 #include "tierra.h"
 #include "globals.h"
 
-#ifdef BGL
-#include "tbgl.h"
-#endif /* BGL */
 
 static int bg_compare P_((const void *i, const void *j));
 static int hs_compare P_((const void *i, const void *j));
@@ -259,69 +256,6 @@ void query_species(num)
         num_ent = NumSizes;
     Hist = (HistType *) thcalloc((num_ent + 1), sizeof(HistType), 2101);
     HistAlocSiz = (num_ent + 1) * sizeof(HistType);
-#ifdef BGL
-    if (FD_ISSET(BGL_MASK_INFO_S, &BglMask))
-    {   if ( BglSizHistBuf )
-        {   thfree( (void*)BglSizHistBuf, BglSizHistAllocSiz, 12202 );
-            BglSizHistBuf = (BglSizHistSt*)NULL;
-            thfree( (void*)BglTblSizHist, BglTblSizHistAllocSiz, 12202 );
-        }
-        BglSizHistBuf = (BglSizHistSt*)thcalloc(
-            num_ent + 1, sizeof(BglSizHistSt), 12323 );
-        BglSizHistAllocSiz = (num_ent + 1) * sizeof(BglSizHistSt);
-        BglTblSizHist = (I8s*)thcalloc( num_ent + 1, sizeof(I8s), 12324 );
-        BglTblSizHistAllocSiz = (num_ent + 1) * sizeof(I32s);
-    }
-    else if (FD_ISSET(BGL_MASK_INFO_G, &BglMask))
-    {   if ( BglGenHistBuf )
-        {   thfree( (void*)BglGenHistBuf, BglGenHistAllocSiz, 12204 );
-            BglGenHistBuf = (BglGenHistSt*)NULL;
-            thfree( (void*)BglTblGenHist, BglTblGenHistAllocSiz, 12205 );
-        }
-        BglGenHistBuf=(BglGenHistSt*)thcalloc(
-            num_ent + 1, sizeof(BglGenHistSt), 12325 );
-        BglGenHistAllocSiz = (num_ent + 1) * sizeof(BglGenHistSt);
-        BglTblGenHist = (I8s*)thcalloc( num_ent + 1, sizeof(I8s), 12326 );
-        BglTblGenHistAllocSiz = (num_ent + 1) * sizeof(I32s);
-    }
-    else if (FD_ISSET(BGL_MASK_INFO_M, &BglMask))
-    {   if ( BglMemHistBuf )
-        {   thfree( (void*)BglMemHistBuf, BglMemHistAllocSiz, 12206 );
-            BglMemHistBuf = (BglMemHistSt*)NULL;
-            thfree( (void*)BglTblMemHist, BglTblMemHistAllocSiz, 12207 );
-        }
-        BglMemHistBuf=(BglMemHistSt*)thcalloc(
-            num_ent + 1, sizeof(BglMemHistSt), 12326 );
-        BglMemHistAllocSiz = (num_ent + 1) * sizeof(BglMemHistSt);
-        BglTblMemHist = (I8s*)thcalloc( num_ent + 1, sizeof(I8s), 12327 );
-        BglTblMemHistAllocSiz = (num_ent + 1) * sizeof(I32s);
-    }
-    else if (FD_ISSET(BGL_MASK_INFO_ES, &BglMask))
-    {   if ( BglEfficSHistBuf )
-        {   thfree( (void*)BglEfficSHistBuf, BglEfficSHistAllocSiz, 12202 );
-            BglEfficSHistBuf = (BglEfficSHistSt*)NULL;
-            thfree( (void*)BglTblEfficSHist, BglTblEfficSHistAllocSiz, 12202 );
-        }
-        BglEfficSHistBuf = (BglEfficSHistSt*)thcalloc(num_ent + 1,
-            sizeof(BglEfficSHistSt), 12323);
-        BglEfficSHistAllocSiz = (num_ent + 1) * sizeof(BglEfficSHistSt);
-        BglTblEfficSHist = (I8s*)thcalloc(num_ent + 1, sizeof(I8s), 12324);
-        BglTblEfficSHistAllocSiz = (num_ent + 1) * sizeof(I32s);
-    }
-    else if (FD_ISSET(BGL_MASK_INFO_EG, &BglMask))
-    {   if ( BglEfficGHistBuf )
-        {   thfree( (void*)BglEfficGHistBuf, BglEfficGHistAllocSiz, 12202 );
-            BglEfficGHistBuf = (BglEfficGHistSt*)NULL;
-            thfree( (void*)BglTblEfficGHist,
-                BglTblEfficGHistAllocSiz, 12202 );
-        }
-        BglEfficGHistBuf = (BglEfficGHistSt*)thcalloc(num_ent + 1,
-            sizeof(BglEfficGHistSt), 12323);
-        BglEfficGHistAllocSiz = (num_ent + 1) * sizeof(BglEfficGHistSt);
-        BglTblEfficGHist = (I8s*) thcalloc(num_ent + 1, sizeof(I8s), 12324);
-        BglTblEfficGHistAllocSiz = (num_ent + 1) * sizeof(I32s);
-    }
-#endif /* BGL */
     for (nnn = 0, ci = 1; (ci < siz_sl && nnn < num_ent); ci++)
     {   if (!TNULL(sl[ci]) && sl[ci]->num_c)
         {   if ((IMode == GEN_HIST) || (IMode == GEN_EFF))
@@ -394,11 +328,7 @@ void query_species(num)
         maxhistostrt : histostrtidx);
 
     if (IMode == SIZM_HIST)
-#ifdef BGL
-        for (t = 0; t < histoentcnt; t++)
-#else /* BGL */
         for (t = histostrtidx; t < histostrtidx + histodsplnct; t++)
-#endif /* BGL */
         {   Hist[t].count *= Hist[t].size;
             if (Hist[t].count >= Max_hits)
                 Max_hits = Hist[t].count;
@@ -408,72 +338,11 @@ void query_species(num)
     else        /* sort top num, by size */
         qsort(Hist, histoentcnt, sizeof(HistType), hs_compare);
 
-#ifdef BGL
-    if (FD_ISSET(BGL_MASK_INFO_S, &BglMask))
-    {   BglHistClearBuf.flg = BGL_UNREAD;
-        BglTblHistClear = BGL_UNREAD;
-        for ( Bgl_nnn = 0; Bgl_nnn < histoentcnt; Bgl_nnn++ )
-        {   BglSizHistBuf[Bgl_nnn].index = Bgl_nnn;
-            BglSizHistBuf[Bgl_nnn].size = Hist[Bgl_nnn].size;
-            BglSizHistBuf[Bgl_nnn].num = sl[Hist[Bgl_nnn].size]->num_g;
-            BglSizHistBuf[Bgl_nnn].count = Hist[Bgl_nnn].count;
-            BglTblSizHist[Bgl_nnn] = BGL_UNREAD;
-        }
-    }
-    else if (FD_ISSET(BGL_MASK_INFO_G, &BglMask))
-    {   BglHistClearBuf.flg = BGL_UNREAD;
-        BglTblHistClear = BGL_UNREAD;
-        for ( Bgl_nnn = 0; Bgl_nnn < histoentcnt; Bgl_nnn++ )
-        {   BglGenHistBuf[Bgl_nnn].index = Bgl_nnn;
-            BglGenHistBuf[Bgl_nnn].size = Hist[Bgl_nnn].size;
-            strncpy((char *)(&(BglGenHistBuf[Bgl_nnn].lbl[0])),
-                (const char *)Int2Lbl(Hist[Bgl_nnn].lbl), 3);
-            BglGenHistBuf[Bgl_nnn].count = Hist[Bgl_nnn].count;
-            BglTblGenHist[Bgl_nnn] = BGL_UNREAD;
-        }
-    }
-    else if (FD_ISSET(BGL_MASK_INFO_M, &BglMask))
-    {   BglHistClearBuf.flg = BGL_UNREAD;
-        BglTblHistClear = BGL_UNREAD;
-        for ( Bgl_nnn = 0; Bgl_nnn < histoentcnt; Bgl_nnn++ )
-        {   BglMemHistBuf[Bgl_nnn].index = Bgl_nnn;
-            BglMemHistBuf[Bgl_nnn].size = Hist[Bgl_nnn].size;
-            BglMemHistBuf[Bgl_nnn].num = sl[Hist[Bgl_nnn].size]->num_g;
-            BglMemHistBuf[Bgl_nnn].count = Hist[Bgl_nnn].count;
-            BglTblMemHist[Bgl_nnn] = BGL_UNREAD;
-        }
-    }
-    else if (FD_ISSET(BGL_MASK_INFO_ES, &BglMask))
-    {   BglHistClearBuf.flg = BGL_UNREAD;
-        BglTblHistClear = BGL_UNREAD;
-        for ( Bgl_nnn = 0; Bgl_nnn < histoentcnt; Bgl_nnn++ )
-        {   BglEfficSHistBuf[Bgl_nnn].index = Bgl_nnn;
-            BglEfficSHistBuf[Bgl_nnn].size = Hist[Bgl_nnn].size;
-            BglEfficSHistBuf[Bgl_nnn].num = sl[Hist[Bgl_nnn].size]->num_g;
-            BglEfficSHistBuf[Bgl_nnn].dblcount = Hist[Bgl_nnn].dblcount;
-            BglTblEfficSHist[Bgl_nnn] = BGL_UNREAD;
-        }
-    }
-    else if (FD_ISSET(BGL_MASK_INFO_EG, &BglMask))
-    {   BglHistClearBuf.flg = BGL_UNREAD;
-        BglTblHistClear = BGL_UNREAD;
-        for ( Bgl_nnn = 0; Bgl_nnn < histoentcnt; Bgl_nnn++ )
-        {   BglEfficGHistBuf[Bgl_nnn].index = Bgl_nnn;
-            BglEfficGHistBuf[Bgl_nnn].size = Hist[Bgl_nnn].size;
-            strncpy((char *)(&(BglEfficGHistBuf[Bgl_nnn].lbl[0])),
-                (const char *)Int2Lbl(Hist[Bgl_nnn].lbl), 3);
-            BglEfficGHistBuf[Bgl_nnn].dblcount = Hist[Bgl_nnn].dblcount;
-            BglTblEfficGHist[Bgl_nnn] = BGL_UNREAD;
-        }
-    }
-#endif /* BGL */
 
-#ifndef BGL
     Hist = (HistType *) threcalloc((void *) Hist,
         (histostrtidx + histodsplnct + 1) * sizeof(HistType),
         (num_ent + 1) * sizeof(HistType), 2101);
     HistAlocSiz = (histostrtidx + histodsplnct + 1) * sizeof(HistType);
-#endif /* BGL */
     HistSize = nnn;
     HistNStars = ((float) (fe_width - 20) / (float) Max_hits);
     FEClrmsg(PLN_Y,
@@ -553,7 +422,7 @@ void query_species(num)
 
 /*-----------------------------------------------------------------------*/
 
-#if FRONTEND == BASIC || BGL
+#if FRONTEND == BASIC
 
 /*
  * n a m e
@@ -565,11 +434,7 @@ void query_species(num)
 void query_spec_d(size, lbl)
     I32s size, lbl;
 {   I32s l, n, tcount, maxhistostrt, pinflag;
-#ifndef BGL
     I32s i;
-#else /* BGL */
-    I32s matchFlag=0;
-#endif /* BGL */
     double dbltcount=0.0;
     I32s empty = 0;
     I8s old_n_star, ns_dlta;
@@ -591,11 +456,7 @@ void query_spec_d(size, lbl)
 
     Buff[0] = '*';
     Buff[1] = '\0';
-#ifdef BGL
-    for (n = 0; n < histoentcnt; n++)
-#else /* BGL */
     for (n = histostrtidx, i = 0; n < histostrtidx + histodsplnct; n++, i++)
-#endif /* BGL */
     {   if((((I32s)(Hist[n].size))>=0)&&(((I32s)(Hist[n].size))<siz_sl))
         {   if (TNULL(sl[Hist[n].size]))
             {   empty++;
@@ -668,9 +529,6 @@ void query_spec_d(size, lbl)
                 (Hist[n].lbl != lbl))
                 continue;
 
-#ifdef BGL
-            matchFlag = 1;
-#endif /* BGL */
             old_n_star = Hist[n].nstar;
             l=(I32s)(HistNStars*tcount);
             if (l > maxbarlen)
@@ -687,54 +545,22 @@ void query_spec_d(size, lbl)
             if ((IMode == GEN_HIST) || (IMode == GEN_EFF))
             {   if (IMode == GEN_HIST)
                 {   tsprintf((char *)(&(Fbuf[0])), "%6d", tcount);
-#ifdef BGL
-                    if (FD_ISSET(BGL_MASK_INFO_G, &BglMask))
-                    {   BglGenHistBuf[n].count = tcount;
-                        BglTblGenHist[n] = BGL_UNREAD;
-                    }
-#endif /* BGL */
                 }
                 else
                 {   tsprintf((char *)(&(Fbuf[0])), "%6.3f", dbltcount);
-#ifdef BGL
-                    if (FD_ISSET(BGL_MASK_INFO_EG, &BglMask))
-                    {   BglEfficGHistBuf[n].dblcount = dbltcount;
-                        BglTblEfficGHist[n] = BGL_UNREAD;
-                    }
-#endif /* BGL */
                 }
-#ifndef BGL
                 FEPrintf(PLN_X + 10, PLN_Y + i, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* BGL */
             }
             else
             {   if ((IMode == SIZ_HIST) || (IMode == SIZM_HIST))
                 {   tsprintf((char *)(&(Fbuf[0])), "%3hd %6d",
                         sl[Hist[n].size]->num_g, tcount);
-#ifdef BGL
-                    if ( FD_ISSET(BGL_MASK_INFO_S, &BglMask) )
-                    {   BglSizHistBuf[n].count = tcount;
-                        BglTblSizHist[n] = BGL_UNREAD;
-                    }
-                    else if (FD_ISSET(BGL_MASK_INFO_M, &BglMask) )
-                    {   BglMemHistBuf[n].count = tcount;
-                        BglTblMemHist[n] = BGL_UNREAD;
-                    }
-#endif /* BGL */
                 }
                 else
                 {   tsprintf((char *)(&(Fbuf[0])), "%3hd %6.3f",
                         sl[Hist[n].size]->num_g, dbltcount);
-#ifdef BGL
-                    if (FD_ISSET(BGL_MASK_INFO_ES, &BglMask))
-                    {   BglEfficSHistBuf[n].dblcount = dbltcount;
-                        BglTblEfficSHist[n] = BGL_UNREAD;
-                    }
-#endif /* BGL */
                 }
-#ifndef BGL
                 FEPrintf(PLN_X + 6, PLN_Y + i, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* BGL */
             }
             if (Hist[n].nstar && !ns_dlta && !pinflag)
                 break;
@@ -745,19 +571,14 @@ void query_spec_d(size, lbl)
                     Buff[(int)ns_dlta] = '+';
                 ns_dlta = 0;
             }
-#ifndef BGL
             tsprintf((char *)(&(Fbuf[0])), "%s\n", Buff);
             FEPrintf((PLN_X + 19 + old_n_star + ns_dlta), PLN_Y + i, 0, 0,
                 (char *)(&(Fbuf[0])));
-#endif /* BGL */
         }
     }
-#ifdef BGL
-    if ( !matchFlag )   query_species(fe_lines);
-#endif /* BGL */
 }
 
-#endif /* FRONTEND == BASIC || BGL */
+#endif /* FRONTEND == BASIC */
 
 #ifdef SIGBLOCK
 

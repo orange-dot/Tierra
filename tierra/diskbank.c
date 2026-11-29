@@ -9,9 +9,6 @@
 #include "tierra.h"
 #include "globals.h"
 
-#ifdef BGL
-#include "tbgl.h"
-#endif /* BGL */
 
 static void GetSmpFilNam P_((I8s* dirnam,
     I32s size, I8s *label, I8s *nambuf));
@@ -100,10 +97,6 @@ N32u immsrcnode;
                             ((I8u *)(&(immsrcnode)))[3]);
 
                         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-#ifdef BGL
-                        TBgl_make_femessages(&(Fbuf[0]),
-                            strlen((const char *)(&(Fbuf[0]))));
-#endif /* BGL */
 
 #ifdef TIERRA
 #if FRONTEND == BASIC
@@ -132,10 +125,6 @@ N32u immsrcnode;
                             ((I8u *)(&(immsrcnode)))[2],
                             ((I8u *)(&(immsrcnode)))[3]);
                         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-#ifdef BGL
-                        TBgl_make_femessages(&(Fbuf[0]),
-                            strlen((const char *)(&(Fbuf[0]))));
-#endif /* BGL */
 
 #ifdef TIERRA
 #if FRONTEND == BASIC
@@ -348,11 +337,6 @@ void extract(si, virtextr, gi, tadatrdy)
         tsprintf((char *)(&(Fbuf[0])), "extract: %s\n", ExtrG);
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
 #endif /* FRONTEND == STDIO */
-#ifdef BGL
-        tsprintf((char *)(&(Fbuf[0])), "extract: %s", ExtrG);
-        TBgl_make_femessages(&(Fbuf[0]),
-            strlen((const char *)(&(Fbuf[0]))));
-#endif /* BGL */
         if (TierraLog)
             tfprintf(tfp_log, "ex = %s\n", ExtrG);
     }

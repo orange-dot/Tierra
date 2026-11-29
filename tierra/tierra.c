@@ -26,11 +26,6 @@ static time_t KbdMseSlpStrt P_((void));
 #include "tieaudsrvprm.h"
 #endif /* TIEAUDIO */
 
-#ifdef BGL
-#define BGL_GLOBAL_VALUE_DEFINE 1
-#include "tbgl.h"
-#include "tbgl_fsm.h"
-#endif /* BGL */
 
 #if defined(TIERRA)
 static I16s GetCurGene P_((void));
@@ -126,10 +121,6 @@ void life()
         {   if(TierraSleep)
                 TieSleep(KbdMseSlpStrt, TierraSleep);
         }
-#ifdef BGL
-        if (TBglOneCellContFlg == 1)
-        {
-#endif /* BGL */
             (*slicer)();
             ReapCheck();
             if(CpuLoadLimitSleepNow)
@@ -137,9 +128,6 @@ void life()
                 CpuLoadLimitSleepNow=0;
                 CpuLoadLimitLstSlp=tietime(NULL);
             }
-#ifdef BGL
-        }
-#endif /* BGL */
 
 #ifdef NET
         STPingUpdateReq();
@@ -147,9 +135,6 @@ void life()
             CleanIPMap(1);
 #endif /* NET */
 
-#ifdef BGL
-    if (MC_step == -1L)   TBglRecvFunc(BGL_NONBLOCK);
-#endif /* BGL */
 
 #ifdef NET
         NetRecvFunc();
@@ -259,21 +244,6 @@ void TimeSlice(size_slice)
                 if((!CellHalt)&&(!CpuHalt)&&(!TierraWait))
                     AllocThrdAnaEvent(&(ce->cell_thrdanadat));
 
-#ifdef BGL
-                /*
-                 * this part of the code had been added with a view to stop
-                 * on current instruction when thread analysis is ready or
-                 * or one cell beeing monitored has halted
-                 */
-                if(((BrkTrapCondBuf.curbrkdat.BrkSet) &&
-                    (BrkTrapCondBuf.curbrkdat.TrapType ==
-                    BRKTYP_THRDANADATRDY) &&
-                    (!BrkTrapCondBuf.curbrkdat.BrkFnd))||
-                    ((!BrkTrapCondBuf.curbrkdat.MicroSlice) &&
-                    (BrkTrapCondBuf.curbrkdat.MicroCpuI < 0) &&
-                    ((MC_step==0) || (MC_step==1))))
-                    TBgl_Micro_Spy(ce);
-#endif /* BGL */
 
                 if(CellHalt)
                     return;
@@ -283,21 +253,6 @@ void TimeSlice(size_slice)
                     ThrdAnaDatColl(0,0,is.oip);
                 }
 
-#ifdef BGL
-                /*
-                 * this part of the code had been added with a view to stop
-                 * on current instruction when thread analysis is ready or
-                 * or one cell beeing monitored has halted
-                 */
-                if(((BrkTrapCondBuf.curbrkdat.BrkSet) &&
-                    (BrkTrapCondBuf.curbrkdat.TrapType==
-                    BRKTYP_THRDANADATRDY) &&
-                    (!BrkTrapCondBuf.curbrkdat.BrkFnd)) ||
-                    ((!BrkTrapCondBuf.curbrkdat.MicroSlice) &&
-                    (BrkTrapCondBuf.curbrkdat.MicroCpuI < 0) &&
-                    ((MC_step==0) || (MC_step==1))))
-                    TBgl_Micro_Spy(ce);
-#endif /* BGL */
 
                 if (CpuHalt)
                 {   ce->d.inst += is.dib;
@@ -566,18 +521,12 @@ I32s FetchDecode()
     (*id[di].decode) ();
     is.dib = (I8u)(id[di].cyc);
 
-#ifdef BGL
-#ifdef MICRO
-    TBgl_Micro_Spy(ce);
-#endif
-#else /* BGL */
 #ifdef MICRO
     if (MC_step > -1L)
     {
         Micro_Spy(ce);
     }
 #endif
-#endif /* BGL */
     TierraWait = 0;
     return di;
 }
@@ -745,10 +694,6 @@ void Apocalypse()
     while (NumCells > NumCellsMin)
     {
 #ifdef NET
-#ifdef BGL
-        if (TopReap->d.BglTrack.node) /* this cell currently being tracked */
-            MigrApocalypseMesg(TopReap);
-#endif /* BGL */
 #endif /* NET */
         ReapCell(TopReap, REAP_APOCALYPSE);
     }
@@ -761,10 +706,6 @@ void Apocalypse()
             MutBookeep(k,0,&clist,&nclist);
         CellMutBookeep(clist,nclist);
 #ifdef NET
-#ifdef BGL
-        if (cr->d.BglTrack.node) /* this cell currently being tracked */
-            MigrApocalypseMesg(cr);
-#endif /* BGL */
 #endif /* NET */
         cr = &cells[cr->q.n_reap.a][cr->q.n_reap.i];
     }
@@ -873,10 +814,6 @@ I32s reaper(ex, sad, extrmcod)
                 "Tierra reaper() error 0, attempt to reap last creature");
  */
 #ifdef NET
-#ifdef BGL
-        if (cr->d.BglTrack.node) /* this cell currently being tracked */
-            MigrDeathMesg(cr);
-#endif /* BGL */
 #endif /* NET */
         ReapCell(cr, extrmcod);
         return 0;
@@ -960,7 +897,6 @@ I32s extrmcod;
  */
 void NetRecvFunc()
 {
-#ifndef BGL
     I32s nselect;
     struct timeval *pWait;
     struct sockaddr_in fsin;
@@ -985,7 +921,6 @@ void NetRecvFunc()
             }   /* End of "if (MonSockTCP_ID[MonTCPNid].fd < 0) " */
         }       /* End of "if(FD_ISSET(MonTCPNid, &Rfds))" */
     }          /* END of "if ((nselect = select(Nfds..." */
-#endif /* BGL */
     if(OnLineStat)
         TieCommProcMsgBkLog(&globtcibuf, ProcTierraMsg);
     LstRcvTime=tietime(NULL);
@@ -1050,10 +985,6 @@ I32u msgid;
                         cp->d.PExeSegSiz=mesg->info.
                             Data_u.Creature.PExeSegSiz;
 #endif /* EXEINSTSIZTIMSLC */
-#ifdef BGL
-                        if (mesg->info.Data_u.Creature.BglTrack.node)
-                            MigrArrivalMesg(cp, mesg);
-#endif /* BGL */
                     }
                     NumCellsMin = tNumCellsMin;
                 }
@@ -1130,10 +1061,6 @@ I32u msgid;
                 }
 #endif /* FRONTEND == BASIC */
 #endif /* TIERRA */
-#ifdef BGL
-                TBgl_make_femessages(&(Fbuf[0]),
-                    strlen((const char *)&(Fbuf[0])));
-#endif /* BGL */
             }
             break;
         }

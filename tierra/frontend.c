@@ -23,9 +23,6 @@
 #endif /* INTERFACE == BASICD */
 
 
-#ifdef BGL
-#include "tbgl.h"
-#endif /* BGL */
 
 typedef struct
 {   I32s x;                     /* x position (column) */
@@ -867,9 +864,6 @@ void FEPrVQ(data)
 void FEMenu()
 {   I8s answer;
 
-#ifdef BGL
-    TBglOneCellContFlg = 1;
-#endif /* BGL */
 
 #if INTERFACE == BASICC
 #ifdef SIGBLOCK
@@ -919,11 +913,7 @@ void FEMenu()
 
         ,""
 
-#ifdef BGL
-        ,"BGL"
-#else /* BGL */
         ,""
-#endif /* BGL */
         );
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
     tsprintf((char *)(&(Fbuf[0])),
@@ -1474,11 +1464,7 @@ void GoMisc()
         "",
 #endif /* MICRO */
         "",
-#ifdef BGL
-        "BGL"
-#else /* BGL */
         ""
-#endif /* BGL */
         );
 
 
@@ -1494,11 +1480,7 @@ void GoMisc()
 
         "",
 
-#ifdef BGL
-        "P-Bgl Pause",
-#else /* BGL */
         "",
-#endif /* BGL */
 
 
 #ifdef MICRO
@@ -1521,11 +1503,6 @@ void GoMisc()
        case 'M':                  /* Micro Toggle */
            GoMicroToggle();
            break;
-#ifdef BGL
-       case 'P':                  /* Beagle Pause */
-           GoBglComm();
-           break;
-#endif /* BGL */
 #ifdef MICRO
        case 'B':                  /* Break Menu */
            GoBrkMenu();
@@ -1558,14 +1535,6 @@ void GoHistoLog()
  *
  * Returns:
  */
-#ifdef BGL
-void GoBglComm()
-{   TBglOneCellContFlg = (TBglOneCellContFlg) ? 0 : 1;
-    tsprintf((char *)(&(Fbuf[0])), " Beagle Pause = %s\n",
-        (TBglOneCellContFlg) ? "off" : "on");
-    FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-}
-#endif /* BGL */
 
 /*
  * GoInject - manual genome injection function
@@ -1813,29 +1782,10 @@ void FEError(errno1, exit, write, buff)
         FEPrintf(ERR_X, ERR_Y, 0, 0, "\n");
 #endif /* FRONTEND == STDIO */
 
-#ifdef BGL
-        TBgl_make_femessages((I8s *)buff, strlen((const char *)buff));
-#endif /* BGL */
 
         if (TierraLog && tfp_log)
             tfprintf(tfp_log, "%s\n", buff);
     }
-
-#ifndef BGL
-    if (strlen(buff) > 1)
-    {   tsprintf((char *)(&(Fbuf[0])),
-"                     Press any key to continue               ");
-        FEPrintf(HLP_X, HLP_Y, 1, 0,&(Fbuf[0]));
-
-        ch = (I8s)FEGetch(-1, -1);
-
-#if FRONTEND == BASIC
-        FEClrmsg(ERR_Y, "");
-        FEBanner();
-        FEStats();
-#endif /* FRONTEND == BASIC */
-    }
-#endif /* BGL */
 
 #ifndef CLSTRSRVR
     if (write == WRITE)
@@ -2101,9 +2051,6 @@ void FEPlan(tielog)
         tfflush(tfp_log);
 
     }
-#ifdef BGL
-    TBglPlan(tp);
-#endif /* BGL */
 }
 #endif /* CLSTRSRVR */
 

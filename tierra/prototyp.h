@@ -16,7 +16,6 @@
 
 extern int main P_((int argc, char *argv[]));
 
-#ifndef BGL_CLNT
 
 #ifdef TIERRA
 
@@ -365,29 +364,18 @@ extern I32s CalcSubNetPop P_((I32s whichmap,
 extern I32s SockBlkCtl P_((int s, I32s blksktflg));
 extern void migrate P_((void));
 
-#ifdef BGL
-/* Migration message routines */
-extern void MigrMigrateMesg        P_((Pcells cr, I32s  index));
-extern void MigrArrivalMesg        P_((Pcells cp, TMessage *mesg));
-extern void MigrSleepMesg          P_((void));
-extern void MigrApocalypseMesg     P_((Pcells cr));
-extern void MigrToolRemotbirthMesg P_((Pcells cr));
-extern void MigrToolBirthMesg      P_((Pcells cr));
-extern void MigrDeathMesg          P_((Pcells  cr));
-extern void MigrToolTerminateMesg P_((Pcells cr, MigrStatus status));
-#endif /* BGL */
 
 
 #endif /* NET */
 
-#if defined(NET)||defined(BGL)
+#if defined(NET)
 extern void GoBglComm P_((void));
-#endif /* defined(NET)||defined(BGL) */
+#endif /* defined(NET) */
 
 
-#if FRONTEND != STDIO || defined(BGL)
+#if FRONTEND != STDIO
 extern void query_spec_d P_((I32s size, I32s lbl));
-#endif /* FRONTEND != STDIO || defined(BGL) */
+#endif /* FRONTEND != STDIO */
 
 
 
@@ -728,12 +716,11 @@ void Rpt_Event_List_Offset
     P_((FILE *fp, I32s offsettype, I32s offset));
 #endif /* defined(TIERRA)||defined(ARGTIE)||defined(SOUPUPDTRC) */
 
-#endif /* BGL_CLNT */
 
-#if defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR)
+#if defined(TIERRA)||defined(CLSTRSRVR)
 extern I32s tgettimeofday P_((struct timeval *tp, struct timezone *tzp));
 
-#if defined(NET)||defined(BGL_CLNT)||defined(BGL)
+#if defined(NET)
 extern struct hostent *tgethostbyaddr P_((I8s *addr, I32s len, I32s type));
 extern I32s tsendto P_((I32s s, I8s *msg, I32s len,
     I32s flags, struct sockaddr *to, I32s tolen));
@@ -743,10 +730,10 @@ extern int trecvfrom P_((I32s s, I8s *buf, I32s len, I32s flags,
 extern I32s tconnect P_((I32s s, struct sockaddr *name,
     I32s namelen, I32s remoteflag));
 extern struct servent *tgetservbyname P_((I8s *name, I8s *proto));
-#endif /* defined(NET)||defined(BGL_CLNT)||defined(BGL) */
+#endif /* defined(NET) */
 
-#if defined(NET)||defined(BGL_CLNT)||\
-    defined(BGL)||defined(TIEAUDIO)
+#if defined(NET)||\
+    defined(TIEAUDIO)
 extern struct protoent *tgetprotobyname P_((I8s *name));
 extern I32s tsocket P_((I32s domain, I32s type, I32s protocol));
 extern I32s tbind P_((I32s s, struct sockaddr *name, I32s namelen));
@@ -760,8 +747,7 @@ extern I32s tsetsockopt P_((int s,int level,int optname,
     void *optval, socklen_t optlen));
 extern I32s tgethostname P_((I8s *name, I32s namelen));
 extern struct hostent *tgethostbyname P_((I8s *name));
-#endif /* defined(NET)||defined(BGL_CLNT)||
-          defined(BGL)||defined(TIEAUDIO) */
+#endif /* defined(NET)||defined(TIEAUDIO) */
 
 #ifdef SIGBLOCK
 extern void T_sig_int P_((int sig));
@@ -783,11 +769,11 @@ extern __sighandler_t QrySignalHndlr P_((I32s sigval));
 #endif /* QRYSIGNALHNDLR */
 #endif /* SIGBLOCK */
 
-#endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
+#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(BGL_CLNT)||\
+    defined(PROBE)||\
     defined(CLSTRSRVR)||defined(SOUPUPDTRC)
 
 extern FILE *tfopen P_((I8s *filename, I8s *type));
@@ -836,6 +822,6 @@ void AddTailNode P_((ListHead *listheadbuf, ListNode *listnodebuf));
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(BGL_CLNT)||
+          defined(PROBE)||
           defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
 #endif /* PROTOTYP_H */

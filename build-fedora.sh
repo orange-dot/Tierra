@@ -18,8 +18,7 @@
 # without upstream's #ifdef guards.
 #
 # Usage:
-#   ./build-fedora.sh              in-tree build, PLOIDY=1, plus the Beagle
-#                                  Explorer X11 client (Bglclnt/)
+#   ./build-fedora.sh              in-tree build of tierra/, PLOIDY=1
 #   PLOIDY=2 ./build-fedora.sh DIR out-of-tree build of tierra/ only, in DIR,
 #                                  from the committed tree (git archive HEAD).
 #                                  Needed for the diploid ancestors (si7,
@@ -27,9 +26,6 @@
 #   EXTRA_CFLAGS=... ./build-fedora.sh DIR
 #                                  same, with extra compiler flags, e.g.
 #                                  -O3 for profiling.
-#
-# Beagle uses Bglclnt/Makefile.Bgl with the same compiler flags. Same rule:
-# no `make clean` there either, it deletes tracked rpcgen outputs too.
 set -eu
 root=$(cd "$(dirname "$0")" && pwd)
 ploidy=${PLOIDY:-1}
@@ -48,7 +44,3 @@ ac_cv_type_bool_t=yes ac_cv_type_enum_t=yes \
 CC="$cc $tirpc_libs" \
     ./configure
 make -j"$(nproc)" PLOIDY="$ploidy"
-
-[ $# -ge 1 ] && exit 0
-cd "$root/Bglclnt"
-make -f Makefile.Bgl -j"$(nproc)" OS_CC="$cc" OS_LIBS="$tirpc_libs"

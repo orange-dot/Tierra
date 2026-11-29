@@ -77,12 +77,12 @@
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(BGL_CLNT)||\
+    defined(PROBE)||\
     defined(SOUPUPDTRC)||defined(CLSTRSRVR)
 #include <errno.h>
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(BGL_CLNT)||
+          defined(PROBE)||
           defined(SOUPUPDTRC)||defined(CLSTRSRVR) */
 
 #ifdef HAVE_FCNTL_H
@@ -93,8 +93,6 @@
 #include <sys/file.h>
 #endif /* HAVE_SYS_FILE_H */
 
-#ifndef BGL_CLNT
-#endif /* BGL_CLNT */
 
 #include <signal.h>
 
@@ -103,7 +101,7 @@
 #define sigmask(n) ((unsigned int)1 << (((n) - 1) & (32 - 1)))
 #endif /* sigmask */
 
-#endif /* BGL_CLNT */
+#endif /* TSysV */
 
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -144,20 +142,20 @@ extern int nice __P((int __val));
 #endif /* __VARARGS_H__ */
 #endif /* HAVE_STDARG_H */
 
-#if defined(NET)||defined(BGL)||defined(TIEAUDIO)
+#if defined(NET)||defined(TIEAUDIO)
 #include <sys/socket.h>
-#endif /* defined(NET)||defined(BGL)||defined(TIEAUDIO) */
+#endif /* defined(NET)||defined(TIEAUDIO) */
 
-#if defined(NET)||defined(BGL)
+#if defined(NET)
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#endif /* defined(NET)||defined(BGL) */
+#endif /* defined(NET) */
 
-#if defined(TIERRA)||defined(BGL)||defined(CLSTRSRVR)
-#if defined(NET)||defined(BGL)||defined(TIEAUDIO)
+#if defined(TIERRA)||defined(CLSTRSRVR)
+#if defined(NET)||defined(TIEAUDIO)
 #include <netdb.h>
-#endif /* defined(NET)||defined(BGL)||defined(TIEAUDIO) */
-#endif /* defined(TIERRA)||defined(BGL)||defined(CLSTRSRVR) */
+#endif /* defined(NET)||defined(TIEAUDIO) */
+#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
 #if defined(TIERRA)||defined(CLSTRSRVR)||defined(LOG2IPMAP)
 #ifdef NET
@@ -165,7 +163,6 @@ extern int nice __P((int __val));
 #endif /* NET */
 #endif /* defined(TIERRA)||defined(CLSTRSRVR)||defined(LOG2IPMAP) */
 
-#ifndef BGL_CLNT
 #if FRONTEND == BASIC
 #include <curses.h>
 #endif /* FRONTEND == BASIC */
@@ -177,7 +174,6 @@ extern int nice __P((int __val));
 #define KEYHIT() ( KeyHit() )
 #endif /* (OPSYS == BCDOS) || (OPSYS == DJGPPDOS) || (OPSYS == WIN32TIE) */
 
-#endif /* BGL_CLNT */
 
 #if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
 
@@ -251,21 +247,21 @@ extern int nice __P((int __val));
 #endif /* NET */
 #endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
-#if defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR)
+#if defined(TIERRA)||defined(CLSTRSRVR)
 #define WRITE 1
 #define NOWRITE 0
 #define EXIT 1
 #define NOEXIT 0
-#endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
+#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(BGL_CLNT)||\
+    defined(PROBE)||\
     defined(CLSTRSRVR)||defined(SOUPUPDTRC)
 #include <rpc/xdr.h>
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(BGL_CLNT)||
+          defined(PROBE)||
           defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
 
 #ifdef TIERRA
@@ -366,14 +362,14 @@ typedef struct
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(BGL_CLNT)||\
+    defined(PROBE)||\
     defined(SOUPUPDTRC)
 
 #include "tiexdrcom.h"
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(BGL_CLNT)||
+          defined(PROBE)||
           defined(SOUPUPDTRC) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
@@ -388,7 +384,7 @@ typedef struct
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(BGL_CLNT)||\
+    defined(PROBE)||\
     defined(CLSTRSRVR)||defined(SOUPUPDTRC)
 
 typedef struct
@@ -411,10 +407,9 @@ typedef struct
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(BGL_CLNT)||
+          defined(PROBE)||
           defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
 
-#ifndef BGL_CLNT
 #if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
 typedef struct
 {   ofst_thd      *ofta_ofstthd;  /* structure array   */
@@ -891,7 +886,6 @@ typedef struct
 } VarQuer;
 #endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
-#endif /* BGL_CLNT */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
@@ -908,7 +902,6 @@ struct CallLvlIntrv /* call level interval structure */
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||defined(SOUPUPDTRC) */
 
-#ifndef BGL_CLNT
 #ifdef TIERRA
 typedef struct  /* struct for passing arguments from decode to execute */
 {   Preg sreg;  /* pointer to source register */
@@ -1215,7 +1208,6 @@ typedef struct
           defined(PROBE)||defined(CLSTRSRVR)||
           defined(SOUPUPDTRC) */
 
-#endif /* BGL_CLNT */
 
 #if defined(TIERRA)||defined(CLSTRSRVR)
 typedef I16u chksum;

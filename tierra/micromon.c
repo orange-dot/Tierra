@@ -11,9 +11,6 @@
 #endif /* INTERFACE == BASICD */
 
 
-#ifdef BGL
-#include "tbgl.h"
-#endif /* BGL */
 
 /*
  * n a m e
@@ -791,9 +788,6 @@ void DebugDisplay(cp)
     I32s off_int;
     char regcol[NUMSPECREG+1];
 
-#ifdef BGL
-    TBglDebugDisplayClr();
-#endif /* BGL */
 
     off_int = cp->c.c->ip - cp->mm.p;
     DisplayHostCell(cp, &(hostbuf1[0]),
@@ -860,11 +854,6 @@ void DebugDisplay(cp)
 
 #if NUMREG > 0
     MrkSpecRegCol(&(regcol[0]), 0);
-#ifdef BGL
-    strncpy((char *)(&(BglMCSpyBuf.regcol0[0])),
-        (const char *)(&(regcol[0])), NUMSPECREG);
-    BglMCSpyBuf.regcol0[NUMSPECREG]='\0';
-#endif /* BGL */
 #endif /* NUMREG > 0 */
     tsprintf((char *)(&(Fbuf[0])),
 #if NUMREG > 0
@@ -899,11 +888,6 @@ void DebugDisplay(cp)
 
 #if NUMREG > 1
     MrkSpecRegCol(&(regcol[0]), 1);
-#ifdef BGL
-    strncpy((char *)(&(BglMCSpyBuf.
-        regcol1[0])), (char *)(&(regcol[0])), NUMSPECREG);
-    BglMCSpyBuf.regcol1[NUMSPECREG]='\0';
-#endif /* BGL */
 #endif /* NUMREG > 1 */
     tsprintf((char *)(&(Fbuf[0])),
 #if NUMREG > 1
@@ -938,11 +922,6 @@ void DebugDisplay(cp)
 
 #if NUMREG > 2
     MrkSpecRegCol(&(regcol[0]), 2);
-#ifdef BGL
-    strncpy((char *)(&(BglMCSpyBuf.regcol2[0])),
-        (char *)(&(regcol[0])), NUMSPECREG);
-    BglMCSpyBuf.regcol2[NUMSPECREG]='\0';
-#endif /* BGL */
 #endif /* NUMREG > 2 */
     tsprintf((char *)(&(Fbuf[0])),
 #if NUMREG > 2
@@ -977,11 +956,6 @@ void DebugDisplay(cp)
 
 #if NUMREG > 3
     MrkSpecRegCol(&(regcol[0]), 3);
-#ifdef BGL
-    strncpy((char *)(&(BglMCSpyBuf.regcol3[0])),
-        (char *)(&(regcol[0])), NUMSPECREG);
-    BglMCSpyBuf.regcol3[NUMSPECREG]='\0';
-#endif /* BGL */
 #endif /* NUMREG > 3 */
     tsprintf((char *)(&(Fbuf[0])),
 #if NUMREG > 3
@@ -1016,11 +990,6 @@ void DebugDisplay(cp)
 
 #if NUMREG > 4
     MrkSpecRegCol(&(regcol[0]), 4);
-#ifdef BGL
-    strncpy((char *)(&(BglMCSpyBuf.regcol4[0])),
-        (char *)(&(regcol[0])), NUMSPECREG);
-    BglMCSpyBuf.regcol4[NUMSPECREG]='\0';
-#endif /* BGL */
 #endif /* NUMREG > 4 */
     tsprintf((char *)(&(Fbuf[0])),
 #if NUMREG > 4
@@ -1055,11 +1024,6 @@ void DebugDisplay(cp)
 
 #if NUMREG > 5
     MrkSpecRegCol(&(regcol[0]), 5);
-#ifdef BGL
-    strncpy((char *)(&(BglMCSpyBuf.regcol5[0])),
-        (char *)(&(regcol[0])), NUMSPECREG);
-    BglMCSpyBuf.regcol5[NUMSPECREG]='\0';
-#endif /* BGL */
 #endif /* NUMREG > 5 */
     tsprintf((char *)(&(Fbuf[0])),
 #if NUMREG > 5
@@ -1158,12 +1122,6 @@ void DebugDisplay(cp)
         Fbuf[65] = '<';
     FEPrintf(PLN_X, PLN_Y + 10, 0, 0, (char *)(&(Fbuf[0])));
 
-#ifdef BGL
-    TBglDebugDisplay(cp, d_data, off_char, off_int,
-        (I8s *)(&(hostbuf1[0])), (I8s *)(&(hostbuf2[0])),
-        (I8s *)(&(hostbuf3[0])), (I8s *)(&(hostbuf4[0])),
-        (I8s *)(&(hostbuf5[0])), (I8s *)(&(hostbuf6[0])));
-#endif /* BGL */
 
 }
 

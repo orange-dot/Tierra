@@ -14,8 +14,8 @@ Phase 1 entries change them (see "Scope cut").
 
 - `build-fedora.sh` builds V6.02 with GCC 16 and current glibc:
   `-std=gnu89`, libtirpc for XDR, configure cache values for `bool_t` and
-  `enum_t`, and `compat/termio.h` for the removed `<termio.h>`. It also
-  builds the Beagle Explorer X11 client.
+  `enum_t`, and `compat/termio.h` for the removed `<termio.h>`. Until
+  Phase 1, step 3, it also built the Beagle Explorer X11 client.
 - Out-of-tree builds: `PLOIDY=N ./build-fedora.sh DIR`. Extra compiler
   flags: `EXTRA_CFLAGS=... ./build-fedora.sh DIR`.
 - **The reference build defines `SHADOW`.** `configur.h` leaves it
@@ -102,6 +102,42 @@ reports `IDENTICAL` for all reference cases after each commit.
     - the include in Beagle, which goes in step 3.
   - **Check.** The `tools/cpp-snapshot` output is identical before and
     after.
+
+- **Step 3, Beagle (D1).**
+  - Removed the Beagle Explorer: `Bglcom/`, `Bglserv/`, `Bglclnt/`,
+    `Bgl-GUI_X11/`, `Bgl-UI_stdio/` and `tierra/tbglpasswd.c`.
+  - Removed `tierra/etc/`, which held the Beagle password files
+    (`passwd`, `req_app`).
+  - The default frontend is now `FRONTEND=stdio` (`Makefile.in`). V6.02
+    built `FRONTEND=bgl`, which is the stdio frontend plus the Beagle
+    server (`-DBGL -DBGL_SERV`). The Beagle blocks of `Makefile.in` are
+    gone.
+  - Removed the `BGL`, `BGL_SERV` and `BGL_CLNT` branches from 16 source
+    files with `unifdef`. Mixed conditions lost their Beagle part, as in
+    `defined(NET)||defined(BGL)`, which became `defined(NET)`.
+  - `build-fedora.sh` no longer builds the client. The README says where
+    the client is now.
+  - **Warnings no longer wait for a key (`frontend.c`, `FEError`).**
+    - V6.02 built `FRONTEND=bgl`. In that build, a non-fatal warning was
+      printed and the run went on.
+    - The plain stdio frontend also printed "Press any key to continue"
+      and then waited for a key. That stops a headless run at every
+      warning (D4).
+    - That block is removed, so warnings behave as in the reference
+      build. The fatal-exit message is unchanged.
+  - **Checks.**
+    - **Behaviour.** A build of the unchanged source with
+      `FRONTEND=stdio` was compared with the reference. Exit status,
+      `tierra.log`, `soup_out`, soup and RNG state, and genebank were
+      identical in all cases. So the Beagle server does not affect
+      evolution.
+      - Five cases differed in `run.out`, and only by the "Press any key
+        to continue" lines, one to four per case.
+    - **Source.** For that stdio build, the `tools/cpp-snapshot` output
+      is identical before and after the `BGL` branches were removed. It
+      covers 48 units in 8 programs. The final snapshot differs only by
+      the removed prompt in `frontend.c`.
+    - The final build passes the gate.
 
 ## Data
 
