@@ -17,7 +17,7 @@ project('tierra', 'c',
   version: '6.02',
   meson_version: '>=1.1',
   default_options: [
-    'c_std=gnu89',        # K&R-era sources, as in the V6.02 Linux build
+    'c_std=c23',          # Phase 3, step 2; V6.02 was gnu89
     'buildtype=debug',
     'warning_level=1',    # -Wall, as in the V6.02 Linux build
   ],
@@ -39,6 +39,9 @@ foreach h : ['crypt.h', 'dirent.h', 'fcntl.h', 'limits.h', 'stdarg.h',
 endforeach
 
 add_project_arguments(
+  # -std=c23 defines __STRICT_ANSI__, so glibc would hide the POSIX and BSD
+  # declarations that gnu89 gave by default. This asks for exactly those.
+  '-D_DEFAULT_SOURCE',
   '-DSHADOW',                    # shadow registers; si1 and gb1 need them
   '-DPLOIDY=1',                  # tierra.h stops unless PLOIDY is 1 (D10)
   '-DHAVE_TDT_FST_LST_OFSTTYP',  # also passed to rpcgen (tierra/meson.build)
@@ -47,7 +50,11 @@ add_project_arguments(
   # AC_HEADER_TIME: <time.h> and <sys/time.h> can be included together.
   # True on every system this build supports, so not checked.
   '-DTIME_WITH_SYS_TIME=1',
+  # Phase 3, step 1: no old-style definition or declaration comes back.
   '-Wstrict-prototypes',
+  '-Wold-style-definition',
+  '-Wold-style-declaration',
+  '-Wmissing-prototypes',
   '-Wno-unused',
   # No FMA contraction in any configuration (plan, Risks: floating point).
   '-ffp-contract=off',

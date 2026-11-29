@@ -865,6 +865,38 @@ gives the recorded V6.02 results until the checkpoint step.
     warnings, the same. With `-Dtieaudio=true`, `-Wmissing-prototypes`,
     `-Wstrict-prototypes`, `-Wold-style-definition` and
     `-Wold-style-declaration` report nothing.
+- **Step 2, `-std=c23`.** `meson.build` sets `c_std=c23` instead of
+  `gnu89`. No source changed.
+  - **`-D_DEFAULT_SOURCE`.** In an ISO mode GCC defines `__STRICT_ANSI__`,
+    and glibc then hides its POSIX and BSD declarations (`u_int`,
+    `caddr_t`, `fileno`, `sigaction`, the socket calls, ...), which gnu89
+    gave by default. `_DEFAULT_SOURCE` asks for exactly that default set,
+    so the declarations are those of the gnu89 build. A narrower set
+    (`_POSIX_C_SOURCE`) is possible later.
+  - **The step 1 warnings stay on:** `-Wold-style-definition`,
+    `-Wold-style-declaration` and `-Wmissing-prototypes`, next to the
+    `-Wstrict-prototypes` that V6.02 already had.
+  - **No keyword clash.** No identifier in the sources is one of the new
+    C23 keywords (`bool`, `true`, `false`, `nullptr`, `typeof`,
+    `static_assert`, ...).
+  - **The one difference in the code: `sscanf` is `__isoc23_sscanf`.**
+    glibc maps `sscanf` to it in C23 mode. It differs from
+    `__isoc99_sscanf` only in binary input: the `%b` conversion and the
+    `0b` prefix for `%i`. No format string in the sources has `%i` or
+    `%b`, so every call reads the same as before.
+  - **Checks.**
+    - **Code.** `tools/func-hash` of all eight programs is identical to
+      the gnu89 build once `__isoc23_sscanf` is counted as
+      `__isoc99_sscanf`. Without that, 15 functions of `tierra` (and
+      `GetAMap` and `ReadGenDef` in every analysis tool) differ, all in
+      their calls to `sscanf`.
+    - **Data.** The data sections of all 49 objects are identical.
+    - **Warnings.** 23, the same.
+    - **Gate.** `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
+      `tools/compare-resume --all`: K1 and K2, as recorded. Step 1a had
+      its own G1 run, also 17 `IDENTICAL`; step 1b changed no code.
+    - An existing build directory keeps its `c_std`; `build/meson-debug`
+      needs `meson setup --wipe` once.
 
 ## Data
 
