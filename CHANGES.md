@@ -65,6 +65,24 @@ Phase 1 entries change them (see "Scope cut").
       `#ifdef ANSI` side (prototypes instead of K&R declarations).
     - Two out-of-tree builds that differ only in `STACK_SIZE` (10 and
       11, `configur.h`) give 16 differing units, all in `tierra/`.
+- **`tools/func-hash`** (Phase 2b) hashes the code of every function in a
+  set of object files, independent of layout. It is for changes that alter
+  the preprocessed units but should not alter the code, such as splitting
+  the unity builds.
+  - Each function's disassembly (`objdump -dr`) is hashed with addresses
+    dropped, and with each relocation replaced by what it refers to: the
+    function and offset for `.text`, the bytes (up to the NUL) for
+    `.rodata`, and the object symbol and offset for `.data` and `.bss`.
+    Meant for `-O0` objects.
+  - **Checks:**
+    - For all eight programs, the autoconf objects and the Meson debug
+      objects of Phase 2a give the same output (1318 functions).
+    - Each `*_inc.c` object and the four objects of its parts
+      (`genio.c`, `portable.c`, `thrdana.c`, `queues.c`) compiled
+      separately with the same flags give the same output, in all six
+      contexts (717 functions).
+    - One changed character in a string literal of `queues.c` changes
+      exactly one hash, that of `EntBotSlicer`.
 - `tools/compare-ref` is the gate. It runs cases with a given binary and
   reports `IDENTICAL` or the first difference.
 - `tools/compare-resume` and `ref/resume.tsv` are the resume gate (GR).
