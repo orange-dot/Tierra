@@ -71,6 +71,7 @@ These are proposed defaults. They need confirmation before Phase 1.
 | D7 | XDR | **Decided 2026-11-29: a local codec.** Drop `rpcgen` and libtirpc, and keep the `.gen` format byte-compatible. |
 | D8 | Instruction sets | Keep all sets and opcode maps, which are runtime configuration. The network set, its opcode map, `gb-Net9`, `gb-Netcluster` and `si-Net` stay as reference data for Phase 7b. |
 | D9 | Order | **Decided 2026-11-29:** Phase 3b (performance) comes before Phases 4 and 5 (observer and GUI). |
+| D10 | Ploidy | **Decided 2026-11-29: `PLOIDY=1` only for the modernization.** The `#if PLOIDY > 1` branches go in Phase 1, and `si7` and `gb7` (diploid ancestors) stay as data. With `PLOIDY=2`, V6.02 does not compile (21 errors in the thread-analysis code alone, checked 2026-11-29), so the diploid variant never ran in V6.02 and has no reference to compare against. Diploidy comes back later as its own extension (Phase 9). |
 
 Removed code stays in Git history and on the `v6.02-original` branch.
 
@@ -79,6 +80,82 @@ Removed code stays in Git history and on the `v6.02-original` branch.
 The reference is the current gnu89 build. Every later change is compared
 with it.
 
+0. **Fixed-length runs (done 2026-11-29).**
+   - `tierra.c:167` stops the run on one of two conditions:
+     - with `AliveGen = 1`, when `Generations` reaches `alive`;
+     - with `AliveGen = 0`, when `InstExe.m` (millions of instructions)
+       reaches `alive`.
+   - `si0` uses `AliveGen = 0`. Its comment, which says `alive` counts
+     generations, is wrong.
+   - Two runs with seed 20261129 and `alive = 3` both exited with status
+     0. Both stopped at `InstExe` = 3,000,007, as recorded in `soup_out`.
+   - All reference runs use `AliveGen = 0` and `alive` = N. Each
+     manifest records the final `InstExe`.
+   **Determinism and clock influence (done 2026-11-29, items 1 and 2
+   below, first pass).**
+   - Setup: two runs of `si0`, seed 20261129, `alive = 20`, genebank and
+     `tierra.log` on, both stopping at `InstExe` = 20,000,017. Results:
+     - **Genebank.** All 237 genotypes, disassembled with `arg x` from
+       every `.gen` and `.tmp`, are identical once the `clock:` field of
+       the `Origin` line is masked. That covers origin instruction count,
+       genome, daughter records and population maxima.
+     - **`tierra.log`.** Identical except for the wall-clock `ti`
+       lines and the `sp` (Speed) fields.
+     - **`run.out`.** Identical once the clock and `Speed` are masked.
+     - **`soup_out`.** Identical except for the date header,
+       `TierraClock`, `Speed` and `tielogpos`. The last is the byte
+       position in the log, which follows the variable-length clock and
+       speed text.
+     - **`core_out`.** This is a raw memory dump for resume. Soup, RNG
+       state (`TrandArray`) and `cind` are byte-identical. In the
+       fixed-layout prefix, the only differing fields are pointers (ASLR)
+       and `birthtime`, and padding never differs. In the variable-length
+       IO and thread-analysis blocks, every differing byte lies in an
+       8-byte word that looks like a heap pointer in both files. That
+       last result is a heuristic. `core_out` is therefore not a
+       reference artifact.
+   - **Clock reads in code.**
+     - `birthtime`, `originC` and `TierraClock` are recorded and printed.
+     - `birthtime` is read only by thread analysis (`ThrdAnaCollTst`,
+       `thrdana.c`), behind `ThreadAnalysis`. Reference runs keep
+       `ThreadAnalysis = 0`, because with it on, which data gets
+       collected depends on wall-clock time.
+     - `Speed` is wall-clock derived. It is printed, and creatures read it
+       only through the `NET` TPing data (`getipp`). Phase 7b must give
+       creatures a simulated speed instead.
+     - CPU-load sleeping is off by default (`CpuLoadLimitPeriod = 0`) and
+       affects only wall time.
+   - **Mask list:** wall-clock timestamps and dates, `clock:`, `ti`,
+     `Speed`/`sp`, `TierraClock`, `tielogpos`.
+   - **R1-R3 (2026-11-29).**
+     - Pairs that are identical in every artifact: `si3`, `si8`,
+       `DiskBank=0`, `SizDepSlice=1`, and `MalMode` 0-4 and 6, each run
+       for 10 M instructions.
+     - R3: all 33 non-network genomes are a fixed point under assemble,
+       disassemble and assemble again, and `arg c` gives the same output
+       every time. The six network ancestors need the `NET` instruction
+       set.
+   - **Known issues in V6.02 as shipped.** Each one behaves the same way
+     in both runs:
+     - `si1` fails while creating its genebank (exit 147). The error path
+       prints a stack address as text, which is a real memory bug, fixed
+       in Phase 3.
+     - `si2`: ancestor `0093aaa` never reproduces, and the soup dies.
+     - `si7` needs `PLOIDY=2`. With this build it segfaults after a
+       genome-size warning, instead of rejecting the input. The crash is
+       fixed in Phase 3. The configuration itself is out of scope by D10.
+     - `MalMode = 5` (allocate near the top of the stack): the ancestor
+       never puts an address there, so the soup dies. This mode works as
+       designed and is not a bug.
+     - Every `si1`-`si8` contains four parameters that V6.02 no longer
+       knows (`OutPath`, `ApocalypseFreq`, `ApocFixFrac`, `ApocRanFrac`).
+       They are reported and ignored.
+   - **Data repair in Phase 0 (decided 2026-11-29).**
+     - Find why `si1` and `si2` fail, and repair their configuration
+       files or ancestors. Simulator code is not changed.
+     - Once they run, `si1` and `si2` join R1.
+     - Each repair is recorded in `CHANGES.md` as a change to upstream
+       data.
 1. **Determinism.** Run `si0` twice with the same fixed seed. Compare
    `tierra.log`, every genebank file and the stdout statistics. Mask
    wall-clock fields, which are listed in a mask file and kept to a minimum.
@@ -136,6 +213,7 @@ Remove in small commits. Run the gate after each one.
 5. The curses frontend (D4): the `FRONTEND=basic` paths in `frontend.c`
    and `tierra.c`. Statistics output stays, and so do the `TIEAUDIO`
    sources (D3).
+6. The `#if PLOIDY > 1` branches (D10).
 
 Exit criterion: everything still builds with `build-fedora.sh` (reduced),
 and R0-R3 are identical. Expect more than half of the code to be gone.
@@ -200,9 +278,16 @@ Work in batches: headers first, then leaf translation units, with
      signed types are two's complement, and GCC defines the out-of-range
      conversion as modulo.
    - Split the sequence-point expressions into ordered statements.
-6. **libc hygiene.** Replace `sprintf`/`tsprintf` into fixed buffers with
+6. **Error paths found in Phase 0.**
+   - Fix the `si1` genebank-creation error path, which prints a stack
+     address as a string.
+   - Make a genome whose track count or size does not match the build
+     fail with a clear message instead of a crash (the `si7` case).
+   - These change behaviour only on error paths, which no reference case
+     takes, so G1 is not affected.
+7. **libc hygiene.** Replace `sprintf`/`tsprintf` into fixed buffers with
    `snprintf`, replace unbounded `strcpy`/`strcat`, and fix `-Wformat`.
-7. **Checks.**
+8. **Checks.**
    - GCC and Clang builds with `-Werror`.
    - An ASan+UBSan build runs a short R0.
    - Uninitialized reads (Valgrind or MSan under Clang) are checked
@@ -576,6 +661,28 @@ outline. The mapping is designed in detail later as its own extension.
   deterministic twin, added when evidence is needed.
 - **Boundary.** tonewheel91 stays its own repository. The bridge speaks
   MIDI only and does not link tonewheel91 code.
+
+## Phase 9: diploid soups (later extension)
+
+D10 keeps the modernization haploid. This extension revives the `PLOIDY > 1`
+model on top of the C23 core.
+
+- **The model.** Every soup address holds `PLOIDY` instructions, one per
+  track, so a genome exists in parallel copies. A CPU executes from one
+  track (`ex`), reads from one (`so`) and writes to one (`de`).
+  - Jumps can switch track (`JumpTrackProb`, `JmpSouTra`).
+  - After an error, the CPU switches to the other track after a wait
+    count (`wc`).
+  - This gives redundancy against mutations.
+- **The starting point.** The branches are recovered from history and
+  ported to C23. The ancestors in `gb7` and the configuration in `si7`
+  are the first test data.
+- **The gate.**
+  - V6.02 has no working diploid build, so G1 cannot apply.
+  - Instead the gate is determinism: repeated runs are identical.
+  - Behaviour tests check track execution, reading, writing, switching
+    on error, and the genebank format with two tracks.
+  - A second build configuration keeps the haploid gates untouched.
 
 ## Gates
 
