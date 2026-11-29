@@ -342,7 +342,8 @@ simulator imposes it, and the creatures do not choose it.
   - The whole fork, including new components, stays under that license.
   - Changes are recorded in `CHANGES.md`.
 - **Related document on H1, optional context:**
-  `docs/self-improvement-sketch.md` (local, not committed). It covers:
+  `docs/self-improvement-sketch.md` (committed locally, not pushed). It
+  covers:
   - heritable variation operators;
   - neural and tiny-transformer operators in the genome;
   - self-assessment;
@@ -767,8 +768,195 @@ ancestor) unless stated.
 | BX1 | Does evolution discover bodies on its own? | as BX0 | body census and execution share over time, against the control |
 | BX2 | Does a "recipe and machinery" design compete, and what does evolution do with it? | hand-written: at birth it copies its copy loop into its body (`bwi`) and replicates by executing it from the body (`bcall`), reading the genome as data | competition assays against the BX0 ancestor; whether descendants keep, shrink or abandon the body machinery |
 | BX3 | Are provisioning and several-mother reproduction used, and what do they do to lineages? | BX2 plus `bgive` to its own embryo, and a variant that opens its embryo for a short window | provisioning and donor measures; the lineage DAG; assays against BX2 |
-| BX4 | Does moving large internal structures into the body solve the size problem of neural or transformer operators? | a small genome that `grow`s a weight region in the body and uses it from there | genome size against body size; replication cost; comparison with genome-resident weights (`docs/self-improvement-sketch.md`, S1a and S1a′, where available) |
+| BX4 | Does moving large internal structures into the body solve the size problem of neural or transformer operators? | a small genome whose body holds a tiny transformer used as its variation operator (section 18.1) | genome size against body size; replication cost; model borrowing; comparison with genome-resident weights where available (section 18.1.9) |
 | BX5 | What does somatic mutation do? | BX2 | the same as BX2 with `GenPerSomMut` 0 against the default; runaway-body cases |
+
+### 18.1 BX4 in detail: a tiny transformer in the body
+
+This subsection is complete on its own. It does not need the
+self-improvement sketch.
+
+#### 18.1.1 Idea
+
+- **A variation operator.** The creature copies most of its genome
+  faithfully with `movii`. At some cells, chosen by its own heritable code,
+  it asks a tiny transformer what to write instead.
+- **A sequence model over opcodes.** The transformer is not a language
+  model. It is trained only by evolution, with no pretraining and no
+  imported knowledge.
+- **Templates are attention.** A Tierra template search finds a
+  complementary pattern nearby and uses what is next to it. That is
+  content-based attention. It has the same shape as the **induction heads**
+  of trained transformers, which find an earlier occurrence and copy what
+  follows it.
+- **Why the body.** If the weights sit in the genome, the genome grows to
+  about 600 cells, and every replication copies them. In the body, the
+  genome stays near the size of `0080aaa`, and the weights cost maintenance
+  instead of copying:
+
+  | | weights in the genome | weights in the body |
+  | --- | --- | --- |
+  | genome size | about 600 cells | about 100 cells |
+  | cost of the weights | copied at every replication | maintenance: 500 cells / 256 = 1 work unit per slice (BD-14) |
+  | inheritance | always, because the genome is copied | not by default (Weismann); Lamarckian only through `bgive` |
+  | key/value cache | not allowed (hidden state) | possible as body cells (18.1.5) |
+
+#### 18.1.2 Architecture
+
+One layer, model width `d = 4`. Integers only, `int32` with saturation and
+fixed shifts after each product.
+
+| Part | Shape | Weights |
+| --- | --- | ---: |
+| token embedding, tied with the output layer | 64 × 4 | 256 |
+| positional embedding | 8 × 4 | 32 |
+| `Wq`, `Wk`, `Wv`, `Wo` | 4 × (4 × 4) | 64 |
+| MLP 4 → 16 → 4, with biases | 64 + 16 + 64 + 4 | 148 |
+| **total** | | **500 body cells** |
+
+- **Vocabulary:** 64 opcodes (the 64-entry map of section 6.1).
+- **Context:** the 8 soup cells `[bx-3]` .. `[bx+4]`, the mother's cells
+  around the cell being copied. The query position is `[bx]`.
+- **Attention: hard attention.** The query attends to the single context
+  position with the highest integer score `q · k`. Ties go to the position
+  nearest `[bx]`, then to the lower address. This is exact, cheap, and
+  closest to a template search. A lookup-table softmax is a later variant.
+- **Output and sampling.**
+  - The output vector times the tied embedding gives 64 integer logits.
+  - An **identity path** `α · onehot([bx])` is added, plus integer noise
+    `n_i` from the experiment stream scaled by `τ`.
+  - The written opcode is `argmax_i(logit_i + α·[i = [bx]] + n_i)`. This is
+    Gumbel-max sampling done in integers, and it is deterministic given the
+    stream.
+  - With `α > max |n_i|`, an all-zero model always writes `[bx]`.
+
+#### 18.1.3 Weight encoding and the free zero model
+
+- **Decoding.** A body cell `v` (6 bits) decodes to the signed weight
+  `w = ((v − z) mod 64) − 32`.
+- **The offset.** `z = 37`, chosen so that the opcode of `ifz` (05), which
+  is `BodyFill` (BD-18), decodes to `w = 0`.
+- **Consequence.** A freshly allocated body region is already an all-zero
+  model, and therefore a faithful copier. The ancestor gets a working
+  model from `bmal` alone, with no build writes. Exploration starts only
+  when somatic mutation, `grow` or the creature's own writes change cells.
+
+#### 18.1.4 Instruction
+
+| Name | Effect | Cost (work units) |
+| --- | --- | --- |
+| `tfx` | run the model whose 500 weights start at offset `dx` of the **selected body** `sel`, on the context around soup `[bx]`, and write the result to soup `[ax]`. Counts toward `mov_daught`; follows the protection rules of `movii` | 1 + one per MAC + one per weight read |
+
+- **Cost per call:**
+
+  | Step | MACs |
+  | --- | ---: |
+  | `K`, `V` for 8 positions | 256 |
+  | `Q` | 16 |
+  | scores | 32 |
+  | `Wo` | 16 |
+  | MLP | 128 |
+  | output logits | 256 |
+  | **total** | **about 700** |
+
+  Add 500 weight reads.
+- **Control configuration** (`BodyPoolSize = 0`). `tfx` behaves as `movii`
+  (`[ax] = [bx]`), at the same cost and with the same stream draws. If it
+  set the error flag and wrote nothing instead, the control ancestor would
+  leave unwritten cells in its daughter, and the comparison would measure
+  that, not the model.
+- **Borrowing a model.** Because bodies are readable by everyone (BD-3), a
+  creature can `bsel` a neighbour's body and run `tfx` with the
+  neighbour's weights. It gets a model without paying its maintenance. This
+  is parasitism of models, a new interaction to measure.
+
+#### 18.1.5 Key/value cache
+
+- **First version: no cache.** `tfx` is stateless, and every call recomputes
+  `K` and `V` for the 8 positions.
+- **Variant: an explicit cache.** The cache is a body region given by the
+  creature: a second offset, through a variant instruction `tfxc`. It holds
+  the `K` and `V` of the last window, and the instruction updates it when
+  the window slides by one cell. Under this rule:
+  - cache cells are ordinary body cells, so they cost maintenance and are
+    subject to somatic mutation and starvation;
+  - a corrupted cache gives wrong outputs, not undefined behaviour;
+  - the saving is about 2-3× per call when calls are on consecutive cells.
+
+  BD-Q10-H1 asks whether to include it.
+
+#### 18.1.6 Usage rate is heritable
+
+- **The problem.** Calling `tfx` for every cell of a 100-cell genome costs
+  about 120,000 work units per daughter, against 827 for `0080aaa`.
+- **The solution.** The copy loop uses `movii` for most cells and calls
+  `tfx` only where its code decides. The ancestor calls it **once every 16
+  cells**, using a counter on the stack. That is about 7,500 extra work
+  units per daughter. How often to consult the model is code, and it
+  evolves.
+
+#### 18.1.7 Ancestor
+
+- **Genome:** `0080aaa` ported to the 64-entry map, plus:
+  - at birth, `bmal 500`, which gives a zero model (18.1.3);
+  - in the copy loop, `tfx` with `dx = 0` every 16th cell, and `movii`
+    otherwise.
+
+  `0080aaa` sets `dx = 4` early (`movDC`), so the ancestor must set
+  `dx = 0` before calling `tfx`.
+- **It must breed true** in a solo run.
+- **Variants:**
+  - **BX4-g:** `grow` the weight region from a seed instead of leaving it
+    zero. This starts exploration immediately, at the risk of an unfaithful
+    copier.
+  - **BX4-p:** `bgive` the weight region to the embryo before `divide`. The
+    daughter inherits the trained model, which is Lamarckian, at a cost of
+    500 cells given.
+
+#### 18.1.8 Lifetime learning (later)
+
+- **Without learning,** weights change only by somatic mutation and by the
+  creature's own writes. Selection still acts on lineages, but the model
+  does not learn.
+- **A later variant** adds an update instruction: a local three-factor rule
+  `Δw = sign(m) · ((pre · post) >> s)`, saturated. The modulatory signal
+  `m` comes from a register that the creature computes, for example from
+  its own replication time.
+- **Effect on inheritance.** Learned weights stay in the body, so they are
+  not inherited by default. This is the Baldwin effect. They pass on only
+  through `bgive`, which is Lamarckian.
+- BD-Q11-H1 asks whether this variant is in scope.
+
+#### 18.1.9 Comparisons and measures
+
+- **Comparisons**, in evolving-mode competition assays (section 6.1), with
+  the same budgets:
+  - BX4 against the control configuration;
+  - BX4 against a plain XOR operator: `[ax] = [bx] XOR (dx & mask)`, with
+    `dx` from the experiment stream at the same call rate. This asks
+    whether the model beats unstructured variation;
+  - BX4 against genome-resident weights, if `docs/self-improvement-sketch.md`
+    (S1a′) is implemented on the same host.
+- **Measures:**
+  - the evolved `tfx` call rate;
+  - genome and body size over time;
+  - the share of `tfx` calls that use a borrowed model;
+  - use of BX4-p provisioning.
+- **Model analysis.** Exhaustive evaluation is out of reach (8 × 6 bits =
+  2^48 inputs). The methods of mechanistic interpretability apply to the
+  exact integer model:
+  - attention patterns over every context window that occurs in the run;
+  - ablation of single weights and of whole parts;
+  - a test for induction-like attention: does attention go to a position
+    whose neighbour matches the query's neighbour?
+
+  Each model is classified as identity, constant bias, positional rule, or
+  content-dependent rule.
+- **Risks:**
+  - second-order selection is weak, because the operator is rewarded only
+    through its lineage;
+  - models collapse under somatic mutation and starvation (section 11);
+  - borrowing can make a model's effect depend on its neighbours.
 
 ---
 
@@ -822,10 +1010,12 @@ Each question has a proposed default. The user decides. New questions from
 either agent take the next number with a host suffix (section 3).
 
 BD-Q1 to BD-Q9 were decided on 2026-11-29 as BD-11 to BD-19 (section 2).
-No question is open. New ones go here.
+New questions go here.
 
 | ID | Question | Proposed default |
 | --- | --- | --- |
+| BD-Q10-H1 | Include the explicit key/value cache variant (`tfxc`, 18.1.5) in BX4 | no; first measure the stateless `tfx` |
+| BD-Q11-H1 | Include lifetime learning (18.1.8) in BX4 | no; only after BX4 has a result without learning |
 
 ---
 
@@ -899,3 +1089,11 @@ commit hash and branch.
   - BD-17 (a snapshot every slice) differs from the proposed default.
     Section 15 now specifies a 32-byte binary record and dirty-flag hashing,
     so that the volume and the cost stay bounded.
+- **2026-11-29, H1.**
+  - Section 18.1 added: the tiny transformer (500 weights) moved from the
+    genome to the body.
+  - The weight offset `z = 37` makes `BodyFill` (`ifz`) decode to zero, so
+    a fresh body is a faithful zero model.
+  - The control `tfx` acts as `movii`.
+  - Model borrowing through `bsel` is a new interaction to measure.
+  - New open questions BD-Q10-H1 (cache) and BD-Q11-H1 (learning).
