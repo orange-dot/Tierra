@@ -70,12 +70,15 @@ line tierra.log "$m/tierra.log" >>"$exp"
 line soup_out "$m/soup_out" >>"$exp"
 
 # core_out is a raw memory dump of the V6.02 build. Only the soup and the
-# RNG state are compared: SoupSize instructions, then the PInst block
-# (520 bytes in this build), then TrandArray (98 doubles).
+# RNG state are compared. The layout (tsetup.c, SavDynMem) is: SoupSize
+# instructions, LastOut lo (20 bytes, only when DiskOut = 1), the PInst
+# block (520 bytes), then TrandArray (98 doubles, 784 bytes).
 if [ -f "$gb/core_out" ] && [ -f "$gb/soup_out" ]; then
     soup=$(sed -n 's/^SoupSize = \([0-9]*\).*/\1/p' "$gb/soup_out")
+    lo=$(sed -n 's/^DiskOut = \([0-9]*\).*/\1/p' "$gb/soup_out")
+    [ "${lo:-0}" = 0 ] || lo=20
     { head -c "$soup" "$gb/core_out"
-      tail -c +$((soup + 520 + 1)) "$gb/core_out" | head -c 784; } >"$m/core"
+      tail -c +$((soup + lo + 520 + 1)) "$gb/core_out" | head -c 784; } >"$m/core"
 fi
 line core "$m/core" >>"$exp"
 
