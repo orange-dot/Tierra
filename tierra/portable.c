@@ -14,7 +14,7 @@
 
 #define MaxSizeT (((unsigned int) (~0)) - 1)
 #ifdef SETENDIAN
-static I32s SetEndianType P_((void));
+static I32s SetEndianType (void);
 #endif /* SETENDIAN */
 
 
@@ -293,7 +293,7 @@ void TierraExit(int status)
  * starttime - sleep start time
  * sleepintrvl - length of sleep time in seconds
  */
-void TieSleep(time_t (*starttime) P_((void)), I32s sleepintrvl)
+void TieSleep(time_t (*starttime) (void), I32s sleepintrvl)
 {   time_t strttme=0;
     I32s sleptflag;
 

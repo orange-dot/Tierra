@@ -15,11 +15,6 @@
 #ifdef __GNUC__
 #define ANSI
 #endif /* __GNUC__ */
-#ifdef ANSI     /* ANSI prototyping */
-#define P_(A) A
-#else /* non-ANSI prototyping */
-#define P_(A) ()
-#endif
 #endif /* P_ */
 
 #define sb(ix1,ix2) (((ix2)*(dims[UNKNOWNSIDE]+2))+(ix1))
@@ -39,7 +34,7 @@ typedef struct
     double mtch_alignscore;
 } match;
 
-match *stralign P_((void **bufs,int *dims,
+match *stralign (void **bufs,int *dims,
     int (*mtchcompar)(const void *a1,const void *a2),
     double threshold,double mtchwgt,double mismtchwgt,
     double gapopn,double gapext,int trk,
@@ -51,14 +46,14 @@ match *stralign P_((void **bufs,int *dims,
     void (*bk_trc_leave_align)(void *userdat,
         match *F,int *ix,int *dims,int inalign,int trk),
     void (*bk_trc_iteration)(void *userdat,
-        match *F,int *ix,int *dims,int inalign,int trk)));
+        match *F,int *ix,int *dims,int inalign,int trk));
 
-void PrtStrAlign P_((match *F,int *dims,void *userdat,
+void PrtStrAlign (match *F,int *dims,void *userdat,
     void (*enteralign)(void *userdat,match *F,
         int *ix,int *dims,int mtch_type),
     void (*aligndtl)(void *userdat,match *F,
         int *ix,int *dims,int mtch_type),
     void (*exitalign)(void *userdat,match *F,
-        int *ix,int *dims,int mtch_type)));
+        int *ix,int *dims,int mtch_type));
 
 #endif /* STRALIGN_H */

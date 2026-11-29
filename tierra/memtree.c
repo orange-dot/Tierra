@@ -342,10 +342,10 @@
 
 /* Declare private internal functions */
 
-static void deletenode P_((I32s Hp pa, Pmf victim));
-static void demote P_((I32s Hp pa, Pmf victim));
-static void promote P_((I32s Hp pa, Pmf riser));
-static I32s memnode P_((void));
+static void deletenode (I32s Hp pa, Pmf victim);
+static void demote (I32s Hp pa, Pmf victim);
+static void promote (I32s Hp pa, Pmf riser);
+static I32s memnode (void);
 
 
 /*  _________________________________________________

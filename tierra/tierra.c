@@ -15,11 +15,11 @@
 #endif /* TIEAUDIO */
 #undef   EXTERN
 
-static void Deconstruct P_((I32s di, I32s lip, I32s cellstrt,
-    I32s threadid, Dem *celldem));
-static void GenName P_((I32s  offset, char  *gbuf));
+static void Deconstruct (I32s di, I32s lip, I32s cellstrt,
+    I32s threadid, Dem *celldem);
+static void GenName (I32s  offset, char  *gbuf);
 
-static time_t KbdMseSlpStrt P_((void));
+static time_t KbdMseSlpStrt (void);
 
 #include "soup_in.h"
 #ifdef TIEAUDIO
@@ -28,7 +28,7 @@ static time_t KbdMseSlpStrt P_((void));
 
 
 #if defined(TIERRA)
-static I16s GetCurGene P_((void));
+static I16s GetCurGene (void);
 #endif /* defined(TIERRA) */
 
 I32s FindCell;

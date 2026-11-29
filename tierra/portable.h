@@ -55,12 +55,6 @@ typedef unsigned short N16u;    /* 16 bit integer - net format */
 #define INTU_MAX  ((unsigned int)(~0))
 #define INTS_MAX  ((int)(INTU_MAX>>1))
 
-#ifdef ANSI     /* ANSI prototyping */
-#define P_(A) A
-#else /* non-ANSI prototyping */
-#define P_(A) ()
-#define const
-#endif
 
 typedef N32u             xdrwrd;
 typedef I32s Ints;

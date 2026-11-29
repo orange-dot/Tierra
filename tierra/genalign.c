@@ -55,59 +55,59 @@ typedef struct
     Instruction  **prald_bufs;
 } PrtAlignDat;
 
-int main P_((int argc,char **argv));
-static GenAlignSide *OpenGenAlignSide P_((char *file,char *genlbl));
-static void CloseGenAlignSide P_((GenAlignSide *GenAlignSideBuf));
-static I8s GetGbits P_((Pgl g,int idx,int trk,int useglist));
-static void usage P_((args *argbuf));
-static int getargs P_((int argc,char **argv,args *argbuf));
-static void argdefaults P_((char **argv,args *argbuf));
-static int PrintNewGenes P_((int trk,I16s *genelkup,
+int main (int argc,char **argv);
+static GenAlignSide *OpenGenAlignSide (char *file,char *genlbl);
+static void CloseGenAlignSide (GenAlignSide *GenAlignSideBuf);
+static I8s GetGbits (Pgl g,int idx,int trk,int useglist);
+static void usage (args *argbuf);
+static int getargs (int argc,char **argv,args *argbuf);
+static void argdefaults (char **argv,args *argbuf);
+static int PrintNewGenes (int trk,I16s *genelkup,
     args *argbuf,GenAlignSide *UnknownSide,
-    GeneDefArr *unkgendef,FILE *ofp));
-static int FindGenDef P_((GeneDefArr *gendef,int genstrt,int genend));
-static int newgensizcatcmp P_((const void *el1,const void *el2));
-static void AddNewGeneSizeCat P_((GeneDefArr
-    *newgensizcat,int genstrt,int genend));
-static int NewGeneSizeCat P_((GeneDefArr *newgensizcat,
+    GeneDefArr *unkgendef,FILE *ofp);
+static int FindGenDef (GeneDefArr *gendef,int genstrt,int genend);
+static int newgensizcatcmp (const void *el1,const void *el2);
+static void AddNewGeneSizeCat (GeneDefArr
+    *newgensizcat,int genstrt,int genend);
+static int NewGeneSizeCat (GeneDefArr *newgensizcat,
     int size,int trk,int useglist,I16s *genelkup,
-    GenAlignSide *UnknownSide));
-static int GeneSetAlign P_((GeneDefArr *knwgendef,
+    GenAlignSide *UnknownSide);
+static int GeneSetAlign (GeneDefArr *knwgendef,
     args *argbuf,int trk,int *fstlinprtd,
     GenAlignSide *UnknownSide,GenAlignSide *KnownSide,
-    GeneDefArr *unkgendef,FILE *ofp));
-static int FndIntUnkGenCorrLoc P_((
+    GeneDefArr *unkgendef,FILE *ofp);
+static int FndIntUnkGenCorrLoc (
     match *F,int *ix,int *dims,
-    int *genstrt,int *genend,GeneDefArr *unkgendef));
-static int ChkPrtAlign P_((int nancgenmtch,
-    match *F,int *ix,int *dims,GeneDefArr *gendef));
-static int NextGenAlignSide P_((GenAlignSide *GenAlignSideBuf));
-static void gdftitle P_((FILE *ofp,
+    int *genstrt,int *genend,GeneDefArr *unkgendef);
+static int ChkPrtAlign (int nancgenmtch,
+    match *F,int *ix,int *dims,GeneDefArr *gendef);
+static int NextGenAlignSide (GenAlignSide *GenAlignSideBuf);
+static void gdftitle (FILE *ofp,
     GenAlignSide *UnknownSide,GenAlignSide *KnownSide,
-    args *argbuf));
-static FILE *cretmpfil P_((char *filnam,char *prgnam));
-static int mtchcompar P_((const void *a1,const void *a2));
-static void bk_trc_init        P_((
+    args *argbuf);
+static FILE *cretmpfil (char *filnam,char *prgnam);
+static int mtchcompar (const void *a1,const void *a2);
+static void bk_trc_init        (
     void *userdat,match *F,int *ix,
-    int *dims,int inalign,int trk));
-static void bk_trc_enter_align P_((
+    int *dims,int inalign,int trk);
+static void bk_trc_enter_align (
     void *userdat,match *F,int *ix,
-    int *dims,int inalign,int trk));
-static void bk_trc_leave_align P_((
+    int *dims,int inalign,int trk);
+static void bk_trc_leave_align (
     void *userdat,match *F,int *ix,
-    int *dims,int inalign,int trk));
-static void bk_trc_iteration   P_((
+    int *dims,int inalign,int trk);
+static void bk_trc_iteration   (
     void *userdat,match *F,int *ix,
-    int *dims,int inalign,int trk));
-static void prt_align_enteralign P_((
+    int *dims,int inalign,int trk);
+static void prt_align_enteralign (
     void *userdat,match *F,int *ix,
-    int *dims,int mtch_type));
-static void prt_align_aligndtl P_((
+    int *dims,int mtch_type);
+static void prt_align_aligndtl (
     void *userdat,match *F,int *ix,
-    int *dims, int mtch_type));
-static void prt_align_exitalign P_((
+    int *dims, int mtch_type);
+static void prt_align_exitalign (
     void *userdat,match *F,int *ix,
-    int *dims,int mtch_type));
+    int *dims,int mtch_type);
 
 int main(int argc, char **argv)
 {

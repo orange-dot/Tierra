@@ -17,12 +17,12 @@
 
 InstDef *id;
 
-static I32s expttsarrarg P_((char *tisarg, I32s *expttsarr,
-    I32s *expttsarrcnt, I32s maxtiscnt, I32s *bufpsn));
-static I32s tisstrend P_((char *buf, I32s *bufpsn, char *fmt, void *fldval));
-static I32s expttsarradd P_((I32s *expttsarr, I32s *expttsarrcnt,
-    I32s tistyp, I32s maxtiscnt));
-static int tiscmp P_((const void *obj1, const void *obj2));
+static I32s expttsarrarg (char *tisarg, I32s *expttsarr,
+    I32s *expttsarrcnt, I32s maxtiscnt, I32s *bufpsn);
+static I32s tisstrend (char *buf, I32s *bufpsn, char *fmt, void *fldval);
+static I32s expttsarradd (I32s *expttsarr, I32s *expttsarrcnt,
+    I32s tistyp, I32s maxtiscnt);
+static int tiscmp (const void *obj1, const void *obj2);
 
 /*
  * n a m e

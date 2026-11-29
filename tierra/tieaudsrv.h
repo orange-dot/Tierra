@@ -13,17 +13,17 @@ extern I32s AudConnProcFreq; /* audio socket port */
 EXTERN int audlstnskt,audcnctskt;
 EXTERN I32s LastAudConnProc;
 
-extern void OpnTieAud P_((void));
-extern void SndTieAudDat P_((I32s sizcls));
-extern void ClsTieAud P_((void));
-extern void AcceptClient P_((void));
+extern void OpnTieAud (void);
+extern void SndTieAudDat (I32s sizcls);
+extern void ClsTieAud (void);
+extern void AcceptClient (void);
 
 #ifdef TIEAUDMP
 #define MAXAUDMPFILNAMLEN 255
 #define AUDMPFILNAM "audio.log"
 EXTERN FILE *audmptr;
-extern void OpnTieAudDmp P_((void));
-extern void ClsTieAudDmp P_((void));
+extern void OpnTieAudDmp (void);
+extern void ClsTieAudDmp (void);
 #endif /* TIEAUDMP */
 
 #endif /* TIEAUDIO */

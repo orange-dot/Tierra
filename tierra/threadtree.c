@@ -104,29 +104,29 @@ struct ClientData
     Widget              cldt_instp_dsp;
 };
 
-int main P_((int argc,char **argv));
+int main (int argc,char **argv);
 
-static int getargs P_((int argc,char **argv,argst *argbuf));
-static int opnsmpl P_((FILE **fp,argst *argbuf,
-    head_t *head,indx_t **indx,char **gendir));
-static void clssmpl P_((FILE *fp,indx_t *indx,char *gendir));
-static void usage P_((argst *argbuf));
-static void argdefaults P_((char **argv,argst *argbuf));
-static void FreeThreadTree P_((ThreadTree *thrtroot,
-    ThreadTree **ThreadTreeIdx));
-static int BldThreadTree P_((ThreadTree **thrtroot,ClientData *client));
-static void ThreadTreeXPsn P_((ThreadTree *thrtroot,
-    int level,int *position,int endinstp));
-static int alloccolors P_((ClientData *client));
-static void freecolors P_((ClientData *client));
-static int opngen P_((int *skipgen,head_t *head,
+static int getargs (int argc,char **argv,argst *argbuf);
+static int opnsmpl (FILE **fp,argst *argbuf,
+    head_t *head,indx_t **indx,char **gendir);
+static void clssmpl (FILE *fp,indx_t *indx,char *gendir);
+static void usage (argst *argbuf);
+static void argdefaults (char **argv,argst *argbuf);
+static void FreeThreadTree (ThreadTree *thrtroot,
+    ThreadTree **ThreadTreeIdx);
+static int BldThreadTree (ThreadTree **thrtroot,ClientData *client);
+static void ThreadTreeXPsn (ThreadTree *thrtroot,
+    int level,int *position,int endinstp);
+static int alloccolors (ClientData *client);
+static void freecolors (ClientData *client);
+static int opngen (int *skipgen,head_t *head,
     int n,FILE *fp,indx_t *indx,ThreadTree **thrtroot,
-    ClientData *client));
-static void clsgen P_((ThreadTree *thrtroot,ClientData *client));
-static void eventloop P_((ClientData *client));
-static void ScanEventList P_((ClientData *client));
-static void ColorKey P_((ClientData *client));
-static void FindThrdLim P_((int *endinstp,ClientData *client));
+    ClientData *client);
+static void clsgen (ThreadTree *thrtroot,ClientData *client);
+static void eventloop (ClientData *client);
+static void ScanEventList (ClientData *client);
+static void ColorKey (ClientData *client);
+static void FindThrdLim (int *endinstp,ClientData *client);
 static void redisplay_event(Widget w,XtPointer client,
     XEvent *ev,Boolean *continue_to_dispatch);
 static void btnpress_event(Widget w,XtPointer client,
@@ -148,13 +148,13 @@ static void reset_fun(Widget w,XtPointer client_data,XtPointer call_data);
 static void save_fun(Widget w,XtPointer client_data,XtPointer call_data);
 static void palette_fun(Widget w,XtPointer client_data,XtPointer call_data);
 static void quit_fun(Widget w,XtPointer client_data,XtPointer call_data);
-static void resize_draw P_((ClientData *client));
-static void save_win P_((ClientData *client));
-static void GeneNameAtPoint P_((ClientData *client,int x,int y));
-static int WidgetGeneName P_((
+static void resize_draw (ClientData *client);
+static void save_win (ClientData *client);
+static void GeneNameAtPoint (ClientData *client,int x,int y);
+static int WidgetGeneName (
     ClientData *client,ThreadTree *pThreadTree,
     I32s thrdid,I32s instP,int x,int y,
-    int xlolim,int xhilim,int ylolim,int yhilim));
+    int xlolim,int xhilim,int ylolim,int yhilim);
 
 int main(int argc, char **argv)
 {

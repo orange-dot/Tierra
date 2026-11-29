@@ -13,29 +13,29 @@
 #define WritEcoS(bits) WritEcoB(bits, Buff)
 
 #if defined(TIERRA)||defined(ARGTIE)
-static void WriteGBGenome P_((head_t *head, Pgl gen, XDR *xdrhndl));
-static void WriteGBGenBits P_((head_t *head, Pgl gen, XDR *xdrhndl));
-static void write_genome_genbits P_((head_t *head, Pgl gen, FILE *fp));
+static void WriteGBGenome (head_t *head, Pgl gen, XDR *xdrhndl);
+static void WriteGBGenBits (head_t *head, Pgl gen, XDR *xdrhndl);
+static void write_genome_genbits (head_t *head, Pgl gen, FILE *fp);
 #endif /* defined(TIERRA)||defined(ARGTIE) */
 
 #if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
-static void ExePtrnHead P_((FILE *fp, I32s exeptrn,
-    I32s *expttsarr, I32s expttsarrcnt));
-static I8s IncLineChk P_((Pgl g, I32s t, I32s trkidx,
+static void ExePtrnHead (FILE *fp, I32s exeptrn,
+    I32s *expttsarr, I32s expttsarrcnt);
+static I8s IncLineChk (Pgl g, I32s t, I32s trkidx,
     I32s *lstmrk, I32s exeptrn, I32s *expttsarr,
-    I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr));
-static void ExePtrnMrkLine P_((FILE *fp, Pgl g, I32s t,
+    I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr);
+static void ExePtrnMrkLine (FILE *fp, Pgl g, I32s t,
     I32s trkidx, I32s exeptrn, I32s *expttsarr,
-    I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr));
+    I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr);
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||defined(SOUPUPDTRC)
-static void read_genome_genbits P_((head_t *head, Pgl gen, FILE *fp));
-static I32s GenomeGenBitsSize P_((head_t *head));
-static void ReadGBGenome P_((head_t *head, Pgl gen, XDR *xdrhndl));
-static void ReadGBGenBits P_((head_t *head, Pgl gen, XDR *xdrhndl));
+static void read_genome_genbits (head_t *head, Pgl gen, FILE *fp);
+static I32s GenomeGenBitsSize (head_t *head);
+static void ReadGBGenome (head_t *head, Pgl gen, XDR *xdrhndl);
+static void ReadGBGenBits (head_t *head, Pgl gen, XDR *xdrhndl);
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||defined(SOUPUPDTRC) */

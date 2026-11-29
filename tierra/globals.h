@@ -276,7 +276,7 @@ extern float SavThrPop;  /* thresh population prop. to save genotype */
 extern float SlicFixFrac; /* fixed fraction of slice size */
 extern float SlicRanFrac; /* random fraction of slice size */
 EXTERN LastOut lo;        /* last data output to disk */
-EXTERN void (*slicer) P_((void));
+EXTERN void (*slicer) (void);
 EXTERN I32s EffDaught;
 EXTERN I32s HistSortOrder;
 

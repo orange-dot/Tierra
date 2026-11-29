@@ -24,120 +24,120 @@ typedef struct
 #endif /* defined(TIERRA)||defined(ARGTIE) */
 
 #if TIERRA
-static void ChkThrdAnaDatRdy P_((Pcells cp));
-static void ThrdAnaDatRdySv P_((Pcells cp));
-static I32s ChkInclEvntList P_((I32s *genetrn));
-static void PropCalLvlIntPromFlg P_((CallLvlIntrv *rtcalvlint));
-static void PromClsfyOfstThdThd P_((
-    MemGenThrdDatEl *segbti_el, I32s threadid));
-static void PromClsfyOfstThdTrk P_((
-    MemGenThrdDat *segbti_el1, I32s track));
-static void PromClsfyOfstThdOfst P_((Pcells cp, I32s ofst));
-static void PromClsfyOfstThd P_((Pcells cp));
-static void FreeInstThrdCalLvlIntAr P_((Pcells cp));
-static void FreeInstThrdCalLvlIntArOfst P_((Pcells cp, I32s ofst));
-static void FreeCalLvlIntDataCell P_((Pcells cp));
-static I32s FecundCondMet P_((I32s fecundity));
-static I32s DeathCondMet P_((Pcells tc));
+static void ChkThrdAnaDatRdy (Pcells cp);
+static void ThrdAnaDatRdySv (Pcells cp);
+static I32s ChkInclEvntList (I32s *genetrn);
+static void PropCalLvlIntPromFlg (CallLvlIntrv *rtcalvlint);
+static void PromClsfyOfstThdThd (
+    MemGenThrdDatEl *segbti_el, I32s threadid);
+static void PromClsfyOfstThdTrk (
+    MemGenThrdDat *segbti_el1, I32s track);
+static void PromClsfyOfstThdOfst (Pcells cp, I32s ofst);
+static void PromClsfyOfstThd (Pcells cp);
+static void FreeInstThrdCalLvlIntAr (Pcells cp);
+static void FreeInstThrdCalLvlIntArOfst (Pcells cp, I32s ofst);
+static void FreeCalLvlIntDataCell (Pcells cp);
+static I32s FecundCondMet (I32s fecundity);
+static I32s DeathCondMet (Pcells tc);
 
 
 #endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)
-static void write_FilThrdAnaDat P_((FILE *fp, FilThrdAnaDat *filthrdanadat));
-static void WriteThrdAnaDatBti P_((MemThrdAnaDat *memthrdanadat,
-    MemGenThrdDatArr *segbti, XDR *xdrhndl));
-static void WriteCalLvlIntTree P_((CallLvlIntrv
-    *rtcalvlint, XDR *xdrhndl));
-static void WriteMemInstThrdArr P_((MemGenThrdDat
-    *segbti_el, XDR *xdrhndl));
-static void Rpt_soup_update_event_list P_((FILE *fp, Pgl g));
-static void Rpt_gen_spec P_((FILE *fp, Pgl g,
-    double sucsiznslrat, I32s sucsiznsl, I32s siznsl));
-static void BldOfstThd P_((OfstThdArr *ofstthdarr,
+static void write_FilThrdAnaDat (FILE *fp, FilThrdAnaDat *filthrdanadat);
+static void WriteThrdAnaDatBti (MemThrdAnaDat *memthrdanadat,
+    MemGenThrdDatArr *segbti, XDR *xdrhndl);
+static void WriteCalLvlIntTree (CallLvlIntrv
+    *rtcalvlint, XDR *xdrhndl);
+static void WriteMemInstThrdArr (MemGenThrdDat
+    *segbti_el, XDR *xdrhndl);
+static void Rpt_soup_update_event_list (FILE *fp, Pgl g);
+static void Rpt_gen_spec (FILE *fp, Pgl g,
+    double sucsiznslrat, I32s sucsiznsl, I32s siznsl);
+static void BldOfstThd (OfstThdArr *ofstthdarr,
     MemThrdAnaDat *memthrdanadat,I32s track,I32s detailrpt,
     I32s exeptrn,I32s cpysegflg,I32s gensize,
-    I16s *genelkup,I32s spltisana,I32s tisbygen));
-static void BldDevOfstThd P_((DevOfstThdArr *devofstthdarr,
+    I16s *genelkup,I32s spltisana,I32s tisbygen);
+static void BldDevOfstThd (DevOfstThdArr *devofstthdarr,
     MemThrdAnaDat *memthrdanadat, I32s track, I32s detailrpt,
     I32s exeptrn, I32s cpysegflg, I32s gensize,
-    I16s *genelkup, I32s spltisana, I32s tisbygen));
-static I32s ChkExeThdTagExe P_((I32s ofst,
-    MemThrdAnaDat *memthrdanadat,I32s cpysegflg,I16s *genelkup));
-static I32s ChkExeThdTagThd P_((MemThrdAnaDat *memthrdanadat,
-    I32s thrdid,I32s cpysegflg,I16s *genelkup,I32s offset,I32s track));
-static I32s ChkThrdSpan P_((MemThrdAnaDat *memthrdanadat,I32s thrdid));
-static void AddDevOfstThdArr P_((DevOfstThdArr *devofstthdarr,
+    I16s *genelkup, I32s spltisana, I32s tisbygen);
+static I32s ChkExeThdTagExe (I32s ofst,
+    MemThrdAnaDat *memthrdanadat,I32s cpysegflg,I16s *genelkup);
+static I32s ChkExeThdTagThd (MemThrdAnaDat *memthrdanadat,
+    I32s thrdid,I32s cpysegflg,I16s *genelkup,I32s offset,I32s track);
+static I32s ChkThrdSpan (MemThrdAnaDat *memthrdanadat,I32s thrdid);
+static void AddDevOfstThdArr (DevOfstThdArr *devofstthdarr,
     I32s devstat, I32s offset, I32s threadid,
-    I32s tisbygen,I16s *genelkup));
-static void AddThdTsTyArr P_((ThdTsTyArr *thdtstyarr,
-    I32s thrdid, I32s tissuetype));
-static void TypeTissue P_((OfstThdArr *ofstthdbuf,
-    ThdTisArr *thdtisarr, ThdTsTyArr *thdtstyarr, BodyDef *body));
-static void AddTissueDef P_((BodyDef *body,
-    I32s intrvstrt, I32s npromthdticnt, I32s promthdticnt));
-static void AddThdTisArr P_((ThdTisArr *thdtisarr,
-    I32s thrd, I32s thdtistrt, I32s npromthdticnt, I32s promthdticnt));
-static void Rpt_ofst_thd P_((FILE *fp, OfstThdArr *ofstthdarr,
+    I32s tisbygen,I16s *genelkup);
+static void AddThdTsTyArr (ThdTsTyArr *thdtstyarr,
+    I32s thrdid, I32s tissuetype);
+static void TypeTissue (OfstThdArr *ofstthdbuf,
+    ThdTisArr *thdtisarr, ThdTsTyArr *thdtstyarr, BodyDef *body);
+static void AddTissueDef (BodyDef *body,
+    I32s intrvstrt, I32s npromthdticnt, I32s promthdticnt);
+static void AddThdTisArr (ThdTisArr *thdtisarr,
+    I32s thrd, I32s thdtistrt, I32s npromthdticnt, I32s promthdticnt);
+static void Rpt_ofst_thd (FILE *fp, OfstThdArr *ofstthdarr,
     I32s codsegrpt, I32s trkidx, MemThreadDatArr *thdatara,
-    I32s detailrpt, I32s clstrfmt, I32s exeptrn));
-static void AddLine_ofst_thd P_((FILE *fp, OfstThdArr *ofstthdarr,
+    I32s detailrpt, I32s clstrfmt, I32s exeptrn);
+static void AddLine_ofst_thd (FILE *fp, OfstThdArr *ofstthdarr,
     I32s ofstthdidx, I32s codsegrpt, MemThreadDatArr *thdatara,
-    I32s detailrpt, I32s clstrfmt, I32s exeptrn));
-static void BldThdTisArr P_((ThdTisArr *thdtisarr,
-    OfstThdArr *ofstthdarr, I32s detailrpt, I32s exeptrn));
-static void Rpt_thd_ofst P_((FILE *fp, OfstThdArr *ofstthdarr,
+    I32s detailrpt, I32s clstrfmt, I32s exeptrn);
+static void BldThdTisArr (ThdTisArr *thdtisarr,
+    OfstThdArr *ofstthdarr, I32s detailrpt, I32s exeptrn);
+static void Rpt_thd_ofst (FILE *fp, OfstThdArr *ofstthdarr,
     I32s codsegrpt, I32s skipline, I32s trkidx,
     MemThreadDatArr *thdatara,
-    I32s detailrpt, I32s clstrfmt, I32s exeptrn));
-static void Rpt_thd_dat P_((FILE *fp, MemThrdAnaDat *memthrdanadat,
-    ThdTsTyArr *thdtstyarr, I32s detailrpt, I32s exeptrn, I32s tisbygen));
-static void Rpt_event P_((FILE *fp, Pgl g, I32s i,
-    I16s *genelkup, GeneDefArr *gendef));
-static void Rpt_event_list P_((FILE *fp, Pgl g,
-    I16s *genelkup, GeneDefArr *gendef));
-static void AddOfstThd P_((OfstThdArr *ofstthdarr,
-    I32s thrdid, I32s intrvstrt, I32s intrvend, I32s devstat));
-static void Rpt_Tissue_Types P_((FILE *fp,
+    I32s detailrpt, I32s clstrfmt, I32s exeptrn);
+static void Rpt_thd_dat (FILE *fp, MemThrdAnaDat *memthrdanadat,
+    ThdTsTyArr *thdtstyarr, I32s detailrpt, I32s exeptrn, I32s tisbygen);
+static void Rpt_event (FILE *fp, Pgl g, I32s i,
+    I16s *genelkup, GeneDefArr *gendef);
+static void Rpt_event_list (FILE *fp, Pgl g,
+    I16s *genelkup, GeneDefArr *gendef);
+static void AddOfstThd (OfstThdArr *ofstthdarr,
+    I32s thrdid, I32s intrvstrt, I32s intrvend, I32s devstat);
+static void Rpt_Tissue_Types (FILE *fp,
     BodyDef *body, OfstThdArr *ofstthdbuf,
-    I32s tisbygen, GeneDefArr *gendef));
-static void Rpt_Tissue_Similarity P_((FILE *fp,
+    I32s tisbygen, GeneDefArr *gendef);
+static void Rpt_Tissue_Similarity (FILE *fp,
     BodyDef *body, OfstThdArr *ofstthdarr,
     I32s clstrfmt, I32s symclstranafmt,
-    double *clsimtx,I32s tisbygen));
-static void Rpt_Tissue_Similarity_cols P_((FILE *fp,
+    double *clsimtx,I32s tisbygen);
+static void Rpt_Tissue_Similarity_cols (FILE *fp,
     BodyDef *body, OfstThdArr *ofstthdarr, I32s tisrow,
     I32s rowstrtis, I32s rowdevidx, I32s rowtissize,
     I32s clstrfmt, I32s tiscolstrt, I32s tiscolend,
     I32s colstrtisstrt, I32s coldevidxstrt,
     I32s symclstranafmt, I32s *colstrtisend,
-    I32s *coldevidxend,double *clsimtx));
-static I32s CalcIntrvalOverlap P_((
-    I32s start1, I32s end1, I32s start2, I32s end2));
-static int CmpDevOfstThdArr P_((const void *a, const void *b));
-static int cmp_ofst_thd_dev P_((const void *i, const void *j));
-static int cmp_thd_dev_ofst P_((const void *i, const void *j));
-static int cmp_thd_ofst_dev P_((const void *i, const void *j));
+    I32s *coldevidxend,double *clsimtx);
+static I32s CalcIntrvalOverlap (
+    I32s start1, I32s end1, I32s start2, I32s end2);
+static int CmpDevOfstThdArr (const void *a, const void *b);
+static int cmp_ofst_thd_dev (const void *i, const void *j);
+static int cmp_thd_dev_ofst (const void *i, const void *j);
+static int cmp_thd_ofst_dev (const void *i, const void *j);
 
 #ifdef GRPNARROWTIS
-static void ClstrNarrTis P_((double *clsimtx,
-    I32s strtiscnt, FILE *fp, I32s tisbygen));
-static void PrintNarTiss P_((ClstrArr *clstrarr,
-    int nartiscnt,FILE *fp,int strtiscnt, int tisbygen));
-static void CollNarrStrTiss P_((Clstr *rtclstr,
-    int *narstrtisar,int *narstrtiscnt));
-static void PrintNarrStrTiss P_((FILE *fp,
-    int *narstrtisar,int narstrtiscnt,int nartisid));
-static int narstrtiscmp P_((const void *i,const void *j));
-static void InitClstrArray P_((ClstrArr *clstrarr,int clstrcnt));
-static void FreeClstrArray P_((ClstrArr *clstrarr));
-static void FreeClstrTree P_((Clstr *rtclstr));
-static double *CalcClstrDistMtx P_((double *clsimtx,int clstrcnt,int ndims));
+static void ClstrNarrTis (double *clsimtx,
+    I32s strtiscnt, FILE *fp, I32s tisbygen);
+static void PrintNarTiss (ClstrArr *clstrarr,
+    int nartiscnt,FILE *fp,int strtiscnt, int tisbygen);
+static void CollNarrStrTiss (Clstr *rtclstr,
+    int *narstrtisar,int *narstrtiscnt);
+static void PrintNarrStrTiss (FILE *fp,
+    int *narstrtisar,int narstrtiscnt,int nartisid);
+static int narstrtiscmp (const void *i,const void *j);
+static void InitClstrArray (ClstrArr *clstrarr,int clstrcnt);
+static void FreeClstrArray (ClstrArr *clstrarr);
+static void FreeClstrTree (Clstr *rtclstr);
+static double *CalcClstrDistMtx (double *clsimtx,int clstrcnt,int ndims);
 #ifdef CLSTRANADBG
-static void DumpClstrArray P_((ClstrArr *clstrarr,int clstrcnt));
-static void DumpClstrTree P_((Clstr *rtclstr,int level));
-static void DumpClstrSimMtx P_((double *clsimtx,int clstrcnt,int ndims));
-static void DumpClstrDistMtx P_((double *clsdstmtx,int clstrcnt));
+static void DumpClstrArray (ClstrArr *clstrarr,int clstrcnt);
+static void DumpClstrTree (Clstr *rtclstr,int level);
+static void DumpClstrSimMtx (double *clsimtx,int clstrcnt,int ndims);
+static void DumpClstrDistMtx (double *clsdstmtx,int clstrcnt);
 #endif /* CLSTRANADBG */
 #endif /* GRPNARROWTIS */
 #endif /* defined(TIERRA)||defined(ARGTIE) */
@@ -146,33 +146,33 @@ static void DumpClstrDistMtx P_((double *clsdstmtx,int clstrcnt));
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||defined(SOUPUPDTRC)
 
-static void FreeMemGenThrdDatArr P_((
+static void FreeMemGenThrdDatArr (
     MemGenThrdDatArr *segbtidynarr, I32s memprof1,
-    I32s memprof2, I32s memprof3, I32s memprof4));
-static void FreeInstThrdCalLvlIntArTrk P_((
-    MemGenThrdDat *segbti_el1, I32s track, I32s dbgoffset));
-static void FreeCalLvlIntTree P_((CallLvlIntrv *rtcalvlint));
-static void InitThrdAnaDynArr P_((MemThrdAnaDat *memthrdanadat));
-static void read_FilThrdAnaDat P_((FILE *fp, FilThrdAnaDat *filthrdanadat));
-static void ReadThrdAnaDatBti P_((MemThrdAnaDat *
+    I32s memprof2, I32s memprof3, I32s memprof4);
+static void FreeInstThrdCalLvlIntArTrk (
+    MemGenThrdDat *segbti_el1, I32s track, I32s dbgoffset);
+static void FreeCalLvlIntTree (CallLvlIntrv *rtcalvlint);
+static void InitThrdAnaDynArr (MemThrdAnaDat *memthrdanadat);
+static void read_FilThrdAnaDat (FILE *fp, FilThrdAnaDat *filthrdanadat);
+static void ReadThrdAnaDatBti (MemThrdAnaDat *
     memthrdanadat, I32s seg_ct, MemGenThrdDatArr *segbti,
     I32s segincr, I32s memprof1, I32s memprof2,
     I32s memprof3, I32s memprof4, CalLvlIntByIDArr *
-    calvlintrvlkupid, XDR *xdrhndl));
-static void ReadCalLvlIntByIDArr P_((
+    calvlintrvlkupid, XDR *xdrhndl);
+static void ReadCalLvlIntByIDArr (
     FilInstrThrd *filinstrthrdbuf, MemInstThrd *mita_el,
     CalLvlIntByIDArr *calvlintrvlkupid,
-    MemThrdAnaDat *memthrdanadat, XDR *xdrhndl));
-static void ReadCalLvlIntTree P_((
+    MemThrdAnaDat *memthrdanadat, XDR *xdrhndl);
+static void ReadCalLvlIntTree (
     CallLvlIntrv **rtcalvlint, CalLvlIntByIDArr
-        *calvlintrvlkupid, XDR *xdrhndl));
-static I32s AllocThrdAna P_((I32s segofst, MemGenThrdDatArr *segbti,
+        *calvlintrvlkupid, XDR *xdrhndl);
+static I32s AllocThrdAna (I32s segofst, MemGenThrdDatArr *segbti,
     I32s segincr, I32s trkidx, I32s thrdid, I32s memprof1,
-    I32s memprof2, I32s memprof3, I32s memprof4));
-static void AddCalLvlIntByIDArr P_((MemInstThrd  *mita_el,
-   MemThrdAnaDat *memthrdanadat, CallLvlIntrv *crcalvlint));
-static void AddMemInstThrdArr P_((MemInstThrdArr *thrdara,
-    I32s thrdid, I32s memprof1, I32s memprof2));
+    I32s memprof2, I32s memprof3, I32s memprof4);
+static void AddCalLvlIntByIDArr (MemInstThrd  *mita_el,
+   MemThrdAnaDat *memthrdanadat, CallLvlIntrv *crcalvlint);
+static void AddMemInstThrdArr (MemInstThrdArr *thrdara,
+    I32s thrdid, I32s memprof1, I32s memprof2);
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||

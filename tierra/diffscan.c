@@ -4,17 +4,12 @@
 #include <stdio.h>
 #include <string.h>
 
-#ifdef ANSI     /* ANSI prototyping */
-#define P_(A) A
-#else /* non-ANSI prototyping */
-#define P_(A) ()
-#endif
 
-static int patrnfnd P_((char *inlin, char *patrnstr));
-static int rdlintrm P_((FILE *infilptr, char *inlin));
-static int usage P_((void));
-static int setinfilnam P_((char **infilnam, char *infilnamstr));
-int main P_((int argc, char **argv));
+static int patrnfnd (char *inlin, char *patrnstr);
+static int rdlintrm (FILE *infilptr, char *inlin);
+static int usage (void);
+static int setinfilnam (char **infilnam, char *infilnamstr);
+int main (int argc, char **argv);
 
 int main(int argc, char *argv[])
 {   FILE *infilptr;

@@ -729,9 +729,10 @@ reports `IDENTICAL` for all reference cases after each commit.
     - `XDR` keeps the field layout of libtirpc's `XDR`. Every caller keeps
       one on its stack, so with another size every caller's frame, and its
       code, would have changed.
-    - The declarations are full prototypes, as rpcgen gave them. `P_()`
-      from `portable.h` would make them unprototyped, because it is empty
-      unless `ANSI` is defined.
+    - The declarations are full prototypes, as rpcgen gave them. (The
+      first version of this entry said that `P_()` would have made them
+      unprototyped. That was wrong: `portable.h` defines `ANSI` for every
+      GCC, so `P_()` gives prototypes; see Phase 3, step 1b.)
     - Only memory streams and only `XDR_ENCODE` and `XDR_DECODE` exist;
       nothing else was used. The behaviour at the end of a buffer is
       libtirpc's: a call that does not fit returns `FALSE`, and the items
@@ -847,6 +848,23 @@ gives the recorded V6.02 results until the checkpoint step.
     - **Data.** `.data`, `.rodata` and `.bss` of all 49 objects are
       identical.
     - **Warnings.** 23, the same. `-Wold-style-definition` reports none.
+- **Step 1b, `P_()` removed.** The 706 declarations written as
+  `name P_((parameters))` are now plain prototypes, `name (parameters)`,
+  and the four definitions of `P_` are gone (`portable.h`, `stralign.h`,
+  `diffscan.c`, `reseq.c`).
+  - **They were prototypes already.** `P_(A)` was `A` when `ANSI` was
+    defined, and `()` otherwise. `portable.h` defines `ANSI` for every
+    GCC (`__GNUC__`, which Clang defines too), and only `tieaudsrv.c`,
+    which compiles to nothing without `TIEAUDIO`, did not include it. So
+    in every unit the declarations were prototypes. This is a textual
+    change.
+  - **`#define const` is gone too.** `portable.h` defined `const` away in
+    the same non-`ANSI` branch, so it never applied either.
+  - **Checks.** `tools/func-hash` of all eight programs and the data
+    sections of all 49 objects are identical to the build before. 23
+    warnings, the same. With `-Dtieaudio=true`, `-Wmissing-prototypes`,
+    `-Wstrict-prototypes`, `-Wold-style-definition` and
+    `-Wold-style-declaration` report nothing.
 
 ## Data
 

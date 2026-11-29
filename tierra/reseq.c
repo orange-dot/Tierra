@@ -7,22 +7,17 @@
 #include <string.h>
 #include <stdlib.h>
 
-#ifdef ANSI     /* ANSI prototyping */
-#define P_(A) A
-#else /* non-ANSI prototyping */
-#define P_(A) ()
-#endif
 
-static int trimline P_((char *buf));
-static int chkdirective P_((char *buf));
-static int chkcomnt P_((char *buf));
-static int chkcodedir P_((char *buf));
-static int chkoffset P_((char *buf, int *offsetstrt,
-    int *offsetend, int *stpflg));
+static int trimline (char *buf);
+static int chkdirective (char *buf);
+static int chkcomnt (char *buf);
+static int chkcodedir (char *buf);
+static int chkoffset (char *buf, int *offsetstrt,
+    int *offsetend, int *stpflg);
 
-static int chkspace P_((int c));
-static int chkdigit P_((int c));
-int main P_((int argc, char **argv));
+static int chkspace (int c);
+static int chkdigit (int c);
+int main (int argc, char **argv);
 
 int main(int argc, char **argv)
 {   char buf[BUFLEN];

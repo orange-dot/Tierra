@@ -9,28 +9,28 @@
 #include "tierra.h"
 #include "globals.h"
 
-Pcells NextSliceQueue P_((Pcells  oc));
-Pcells MoveSliceQueue P_((Pcells  oc, I32s  n));
-Pcells RandomCell P_((Pcells  cp));
-Pcells RandomFecundCell P_((Pcells  cp));
-void MutationOps P_((void));
-Pcells FindRandCellOfSize P_((Pcells  cp, I32s  size, I32s  tol));
-void CrossoverInstSamSiz P_((void));
-void CopyCode P_((HpInst  dest, HpInst  source, I32s  size));
-HpInst AssembleDaught P_((I32s  NumFrag, I32s  Adr1, I32s  Siz1,
-    I32s  Adr2, I32s  Siz2, I32s  Adr3, I32s  Siz3));
-void InsertionInst P_((void));
-void DeletionInst P_((void));
-void CrossoverInst P_((void));
-I32s SharedGenOps P_((I32s  NumFrag, I32s  Adr1, I32s  Siz1,
-    I32s  Adr2, I32s  Siz2, I32s  Adr3, I32s  Siz3));
-I32s IsNop P_((HpInst  inst));
-I32s CountSegments P_((I32s  Adr, I32s  Siz));
-I32s FindStartSegN P_((I32s  Adr, I32s  Siz, I32s  SegN));
-I32s FindEndSegN P_((I32s  Adr, I32s  Siz, I32s  SegN));
-void DeletionSeg P_((void));
-void InsertionSeg P_((void));
-void CrossoverSeg P_((void));
+Pcells NextSliceQueue (Pcells  oc);
+Pcells MoveSliceQueue (Pcells  oc, I32s  n);
+Pcells RandomCell (Pcells  cp);
+Pcells RandomFecundCell (Pcells  cp);
+void MutationOps (void);
+Pcells FindRandCellOfSize (Pcells  cp, I32s  size, I32s  tol);
+void CrossoverInstSamSiz (void);
+void CopyCode (HpInst  dest, HpInst  source, I32s  size);
+HpInst AssembleDaught (I32s  NumFrag, I32s  Adr1, I32s  Siz1,
+    I32s  Adr2, I32s  Siz2, I32s  Adr3, I32s  Siz3);
+void InsertionInst (void);
+void DeletionInst (void);
+void CrossoverInst (void);
+I32s SharedGenOps (I32s  NumFrag, I32s  Adr1, I32s  Siz1,
+    I32s  Adr2, I32s  Siz2, I32s  Adr3, I32s  Siz3);
+I32s IsNop (HpInst  inst);
+I32s CountSegments (I32s  Adr, I32s  Siz);
+I32s FindStartSegN (I32s  Adr, I32s  Siz, I32s  SegN);
+I32s FindEndSegN (I32s  Adr, I32s  Siz, I32s  SegN);
+void DeletionSeg (void);
+void InsertionSeg (void);
+void CrossoverSeg (void);
 
 #ifdef COMMENTS
 

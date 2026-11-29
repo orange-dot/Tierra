@@ -10,9 +10,9 @@
 #include "globals.h"
 
 
-static int bg_compare P_((const void *i, const void *j));
-static int hs_compare P_((const void *i, const void *j));
-static int hg_compare P_((const void *i, const void *j));
+static int bg_compare (const void *i, const void *j);
+static int hs_compare (const void *i, const void *j);
+static int hg_compare (const void *i, const void *j);
 
 /*-----------------------------------------------------------------------*/
 /*-----------------------------------------------------------------------*/

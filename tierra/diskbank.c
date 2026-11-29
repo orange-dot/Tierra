@@ -10,8 +10,8 @@
 #include "globals.h"
 
 
-static void GetSmpFilNam P_((I8s* dirnam,
-    I32s size, I8s *label, I8s *nambuf));
+static void GetSmpFilNam (I8s* dirnam,
+    I32s size, I8s *label, I8s *nambuf);
 
 /*
  * Inject - Injects a genome into the soup

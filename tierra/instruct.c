@@ -10,7 +10,7 @@
 #include "globals.h"
 
 
-static void adrfindtmp P_((I32s tmpcall));
+static void adrfindtmp (I32s tmpcall);
 
 /*
  * DoRPNd - downshift RPN register stack

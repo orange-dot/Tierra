@@ -1,11 +1,11 @@
 #include "stralign.h"
 
-static void InitMatchScoreMatrix P_((match *F,int *dims));
-static void CalcMatchScores P_((match *F,int *dims,
+static void InitMatchScoreMatrix (match *F,int *dims);
+static void CalcMatchScores (match *F,int *dims,
     void **bufs,double threshold,double mtchwgt,
     double mismtchwgt,double gapopn,double gapext,int trk,
-    int (*mtchcompar)(const void *a1,const void *a2),int bufosiz));
-static void BackTrace P_((match *F,int *dims,void *userdat,
+    int (*mtchcompar)(const void *a1,const void *a2),int bufosiz);
+static void BackTrace (match *F,int *dims,void *userdat,
     void (*bk_trc_init)(void *userdat,
         match *F,int *ix,int *dims,int inalign,int trk),
     void (*bk_trc_enter_align)(void *userdat,
@@ -14,11 +14,11 @@ static void BackTrace P_((match *F,int *dims,void *userdat,
         match *F,int *ix,int *dims,int inalign,int trk),
     void (*bk_trc_iteration)(void *userdat,
         match *F,int *ix,int *dims,int inalign,int trk),
-    int trk));
+    int trk);
 
-static void UpdateElScore P_((match *F,
+static void UpdateElScore (match *F,
     int dstix1,int dstix2,int srcix1,
-    int srcix2,double newscore,int *dims));
+    int srcix2,double newscore,int *dims);
 
 match *stralign(void **bufs, int *dims,
     int (*mtchcompar)(const void *a1,const void *a2), double threshold,

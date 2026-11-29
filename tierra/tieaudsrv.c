@@ -7,8 +7,8 @@
 #include "globals.h"
 #include "tieaudsrv.h"
 
-static I32s tmevaldifms P_((struct timeval *tm1,struct timeval *tm2));
-static void SendToClient P_((void *buf,int buflen));
+static I32s tmevaldifms (struct timeval *tm1,struct timeval *tm2);
+static void SendToClient (void *buf,int buflen);
 
 void SndTieAudDat(I32s sizcls)
 {   if(GeneBnker&&(audcnctskt>=0))

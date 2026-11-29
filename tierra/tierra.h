@@ -112,7 +112,7 @@
 #include <crypt.h>
 #else /* HAVE_CRYPT_H */
 #if defined(NEED_CRYPT_PROTO)
-extern char *crypt P_((const char *key, const char *salt));
+extern char *crypt (const char *key, const char *salt);
 #endif /* defined(NEED_CRYPT_PROTO) */
 #endif /* HAVE_CRYPT_H */
 
@@ -532,8 +532,8 @@ typedef struct /* structure for instruction set definitions */
 {   I8s op;                     /* op code */
     I32s cyc;                   /* the cost in cpu cycles of this instruct */
     I8s mn[9];                  /* assembler mnemonic */
-    void (*execute) P_((void)); /* pointer to execute function */
-    void (*decode) P_((void));  /* pointer to decode function */
+    void (*execute) (void); /* pointer to execute function */
+    void (*decode) (void);  /* pointer to decode function */
     I8s re[8];                  /* register assignments */
     IDflags idf;                /* flags usage */
 } InstDef;

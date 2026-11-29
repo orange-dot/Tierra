@@ -79,19 +79,19 @@ char * bit_names[] = {
 "MBf = executing other creatures code, moves inst from free memory ",
 "MBh = other creature uses another cpu to move your instructions "};
 
-static void FEClrscr P_((void));
-static void init_uparams  P_((I32s mode));
-static void set_imap P_((void));
-static I8s IsInBitSet P_((I8s bstr[32],I32s bits));
-static void WritEcoFuzzyB P_((I8s bits[33], I8s *buf));
-static I8s MatchesProfile P_((I32s usize,I32s uLbl,
+static void FEClrscr (void);
+static void init_uparams  (I32s mode);
+static void set_imap (void);
+static I8s IsInBitSet (I8s bstr[32],I32s bits);
+static void WritEcoFuzzyB (I8s bits[33], I8s *buf);
+static I8s MatchesProfile (I32s usize,I32s uLbl,
     I32s umpp,I32s umpi,I32s umpo, Event uOeventB,
     Event uOeventE,Event uMeventB,Event uMeventE,
-    I8s ubits[32],Pgl Gen));
-static void Probe P_((void));
-static void GetBits P_((void));
-static void Probe_ascii_io P_((void));
-static I32s FEGetch P_((I32s x, I32s y));
+    I8s ubits[32],Pgl Gen);
+static void Probe (void);
+static void GetBits (void);
+static void Probe_ascii_io (void);
+static I32s FEGetch (I32s x, I32s y);
 
 /*-----------------------------------------------------------------------*/
 static void FEClrscr(void)

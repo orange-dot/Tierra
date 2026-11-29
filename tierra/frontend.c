@@ -29,7 +29,7 @@ Spos;                           /* last x,y position of cursor on screen */
 
 Spos spos;
 
-static void CalcEntropy P_((double *gtypentrp, double *szclsentrp));
+static void CalcEntropy (double *gtypentrp, double *szclsentrp);
 
 /*
  * FEClear - clear display

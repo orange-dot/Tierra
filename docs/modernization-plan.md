@@ -682,7 +682,7 @@ pass.
     libtirpc and rpcgen (`XDR`, `xdrmem_create`, `xdr_head_t`, ...), the
     structures are rpcgen's field for field, and even `XDR` keeps
     libtirpc's layout, because every caller has one on its stack. With
-    full prototypes, as rpcgen gave them: `P_()` is empty without `ANSI`.
+    full prototypes, as rpcgen gave them.
     - So `tools/func-hash` shows exactly the codec's own functions as
       changed, plus `txdr_destroy` and `txdr_getpos` (libtirpc's
       `xdr_destroy` and `xdr_getpos` are macros). Every other function, and

@@ -29,14 +29,14 @@ typedef struct
     DynArrCtrl  suei_ctrl;
 } SouUpdEvtIdxArr;
 
-int main P_((int argc,char **argv));
-static int getargs P_((int argc,char **argv,argst *argbuf));
-static void usage P_((argst *argbuf));
-static void argdefaults P_((char **argv,argst *argbuf));
-static void ScanSoupUpdEvt P_((FILE *fp,Pgl g,
-    argst *argbuf,SouUpdEvtIdxArr *sueidx));
-static int sueidxcmp P_((const void *i,const void *j));
-static void RptSoupUpdEvt P_((Pgl g,SouUpdEvtIdxArr *sueidx));
+int main (int argc,char **argv);
+static int getargs (int argc,char **argv,argst *argbuf);
+static void usage (argst *argbuf);
+static void argdefaults (char **argv,argst *argbuf);
+static void ScanSoupUpdEvt (FILE *fp,Pgl g,
+    argst *argbuf,SouUpdEvtIdxArr *sueidx);
+static int sueidxcmp (const void *i,const void *j);
+static void RptSoupUpdEvt (Pgl g,SouUpdEvtIdxArr *sueidx);
 
 int main(int argc, char **argv)
 {   FILE *fp;

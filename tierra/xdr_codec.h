@@ -36,8 +36,6 @@
 
 typedef int bool_t;
 
-/* The declarations below are full prototypes, as rpcgen and libtirpc gave
- * them, not P_() declarations: P_() is empty unless ANSI is defined. */
 
 enum xdr_op
 {   XDR_ENCODE = 0,
