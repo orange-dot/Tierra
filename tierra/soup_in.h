@@ -123,9 +123,6 @@ I32s M_OV_threshold = 100; /* Threshold for time out in OV mode */
 I8s GenebankPath[80] = "gb/";   /* path for genebanker output */
 
 
-#if FRONTEND == BASIC
-I32s InstExeUpdFreq=5000; /* message backlog processing frequency */
-#endif /* FRONTEND == BASIC */
 
 InstDef idt[] =
 {   {0, 1, "nop0", nop, pnop, "", {0}},  /* no decode args */

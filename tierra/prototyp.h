@@ -329,19 +329,12 @@ extern void tieinitvar P_((void));
 
 
 
-#if FRONTEND != STDIO
-extern void query_spec_d P_((I32s size, I32s lbl));
-#endif /* FRONTEND != STDIO */
 
 
 
 
 #if OPSYS == MACTIE
 extern int FEProcessEvent(void);
-#if INTERFACE == BASICM
-extern void FEInitToolbox(void);
-extern WindowPeek FECreateNewWindow(void);
-#endif /* INTERFACE == BASICM */
 #endif /* OPSYS == MACTIE */
 
 #ifdef MICRO
@@ -441,36 +434,6 @@ extern void ReadCellGenBits P_((FILE *inf, Pcells cp));
 extern void SaveCellGenBits P_((FILE *ouf, Pcells cp));
 #endif /* EXEINSTSIZTIMSLC */
 
-#if FRONTEND == BASIC
-#if INTERFACE != BASICW
-extern I8s tigetch P_((void));
-extern void tiegetstr P_((I8s *str));
-extern void ttouchwin P_((void));
-extern void trefresh P_((void));
-extern I8s tmvgetch P_((I32s y, I32s x));
-#endif /* INTERFACE != BASICW */
-
-extern void tclear P_((void));
-extern void techo P_((void));
-extern void tnl P_((void));
-extern void tnocbreak  P_((void));
-extern void tendwin P_((void));
-extern void tmove P_((int y, int x));
-extern void tstandout P_((void));
-extern I32s tmvprintw P_((I32s y, I32s x, I8s *strbuf));
-extern I32s tprintw P_((I8s *strbuf));
-extern void tstandend P_((void));
-extern void tnonl P_((void));
-extern void tcbreak P_((void));
-extern void tnoecho P_((void));
-extern void tclrtobot P_((void));
-extern void tnodelay P_((I32s bf));
-extern void tnocrmode P_((void));
-extern void tcrmode P_((void));
-extern void tinitscr P_((void));
-extern void tmvaddch P_((int y, int x, int ch));
-extern void tclrtoeol P_((void));
-#endif /* FRONTEND == BASIC */ 
 
 #ifdef MEM_PROF
 extern void MemStatReport P_((void));

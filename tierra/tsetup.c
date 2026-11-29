@@ -781,22 +781,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#if FRONTEND == BASIC
-        if (!strncmp((const char *)data, (const char *)"InstExeUpdFreq", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"InstExeUpdFreq");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", InstExeUpdFreq);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"InstExeUpdFreq = %d", &InstExeUpdFreq);
-            vqu.type = 'i';
-            vqu.i = InstExeUpdFreq;
-            rtncode=1;
-            break;
-        }
-#endif /* FRONTEND == BASIC */
         break;
     case 'J':
         if (!strncmp((const char *)data, (const char *)"JmpSouTra", 9))
@@ -2035,9 +2019,6 @@ void GetSoup(argc, argv)
             ((double)CpuLoadLimitPeriod));
     }
 
-#if FRONTEND == BASIC
-    InstExeUpdNow=InstExeUpdFreq;
-#endif /* FRONTEND == BASIC */
 
     if (strncmp((const char *)(&(IMapFile[0])),
         (const char *)"-.map", 5))  /* not the default inst map */
@@ -2206,9 +2187,6 @@ void GetSoup(argc, argv)
 "                    Press Interrupt Key for Menu ...                          "
         ));
 
-#if ((INTERFACE == BASICC)&&(defined(TSysV)))||(INTERFACE == BASICA)
-    tnodelay(FALSE);
-#endif /* ((INTERFACE == BASICC)&&(defined(TSysV)))||(INTERFACE == BASICA) */
 
     new_soup = 0;
 }
@@ -2791,9 +2769,6 @@ void WriteSoup(close_disk)
 #endif /* TIEAUDIO */
  
 
-#if FRONTEND == BASIC
-    tfprintf(ouf, "InstExeUpdFreq = %d\n", InstExeUpdFreq);
-#endif /* FRONTEND == BASIC */
 
 #ifdef TIEAUDIO
     tfprintf(ouf, "AudConnProcFreq = %d\n", AudConnProcFreq);

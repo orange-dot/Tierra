@@ -152,9 +152,6 @@ EXTERN Pcells BottomReap; /* index of cell bottom reaper queue, last to die */
 EXTERN I32s BrkupCou;       /* count of output files break.n */
 EXTERN I32s BrkupCum;       /* cumulative count of bytes output to break.n */
 extern I32s BrkupSiz;       /* size of output files break.n in K */
-#if (INTERFACE == BASICB)||(INTERFACE == BASICD)
-I32s DispText = 14, DispBack = 0, InfoText = 15, InfoBack = 6;
-#endif /* (INTERFACE == BASICB)||(INTERFACE == BASICD) */
 EXTERN I8s SmplNam[120]; /* pathname of sample extracted on */
 EXTERN I32s pos;         /* file pointer for position in break.X files */
 EXTERN I32s CelArSiz;    /* size of each cells array */
@@ -285,13 +282,6 @@ EXTERN I32s HistSortOrder;
 
 #if OPSYS == MACTIE
 EXTERN MenuHandle appleMenu;
-#if INTERFACE == BASICM
-EXTERN int LINES;
-EXTERN int COLS;
-EXTERN WindowPeek wp;
-EXTERN FontInfo fontInfo;
-EXTERN short rowHeight;
-#endif /* INTERFACE == BASICM */
 #endif /* OPSYS == MACTIE */
 extern I32s InstExeUpdFreq;
 EXTERN I32s InstExeUpdNow;
@@ -324,10 +314,8 @@ EXTERN I32s Speed;       /* difference in TierraClock time between plans() */
 EXTERN double FecundityAvg; /* average cr->d.fecundity per million */
 EXTERN I32s fe_lines;    /* approx hight in chars of screen */
 EXTERN I32s fe_width;    /* approx width in chars of screen */
-#if FRONTEND!=BASIC
 EXTERN int LINES;
 EXTERN int COLS;
-#endif /* FRONTEND!=BASIC */
 EXTERN I8s FGSbuf[90];      /* buff for FEGetStr() */
 EXTERN I8s TC_Menu;     /* flag unix sigint, to do a menu */
 EXTERN I32s SoupSize;    /* size of soup memory, measured in instructions */

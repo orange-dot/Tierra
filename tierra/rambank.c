@@ -178,10 +178,6 @@ void DivGenBook(cp, InstExe, reaped, mom, same, disk, mutflag)
 #ifdef MICRO
     ChkBrkBd();
 #endif /* MICRO */
-#if (FRONTEND==BASIC)
-    if((!mom)&&HistoInEffect())
-        query_spec_d(si, nc->d.gi);
-#endif /* (FRONTEND != STDIO) */
 /* this might be a good place to keep track of multiple parental genotypes */
     if (reaped)
     {   maxp = (float) tgl->pop / (float) NumCells;
@@ -392,10 +388,6 @@ void ReapGenBook(cp, mutflag)
     if ((!sl[si]->num_c))
         NumSizes--;
 
-#if (FRONTEND==BASIC)
-    if(HistoInEffect())
-        query_spec_d(si, gi);
-#endif /* (FRONTEND==BASIC) */
 }
 
 /*
@@ -459,16 +451,9 @@ void NewSize(cd, flags, lsiz_sl, lsl)
 
 #ifdef ERRORTIE
 
-#if FRONTEND == BASIC
-        if(!HistoInEffect())
-        {
-#endif /* FRONTEND == BASIC */
             tsprintf((char *)(&(Fbuf[0])), 
                 "genebank: recalloc, *lsiz_sl = %d\n", (*lsiz_sl - 1) );
             FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-#if FRONTEND == BASIC
-        }
-#endif /* FRONTEND == BASIC */
 
 #endif /* ERRORTIE */
     }

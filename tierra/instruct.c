@@ -2100,38 +2100,12 @@ void CheckCells()
 {   I32s j;
     CellInd htis, mtis;
 
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    if(!HistoInEffect())
-    {   FEClrmsg(MSG_Y,
-            ((OPSYS == BCDOS) || (OPSYS == DJGPPDOS) ||
-            ((OPSYS == AMIGADOS) && (FRONTEND == BASIC))
-            || (OPSYS == MACTIE) || (OPSYS == WIN32TIE) ?(I8s *)
-"                       Press Any Key for Menu ...                           "
-            :(I8s *)
-"                    Press Interrupt Key for Menu ...                        "
-        ));
-        FEStats();
-    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
 
 #ifdef ERRORTIE
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    if(!HistoInEffect())
-    {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
         tsprintf((char *)(&(Buff[0])),"%s%d%s%d\n",
             "in_div CheckCells: recalloc, NumCells = ",
             NumCells,"    old CellsSize = ",CellsSize);
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Buff[0])));
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
 #endif /* ERRORTIE */
 
     htis.a = ce->q.htis.a;
@@ -2149,20 +2123,9 @@ void CheckCells()
     cells[NumCelAr - 1] = (Pcells) tcalloc(CelArSiz, sizeof(TCell), 1901);
 
 #ifdef ERRORTIE
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    if(!HistoInEffect())
-    {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
         tsprintf((char *)(&(Fbuf[0])),
             "%s new CellsSize = %d\n", Buff, CellsSize);
         FEPrintf(MSG_X, MSG_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
 #endif /* ERRORTIE */
 
     for (j = 0; j < CelArSiz; j++)
@@ -2171,21 +2134,6 @@ void CheckCells()
     ce = &cells[htis.a][htis.i];
     if(BrkTrapCondBuf.curbrkdat.MicroSlice)
         BrkTrapCondBuf.curbrkdat.MicroSlice=&cells[mtis.a][mtis.i];
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    if(!HistoInEffect())
-    {   FEClrmsg(MSG_Y,
-            ((OPSYS == BCDOS) || (OPSYS == DJGPPDOS) ||
-            ((OPSYS == AMIGADOS) && (FRONTEND == BASIC))
-            || (OPSYS == MACTIE) || (OPSYS == WIN32TIE) ?(I8s *)
-"                       Press Any Key for Menu ...                           "
-            :(I8s *)
-"                    Press Interrupt Key for Menu ...                        "
-        ));
-        FEStats();
-    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
 }
 
 /*

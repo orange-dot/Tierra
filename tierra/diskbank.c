@@ -89,9 +89,6 @@ N32u immsrcnode;
 
 
             LastDiv = InstExe;
-#if FRONTEND != STDIO
-            FEStats();
-#endif /* FRONTEND != STDIO */
             if (NumCells == 1)
             {   CalcAverages();
                 AdjCtrlVars();
@@ -279,10 +276,8 @@ void extract(si, virtextr, gi, tadatrdy)
         else
             tsprintf((char *)(&(ExtrG[0])), "%.4d%s @ %d",
                 g->gen.size, g->gen.label, (GeneBnker)?g->pop:0);
-#if FRONTEND == STDIO
         tsprintf((char *)(&(Fbuf[0])), "extract: %s\n", ExtrG);
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* FRONTEND == STDIO */
         if (TierraLog)
             tfprintf(tfp_log, "ex = %s\n", ExtrG);
     }

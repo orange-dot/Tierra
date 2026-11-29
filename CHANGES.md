@@ -211,6 +211,82 @@ reports `IDENTICAL` for all reference cases after each commit.
     - **Resume.** `tools/compare-resume --all` gives the recorded V6.02
       results: K1 for `RS-si0`, K2 for `RS-si8`.
 
+- **Step 5, curses frontend (D4).**
+  - The last tree with the curses frontend is `7a80722`.
+  - **Removed branches.** The `FRONTEND=basic` paths went from 14 of the
+    source and header files that the build compiles: `frontend.c`,
+    `portable.c`, `ttools.c`, `micromon.c`, `instruct.c`, `prototyp.h`,
+    `rambank.c`, `tierra.c`, `tsetup.c`, `globals.h`, `bookeep.c`,
+    `diskbank.c`, `soup_in.h` and `tierra.h`.
+    - This removes the curses screen layer of `portable.c` (`tinitscr`,
+      `tclear`, `tmove`, `tmvgetch` and the other `t*` wrappers, with the
+      Win32 console emulation of curses), the screen paths of the
+      frontend, the basic-mode display of the micro debugger, the
+      `query_spec_d` histogram screen in `ttools.c`, and the
+      `#include <curses.h>` in `tierra.h`.
+    - `decode.c` had no frontend branch left to remove.
+  - **Method.** `unifdef` 2.12 was given values, not `-U`, because the
+    switches are values:
+    ```sh
+    unifdef -m -DFRONTEND=0 -DSTDIO=0 -DBASIC=1 -DINTERFACE=0 \
+        -DBASICC=7 -DBASICB=8 -DBASICW=9 -DBASICD=10 -DBASICM=11 \
+        -DBASICA=12 -DBASICV=13 FILES
+    ```
+    The numbers are those of `configur.h`. With `OPSYS = UNIX = 0`,
+    `INTERFACE` is 0 in every build, so every `INTERFACE == BASICx` test
+    is false. `OPSYS` and its values were not passed.
+    - **`unifdef` needed help with continued lines.** It does not
+      evaluate an `#if` that goes on over a `\` line. It also stops on an
+      `#else` or `#endif` whose comment runs over several lines. In
+      `frontend.c` (24 conditions, 25 comments) and `portable.c` (one of
+      each), such lines that name a frontend switch were joined into one
+      line first. Every one of them was then removed by `unifdef`, so none
+      of the joined lines is left. Directives that name no frontend switch
+      were not touched.
+    - No mixed condition was left to simplify by hand.
+    - **Empty blocks.** The step emptied eight blocks, which were removed:
+      two `#ifdef SIGBLOCK` in `frontend.c` (`FEStartup`, `FEPrintf`) and
+      six `#ifdef TIERRA` in `CheckCells` in `instruct.c`. The empty
+      `#ifdef TIERRA` block in `tierra.h` was already empty before this
+      step and stays.
+    - The result removes lines only.
+  - **Runtime uses stay.** Some kept code tests the switches in C, not in
+    `#if`. Folding them would change the preprocessed output, so they stay
+    until Phase 3 (C23), with every `#define` of `configur.h` that they
+    need:
+    - `frontend.c`, `FEMenu`: `(FRONTEND == STDIO)||(!HistoInEffect())`
+      and the term `((OPSYS == AMIGADOS) && (FRONTEND == BASIC))`;
+    - `ttools.c`: `(FRONTEND==STDIO)?...` with
+      `(INTERFACE == BASICB) || (INTERFACE == BASICM) || (INTERFACE ==
+      BASICW)`;
+    - `tsetup.c`: the same `OPSYS`/`FRONTEND` term as `FEMenu`.
+
+    The two uses in `CheckCells` in `instruct.c` sat inside
+    `#if FRONTEND == BASIC` and went with their blocks. `TC_Menu`,
+    `KEYHIT()` and `KeyHit()` serve the stdio frontend too and stay.
+  - **Build.** `Makefile.in` no longer has the `FRONTEND=stdio` setting or
+    the `ifeq ($(FRONTEND),basic)` blocks, including
+    `TIELDLIBS+=@TIELDLIBS_BASIC@`. `TIECFLAGS+=-DFRONTEND=0` stays as one
+    unconditional line, so the flags of `tierra` do not change. The other
+    programs keep the `configur.h` default.
+  - **Left in place:**
+    - `configur.h`, unchanged. Running `unifdef` on it would drop the
+      `#ifndef FRONTEND` and `#ifndef INTERFACE` defaults that the
+      programs other than `tierra` use, and it has no basic-only branch;
+    - `configure.in` and the tracked `configure`, until Phase 2a (Meson).
+      They still check for `termcap` and `curses` and substitute
+      `TIELDLIBS_BASIC`, which nothing uses now;
+    - `compat/termio.h`. No file in `tierra/` includes `<termio.h>` since
+      step 3, and no `Makefile_*.d` names it, but `build-fedora.sh`
+      still passes `-I compat` and `README.md` still describes the shim.
+  - **Checks.**
+    - **Source.** The `tools/cpp-snapshot` output is identical before and
+      after, with 48 units in 8 programs.
+    - **Gate.** `tools/compare-ref --all` reports `IDENTICAL` for all 17
+      cases.
+    - **Resume.** `tools/compare-resume --all` gives the recorded V6.02
+      results: K1 for `RS-si0`, K2 for `RS-si8`.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

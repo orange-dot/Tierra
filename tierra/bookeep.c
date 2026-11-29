@@ -93,9 +93,6 @@ I32s eject;
     mc->d.repinst = mc->d.mov_daught = mc->d.mut = 0;
     mc->d.MovOffMin = mc->d.MovOffMax = 0;
     OutDisk((I32s) 'b', nc->d.gen.size, nc->d.gen.label);
-#if FRONTEND != STDIO
-    FEStats();
-#endif /* FRONTEND != STDIO */
 }
 
 /*
@@ -370,10 +367,6 @@ void plan()
 
     if(IMode==PLN_STATS)
         FEPlan(1);
-#if FRONTEND == BASIC
-    else if(HistoInEffect())
-        query_species(fe_lines);
-#endif /* FRONTEND == BASIC */
 
     RepInstEffSum = TimePop = 0.;
     RepInstSum = RepNum = DeathNum = 0L;

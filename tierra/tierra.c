@@ -72,16 +72,6 @@ int main(argc, argv)
     GetSoup(argc, argv);
     if (argc > 2)
         FEMenu();
-#if FRONTEND == BASIC
-    else
-    {
-#if INTERFACE != BASICW
-        trefresh();
-#endif /* INTERFACE != BASICW */
-
-        FEVidInit((I32s)0);
-    }
-#endif /* FRONTEND == BASIC */
 
     life();
     WriteSoup(1);
@@ -539,11 +529,6 @@ void SystemWork()
             cells[extr.a][extr.i].d.gi, 0);
 
 
-#if FRONTEND == BASIC
-    if(InstExeUpdFreq)
-        if(!(InstExeUpdNow=(InstExeUpdNow>0)?(InstExeUpdNow-1):0))
-            FEStats();
-#endif /* FRONTEND == BASIC */
 
     InstExe.i++;
     if (InstExe.i > 999999L)

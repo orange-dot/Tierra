@@ -3,9 +3,6 @@
 # integer value
 PLOIDY=1
 
-# basic/stdio
-FRONTEND=stdio
-
 # yes/no
 DEBUG=yes
 
@@ -73,11 +70,7 @@ TIEBASNAM=$(TIEBASNAM1) $(COMBASNAM)
 TIESRCS=$(addsuffix .c,$(TIEBASNAM))
 TIEOBJS=$(TIESRCS:.c=.@OBJEXT@)
 TIECFLAGS=$(COMCFLAGS) -DTIERRA
-ifeq ($(FRONTEND),basic)
-TIECFLAGS+=-DFRONTEND=1
-else # FRONTEND
 TIECFLAGS+=-DFRONTEND=0
-endif # FRONTEND
 TIEOBJS1=$(addsuffix .@OBJEXT@,$(TIEBASNAM1))
 
 
@@ -182,9 +175,6 @@ programs: $(TIEAUDCLEXE) $(TIE2PDEXE)
 endif # TIEAUDIO
 
 TIELDLIBS=@TIELDLIBS_ALL@
-ifeq ($(FRONTEND),basic)
-TIELDLIBS+=@TIELDLIBS_BASIC@
-endif # FRONTEND
 
 $(TIEEXE): $(TIEOBJS)
 	$(CC) $(LDFLAGS) $^ $(TIELDLIBS) -o $@

@@ -18,9 +18,6 @@
 
 #include "globals.h"
 
-#if INTERFACE == BASICD
-#include <gppconio.h>
-#endif /* INTERFACE == BASICD */
 
 
 
@@ -40,39 +37,12 @@ static void CalcEntropy P_((double *gtypentrp, double *szclsentrp));
  */
 void FEClear()
 {
-#if FRONTEND == STDIO
     tsprintf((char *)(&(Fbuf[0])), "\n");
     FEPrintf(0, 0, 0, 0, (char *)(&(Fbuf[0])));
     spos.x = spos.y = 0;
-#endif /* FRONTEND == STDIO */
 
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-    clrscr();
 
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)||(INTERFACE == BASICV)
-    tclear();
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)||\
-    (INTERFACE == BASICV)
-    trefresh();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA)||
-          (INTERFACE == BASICV) */
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA)||(INTERFACE == BASICV) */
-
-#if INTERFACE == BASICM
-    GrafPtr oldPort;
-    Rect destRect;
-
-    GetPort(&oldPort);
-    SetPort((GrafPtr) wp);
-    destRect = wp->port.portRect;
-    destRect.left = displayOffset + 1;
-    EraseRect(&destRect);
-    SetPort(oldPort);
-#endif /* INTERFACE == BASICM */
 
 }
 
@@ -84,43 +54,10 @@ void FEClear()
 void FEExit(ENO)
     I32s ENO;
 {
-#if FRONTEND == BASIC
-#if INTERFACE == BASICW
-    Sleep(1000);
-#else /* INTERFACE == BASICW */
-    sleep(1);
-#endif /* INTERFACE == BASICW */
-#endif /* FRONTEND == BASIC */
 
     fclose(sgfile);
 
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-    textmode(C80);
-    textbackground(0);
-    textcolor(15);
-    clrscr();
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)||(INTERFACE == BASICV)
-
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)
-    techo();
-    tnl();
-
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)
-    tnocbreak();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA) */
-
-    tclear();
-    trefresh();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA) */
-
-    tendwin();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA)||(INTERFACE == BASICV) */
 
     TierraExit(ENO);
 }
@@ -134,93 +71,11 @@ void FEExit(ENO)
 I32s FEGetch(x, y)
 I32s x,y;
 {
-#if INTERFACE == BASICM
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-#endif /* INTERFACE == BASICM */
 
 char getchrtn;
 
-#if FRONTEND == BASIC
-
-#if INTERFACE == BASICM
-
-#ifdef SIGBLOCK
-    SigSaveSet = TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    EventRecord event;
-    short character = 0;
-    GrafPtr oldPort;
-    short x_pixel, y_pixel;
-    Rect destRect;
-
-    GetPort(&oldPort);
-    SetPort((GrafPtr) wp);
-    x_pixel = x * ((windowWidth - displayOffset + 5) / COLS) +
-        displayOffset + 5;
-    y_pixel = (y + 1) * rowHeight + fontInfo.ascent;
-    destRect.left = x_pixel;
-    destRect.right = destRect.left + CharWidth(character);
-    destRect.top = y_pixel - fontInfo.ascent;
-    destRect.bottom = y_pixel + fontInfo.descent + fontInfo.leading;
-
-    while (!character)
-    {   if (GetNextEvent(everyEvent, &event))
-        {   if (event.what == keyDown)
-            {   character = event.message & charCodeMask;
-                EraseRect(&destRect);
-                MoveTo(x_pixel, y_pixel);
-                DrawChar(character);
-            }
-        }
-        else if (event.what == nullEvent)
-            character = 0;
-    }
-    SetPort(oldPort);
-
-#ifdef SIGBLOCK
-    (void) TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-      getchrtn=character;
-
-#endif /* INTERFACE == BASICM */
-
-#if (INTERFACE == BASICA)||(INTERFACE == BASICC)||\
-    (INTERFACE == BASICV)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICD)||(INTERFACE == BASICB)
-#if INTERFACE == BASICA
-    getchrtn=tmvgetch(y, x);
-#endif /* INTERFACE == BASICA */
-#if (INTERFACE == BASICD)||(INTERFACE == BASICB)
-    gotoxy(x+1, y+1);
-#else /* (INTERFACE == BASICD)||(INTERFACE == BASICB) */
-    tmove(y, x);
-#endif /* (INTERFACE == BASICD)||(INTERFACE == BASICB) */
-#if INTERFACE == BASICV
-    tcrmode();
-#endif /* INTERFACE == BASICV */
-#if (INTERFACE == BASICW)||(INTERFACE == BASICD)||\
-    (INTERFACE == BASICB)
-    getchrtn=getche();
-#else /* (INTERFACE == BASICW)||(INTERFACE == BASICD)||
-         (INTERFACE == BASICB) */
-    getchrtn=tigetch();
-#endif /* (INTERFACE == BASICW)||(INTERFACE == BASICD)||
-          (INTERFACE == BASICB) */
-#if INTERFACE == BASICV
-    tnocrmode();
-#endif /* INTERFACE == BASICV */
-#endif /* (INTERFACE == BASICA)||(INTERFACE == BASICC)||
-          (INTERFACE == BASICV)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICD)||(INTERFACE == BASICB) */
-
-#else /* FRONTEND == BASIC */
     tfgets(&(Fbuf[0]), 84, stdin);
     getchrtn=Fbuf[0];
-#endif /* FRONTEND == BASIC */
 
     tiestrtme=tietime(NULL);
     return (I32s)getchrtn;
@@ -232,33 +87,7 @@ char getchrtn;
  */
 void FEBanner()
 {
-#if (INTERFACE == BASICA)||(INTERFACE == BASICV)||\
-    (INTERFACE == BASICC)||(INTERFACE == BASICW)
-    I8s tt, dummy;
 
-    tstandout();
-    for (tt = 0; tt < (COLS - 1); tt++)
-    {   dummy = tt;
-        tmvprintw(0, dummy, " ");
-        tmvprintw(1, dummy, " ");
-        tmvprintw(LINES-1, dummy, " ");
-    }
-    tstandend();
-#endif /* (INTERFACE == BASICA)||(INTERFACE == BASICV)||
-          (INTERFACE == BASICC)||(INTERFACE == BASICW) */
-
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-    textbackground(InfoBack);
-    textcolor(InfoText);
-    gotoxy(1, 1);
-    clreol();
-    gotoxy(1, 2);
-    clreol();
-    gotoxy(1, HLP_Y + 1);
-    clreol();
-    textbackground(DispBack);
-    textcolor(DispText);
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 }
 
 /*
@@ -269,17 +98,7 @@ void FEBanner()
 /* an opportunity to interactively set soup_in vars */
 void FEStartup()
 {
-#ifdef SIGBLOCK
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-    sigset_t SigSaveSet;
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
-#endif /* SIGBLOCK */
 
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-    FILE *inf;
-    I8s first[12], second[12];
-    I32s gmode, color;
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
     SetDispVars();
     if ((LINES < 20) || (COLS < 80))
@@ -287,75 +106,15 @@ void FEStartup()
         FEExit(-666);
     }
 
-#if FRONTEND == STDIO
     system("clear");
-#endif /* FRONTEND == STDIO */
-
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-#if INTERFACE == BASICD
-    gppconio_init();
-#endif /* INTERFACE == BASICD */
 
 
-
-    if (inf = tfopen("tcolors.cfg", "r"))
-    {   tfgets(Buff, 84, inf);
-        do
-        {   if (*Buff != '#' && strlen(Buff) > 3)
-            {
-#ifdef SIGBLOCK
-                SigSaveSet = TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-                sscanf(Buff, "%11s%11s%d", first, second, &color);
-#ifdef SIGBLOCK
-                TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-                if (!strcmp(first, "information"))
-                {   if (!strcmp(second, "text:"))
-                        InfoText = color;
-                    else if (!strcmp(second, "background:"))
-                        InfoBack = color;
-                }
-                else if (!strcmp(first, "display"))
-                {   if (!strcmp(second, "text:"))
-                        DispText = color;
-                    else if (!strcmp(second, "background:"))
-                        DispBack = color;
-                }
-            }
-        }
-        while (tfgets(Buff, 84, inf) != NULL);
-        tfclose(inf);
-    }
-    textmode(C80);
-    textbackground(DispBack);
-    textcolor(DispText);
-    clrscr();
-
-
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
-
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICM)||(INTERFACE == BASICA)||\
-    (INTERFACE == BASICV)
-    FEClear();
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)
-    tnonl();
-    tcbreak();
-    tnoecho();   /* set up keyboard */
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA) */
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICM)||(INTERFACE == BASICA)||
-          (INTERFACE == BASICV) */
 
 IMode = PLN_STATS;
 
 
-#if INTERFACE != BASICM
     tsprintf((char *)(&(Fbuf[0])), "\n\n");  /* Title screen */
     FEPrintf(0, 3, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* INTERFACE != BASICM */
     tsprintf((char *)(&(Fbuf[0])), "Tierra\n\n");
     FEPrintf(37, 5, 0, 0, (char *)(&(Fbuf[0])));
     tsprintf((char *)(&(Fbuf[0])), "April 2003  VER %5.2f\n\n", VER);
@@ -382,48 +141,12 @@ IMode = PLN_STATS;
 
     FEBanner();
 
-#if FRONTEND != STDIO
-    CtrBufStr(&(Fbuf[0]),COLS,
-        "Tierra initializing, please wait ..."
-    );
-    FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-#endif /* FRONTEND != STDIO */
 }
 
 void SetDispVars()
 {
-#if FRONTEND == BASIC
-
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)||(INTERFACE == BASICV)
-    tinitscr();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA)||(INTERFACE == BASICV) */
-
-#if INTERFACE == BASICB
-        LINES = 25;
-    COLS = 80;
-#endif /* INTERFACE == BASICB */
-
-#if (INTERFACE == BASICD)||(INTERFACE == BASICM)||\
-    (INTERFACE == BASICW)
-    LINES = 25;
-    COLS = 80;
-#endif /* (INTERFACE == BASICD)||(INTERFACE == BASICM)||
-          (INTERFACE == BASICW) */
-
-    ERR_X=0;
-    ERR_Y=LINES-2;;
-    PLN_X=0;
-    PLN_Y=2;
-    HLP_X=0;
-    HLP_Y=LINES-1;;
-    MSG_X=0;
-    SetPlanMSG_Y();
-#else /* FRONTEND == BASIC */
     LINES=24;
     COLS=80;
-#endif /* FRONTEND == BASIC */
     fe_lines=LINES-1;
     fe_width=COLS-23;
 }
@@ -443,36 +166,13 @@ void FEPrintf(scr_x, scr_y, scr_a, slee, str)
     I32s scr_x, scr_y, scr_a, slee;
     char *str;
 {
-#if FRONTEND == BASIC
-    I8s CF = 0;
-#endif /* FRONTEND == BASIC */
     I32s len = strlen((const char *)str);
 
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)||(INTERFACE == BASICV)
-I32s i;
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA)||(INTERFACE == BASICV) */
 
-#if INTERFACE == BASICM
-    char temp_str[500], meas_str[500], *token;
-    char *cr = "\n";
-    GrafPtr oldPort;
-    short x_pixel, y_pixel;
-    Rect destRect;
-#endif /* INTERFACE == BASICM */
-#ifdef SIGBLOCK
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)||(INTERFACE == BASICV)
-    sigset_t SigSaveSet;
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA)||(INTERFACE == BASICV) */
-#endif /* SIGBLOCK */
 
     if (str[0] == 0)
         return;
 
-#if FRONTEND == STDIO
 
     if (scr_x < spos.x)
     {   tfprintf(stdout,"\n");
@@ -492,143 +192,10 @@ I32s i;
     else
         spos.x += len;
 
-#endif /* FRONTEND == STDIO */
 
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-/* the upper left character is 1,1; the lower right is 80,25 */
 
-    scr_x++;
-    scr_y++;
-    if ((scr_x < 1) || (scr_x + len > COLS) || (scr_y < 1) ||
-        (scr_y > LINES))
-    {   sound(500);
-        delay(500);
-        nosound();
-        return;
-    }
-    if (str[len - 1] == '\n')
-    {   str[len - 1] = '\0';
-        CF = 1;
-    }
-    if (scr_a)
-    {   textbackground(InfoBack);
-        textcolor(InfoText);
-    }
-    gotoxy(scr_x, scr_y);
-    cprintf(str);
-    if (CF)
-        clreol();
-    if (scr_a)
-    {   textbackground(DispBack);
-        textcolor(DispText);
-    }
 
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)||(INTERFACE == BASICV)
-    if (str[len - 1] == '\n')
-    {   str[len - 1] = '\0';
-        CF = 1;
-    }
-    if (scr_a)
-        tstandout();
-
-#if INTERFACE == BASICV
-    tmove(scr_y, scr_x);
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-    tprintw(str);
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-#else /* INTERFACE == BASICV */
-    tmvprintw(scr_y, scr_x, str);
-#endif /* INTERFACE == BASICV */
-
-    if(CF)
-    {   if(scr_a)
-        {
-#ifdef SIGBLOCK
-            SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-            for(i=0;i<(COLS-len);i++)
-                tprintw(" ");
-#ifdef SIGBLOCK
-            TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-        }
-        else
-            tclrtoeol();
-    }
-    if (scr_a)
-        tstandend();
-
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)||\
-    (INTERFACE == BASICV)
-    trefresh();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA)||
-          (INTERFACE == BASICV) */
-
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA)||(INTERFACE == BASICV) */
-
-#if INTERFACE == BASICM
-    GetPort(&oldPort);
-    SetPort((GrafPtr) wp);
-    /* strip out the carriage returns */
-    if (str[len - 1] == '\n')
-    {   spos.x = 0;
-        CF = 1;
-    }
-    token = strtok(str, cr);
-    strcpy(temp_str, token);
-    while (token != NULL)
-    {   token = strtok(NULL, cr);
-        if (token != NULL)
-            strcat(temp_str, token);
-    }
-    strcpy(meas_str, temp_str);
-    /* Erase the current block of text */
-    x_pixel = scr_x * ((windowWidth - displayOffset + 5) / COLS) +
-        (displayOffset + 5);
-    y_pixel = (scr_y) * rowHeight + fontInfo.ascent;
-    destRect.left = x_pixel;
-    destRect.right = destRect.left + StringWidth(CtoPstr(meas_str));
-    destRect.top = y_pixel - fontInfo.ascent;
-    destRect.bottom = y_pixel + fontInfo.descent + fontInfo.leading;
-    EraseRect(&destRect);
-    /* draw the string to screen */
-    MoveTo(x_pixel, y_pixel);
-    DrawString(CtoPstr(temp_str));
-    if (CF)
-    {   destRect.left = destRect.right;
-        destRect.right = windowWidth;
-        EraseRect(&destRect);
-    }
-    SetPort(oldPort);
-#endif /* INTERFACE == BASICM */
-
-#if FRONTEND == BASIC
-    if (slee < 0)
-#if INTERFACE == BASICW
-        Sleep((-slee)*1000);
-#else /* INTERFACE == BASICW */
-        sleep(-slee);
-#endif /* INTERFACE == BASICW */
-#ifdef TIERRA
-    else if(slee&&HistoInEffect())
-    {
-#if INTERFACE == BASICW
-        Sleep(slee*1000);
-#else /* INTERFACE == BASICW */
-        sleep(slee);
-#endif /* INTERFACE == BASICW */
-        query_species(fe_lines);
-    }
-#endif /* TIERRA */
-#endif /* FRONTEND == BASIC */
 }
 
 /*
@@ -654,93 +221,14 @@ char *buf,*bufstr;
 void FEGetStr(x, y)
     I32s x, y;
 {
-#if INTERFACE == BASICM
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-#endif /* INTERFACE == BASICM */
 
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)||\
-    (INTERFACE == BASICV)||(INTERFACE == BASICW)
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)
-    tnl();
-    techo();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA) */
-    tmove(y, x);
-#if INTERFACE != BASICW
-    trefresh();
-#endif /* INTERFACE != BASICW */
-#if INTERFACE == BASICW
-    gets(FGSbuf);
-#else /* INTERFACE == BASICW */
-    tiegetstr(FGSbuf);
-#endif /* INTERFACE == BASICW */
-    tiestrtme=tietime(NULL);
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)
-    tnoecho();
-    tnonl();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA) */
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA)||
-          (INTERFACE == BASICV)||(INTERFACE == BASICW) */
 
-#if INTERFACE == BASICM
-    EventRecord event;
-    char character[2];
-    GrafPtr oldPort;
-    short x_pixel, y_pixel;
-    Rect destRect;
 
-#ifdef SIGBLOCK
-    SigSaveSet = TSigBlock(SigSet);
-#endif /* SIGBLOCK */
 
-    GetPort(&oldPort);
-    SetPort((GrafPtr) wp);
-    strcpy(FGSbuf, "");
-    character[1] = '\0';
-    FEClrmsg(HLP_Y - 3, "");
-    x_pixel = HLP_X * ((windowWidth - displayOffset + 5) / COLS) +
-        displayOffset + 5;
-    y_pixel = (HLP_Y - 3) * rowHeight + fontInfo.ascent;
-    destRect.top = y_pixel - fontInfo.ascent;
-    destRect.bottom = y_pixel + fontInfo.descent + fontInfo.leading;
-
-    while (character[0] != '\n' && character[0] != '\r')
-    {   if (GetNextEvent(everyEvent, &event))
-        {   if (event.what == keyDown)
-            {   character[0] = event.message & charCodeMask;
-                strcat(FGSbuf, (char *) character);
-                destRect.left = x_pixel;
-                destRect.right = destRect.left + CharWidth(
-                    (short) character[0]);
-                EraseRect(&destRect);
-                MoveTo(x_pixel, y_pixel);
-                DrawChar((short) character[0]);
-                x_pixel = destRect.right;
-            }
-        }
-    }
-    FEClrmsg(HLP_Y - 3, "");
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-    return;
-#endif /* INTERFACE == BASICM */
-
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-    gotoxy(x+1, y+1);
-    tgets(FGSbuf,  sizeof(FGSbuf));
-    tiestrtme=tietime(NULL);
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
-
-#if FRONTEND == STDIO
     tfgets(FGSbuf, 84, stdin);
     tiestrtme=tietime(NULL);
     if (FGSbuf[strlen((const char *)(&(FGSbuf[0])))-1]=='\n')
         FGSbuf[strlen((const char *)(&(FGSbuf[0])))-1]='\0';
-#endif /* FRONTEND == STDIO */
 }
 
 /*
@@ -778,15 +266,6 @@ void FEStats()
         (MC_step == 1) ? "step" : "delay");
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
 
-#if FRONTEND == BASIC
-#if (INTERFACE != BASICD) && (INTERFACE != BASICB)
-    tmove(2, 0);
-#if INTERFACE != BASICW
-    trefresh();
-#endif /* INTERFACE != BASICW */
-#endif /* (INTERFACE != BASICD) && (INTERFACE != BASICB) */
-    InstExeUpdNow=InstExeUpdFreq;
-#endif /* FRONTEND == BASIC */
 }
 
 /*
@@ -849,25 +328,8 @@ void FEMenu()
 {   I8s answer;
 
 
-#if INTERFACE == BASICC
-#ifdef SIGBLOCK
-    TieSignal(SIGINT, T_sig_int);
-#endif /* SIGBLOCK */
-#endif /* INTERFACE == BASICC */
 
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)||\
-    (INTERFACE == BASICV)
-#if INTERFACE == BASICV
-#ifdef SIGBLOCK
-    TieSignal(SIGINT, T_sig_int);
-#endif /* SIGBLOCK */
-#endif /* INTERFACE == BASICV */
 
-    trefresh();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA)||
-          (INTERFACE == BASICV) */
-
-#if FRONTEND == STDIO
     tsprintf((char *)(&(Fbuf[0])),
         "\n==========================================================\n");
     FEPrintf(0, 0, 1, 0, (char *)(&(Fbuf[0])));
@@ -941,7 +403,6 @@ void FEMenu()
     tsprintf((char *)(&(Fbuf[0])),
         "---------------------------------------------------------\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-#endif /* FRONTEND == STDIO */
 
     while (1)
     {   FEVidInit((I32s)0);
@@ -1010,31 +471,6 @@ void GoShell()
         "TIERRA: shell (%s), type exit to return ... \n", TIESHELL);
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
 
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)||(INTERFACE == BASICV)
-
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)||\
-    (INTERFACE == BASICV)
-    techo();
-    tnl();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA)||
-          (INTERFACE == BASICV) */
-
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)
-    tnocbreak();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA) */
-
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)||\
-    (INTERFACE == BASICV)
-    tclear();
-    trefresh();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA)||
-         (INTERFACE == BASICV) */
-
-    tendwin();
-
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA)||(INTERFACE == BASICV) */
 
     system(TIESHELL);
 }
@@ -1105,11 +541,6 @@ void GoAlter()
     I32s TThreadAnalysis;
     int getavarrtn;
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, "");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     TGeneBnker = GeneBnker;
     TThreadAnalysis=ThreadAnalysis;
@@ -1194,11 +625,6 @@ void GoAlter()
 void GoExamine()
 {   I8s answer;
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, "");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     tsprintf((char *)(&(Fbuf[0])),
         "To examine any global variable from soup_in,\n");
@@ -1302,11 +728,6 @@ void GoSizeQuery()
 
     OpenGeneBanker();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, "");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     /* enter size class */
     size_class = EnterLongVal(PLN_Y+1,
@@ -1482,11 +903,6 @@ void GoInject()
     char injgennam[8];
     GList *g;
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, "");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     abortflag = 0;
 
@@ -1573,55 +989,15 @@ void FEClrmsg(n, buf)
     I32s n;
     I8s *buf;
 {
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-    I8s t;
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
-#if INTERFACE == BASICM
-    GrafPtr oldPort;
-    Rect destRect;
-#endif /* INTERFACE == BASICM */
 
     if (n < 0)
         return;
 
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-    for (t = n + 1; t <= fe_lines; t++)
-    {
-        gotoxy(1, t);
-        clreol();
-    }
-    FEPrintf(HLP_X, HLP_Y, 1, 0, buf);
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
-#if (INTERFACE==BASICC)||(INTERFACE==BASICW)||\
-    (INTERFACE==BASICA)||(INTERFACE==BASICV)
-    tmove(n, 0);
-    tclrtobot();
-    FEPrintf(HLP_X, HLP_Y, 1, 0, buf);
-#if (INTERFACE==BASICC)||(INTERFACE==BASICA)||\
-    (INTERFACE==BASICV)
-    trefresh();
-#endif /* (INTERFACE==BASICC)||(INTERFACE==BASICA)||
-          (INTERFACE==BASICV) */
-#endif /* (INTERFACE==BASICC)||(INTERFACE==BASICW)||
-          (INTERFACE==BASICA)||(INTERFACE==BASICV) */
 
-#if INTERFACE == BASICM
-    GetPort(&oldPort);
-    SetPort((GrafPtr) wp);
-    destRect.left = displayOffset + 1;
-    destRect.right = windowWidth;
-    destRect.top = (n) * rowHeight;
-    destRect.bottom = (n + 1) * rowHeight;
-    EraseRect(&destRect);
-    SetPort(oldPort);
+
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)buf);
-#endif /* INTERFACE == BASICM */
-
-#if FRONTEND == STDIO
-    FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)buf);
-#endif /* FRONTEND == STDIO */
 }
 
 /*
@@ -1635,45 +1011,13 @@ void FEVidInit(mode)
     I32s mode;
 #endif /* (OPSYS == DECVMS) || (OPSYS == MACTIE) */
 {
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)||(INTERFACE == BASICV)
 
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)
-    tcbreak();
-    tnonl();
-    tnoecho();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA) */
 
-    FEClear();
 
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA)||(INTERFACE == BASICV) */
-
-#if INTERFACE == BASICB
-    {
-        textmode(C80);
-    }
-#endif /* INTERFACE == BASICB */
-
-#if INTERFACE == BASICD
-    textmode(C80);
-#endif /* INTERFACE == BASICD */
-
-#if FRONTEND != STDIO
-    SetPlanMSG_Y();
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND != STDIO */
 
 #ifdef TIERRA
     if(HistoInEffect())
         query_species(fe_lines);
-#if FRONTEND == BASIC
-    else if(IMode==SCRN_DEBUG)
-        DispDebuggerScrn(ce);
-    else if (IMode == PLN_STATS)
-        FEPlan(0);
-#endif /* FRONTEND == BASIC */
 #else /* TIERRA */
     srvrFEPlan(0);
 #endif /* TIERRA */
@@ -1713,9 +1057,7 @@ void FEError(errno1, exit, write, buff)
     if (buff[0] != 0)
     {   FEPrintf(ERR_X, ERR_Y, 1, 0, buff);
 
-#if FRONTEND == STDIO
         FEPrintf(ERR_X, ERR_Y, 0, 0, "\n");
-#endif /* FRONTEND == STDIO */
 
 
         if (TierraLog && tfp_log)
@@ -2004,11 +1346,6 @@ void DisplayMenu(ncols, menutitles, displaywidth,
     char *linebuf;
 
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, "");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     linebuf=(char *)tcalloc(displaywidth + 1, sizeof(char), 2190);
     colwidth=((displaywidth - rmargin) - ((ncols - 1) *
@@ -2104,10 +1441,6 @@ void PageHist()
 void GoReprodEff()
 {   I8s answer;
 
-#if FRONTEND == BASIC
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
     tsprintf((char *)(&(Fbuf[0])),
         "Reprod Effic | s-size_avg  g-genome->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
@@ -2166,10 +1499,6 @@ void GoRprdEffDaught(abortflag)
 {   I8s answer;
 
     (*abortflag) = 0;
-#if FRONTEND == BASIC
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
     tsprintf((char *)(&(Fbuf[0])),
         "Reprod Effic | 1-1st_daught  2-2nd_daught->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
@@ -2228,10 +1557,6 @@ void SizeSortOrder(abortflag, mode)
 {   I8s answer;
 
     (*abortflag) = 0;
-#if FRONTEND == BASIC
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
     if (mode == SIZ_EFF)
         tsprintf((char *)(&(Fbuf[0])),
             "sort order | f-effic/size  s-size/effic ->");
@@ -2270,10 +1595,6 @@ void GenSortOrder(abortflag, mode)
 {   I8s answer;
 
     (*abortflag) = 0;
-#if FRONTEND == BASIC
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
     if (mode == GEN_EFF)
         tsprintf((char *)(&(Fbuf[0])),
             "sort order | f-effic/gen  g-gen/effic ->");
@@ -2305,10 +1626,6 @@ void GenSortOrder(abortflag, mode)
 void GoMiscMore()
 {   I8s  answer;
 
-#if FRONTEND == BASIC
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
     tsprintf((char *)(&(Fbuf[0])), "O-Histo Ctrl %s %s %s->",
    "", ""
 #ifdef MEM_PROF
@@ -2394,37 +1711,8 @@ void SetPlanMSG_Y()
 void FECeol(n)
 I32s n;
 {
-#if INTERFACE == BASICM
-    GrafPtr oldPort;
-    Rect destRect;
-#endif /* INTERFACE == BASICM */
-#if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-        gotoxy(1, n+1);
-        clreol();
-#endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
-#if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
-    (INTERFACE == BASICA)||(INTERFACE == BASICV)
-    tmove(n, 0);
-    tclrtoeol();
-#if (INTERFACE == BASICC)||(INTERFACE == BASICA)||\
-    (INTERFACE == BASICV)
-    trefresh();
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA)||
-          (INTERFACE == BASICV) */
-#endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
-          (INTERFACE == BASICA)||(INTERFACE == BASICV) */
 
-#if INTERFACE == BASICM
-    GetPort(&oldPort);
-    SetPort((GrafPtr) wp);
-    destRect.left = displayOffset + 1;
-    destRect.right = windowWidth;
-    destRect.top = (n) * rowHeight;
-    destRect.bottom = (n + 1) * rowHeight;
-    EraseRect(&destRect);
-    SetPort(oldPort);
-#endif /* INTERFACE == BASICM */
 }
 
 static void CalcEntropy(gtypentrp, szclsentrp)

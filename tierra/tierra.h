@@ -143,9 +143,6 @@ extern int nice __P((int __val));
 #endif /* TIEAUDIO */
 #endif /* TIERRA */
 
-#if FRONTEND == BASIC
-#include <curses.h>
-#endif /* FRONTEND == BASIC */
 #define KEYHIT() ( TC_Menu )
 
 

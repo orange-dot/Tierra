@@ -475,6 +475,26 @@ Remove in small commits. Run the gate after each one.
 5. The curses frontend (D4): the `FRONTEND=basic` paths in `frontend.c`
    and `tierra.c`. Statistics output stays, and so do the `TIEAUDIO`
    sources (D3).
+   - **Done 2026-11-29.** The details are in `CHANGES.md`. The last tree
+     with the curses frontend is `7a80722`.
+   - **Check.** The snapshot is identical (48 units in 8 programs), and
+     so is the gate. The resume gate gives the V6.02 results, K1 and K2.
+   - **The switches are values.** `unifdef` got `FRONTEND=0`, `STDIO=0`,
+     `BASIC=1`, `INTERFACE=0` and `BASICC`..`BASICV` = 7..13, never `-U`.
+     `configur.h` was not passed through it, because the programs other
+     than `tierra` rely on its `#ifndef FRONTEND` and `#ifndef INTERFACE`
+     defaults.
+   - **Found on the way: `unifdef` 2.12 skips continued conditions.** It
+     leaves an `#if` that goes on over a `\` line as it is, without a
+     warning, and it stops on an `#else` or `#endif` whose comment runs
+     over several lines. The 25 such conditions and 26 such comments
+     that name a frontend switch, all in `frontend.c` and `portable.c`,
+     were joined into one line first. All of them were then removed.
+     No `PLOIDY` condition is written this way, so step 6 does not meet
+     it.
+   - **Runtime uses stay until Phase 3.** `FEMenu`, `ttools.c` and
+     `tsetup.c` test `FRONTEND` and `INTERFACE` in C, not in `#if`.
+     Folding them would change the preprocessed output.
 6. The `#if PLOIDY > 1` branches (D10).
 
 Exit criterion: everything still builds with `build-fedora.sh` (reduced),

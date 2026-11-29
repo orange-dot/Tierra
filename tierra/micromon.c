@@ -6,9 +6,6 @@
 #include "tierra.h"
 
 #include "globals.h"
-#if INTERFACE == BASICD
-#include <gppconio.h>
-#endif /* INTERFACE == BASICD */
 
 
 
@@ -141,9 +138,6 @@ I32s EnterLongVal(promptline, prompttext, abortflag)
     (*abortflag) = 0;
     for(;;)
     {
-#if FRONTEND == BASIC
-        FECeol(promptline);
-#endif /* FRONTEND == BASIC */
         tsprintf((char *)(&(Fbuf[0])),"%s", prompttext);
         FEPrintf(PLN_X, promptline, 0, 0, (char *)(&(Fbuf[0])));
         FEGetStr(PLN_X + strlen(prompttext), promptline);
@@ -196,9 +190,6 @@ double EnterFloatVal(promptline, prompttext, abortflag)
     (*abortflag) = 0;
     for(;;)
     {
-#if FRONTEND == BASIC
-        FECeol(promptline);
-#endif /* FRONTEND == BASIC */
         tsprintf((char *)(&(Fbuf[0])),"%s", prompttext);
         FEPrintf(PLN_X, promptline, 0, 0, (char *)(&(Fbuf[0])));
         FEGetStr(PLN_X + strlen(prompttext), promptline);
@@ -257,9 +248,6 @@ char *prompttext;
     /* enter parasite genome name */
     for(;;)
     {
-#if FRONTEND == BASIC
-        FECeol(promptline);
-#endif /* FRONTEND == BASIC */
         tsprintf((char *)(&(Fbuf[0])),"%s", prompttext);
         FEPrintf(PLN_X, promptline, 0, 0, (char *)(&(Fbuf[0])));
         FEGetStr(PLN_X + strlen(prompttext), promptline);
@@ -342,10 +330,6 @@ void GoMicroToggle()
     else
     {   MC_step = -1L;
 
-#if FRONTEND == BASIC
-        IMode=PLN_STATS;
-        FEVidInit((I32s)0);
-#endif /* FRONTEND == BASIC */
 
         if (tfp_log != NULL)
             TierraLog = 1L;
@@ -367,11 +351,6 @@ void GoMicroToggle()
 void GoBrkMenu()
 {   I8s answer;
 
-#if FRONTEND == BASIC
-    FEClrmsg(MSG_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
     tsprintf((char *)(&(Fbuf[0])),
         "b-Set Brk  c-Clr Brk  r-Rpt Brk->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
@@ -586,12 +565,6 @@ void Micro_Spy(cp)
         MicroSpyLoop = 1;
         while (MicroSpyLoop)
         {
-#if FRONTEND == BASIC
-            if(IMode!=SCRN_DEBUG)
-            {   IMode=SCRN_DEBUG;
-                FEVidInit((I32s)0);
-            }
-#endif /* FRONTEND == BASIC */
             DispDebuggerScrn(cp);
             if (MC_step==1)
             {   FEBanner();
@@ -603,9 +576,7 @@ void Micro_Spy(cp)
                     (BrkTrapCondBuf.curbrkdat.MicroCpuI>=0) ?
                     "u-Untrk thd" : "Trk U-cur N-New thd");
                 FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-#if FRONTEND == STDIO
                 tfprintf(stdout, "\n");
-#endif /* FRONTEND == STDIO */
                 cc = (I8s)FEGetch(HLP_X + strlen(
                     (char *)(&(Fbuf[0]))), HLP_Y);
                 if (cc == 'q')
@@ -1511,11 +1482,6 @@ void ViewSoupStartAddr()
     for(;;)
     {
 
-#if FRONTEND == BASIC
-        FEClrmsg(PLN_Y, (I8s *)"");
-        FEBanner();
-        FEStats();
-#endif /* FRONTEND == BASIC */
 
         /* display soup limits */
         tsprintf((char *)(&(Fbuf[0])),
@@ -1540,11 +1506,6 @@ void ViewSoupStartAddr()
         else
             break;
     }
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 }
 
 /*
@@ -1562,11 +1523,6 @@ void DisplaySoupPage()
         maxviewstrt)?maxviewstrt:soupviewstrt);
     soupviewaddr = ad(soupviewstrt);
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     tsprintf((char *)(&(Fbuf[0])),
 "        soup      soup                    current          host      host\n");
@@ -2076,11 +2032,6 @@ I32s lineoffset;
     while(loopflag)
     {
 
-#if FRONTEND == BASIC
-        FEClrmsg(MSG_Y, (I8s *)"");
-        FEBanner();
-        FEStats();
-#endif /* FRONTEND == BASIC */
 
         curlineoffset=lineoffset;
 
@@ -2504,11 +2455,6 @@ I32s promptline, *abortflag;
     loopflag=1;
     while(loopflag)
     {
-#if FRONTEND == BASIC
-        FEClrmsg(promptline, (I8s *)"");
-        FEBanner();
-        FEStats();
-#endif /* FRONTEND == BASIC */
 
         tsprintf((char *)(&(Fbuf[0])),
             "specify size class or genotype (s/g)->");
@@ -2555,11 +2501,6 @@ void Brk_GivenGen_Offset()
     abortflag = 0;
     GoBrkClr();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     OpenGeneBanker();
 
@@ -2602,11 +2543,6 @@ void Brk_CurCell_Offset()
     GoBrkClr();
     thrdtrk='n';
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
     tsprintf((char *)(&(Fbuf[0])), "current cell is %.4d%3s\n",
         ce->d.gen.size, Int2Lbl(ce->d.gi));
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
@@ -2658,11 +2594,6 @@ void Brk_AbsTimeInst()
     /* enter absolute time in instructions */
     for(;;)
     {
-#if FRONTEND == BASIC
-        FEClrmsg(PLN_Y, (I8s *)"");
-        FEBanner();
-        FEStats();
-#endif /* FRONTEND == BASIC */
         if (InstExe.m)
             tsprintf((char *)(&(Fbuf[0])),
                 "current time (instructions executed) = %d%.6d\n",
@@ -2716,11 +2647,6 @@ void Brk_IntrvlTimeInst()
     GoBrkClr();
 
     /* enter interval time in instructions */
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
     if (InstExe.m)
         tsprintf((char *)(&(Fbuf[0])),
             "current time (instructions executed) = %d%.6d\n",
@@ -2774,11 +2700,6 @@ void Brk_GivenParaGivenHost()
     abortflag = 0;
     GoBrkClr();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     if(!(BrkTrapCondBuf.curbrkdat.BrkSet))
         OpenGeneBanker();
@@ -2821,11 +2742,6 @@ void Brk_PctChgPop()
     abortflag = 0;
     GoBrkClr();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     OpenGeneBanker();
 
@@ -2914,11 +2830,6 @@ void Brk_AnyParaAnyHostTime()
 
     /* enter beginning time in instructions */
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     OpenGeneBanker();
     if (InstExe.m)
@@ -2970,21 +2881,11 @@ void Brk_AnyGenGivenTime()
     abortflag = 0;
     GoBrkClr();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     OpenGeneBanker();
 
     /* enter absolute time in instructions */
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     if (InstExe.m)
         tsprintf((char *)(&(Fbuf[0])),
@@ -3032,11 +2933,6 @@ void Brk_GivenParaAnyHost()
     abortflag = 0;
     GoBrkClr();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     OpenGeneBanker();
 
@@ -3075,11 +2971,6 @@ void Brk_AnyParaGivenHost()
     abortflag = 0;
     GoBrkClr();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     OpenGeneBanker();
 
@@ -3117,11 +3008,6 @@ void Brk_AnyGenSizeRange()
     GoBrkClr();
     thrdtrk='n';
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     OpenGeneBanker();
 
@@ -3211,11 +3097,6 @@ void Brk_AnyPara_HostSizeRange()
     abortflag = 0;
     GoBrkClr();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     OpenGeneBanker();
     for(;;)
@@ -3282,11 +3163,6 @@ void Brk_AnyHost_ParaSizeRange()
     abortflag = 0;
     GoBrkClr();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     OpenGeneBanker();
     for(;;)
@@ -3354,11 +3230,6 @@ void Brk_ThrdAnaDatRdy()
     abortflag=0;
     GoBrkClr();
 
-#if FRONTEND == BASIC
-    FEClrmsg(PLN_Y, (I8s *)"");
-    FEBanner();
-    FEStats();
-#endif /* FRONTEND == BASIC */
 
     if(ThreadAnalysis)
     {   OpenGeneBanker();
