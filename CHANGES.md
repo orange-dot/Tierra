@@ -123,7 +123,9 @@ reports `IDENTICAL` for all reference cases after each commit.
     like every other build.
   - **Left in place:**
     - the `#ifdef _WIN32` includes of `xdr.h` in the rpcgen outputs and
-      their `.x` sources, which are replaced in Phase 2c;
+      their `.x` sources, which are replaced in Phase 2c. (Step 3 replaced
+      the rpcgen outputs, which lost these includes there; see below. The
+      `.x` sources still have them.)
     - the include in Beagle, which goes in step 3.
   - **Check.** The `tools/cpp-snapshot` output is identical before and
     after.
@@ -163,6 +165,27 @@ reports `IDENTICAL` for all reference cases after each commit.
       covers 48 units in 8 programs. The final snapshot differs only by
       the removed prompt in `frontend.c`.
     - The final build passes the gate.
+  - **The tracked rpcgen outputs were replaced** (recorded afterwards, in
+    Phase 2a). This commit also replaced `genebank.h`, `genebank_xdr.c`,
+    `tiexdrcom.h` and `tiexdrcom_xdr.c` with the output of Fedora's
+    rpcgen for the unchanged `.x` files, with `-DHAVE_TDT_FST_LST_OFSTTYP`
+    and without `-DNET`. It was not recorded at the time.
+    - **Gone:** the `#ifndef _WIN32` guards and the `_WIN32` include of
+      `xdr.h`; the `#ifdef NET` fields of `indx_t` and their XDR code; the
+      `#ifdef USE_PORT` field `taev_port` of `ThrdAnaEvent` and its XDR
+      code; the `#ifdef HAVE_TDT_FST_LST_OFSTTYP` lines, whose content
+      stays, so the files now assume that macro; `_WIN32` in a
+      `defined(__STDC__) || ...` condition; the execute bits.
+    - **Added:** rpcgen's "do not edit" comment, `register int32_t *buf;`
+      in each XDR routine and an unused `int i;` in `xdr_Metabolism`.
+    - **Effect: none on the build.** Every build defines
+      `HAVE_TDT_FST_LST_OFSTTYP` and no `_WIN32`. `USE_PORT` came only
+      with `NET=yes`, which was off by default (and is gone since step
+      4). The snapshots
+      of this step were identical, and the gate passed.
+    - Since then, the tracked files are byte-identical to what Fedora's
+      rpcgen generates, which is what Meson does (Phase 2a). Phase 2c
+      removes them.
 
 - **Step 4, network Tierra (D2).**
   - The last tree with the network code is `bef07d7`. Phase 7b recovers
@@ -558,10 +581,8 @@ reports `IDENTICAL` for all reference cases after each commit.
       the `#ifndef _WIN32` guards, the `#ifdef NET` fields of
       `genebank.h` (rpcgen runs without `-DNET`) and the execute bits,
       and it added rpcgen's header comment and `register int32_t *buf;`
-      lines. The step 3 entry above does not record this. The
-      preprocessed output did not change, because the Linux build
-      defines no `_WIN32`, and `NET` was off by default then and is gone
-      now (step 4).
+      lines. See the step 3 entry above (recorded afterwards, with the
+      `USE_PORT` and `HAVE_TDT_FST_LST_OFSTTYP` changes).
     - `tierra.h` includes `"genebank.h"`, and GCC searches the including
       file's directory first. So all units in `tierra/` read the tracked
       `genebank.h` and `tiexdrcom.h` (26 units, from `ninja -t deps`),

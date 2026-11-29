@@ -429,6 +429,9 @@ Remove in small commits. Run the gate after each one.
    - The `#ifdef _WIN32` includes of `xdr.h` in the rpcgen outputs stay
      until Phase 2c. Regenerating those files with Fedora's rpcgen
      changes them (see `build-fedora.sh`).
+     - **Superseded by step 3,** whose commit replaced the tracked rpcgen
+       outputs with Fedora's output after all (recorded in Phase 2a; see
+       `CHANGES.md`, step 3). The `.x` sources keep the includes.
 3. Beagle (D1): `Bgl*/` and the `FRONTEND=bgl` paths in `tierra.c` and
    `frontend.c`. This removes the hard-coded Beagle password files.
    - **Done 2026-11-29.** The details are in `CHANGES.md`.
@@ -455,6 +458,11 @@ Remove in small commits. Run the gate after each one.
      - The two sets differ only in a comment and an `#ifndef _WIN32`
        guard, so the preprocessed output is the same, and both builds
        pass the gate.
+     - **Recorded afterwards (Phase 2a):** the step's commit `bef07d7`
+       also replaced the tracked set with the regenerated one, so since
+       then the two sets are byte-identical. The `NET`, `USE_PORT` and
+       `HAVE_TDT_FST_LST_OFSTTYP` conditionals went with it. None of them
+       changes the build. The details are in `CHANGES.md`, step 3.
      - Phase 2c removes rpcgen altogether.
 4. Network Tierra (D2): `NET` code, `tiecomm*.c`, `netfunc.c`,
    `opnsock.c`, `tieudptnl*.c`, `log2ipmap.c`, `mesg.x`, `datpkt.x` and
@@ -587,9 +595,9 @@ regression apart from a format regression.
       ones,** because the tracked ones are Fedora rpcgen output since
       `bef07d7` (step 3 above). That commit replaced the V6.02 files:
       the `#ifndef _WIN32` guards and the `#ifdef NET` fields went, and
-      rpcgen's comment came in. Neither this plan nor `CHANGES.md`
-      recorded it, and step 2 above still says that the `_WIN32`
-      includes stay. The preprocessed output is the same either way.
+      rpcgen's comment came in. This was not recorded at the time; it is
+      now, under step 3 above and in `CHANGES.md`. The preprocessed output
+      is the same either way.
     - **`--as-needed` drops three libraries:** `libcrypt` from `tierra`,
       `libXmu` from `threadtree` and `libtirpc` from `diffscan` and
       `reseq`. Each program still defines the same symbols.

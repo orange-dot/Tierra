@@ -14,8 +14,9 @@
 #                       -Denum_t=int, which clashes with tirpc typedefs
 #
 # Plain `make`, not `make clean`: clean deletes the tracked rpcgen outputs
-# (genebank.h, tiexdrcom.h, ...) and Fedora's rpcgen regenerates them
-# without upstream's #ifdef guards.
+# (genebank.h, tiexdrcom.h, ...). Since Phase 1, step 3 they are Fedora
+# rpcgen output (CHANGES.md), so make regenerates the same bytes, but the
+# checkout should not depend on that.
 #
 # Usage:
 #   ./build-fedora.sh              in-tree build of tierra/, PLOIDY=1
