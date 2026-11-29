@@ -69,7 +69,7 @@ These are proposed defaults. They need confirmation before Phase 1.
 | D5 | Branch | **Decided 2026-11-29: work directly on `fedora-build`.** Every commit there passes G1. |
 | D6 | Build system | **Decided 2026-11-29: Meson**, for the core and the GUI. |
 | D7 | XDR | **Decided 2026-11-29: a local codec.** Drop `rpcgen` and libtirpc, and keep the `.gen` format byte-compatible. |
-| D8 | Instruction sets | Keep all sets and opcode maps, which are runtime configuration, except the network set, which goes with D2. |
+| D8 | Instruction sets | Keep all sets and opcode maps, which are runtime configuration. The network set, its opcode map, `gb-Net9`, `gb-Netcluster` and `si-Net` stay as reference data for Phase 7b. |
 | D9 | Order | **Decided 2026-11-29:** Phase 3b (performance) comes before Phases 4 and 5 (observer and GUI). |
 
 Removed code stays in Git history and on the `v6.02-original` branch.
@@ -129,8 +129,10 @@ Remove in small commits. Run the gate after each one.
 3. Beagle (D1): `Bgl*/` and the `FRONTEND=bgl` paths in `tierra.c` and
    `frontend.c`. This removes the hard-coded Beagle password files.
 4. Network Tierra (D2): `NET` code, `tiecomm*.c`, `netfunc.c`,
-   `opnsock.c`, `tieudptnl*.c`, `log2ipmap.c`, `mesg.x`, `datpkt.x`,
-   `clstrsrvr/`, `si-Net` and `gb-Net*`.
+   `opnsock.c`, `tieudptnl*.c`, `log2ipmap.c`, `mesg.x`, `datpkt.x` and
+   `clstrsrvr/`. This includes the `NET`-only instruction
+   implementations, which Phase 7b recovers from history. `si-Net`,
+   `gb-Net9` and `gb-Netcluster` stay as data (D8).
 5. The curses frontend (D4): the `FRONTEND=basic` paths in `frontend.c`
    and `tierra.c`. Statistics output stays, and so do the `TIEAUDIO`
    sources (D3).
@@ -431,31 +433,106 @@ dark style and HiDPI through libadwaita.
   Licensing).
 - Tag the first modernized release on `fedora-build` once all gates pass.
 
-## Phase 7: multiple soups on one machine (draft)
+## Phase 7: multiple soups on one machine
 
 This phase replaces network Tierra (D2). It keeps the idea of migration
-between environments, but does not use the old network code.
+between environments, but does not use the old network transport.
+Decisions P7-1 to P7-4 were made on 2026-11-29.
 
-- Several soups run in one process or in several processes. Each soup is
-  single-threaded and can be pinned to a chosen CPU or core with
-  `sched_setaffinity`.
-- Migration between soups goes through bounded single-producer,
-  single-consumer queues.
-- **Determinism.** Soups run in epochs of N instructions. At each epoch
-  boundary, migrants are exchanged in a fixed order, by source soup and
-  then by sequence. The outcome then depends only on parameters and seeds,
-  not on thread timing or core placement.
+### Structure
+
+- **P7-1: one process per soup.**
+  - The Tierra state is global, so a soup stays one single-threaded
+    process. This avoids refactoring the globals into a per-soup struct.
+  - The processes share one memory segment (`shm_open` plus `mmap`). It
+    holds a bounded single-producer, single-consumer queue for each
+    ordered pair of soups, the epoch barrier, and the per-soup state
+    published at each boundary.
+  - Each process is pinned with `sched_setaffinity` and has its own
+    observer socket (Phase 4).
+  - A small launcher creates the segment, starts N soups from one
+    configuration file, assigns CPUs, and collects exit status.
 - **Pinning is for throughput, not an environment variable.** Measured CPU
-  speed or load is not deterministic, so soups never see it. To model
-  differences between environments, each soup gets its own simulated
+  speed or load is never visible to creatures, because it is not
+  deterministic. Environments differ only through simulated per-soup
   parameters: instruction budget per epoch, soup size, mutation rates.
-- Open questions:
-  - which instructions creatures use to sense other soups and to migrate,
-    because the network instruction set goes with D2;
-  - the epoch length;
-  - how the observer GUI shows several soups.
+  - First measurement: two soups on the two physical cores (`cpu0` and
+    `cpu2` on this host).
+  - Second measurement: four soups on all four threads, to measure what
+    hyperthreading gives this interpreter.
 
-These are decided in a separate design discussion before Phase 7 starts.
+### Determinism
+
+- **P7-3: epochs.**
+  - Each soup executes its instruction budget for the epoch. The budget is
+    a parameter, 10,000 instructions by default, and can differ per soup.
+    Then the soup waits at the barrier.
+  - A generation in the 2026-11-29 run is about 400,000 instructions, so
+    a migrant is delayed by at most a few percent of a generation. After
+    Phase 3b one epoch is about 2 ms of work, so barrier cost is
+    negligible.
+  - The default is checked by measuring how sensitive evolution is to the
+    epoch length.
+- **At each epoch boundary:**
+  - migrants are inserted in a fixed order, first by source soup and then
+    by sequence number;
+  - the target soup's own RNG chooses where each migrant lands;
+  - each immigrant enters the bottom of the reaper queue, as V6.02
+    documents for immigration;
+  - if memory is full, the reaper makes room, as it does for any
+    allocation.
+- **RNG seeds.** Each soup's RNG is seeded from the run seed and the soup
+  index.
+- **Gate G7.** A multi-soup run is identical across repeated runs and
+  across different CPU placements, which shows that placement does not
+  change the outcome.
+
+### Migration models
+
+- **P7-2: the environment-driven model (b) first, then Ray's network
+  instruction set (a).**
+- **7a, the island model.**
+  - No new instructions. At `divide`, with a small per-soup probability,
+    the daughter is sent to a neighbour soup instead of staying.
+  - A topology parameter defines the neighbours: ring, full, or an
+    explicit list.
+  - This step proves out the processes, the queues, the epochs and G7.
+- **7b, Ray's network instruction set.**
+  - `getipp`, `surf`, `split`, `csync` and the related instructions, with
+    6 registers and 64 opcodes, run on the local transport instead of UDP
+    or TCP.
+  - What a creature senses comes from the state published at the last
+    epoch boundary: soup fullness, cell count, average size, and
+    instruction budget (simulated speed). It is never measured host data.
+  - The ancestors `gb-Net9/0960aad` (960 instructions, separate copy and
+    ping threads) and `gb-Netcluster/1248aaa` already exist.
+  - The instruction implementations are removed with the network code in
+    Phase 1 and recovered from history (`v6.02-original`) here, ported to
+    C23 against the new transport. D8 changes accordingly: the network
+    instruction set, its opcode map, `gb-Net9`, `gb-Netcluster` and
+    `si-Net` are kept as reference data.
+
+### Genebank
+
+- **P7-4: one genebank per soup, identity by content hash.**
+  - Each soup keeps its own genebank directory and naming, unchanged from
+    single-soup Tierra. Names such as `0045aaa` are only unique within a
+    soup.
+  - Identity across soups is a hash of the genome content.
+  - An offline merge tool combines the per-soup genebanks into one table:
+    hash, size, the name in each soup, and first appearance in each soup.
+  - A shared genebank would need cross-process naming in the middle of an
+    epoch, which would break determinism.
+
+### Observer and GUI
+
+- The GUI connects to every soup's observer socket.
+- The launcher publishes the soup list.
+- Views:
+  - small multiples of the soup maps;
+  - a migration flow matrix, from source to target, per epoch;
+  - population plots of all soups on one time axis;
+  - tracking of a genome across soups by its content hash.
 
 ## Phase 8: sound through the Mamut Analog line of tonewheel91 (sketch)
 
@@ -511,6 +588,7 @@ outline. The mapping is designed in detail later as its own extension.
 | G4 sanitizers | Phase 3 | ASan+UBSan clean on short R0, no uninitialized reads |
 | G4b performance | each Phase 3b step | G1 identical, measured before/after recorded |
 | G5 non-perturbation | Phase 4 | observed run identical to unobserved run |
+| G7 multi-soup | Phase 7 | identical across repeated runs and across CPU placements |
 
 ## Risks
 
