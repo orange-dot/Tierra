@@ -156,9 +156,7 @@ static int WidgetGeneName P_((
     I32s thrdid,I32s instP,int x,int y,
     int xlolim,int xhilim,int ylolim,int yhilim));
 
-int main(argc,argv)
-int argc;
-char **argv;
+int main(int argc, char **argv)
 {
     FILE *fp;
     head_t head;
@@ -459,8 +457,7 @@ char **argv;
     return 0;
 }
 
-static void usage(argbuf)
-argst *argbuf;
+static void usage(argst *argbuf)
 {   char *fmt1="%4s[-%-3s %s%-16s (%8s)%s]\n";
     char *fmt2="%4s[-%-3s %s%-16s (%8d)%s]\n";
 
@@ -497,9 +494,7 @@ argst *argbuf;
     fprintf(stderr,"\n");
 }
 
-static void argdefaults(argv,argbuf)
-char **argv;
-argst *argbuf;
+static void argdefaults(char **argv, argst *argbuf)
 {   argbuf->arg_prgnam=argv[0];
     argbuf->arg_file="";
     argbuf->arg_genlbl="";
@@ -513,10 +508,7 @@ argst *argbuf;
     argbuf->arg_batch=0;
 }
 
-static int getargs(argc,argv,argbuf)
-int argc;
-char **argv;
-argst *argbuf;
+static int getargs(int argc, char **argv, argst *argbuf)
 {   int i,exitflag=0;
     argdefaults(argv,argbuf);
     if(argc>1)
@@ -557,8 +549,7 @@ argst *argbuf;
     return exitflag;
 }
 
-static void FreeThreadTree(thrtroot,ThreadTreeIdx)
-ThreadTree *thrtroot,**ThreadTreeIdx;
+static void FreeThreadTree(ThreadTree *thrtroot, ThreadTree **ThreadTreeIdx)
 {   ThreadTree *listend,*crpThreadTree,*parent;
     if(thrtroot)
     {   listend=(ThreadTree *)
@@ -577,9 +568,7 @@ ThreadTree *thrtroot,**ThreadTreeIdx;
     }
 }
 
-static int BldThreadTree(thrtroot,client)
-ThreadTree **thrtroot;
-ClientData *client;
+static int BldThreadTree(ThreadTree **thrtroot, ClientData *client)
 {   int errflag=0,thrdid;
     MemThreadDat *mtda_thdatara;
     ThreadTree *pThreadTree;
@@ -661,9 +650,8 @@ ClientData *client;
     return errflag;
 }
 
-static void ThreadTreeXPsn(thrtroot,level,position,endinstp)
-ThreadTree *thrtroot;
-int level,*position,endinstp;
+static void ThreadTreeXPsn(ThreadTree *thrtroot, int level, int *position,
+    int endinstp)
 {   ThreadTree *listend,*crpThreadTree;
     listend=(ThreadTree *)
         (&(thrtroot->thtr_subtree.lsh_first));
@@ -682,8 +670,7 @@ int level,*position,endinstp;
         }
 }
 
-static void eventloop(client)
-ClientData *client;
+static void eventloop(ClientData *client)
 {   XEvent report;
 
     for(client->cldt_eventloop=1;
@@ -693,8 +680,7 @@ ClientData *client;
     }
 }
 
-static int alloccolors(client)
-ClientData *client;
+static int alloccolors(ClientData *client)
 {   int errflag=0,maxrgbval,minrgb,maxrgb,rgbcinc,i;
 
     if(((client->cldt_xcolor)=(XColor *)
@@ -750,8 +736,7 @@ ClientData *client;
     return errflag;
 }
 
-static void freecolors(client)
-ClientData *client;
+static void freecolors(ClientData *client)
 {   XFreeColors(XtDisplay(client->cldt_draw),
         client->cldt_cmap,client->cldt_XPixelTable,
         client->cldt_gendef.gdf_ctrl.dync_elmused,0);
@@ -759,8 +744,7 @@ ClientData *client;
     free(client->cldt_xcolor);
 }
 
-static void ScanEventList(client)
-ClientData *client;
+static void ScanEventList(ClientData *client)
 {   int i,genetrn;
     ThrdAnaEvent *pThrdAnaEvent;
     ThrdAnaEvent  **taea_event=client->cldt_g->
@@ -922,12 +906,8 @@ ClientData *client;
     XFlush(XtDisplay(client->cldt_draw));
 }
 
-static int opnsmpl(fp,argbuf,head,indx,gendir)
-FILE **fp;
-argst *argbuf;
-head_t *head;
-indx_t **indx;
-char **gendir;
+static int opnsmpl(FILE **fp, argst *argbuf, head_t *head, indx_t **indx,
+    char **gendir)
 {   int errflag=0;
     if(((*gendir)=(char *)getdirnam(
         (I8s *)(argbuf->arg_file))))
@@ -950,23 +930,15 @@ char **gendir;
     return errflag;
 }
 
-static void clssmpl(fp,indx,gendir)
-FILE *fp;
-indx_t *indx;
-char *gendir;
+static void clssmpl(FILE *fp, indx_t *indx, char *gendir)
 {   free(indx);
     fclose(fp);
     FreeAMap();
     free(gendir);
 }
 
-static int opngen(skipgen,head,n,fp,indx,thrtroot,client)
-int *skipgen,n;
-head_t *head;
-FILE *fp;
-indx_t *indx;
-ThreadTree **thrtroot;
-ClientData *client;
+static int opngen(int *skipgen, head_t *head, int n, FILE *fp, indx_t *indx,
+    ThreadTree **thrtroot, ClientData *client)
 {   int errflag=0,strwidth,endinstp,i,ncolors;
 
     (*skipgen)=0;
@@ -1072,9 +1044,7 @@ ClientData *client;
     return errflag;
 }
 
-static void clsgen(thrtroot,client)
-ThreadTree *thrtroot;
-ClientData *client;
+static void clsgen(ThreadTree *thrtroot, ClientData *client)
 {   XFreeFontInfo(NULL,client->cldt_pXFontStruct,0);
     XFreeGC(XtDisplay(client->cldt_draw),client->cldt_gc);
     FreeThreadTree(thrtroot,client->cldt_ThreadTreeIdx);
@@ -1084,8 +1054,7 @@ ClientData *client;
     FreeGen(client->cldt_g);
 }
 
-static void ColorKey(client)
-ClientData *client;
+static void ColorKey(ClientData *client)
 {   int fontheight,i;
     char gennam[MAXGENNAMLEN+1],*msg;
 
@@ -1155,9 +1124,7 @@ ClientData *client;
     }
 }
 
-static void FindThrdLim(endinstp,client)
-int *endinstp;
-ClientData *client;
+static void FindThrdLim(int *endinstp, ClientData *client)
 {
 #ifndef HAVE_TDT_FST_LST_OFSTTYP
     ThrdAnaEvent **taea_event=client->cldt_g->
@@ -1290,43 +1257,30 @@ ClientData *client;
 }
 
 
-static void redisplay_event(w,client,ev,continue_to_dispatch)
-Widget w;
-XtPointer client;
-XEvent *ev;
-Boolean *continue_to_dispatch;
+static void redisplay_event(Widget w, XtPointer client, XEvent *ev,
+    Boolean *continue_to_dispatch)
 {   ScanEventList(client);
 }
 
-static void btnpress_event(w,client,ev,continue_to_dispatch)
-Widget w;
-XtPointer client;
-XEvent *ev;
-Boolean *continue_to_dispatch;
+static void btnpress_event(Widget w, XtPointer client, XEvent *ev,
+    Boolean *continue_to_dispatch)
 {   GeneNameAtPoint(client,ev->xbutton.x,ev->xbutton.y);
 }
 
-static void next_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void next_fun(Widget w, XtPointer client_data, XtPointer call_data)
 {   ((ClientData *)client_data)->cldt_eventloop=0;
 }
 
-static void zoom_in_hv_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void zoom_in_hv_fun(Widget w, XtPointer client_data,
+    XtPointer call_data)
 {   (((ClientData *)client_data)->cldt_zoomh)++;
     (((ClientData *)client_data)->cldt_zoomv)++;
     resize_draw((ClientData *)client_data);
     ScanEventList((ClientData *)client_data);
 }
 
-static void zoom_out_hv_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void zoom_out_hv_fun(Widget w, XtPointer client_data,
+    XtPointer call_data)
 {   if((((ClientData *)client_data)->cldt_zoomh)>1)
         (((ClientData *)client_data)->cldt_zoomh)--;
     if((((ClientData *)client_data)->cldt_zoomv)>1)
@@ -1335,58 +1289,42 @@ XtPointer call_data;
     ScanEventList((ClientData *)client_data);
 }
 
-static void zoom_in_h_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void zoom_in_h_fun(Widget w, XtPointer client_data, XtPointer call_data)
 {   (((ClientData *)client_data)->cldt_zoomh)++;
     resize_draw((ClientData *)client_data);
     ScanEventList((ClientData *)client_data);
 }
 
-static void zoom_out_h_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void zoom_out_h_fun(Widget w, XtPointer client_data,
+    XtPointer call_data)
 {   if((((ClientData *)client_data)->cldt_zoomh)>1)
         (((ClientData *)client_data)->cldt_zoomh)--;
     resize_draw((ClientData *)client_data);
     ScanEventList((ClientData *)client_data);
 }
 
-static void zoom_in_v_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void zoom_in_v_fun(Widget w, XtPointer client_data, XtPointer call_data)
 {   (((ClientData *)client_data)->cldt_zoomv)++;
     resize_draw((ClientData *)client_data);
     ScanEventList((ClientData *)client_data);
 }
 
-static void zoom_out_v_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void zoom_out_v_fun(Widget w, XtPointer client_data,
+    XtPointer call_data)
 {   if((((ClientData *)client_data)->cldt_zoomv)>1)
         (((ClientData *)client_data)->cldt_zoomv)--;
     resize_draw((ClientData *)client_data);
     ScanEventList((ClientData *)client_data);
 }
 
-static void reset_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void reset_fun(Widget w, XtPointer client_data, XtPointer call_data)
 {   (((ClientData *)client_data)->cldt_zoomh)=1;
     (((ClientData *)client_data)->cldt_zoomv)=1;
     resize_draw((ClientData *)client_data);
     ScanEventList((ClientData *)client_data);
 }
 
-static void save_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void save_fun(Widget w, XtPointer client_data, XtPointer call_data)
 {   save_win((ClientData *)client_data);
 }
 
@@ -1406,10 +1344,7 @@ static void save_win(ClientData *client)
     (client->cldt_imgseq)++;
 }
 
-static void palette_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void palette_fun(Widget w, XtPointer client_data, XtPointer call_data)
 {   freecolors((ClientData *)client_data);
     if(!(alloccolors((ClientData *)client_data)))
         ScanEventList((ClientData *)client_data);
@@ -1420,16 +1355,12 @@ XtPointer call_data;
     }
 }
 
-static void quit_fun(w,client_data,call_data)
-Widget w;
-XtPointer client_data;
-XtPointer call_data;
+static void quit_fun(Widget w, XtPointer client_data, XtPointer call_data)
 {   ((ClientData *)client_data)->cldt_eventloop=0;
     ((ClientData *)client_data)->cldt_quitflag=1;
 }
 
-static void resize_draw(client)
-ClientData *client;
+static void resize_draw(ClientData *client)
 {   int pixw,pixh,i;
     Arg args[NUMARGS];
 
@@ -1448,9 +1379,7 @@ ClientData *client;
     XtSetValues(client->cldt_draw,&(args[0]),i);
 }
 
-static void GeneNameAtPoint(client,x,y)
-ClientData *client;
-int x,y;
+static void GeneNameAtPoint(ClientData *client, int x, int y)
 {   int i,genetrn,genefnd=0;
     int xlolim,xhilim,ylolim,yhilim;
     ThrdAnaEvent *pThrdAnaEvent;
@@ -1604,12 +1533,9 @@ int x,y;
         }
 }
 
-static int WidgetGeneName(client,pThreadTree,thrdid,
-    instP,x,y,xlolim,xhilim,ylolim,yhilim)
-ClientData *client;
-ThreadTree *pThreadTree;
-I32s thrdid,instP;
-int x,y,xlolim,xhilim,ylolim,yhilim;
+static int WidgetGeneName(ClientData *client, ThreadTree *pThreadTree,
+    I32s thrdid, I32s instP, int x, int y, int xlolim, int xhilim, int ylolim,
+    int yhilim)
 {   int i,genefnd=0;
     Arg args[NUMARGS];
     char cordbuf[MAXCORDBUFLEN];

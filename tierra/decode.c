@@ -12,7 +12,7 @@
 /*
  * pnop - do nothing (for nop)
  */
-void pnop()                     /* do nothing */
+void pnop(void) /* do nothing */
 {   is.iip = 1;
 }
 
@@ -21,7 +21,7 @@ void pnop()                     /* do nothing */
  * use with: push(), regorder(), getregs(), surf(), surff(), tpings()
  *
  */
-void dec1s()
+void dec1s(void)
 {   I32s tval;
     is.iip = 1;
 #ifdef SHADOW
@@ -71,7 +71,7 @@ void dec1s()
  *
  */
 
-void dec2s()
+void dec2s(void)
 {   I32s tval0, tval1;
 
     is.iip = 1;
@@ -161,7 +161,7 @@ void dec2s()
     }
 }
 
-void dec3s() /* decode three source values */
+void dec3s(void) /* decode three source values */
 {   I32s tval0, tval1, tval2;  /* use with: offset(), mal(), divide */
 
     is.iip = 1;
@@ -204,7 +204,7 @@ void dec3s() /* decode three source values */
     }
 }
 
-void dec4s() /* decode four source values */
+void dec4s(void) /* decode four source values */
 {   I32s tval0, tval1, tval2, tval3;  /* use with: divide */
 
     is.iip = 1;
@@ -259,7 +259,7 @@ void dec4s() /* decode four source values */
  *
  * Returns:
  */
-void dec1d()
+void dec1d(void)
 {   I32s tval;
 
     is.iip = 1;
@@ -301,7 +301,7 @@ void dec1d()
  *                     rand(), put(), zero(), movdd(), get(), split()
  *
  */
-void dec1d1s()
+void dec1d1s(void)
 {   I32s a, tval0, tval1;
     is.iip = 1;
 #ifdef SHADOW
@@ -390,7 +390,7 @@ void dec1d1s()
  *                     add,  sub,  mul,  div,  and,  ior,  xor ; 3 registers
  *
  */
-void dec1d2s() /* decode one destination register, two source values */
+void dec1d2s(void) /* decode one destination register, two source values */
 {   I32s tval0, tval1=0, tval2;
 
     is.iip = 1;
@@ -440,7 +440,7 @@ void dec1d2s() /* decode one destination register, two source values */
  * dec2d2s - decode 2 destination registers, 2 source values
  *
  */
-void dec2d2s()
+void dec2d2s(void)
 {   I32s tval0, tval1, tval2, tval3;
 
     is.iip = 1;
@@ -489,7 +489,7 @@ void dec2d2s()
  * dec3d2s - decode 3 destination registers, 2 source values
  *
  */
-void dec3d2s() /* decode 3 destination registers, 2 source values */
+void dec3d2s(void) /* decode 3 destination registers, 2 source values */
 {   I32s tval0, tval1, tval2, tval3, tval4;
 
     is.iip = 1;
@@ -544,7 +544,7 @@ void dec3d2s() /* decode 3 destination registers, 2 source values */
  *           use with: use with: offset(), mal()
  *
  */
-void dec1d3s()
+void dec1d3s(void)
 {   I32s tval0, tval1, tval2, tval3;
 
     is.iip = 1;
@@ -623,7 +623,7 @@ void dec1d3s()
  * write AX to output port; or if put template, put to input
  * port of creature(s) with complementary get template
  */
-void pputicc()
+void pputicc(void)
 {   I32s a, s = 0, tval;
     I8s md;
 
@@ -688,7 +688,7 @@ void pputicc()
  * is.sval  = value to be moved to destination instruction
  * is.sval2 = original value of destination instruction
  */
-void pmovid() /* soup [R0] = R1 */
+void pmovid(void) /* soup [R0] = R1 */
 {   I32s  tval0, tval1, tval2;
 
     is.iip = 1;
@@ -732,7 +732,7 @@ void pmovid() /* soup [R0] = R1 */
  * is.dmod = value by which to modulus destination register
  * is.dran = range within which to contain destination register
  */
-void pmovdi() /* R0 = soup [R1] */
+void pmovdi(void) /* R0 = soup [R1] */
 {   I32s tval0, tval1, tval2;
 
     is.iip = 1;
@@ -776,7 +776,7 @@ void pmovdi() /* R0 = soup [R1] */
  * is.dtra  = track of destination instruction
  * is.sval2 = original value of destination instruction
  */
-void pmovii()
+void pmovii(void)
 {   I32s tval0, tval1, tval2;
 
 #ifdef SHADOW
@@ -841,7 +841,7 @@ void pmovii()
  *               ce->c.c->st[ce->c.c->sp] = is.sval + flaw();
  * is.sval = value to be pushed onto the stack
  */
-void ptcall()                   /* push ip to stack, outward template jump */
+void ptcall(void) /* push ip to stack, outward template jump */
 {   I32s a, s = 0;              /* this maps to adr followed by push */
     is.iip = 1;
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */
@@ -909,7 +909,7 @@ void ptcall()                   /* push ip to stack, outward template jump */
  * return template size in cx
  * search for template, return address in ax
  */
-void decadr()
+void decadr(void)
 {   I32s a, s = 0, tval0=0, tval1=0, tval2=0, tval3;
 
     is.iip = 1;
@@ -1020,7 +1020,7 @@ void decadr()
  * is.dran2 = range to maintain for is.dreg2
  * is.dran3 = range to maintain for is.dreg3
  */
-void decjmp() /* template jump: jmpo(), jmpb(), jmpf() */
+void decjmp(void) /* template jump: jmpo(), jmpb(), jmpf() */
 {   I32s a, s = 0, tval;
 
     a = ad(ce->c.c->ip + 1);  /* a = address of start of template */

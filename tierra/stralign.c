@@ -20,23 +20,18 @@ static void UpdateElScore P_((match *F,
     int dstix1,int dstix2,int srcix1,
     int srcix2,double newscore,int *dims));
 
-match *stralign(bufs,dims,mtchcompar,
-    threshold,mtchwgt,mismtchwgt,gapopn,gapext,
-    trk,bufosiz,userdat,
-    bk_trc_init,bk_trc_enter_align,
-    bk_trc_leave_align,bk_trc_iteration)
-void **bufs,*userdat,
-    (*bk_trc_init)(void *userdat,
-        match *F,int *ix,int *dims,int inalign,int trk),
-    (*bk_trc_enter_align)(void *userdat,
-        match *F,int *ix,int *dims,int inalign,int trk),
-    (*bk_trc_leave_align)(void *userdat,
-        match *F,int *ix,int *dims,int inalign,int trk),
-    (*bk_trc_iteration)(void *userdat,
-        match *F,int *ix,int *dims,int inalign,int trk);
-int (*mtchcompar)(const void *a1,const void *a2),
-    trk,bufosiz,*dims;
-double threshold,mtchwgt,mismtchwgt,gapopn,gapext;
+match *stralign(void **bufs, int *dims,
+    int (*mtchcompar)(const void *a1,const void *a2), double threshold,
+    double mtchwgt, double mismtchwgt, double gapopn, double gapext, int trk,
+    int bufosiz, void *userdat,
+    void (*bk_trc_init)(void *userdat, match *F, int *ix,
+        int *dims, int inalign, int trk),
+    void (*bk_trc_enter_align)(void *userdat, match *F, int *ix,
+        int *dims, int inalign, int trk),
+    void (*bk_trc_leave_align)(void *userdat, match *F, int *ix,
+        int *dims, int inalign, int trk),
+    void (*bk_trc_iteration)(void *userdat, match *F, int *ix,
+        int *dims, int inalign, int trk))
 {   match *F;
 
     if((F=(match *)malloc((dims[UNKNOWNSIDE]+2)*
@@ -60,9 +55,7 @@ double threshold,mtchwgt,mismtchwgt,gapopn,gapext;
 }
 
 /* initialize match score matrix */
-static void InitMatchScoreMatrix(F,dims)
-match *F;
-int *dims;
+static void InitMatchScoreMatrix(match *F, int *dims)
 {   int i,j,k;
 
     for(i=0;i<(dims[UNKNOWNSIDE]+2);i++)
@@ -100,12 +93,9 @@ int *dims;
 }
 
 /* calculate match scores */
-static void CalcMatchScores(F,dims,bufs,threshold,
-    mtchwgt,mismtchwgt,gapopn,gapext,trk,mtchcompar,bufosiz)
-match *F;
-int (*mtchcompar)(const void *a1,const void *a2),*dims,trk,bufosiz;
-double threshold,mtchwgt,mismtchwgt,gapopn,gapext;
-void **bufs;
+static void CalcMatchScores(match *F, int *dims, void **bufs, double threshold,
+    double mtchwgt, double mismtchwgt, double gapopn, double gapext, int trk,
+    int (*mtchcompar)(const void *a1,const void *a2), int bufosiz)
 {   int ix[NUMSTRINGS],j;
     double score_align,score_0_gap,score_1_gap,diff,*maxscore;
 
@@ -184,20 +174,16 @@ void **bufs;
 }
 
 /* back trace */
-static void BackTrace(F,dims,userdat,
-    bk_trc_init,bk_trc_enter_align,
-    bk_trc_leave_align,bk_trc_iteration,trk)
-match *F;
-int *dims,trk;
-void *userdat,
-    (*bk_trc_init)(void *userdat,match *F,
-        int *ix,int *dims,int inalign,int trk),
-    (*bk_trc_enter_align)(void *userdat,match *F,
-        int *ix,int *dims,int inalign,int trk),
-    (*bk_trc_leave_align)(void *userdat,match *F,
-        int *ix,int *dims,int inalign,int trk),
-    (*bk_trc_iteration)(void *userdat,match *F,
-        int *ix,int *dims,int inalign,int trk);
+static void BackTrace(match *F, int *dims, void *userdat,
+    void (*bk_trc_init)(void *userdat, match *F, int *ix,
+        int *dims, int inalign, int trk),
+    void (*bk_trc_enter_align)(void *userdat, match *F, int *ix,
+        int *dims, int inalign, int trk),
+    void (*bk_trc_leave_align)(void *userdat, match *F, int *ix,
+        int *dims, int inalign, int trk),
+    void (*bk_trc_iteration)(void *userdat, match *F, int *ix,
+        int *dims, int inalign, int trk),
+    int trk)
 {   int ix[NUMSTRINGS],prvix[NUMSTRINGS],svix[NUMSTRINGS],
         inalign=0,mtch_type;
     int endix=0;
@@ -250,10 +236,8 @@ void *userdat,
             mtch_alignscore=endscore;
 }
 
-static void UpdateElScore(F,dstix1,dstix2,srcix1,srcix2,newscore,dims)
-match *F;
-int dstix1,dstix2,srcix1,srcix2,*dims;
-double newscore;
+static void UpdateElScore(match *F, int dstix1, int dstix2, int srcix1,
+    int srcix2, double newscore, int *dims)
 {   F[sb(dstix1,dstix2)].mtch_score=newscore;
     F[sb(dstix1,dstix2)].mtch_rev_ix[UNKNOWNSIDE]=srcix1;
     F[sb(dstix1,dstix2)].mtch_rev_ix[KNOWNSIDE]=srcix2;
@@ -264,13 +248,10 @@ double newscore;
  *    F         - "match" array
  *    dims      - string sizes
  */
-void PrtStrAlign(F,dims,userdat,enteralign,aligndtl,exitalign)
-match *F;
-int *dims;
-void *userdat,
-     (*enteralign)(void *userdat,match *F,int *ix,int *dims,int mtch_type),
-     (*aligndtl)(void *userdat,match *F,int *ix,int *dims,int mtch_type),
-     (*exitalign)(void *userdat,match *F,int *ix,int *dims,int mtch_type);
+void PrtStrAlign(match *F, int *dims, void *userdat,
+    void (*enteralign)(void *userdat,match *F,int *ix,int *dims,int mtch_type),
+    void (*aligndtl)(void *userdat,match *F,int *ix,int *dims,int mtch_type),
+    void (*exitalign)(void *userdat,match *F,int *ix,int *dims,int mtch_type))
 {   int ix[NUMSTRINGS],mtch_type=0,inalign=0;
 
     ix[UNKNOWNSIDE]=ix[KNOWNSIDE]=0;

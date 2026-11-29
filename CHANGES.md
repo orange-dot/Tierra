@@ -821,6 +821,33 @@ reports `IDENTICAL` for all reference cases after each commit.
     programs, so the gates of the codec commit hold. `tools/compare-ref
     R3 R0-a` with the new defaults reports `IDENTICAL`.
 
+## C23 conversion (Phase 3)
+
+Every step keeps evolution unchanged: `tools/compare-ref --all` reports
+`IDENTICAL` for all reference cases, and `tools/compare-resume --all`
+gives the recorded V6.02 results until the checkpoint step.
+
+- **Step 1a, K&R definitions to prototypes.** All 664 old-style function
+  definitions in the compiled sources (GCC's `-Wold-style-definition`
+  count over every build context, `-Dtieaudio=true` included) are now
+  prototype definitions. No declaration and no function body changed.
+  - **Method.** A script took the location of every warning, read the
+    identifier list and the parameter declarations up to the body, and
+    wrote the parameters in the order of the identifier list, each with
+    its own declaration (`int` where none was given, `(void)` for an empty
+    list). A comment after a declaration stays after that parameter; a
+    comment after the header stays on the header line.
+  - **By hand:** `FEVidInit` (`frontend.c`) and `TieSignal` (`portable.c`)
+    had `#if` branches for other platforms between header and body; the
+    Linux branch is kept. The function-pointer parameters of `stralign`
+    and its helpers (`stralign.c`) are wrapped to fit 80 columns.
+  - **Checks.**
+    - **Code.** `tools/func-hash` of every program is identical to the
+      build before (1448 functions in the eight programs).
+    - **Data.** `.data`, `.rodata` and `.bss` of all 49 objects are
+      identical.
+    - **Warnings.** 23, the same. `-Wold-style-definition` reports none.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

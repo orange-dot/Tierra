@@ -17,9 +17,7 @@ static FILE *cnct2port(struct protoent *protoent,
     char *host,int port,char *mode);
 static int tcprdbuf(FILE *fptr,char *rdbuf,int buflen);
 
-int main(argc,argv)
-int argc;
-char **argv;
+int main(int argc, char **argv)
 {   struct protoent *protoent;
     FILE *tiefptr,*pdfptr;
     char msgbuf[MAXMSGBUFLEN+1];
@@ -49,10 +47,8 @@ char **argv;
     return 0;
 }
 
-static FILE *cnct2port(protoent,host,port,mode)
-struct protoent *protoent;
-int port;
-char *host,*mode;
+static FILE *cnct2port(struct protoent *protoent, char *host, int port,
+    char *mode)
 {   int sockfd,errflag=1;
     struct sockaddr_in cnctaddr;
     struct hostent *phostent;
@@ -86,10 +82,7 @@ char *host,*mode;
     return fptr;
 }
 
-static int tcprdbuf(fptr,rdbuf,buflen)
-FILE *fptr;
-char *rdbuf;
-int buflen;
+static int tcprdbuf(FILE *fptr, char *rdbuf, int buflen)
 {   int rtnval=0,len;
     for(len=0;len<(buflen-1);)
     {   if(fgets(&(rdbuf[len]),buflen-len,fptr))

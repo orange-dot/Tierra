@@ -109,9 +109,7 @@ static void prt_align_exitalign P_((
     void *userdat,match *F,int *ix,
     int *dims,int mtch_type));
 
-int main(argc,argv)
-int argc;
-char **argv;
+int main(int argc, char **argv)
 {
     args argbuf;
     GenAlignSide *UnknownSide,*KnownSide;
@@ -213,8 +211,7 @@ char **argv;
     return 0;
 }
 
-static GenAlignSide *OpenGenAlignSide(file,genlbl)
-char *file,*genlbl;
+static GenAlignSide *OpenGenAlignSide(char *file, char *genlbl)
 {   int errflag=0;
     GenAlignSide *GenAlignSideBuf;
     if((GenAlignSideBuf=(GenAlignSide *)
@@ -261,17 +258,14 @@ char *file,*genlbl;
     return GenAlignSideBuf;
 }
 
-static void CloseGenAlignSide(GenAlignSideBuf)
-GenAlignSide *GenAlignSideBuf;
+static void CloseGenAlignSide(GenAlignSide *GenAlignSideBuf)
 {   FreeGen(GenAlignSideBuf->gasd_g);
     free(GenAlignSideBuf->gasd_indx);
     fclose(GenAlignSideBuf->gasd_fp);
     free(GenAlignSideBuf);
 }
 
-static I8s GetGbits(g,idx,trk,useglist)
-Pgl g;
-int idx,trk,useglist;
+static I8s GetGbits(Pgl g, int idx, int trk, int useglist)
 {   I8s gbits=0;
 
     if(idx>=0)
@@ -293,8 +287,7 @@ int idx,trk,useglist;
     return gbits;
 }
 
-static void usage(argbuf)
-args *argbuf;
+static void usage(args *argbuf)
 {   printf("%s <unknown genebank archive>\n",argbuf->arg_prgnam);
     printf("         [-ul  <unknown genome label   (%8s) ]\n",
         (!strlen(&((argbuf->arg_genlbls)
@@ -326,9 +319,7 @@ args *argbuf;
     printf("\n");
 }
 
-static void argdefaults(argv,argbuf)
-char **argv;
-args *argbuf;
+static void argdefaults(char **argv, args *argbuf)
 {   argbuf->arg_prgnam=argv[0];
     argbuf->arg_files[UNKNOWNSIDE]="";
     argbuf->arg_files[KNOWNSIDE]="0960.gen";
@@ -346,10 +337,7 @@ args *argbuf;
     argbuf->arg_useglist=0;
 }
 
-static int getargs(argc,argv,argbuf)
-int argc;
-char **argv;
-args *argbuf;
+static int getargs(int argc, char **argv, args *argbuf)
 {   int i,exitflag=0;
     argdefaults(argv,argbuf);
     if(argc>1)
@@ -395,13 +383,8 @@ args *argbuf;
     return exitflag;
 }
 
-static int PrintNewGenes(trk,genelkup,argbuf,UnknownSide,unkgendef,ofp)
-int trk;
-I16s *genelkup;
-args *argbuf;
-GenAlignSide *UnknownSide;
-GeneDefArr *unkgendef;
-FILE *ofp;
+static int PrintNewGenes(int trk, I16s *genelkup, args *argbuf,
+    GenAlignSide *UnknownSide, GeneDefArr *unkgendef, FILE *ofp)
 {   GeneDefArr newgensizcat;
     int fstlinprtd=0,errflag=0;
 
@@ -416,9 +399,7 @@ FILE *ofp;
     return errflag;
 }
 
-static int FindGenDef(gendef,genstrt,genend)
-GeneDefArr *gendef;
-int genstrt,genend;
+static int FindGenDef(GeneDefArr *gendef, int genstrt, int genend)
 {   int i;
     GenDef *gdfelm;
     for(i=0;i<(gendef->gdf_ctrl.dync_elmused);i++)
@@ -430,12 +411,8 @@ int genstrt,genend;
     return((i<(gendef->gdf_ctrl.dync_elmused))?i:-1);
 }
 
-static int NewGeneSizeCat(newgensizcat,size,
-    trk,useglist,genelkup,UnknownSide)
-GeneDefArr *newgensizcat;
-int size,trk,useglist;
-GenAlignSide *UnknownSide;
-I16s *genelkup;
+static int NewGeneSizeCat(GeneDefArr *newgensizcat, int size, int trk,
+    int useglist, I16s *genelkup, GenAlignSide *UnknownSide)
 {   int i,fstgen=0,genstrt=0,genend=0,gencnt=0,errflag=0;
     char gdfnam[MAXGENDEFLINLEN];
 
@@ -472,9 +449,8 @@ I16s *genelkup;
     return errflag;
 }
 
-static void AddNewGeneSizeCat(newgensizcat,genstrt,genend)
-GeneDefArr *newgensizcat;
-int genstrt,genend;
+static void AddNewGeneSizeCat(GeneDefArr *newgensizcat, int genstrt,
+    int genend)
 {   int genlen;
     char cmnt[MAXGENDEFLINLEN];
     genlen=(genend-genstrt)+1;
@@ -482,8 +458,7 @@ int genstrt,genend;
     AddGenDef(newgensizcat,NULL,(I8s *)(&(cmnt[0])),genstrt,genend,0);
 }
 
-static int newgensizcatcmp(el1,el2)
-const void *el1,*el2;
+static int newgensizcatcmp(const void *el1, const void *el2)
 {   int gdfstart1=((GenDef *)el1)->gdf_start;
     int gdfstart2=((GenDef *)el2)->gdf_start;
 
@@ -495,13 +470,9 @@ const void *el1,*el2;
         ((gdfstart1==gdfstart2)?0:1)):-1));
 }
 
-static int GeneSetAlign(knwgendef,argbuf,trk,
-    fstlinprtd,UnknownSide,KnownSide,unkgendef,ofp)
-GeneDefArr *knwgendef,*unkgendef;
-int trk,*fstlinprtd;
-args *argbuf;
-GenAlignSide *KnownSide,*UnknownSide;
-FILE *ofp;
+static int GeneSetAlign(GeneDefArr *knwgendef, args *argbuf, int trk,
+    int *fstlinprtd, GenAlignSide *UnknownSide, GenAlignSide *KnownSide,
+    GeneDefArr *unkgendef, FILE *ofp)
 {   int geneidx,dims[NUMSTRINGS],errflag=0,
         domatch,nancgenmtch,gencnt=0;
     GenDef *gdfelm;
@@ -579,11 +550,8 @@ FILE *ofp;
     return errflag;
 }
 
-static int FndIntUnkGenCorrLoc(
-    F,ix,dims,genstrt,genend,unkgendef)
-int *ix,*dims,*genstrt,*genend;
-match *F;
-GeneDefArr *unkgendef;
+static int FndIntUnkGenCorrLoc(match *F, int *ix, int *dims, int *genstrt,
+    int *genend, GeneDefArr *unkgendef)
 {   int locfnd=0;
     (*genstrt)=(ix[UNKNOWNSIDE]>0)?ix[UNKNOWNSIDE]-1:0;
     (*genend)=((F[sb(ix[UNKNOWNSIDE],
@@ -595,10 +563,8 @@ GeneDefArr *unkgendef;
     return locfnd;
 }
 
-static int ChkPrtAlign(nancgenmtch,F,ix,dims,gendef)
-int nancgenmtch,*ix,*dims;
-match *F;
-GeneDefArr *gendef;
+static int ChkPrtAlign(int nancgenmtch, match *F, int *ix, int *dims,
+    GeneDefArr *gendef)
 {   int prtalign,genstrt,genend;
     prtalign=1;
     if(nancgenmtch)
@@ -613,8 +579,7 @@ GeneDefArr *gendef;
     return prtalign;
 }
 
-static int NextGenAlignSide(GenAlignSideBuf)
-GenAlignSide *GenAlignSideBuf;
+static int NextGenAlignSide(GenAlignSide *GenAlignSideBuf)
 {   int errflag=0;
     if(((GenAlignSideBuf->n))<
         ((GenAlignSideBuf->gasd_head.n)-1))
@@ -633,10 +598,8 @@ GenAlignSide *GenAlignSideBuf;
     return errflag;
 }
 
-static void gdftitle(ofp,UnknownSide,KnownSide,argbuf)
-FILE *ofp;
-GenAlignSide *UnknownSide,*KnownSide;
-args *argbuf;
+static void gdftitle(FILE *ofp, GenAlignSide *UnknownSide,
+    GenAlignSide *KnownSide, args *argbuf)
 {
     printf("%.4d%s\n",
         UnknownSide->gasd_g->gen.size,
@@ -677,8 +640,7 @@ args *argbuf;
     }
 }
 
-static FILE *cretmpfil(filnam,prgnam)
-char *filnam,*prgnam;
+static FILE *cretmpfil(char *filnam, char *prgnam)
 {   FILE *filptr=NULL;
     int fd;
 
@@ -696,17 +658,13 @@ static int mtchcompar(const void *a1,const void *a2)
 {   return(((*((Inst *)a1))==(*((Inst *)a2)))?1:0);
 }
 
-static void bk_trc_init(userdat,F,ix,dims,inalign,trk)
-void *userdat;
-match *F;
-int *ix,*dims,inalign,trk;
+static void bk_trc_init(void *userdat, match *F, int *ix, int *dims,
+    int inalign, int trk)
 {   ((BkTrcDat *)userdat)->bktrc_execnt=0;
 }
 
-static void bk_trc_iteration(userdat,F,ix,dims,inalign,trk)
-void *userdat;
-match *F;
-int *ix,*dims,inalign,trk;
+static void bk_trc_iteration(void *userdat, match *F, int *ix, int *dims,
+    int inalign, int trk)
 {   if(inalign)
         if(GetGbits(((BkTrcDat *)userdat)->
             bktrc_UnknownSide->gasd_g,ix[UNKNOWNSIDE]-1,trk,
@@ -714,25 +672,19 @@ int *ix,*dims,inalign,trk;
             (((BkTrcDat *)userdat)->bktrc_execnt)++;
 }
 
-static void bk_trc_enter_align(userdat,F,ix,dims,inalign,trk)
-void *userdat;
-match *F;
-int *ix,*dims,inalign,trk;
+static void bk_trc_enter_align(void *userdat, match *F, int *ix, int *dims,
+    int inalign, int trk)
 {   ((BkTrcDat *)userdat)->bktrc_execnt=0;
 }
 
-static void bk_trc_leave_align(userdat,F,ix,dims,inalign,trk)
-void *userdat;
-match *F;
-int *ix,*dims,inalign,trk;
+static void bk_trc_leave_align(void *userdat, match *F, int *ix, int *dims,
+    int inalign, int trk)
 {   F[sb(ix[UNKNOWNSIDE],ix[KNOWNSIDE])].
         mtch_execnt=((BkTrcDat *)userdat)->bktrc_execnt;
 }
 
-static void prt_align_enteralign(userdat,F,ix,dims,mtch_type)
-void *userdat;
-match *F;
-int *ix,*dims,mtch_type;
+static void prt_align_enteralign(void *userdat, match *F, int *ix, int *dims,
+    int mtch_type)
 {   int genstrt,genend;
     char gdfnam[MAXGENDEFLINLEN],cmnt[MAXGENDEFLINLEN];
     double matchratio;
@@ -822,10 +774,8 @@ int *ix,*dims,mtch_type;
     }
 }
 
-static void prt_align_aligndtl(userdat,F,ix,dims,mtch_type)
-void *userdat;
-match *F;
-int *ix,*dims,mtch_type;
+static void prt_align_aligndtl(void *userdat, match *F, int *ix, int *dims,
+    int mtch_type)
 {   char *(mne[NUMSTRINGS]);
     if(mtch_type==ALIGN)
     {   if((((PrtAlignDat *)userdat)->
@@ -889,10 +839,8 @@ int *ix,*dims,mtch_type;
                 )%InstNum)].mn[0]));
 }
 
-static void prt_align_exitalign(userdat,F,ix,dims,mtch_type)
-void *userdat;
-match *F;
-int *ix,*dims,mtch_type;
+static void prt_align_exitalign(void *userdat, match *F, int *ix, int *dims,
+    int mtch_type)
 {   (((PrtAlignDat *)userdat)->prald_execnt)=0;
     if((((PrtAlignDat *)userdat)->
         prald_prtalign)&&(((PrtAlignDat *)userdat)->

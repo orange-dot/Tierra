@@ -35,7 +35,7 @@ static void CalcEntropy P_((double *gtypentrp, double *szclsentrp));
  * FEClear - clear display
  *
  */
-void FEClear()
+void FEClear(void)
 {
     tsprintf((char *)(&(Fbuf[0])), "\n");
     FEPrintf(0, 0, 0, 0, (char *)(&(Fbuf[0])));
@@ -51,8 +51,7 @@ void FEClear()
  * ENO - exit code
  *
  */
-void FEExit(ENO)
-    I32s ENO;
+void FEExit(I32s ENO)
 {
 
     fclose(sgfile);
@@ -68,8 +67,7 @@ void FEExit(ENO)
  *
  * returns: character as I32s integer
  */
-I32s FEGetch(x, y)
-I32s x,y;
+I32s FEGetch(I32s x, I32s y)
 {
 
 char getchrtn;
@@ -85,7 +83,7 @@ char getchrtn;
  * FEBanner - blank and highlight lines 0 and 1 (top two display lines)
  *            and bottom line
  */
-void FEBanner()
+void FEBanner(void)
 {
 
 }
@@ -96,7 +94,7 @@ void FEBanner()
  */
 /* called immediately after the soup_in file is read */
 /* an opportunity to interactively set soup_in vars */
-void FEStartup()
+void FEStartup(void)
 {
 
 
@@ -143,7 +141,7 @@ IMode = PLN_STATS;
 
 }
 
-void SetDispVars()
+void SetDispVars(void)
 {
     LINES=24;
     COLS=80;
@@ -162,9 +160,7 @@ void SetDispVars()
  *               if histogram is in effect
  * str   - string to display
  */
-void FEPrintf(scr_x, scr_y, scr_a, slee, str)
-    I32s scr_x, scr_y, scr_a, slee;
-    char *str;
+void FEPrintf(I32s scr_x, I32s scr_y, I32s scr_a, I32s slee, char *str)
 {
     I32s len = strlen((const char *)str);
 
@@ -205,8 +201,7 @@ void FEPrintf(scr_x, scr_y, scr_a, slee, str)
  * buflen - string buffer length
  * bufstr   - string to be centered
  */
-void CtrBufStr(buf,buflen,bufstr)
-char *buf,*bufstr;
+void CtrBufStr(char *buf, int buflen, char *bufstr)
 {   tsprintf((char *)buf,"%*s%s\n",
         (int)((buflen-strlen((const char *)
         bufstr))/2)," ",bufstr);
@@ -218,8 +213,7 @@ char *buf,*bufstr;
  *
  * returns: string in global FGSbuf buffer
  */
-void FEGetStr(x, y)
-    I32s x, y;
+void FEGetStr(I32s x, I32s y)
 {
 
 
@@ -234,7 +228,7 @@ void FEGetStr(x, y)
 /*
  * FEStats - update top two lines of Tierra display
  */
-void FEStats()
+void FEStats(void)
 {   I32s bfpsn;
 
     bfpsn=0;
@@ -275,10 +269,7 @@ void FEStats()
 
 
 
-void T_sig_int(sig)
-int sig;
-
-
+void T_sig_int(int sig)
 {   sigset_t SigSaveSet;
 
     if(tisatty(0))
@@ -301,8 +292,7 @@ int sig;
  * data - parameter name
  *
  */
-void FEPrVQ(data)
-    I8s *data;
+void FEPrVQ(I8s *data)
 {   I8s found = 1;
 
     if (vqu.type == 's')
@@ -324,7 +314,7 @@ void FEPrVQ(data)
 /*
  * FEMenu - Tierra main menu
  */
-void FEMenu()
+void FEMenu(void)
 {   I8s answer;
 
 
@@ -448,7 +438,7 @@ void FEMenu()
 /*
  * GoSave - confirm soup save selection and save soup
  */
-void GoSave()
+void GoSave(void)
 {   I8s answer;
 
     FEVidInit((I32s)0);
@@ -466,7 +456,7 @@ void GoSave()
 /*
  * GoShell - invoke system shell
  */
-void GoShell()
+void GoShell(void)
 {   tsprintf((char *)(&(Fbuf[0])),
         "TIERRA: shell (%s), type exit to return ... \n", TIESHELL);
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
@@ -478,7 +468,7 @@ void GoShell()
 /*
  * GoSaveQuit - save soup and quit on confirmation
  */
-void GoSaveQuit()
+void GoSaveQuit(void)
 {   I8s answer;
 
     FEVidInit((I32s)0);
@@ -502,7 +492,7 @@ void GoSaveQuit()
 /*
  * GoQuit - quit without soup save on confirmation
  */
-void GoQuit()
+void GoQuit(void)
 {   I8s answer;
 
     FEVidInit((I32s)0);
@@ -517,7 +507,7 @@ void GoQuit()
 /*
  * GoVariable - Tierra parameter inquiry and alteration menu
  */
-void GoVariable()
+void GoVariable(void)
 {   I8s answer;
 
     FEVidInit((I32s)0);
@@ -536,7 +526,7 @@ void GoVariable()
 /*
  * GoAlter - Tierra parameter alteration
  */
-void GoAlter()
+void GoAlter(void)
 {   I8s answer;
     I32s TThreadAnalysis;
     int getavarrtn;
@@ -622,7 +612,7 @@ void GoAlter()
 /*
  * GoExamine - Tierra parameter inquiry
  */
-void GoExamine()
+void GoExamine(void)
 {   I8s answer;
 
 
@@ -654,7 +644,7 @@ void GoExamine()
 /*
  * GoInfo - Tierra histogram mode menu
  */
-void GoInfo()
+void GoInfo(void)
 {   I8s answer;
 
     FEVidInit((I32s)0);
@@ -706,7 +696,7 @@ void GoInfo()
 /*
  * GoPlan - turn off histogram display (default)
  */
-void GoPlan()
+void GoPlan(void)
 {   if((IMode!=PLN_STATS)&&(IMode!=SCRN_DEBUG))
         CloseGeneBanker();
     if (Hist)
@@ -721,7 +711,7 @@ void GoPlan()
  * GoSizeQuery - size class inquiry menu
  */
 
-void GoSizeQuery()
+void GoSizeQuery(void)
 {   I32s abortflag, num_spec;
     I32s size_class;
     size_buf *buf;
@@ -753,7 +743,7 @@ void GoSizeQuery()
 /*
  * GoSizeHist - set size histogram display mode
  */
-void GoSizeHist()
+void GoSizeHist(void)
 {   int abortflag;
     SizeSortOrder(&abortflag, SIZ_HIST);
     if (!abortflag)
@@ -766,7 +756,7 @@ void GoSizeHist()
 /*
  * GoMem - set memory histogram display mode
  */
-void GoMem()
+void GoMem(void)
 {   int abortflag;
     SizeSortOrder(&abortflag, SIZM_HIST);
     if (!abortflag)
@@ -779,7 +769,7 @@ void GoMem()
 /*
  * GoGene - set gene histogram display mode
  */
-void GoGene()
+void GoGene(void)
 {   int abortflag;
     GenSortOrder(&abortflag, GEN_HIST);
     if (!abortflag)
@@ -799,7 +789,7 @@ void GoGene()
  *          on/off line control
  *    
  */
-void GoMisc()
+void GoMisc(void)
 {   I8s  answer;
 
     FEVidInit((I32s)0);
@@ -877,7 +867,7 @@ void GoMisc()
 /*
  * GoHistoLog - histogram logging toggle - uses tierra.log
  */
-void GoHistoLog()
+void GoHistoLog(void)
 {   HistPrint = (TierraLog && !HistPrint) ? 1 : 0;
     tsprintf((char *)(&(Fbuf[0])),
         "%s \n", (TierraLog) ? (HistPrint) ? "Logging Histograms \n" :
@@ -896,7 +886,7 @@ void GoHistoLog()
 /*
  * GoInject - manual genome injection function
  */
-void GoInject()
+void GoInject(void)
 {   I32s injectnum, prefinjaddr, actnuminject;
     I32s abortflag;
     GlIndex injgen;
@@ -985,9 +975,7 @@ void GoInject()
 /*
  * FEClrmsg - clear Tierra display message area
  */
-void FEClrmsg(n, buf)
-    I32s n;
-    I8s *buf;
+void FEClrmsg(I32s n, I8s *buf)
 {
 
 
@@ -1004,12 +992,7 @@ void FEClrmsg(n, buf)
  * FEVidInit - initialize display for selected display/histogram mode
  * mode - display mode
  */
-#if (OPSYS == DECVMS) || (OPSYS == MACTIE)
 void FEVidInit(I32s mode)
-#else /* (OPSYS == DECVMS) || (OPSYS == MACTIE) */
-void FEVidInit(mode)
-    I32s mode;
-#endif /* (OPSYS == DECVMS) || (OPSYS == MACTIE) */
 {
 
 
@@ -1049,9 +1032,7 @@ I8s KeyHit()
  * buff    - message to display
  *
  */
-void FEError(errno1, exit, write, buff)
-    I32s errno1, exit, write;
-    char *buff;
+void FEError(I32s errno1, I32s exit, I32s write, char *buff)
 {   I8s ch;
 
     if (buff[0] != 0)
@@ -1096,8 +1077,7 @@ void FEError(errno1, exit, write, buff)
  *          tielog - 0 - do not add entries to tierra.log
  *                   1 - add entries to tierra.log
  */
-void FEPlan(tielog)
-    I32s tielog;
+void FEPlan(I32s tielog)
 {   time_t tp;
     double gtypentrp, szclsentrp;
 
@@ -1287,8 +1267,7 @@ void FEPlan(tielog)
  *         1 - turn gene banker on and build gene bank
  *
  */
-void ChangeGeneBnker(gb)
-    I32s gb;
+void ChangeGeneBnker(I32s gb)
 {   I32s ar, ci, flag;
     Pcells cp;
 
@@ -1334,13 +1313,8 @@ void ChangeGeneBnker(gb)
  *    rmargine - right margin width
  *    promptofst - offset to prompt line
  **********************************************************************/
-void DisplayMenu(ncols, menutitles, displaywidth,
-    intrvwidth, optnowidth, rmargin, promptofst)
-
-    int ncols, displaywidth, intrvwidth, optnowidth, rmargin;
-    int *promptofst;
-    char *menutitles[];
-
+void DisplayMenu(int ncols, char *menutitles[], int displaywidth,
+    int intrvwidth, int optnowidth, int rmargin, int *promptofst)
 {   int titleidx, labelwidth, optno, titlecnt, colidx;
     int nrows, colwidth, linebufsub, rowidx;
     char *linebuf;
@@ -1382,7 +1356,7 @@ void DisplayMenu(ncols, menutitles, displaywidth,
  * GoHistoCtrl - call histogram paging/scrolling menu if histogram
  *               is in effect, otherwise print error message
  */
-void GoHistoCtrl()
+void GoHistoCtrl(void)
 {   if(HistoInEffect())
         PageHist();
     else
@@ -1396,7 +1370,7 @@ void GoHistoCtrl()
  *            scroll up/down one line
  *            move up/down one page
  */
-void PageHist()
+void PageHist(void)
 {   I8s answer;
     I32s maxhistostrt, loopflag;
 
@@ -1438,7 +1412,7 @@ void PageHist()
  * GoReprodEff - menu - select reproductive efficiency histograms for
  *                      genotype or size class
  */
-void GoReprodEff()
+void GoReprodEff(void)
 {   I8s answer;
 
     tsprintf((char *)(&(Fbuf[0])),
@@ -1474,7 +1448,7 @@ void GoReprodEff()
  *             FREQ_SIZE
  *             SIZE_FREQ
  */
-void GoSizRprdEff()
+void GoSizRprdEff(void)
 {   int abortflag;
 
     abortflag = 0;
@@ -1494,8 +1468,7 @@ void GoSizRprdEff()
  *                   efficiency histogram
  * return : EffDaught - selected daughter
  */
-void GoRprdEffDaught(abortflag)
-    int *abortflag;
+void GoRprdEffDaught(int *abortflag)
 {   I8s answer;
 
     (*abortflag) = 0;
@@ -1530,7 +1503,7 @@ void GoRprdEffDaught(abortflag)
  *             FREQ_SIZE
  *             SIZE_FREQ
  */
-void GoGenRprdEff()
+void GoGenRprdEff(void)
 {   int abortflag;
 
     abortflag = 0;
@@ -1552,8 +1525,7 @@ void GoGenRprdEff()
  *             FREQ_SIZE
  *             SIZE_FREQ
  */
-void SizeSortOrder(abortflag, mode)
-    int *abortflag, mode;
+void SizeSortOrder(int *abortflag, int mode)
 {   I8s answer;
 
     (*abortflag) = 0;
@@ -1590,8 +1562,7 @@ void SizeSortOrder(abortflag, mode)
 /**********************************************************************
  * GenSortOrder - specify genome type histogram sorting order
  **********************************************************************/
-void GenSortOrder(abortflag, mode)
-    int *abortflag, mode;
+void GenSortOrder(int *abortflag, int mode)
 {   I8s answer;
 
     (*abortflag) = 0;
@@ -1623,7 +1594,7 @@ void GenSortOrder(abortflag, mode)
  *                 histogram paging/scrolling menu
  *                 Tierra node on/off line
  */
-void GoMiscMore()
+void GoMiscMore(void)
 {   I8s  answer;
 
     tsprintf((char *)(&(Fbuf[0])), "O-Histo Ctrl %s %s %s->",
@@ -1659,7 +1630,7 @@ void GoMiscMore()
  * return : 0 - histogram not in effect
  *          1 - histogram is in effect
  */
-I32s HistoInEffect()
+I32s HistoInEffect(void)
 {   I32s histoflag;
 
     switch(IMode){
@@ -1690,7 +1661,7 @@ I32s HistoInEffect()
  *
  * return : MSG_Y - message area starting line
  */
-void SetPlanMSG_Y()
+void SetPlanMSG_Y(void)
 {
     MSG_Y=PLN_Y
 #ifdef TIERRA
@@ -1708,16 +1679,13 @@ void SetPlanMSG_Y()
  *
  * n - number of line to clear
  */
-void FECeol(n)
-I32s n;
+void FECeol(I32s n)
 {
 
 
 }
 
-static void CalcEntropy(gtypentrp, szclsentrp)
-double *gtypentrp;
-double *szclsentrp;
+static void CalcEntropy(double *gtypentrp, double *szclsentrp)
 {   I32s sizclsidx, szclspop, szclstot=0;
     double szclsfrq;
 

@@ -36,11 +36,11 @@
  *        bit 4 (16): when reading a file from the disk genebank, zero bit 1
  *                    of the tgl->bits field, otherwise preserve it.
  */
-void CheckGenotype(cd, flags, lsiz_sl, lsl)
-    Dem *cd;  /* demography structure of cell to be checked */
-    I32s flags;
-    I32s *lsiz_sl;
-    SList Fp Fp Fp lsl;
+void CheckGenotype(
+    Dem *cd, /* demography structure of cell to be checked */
+    I32s flags,
+    I32s *lsiz_sl,
+    SList Fp Fp Fp lsl)
 {   I32s si;
     I32s gi;
 
@@ -74,14 +74,14 @@ void CheckGenotype(cd, flags, lsiz_sl, lsl)
  * disk    - 1 = this creature came from the outside (Inject)
  * mutflag - 1 = called for mutation bookeeping
  */
-void DivGenBook(cp, InstExe, reaped, mom, same, disk, mutflag)
-    Pcells cp;
-    Event InstExe; /* current time */
-    I32s reaped;   /* 1 = the reaper has acted */
-    I32s mom;      /* 1 = this is a mother cell, otherwise it it a daughter */
-    I32s same;     /* 1 = daughter is same genotype as mother */
-    I32s disk;     /* 1 = this creature came from the outside (Inject) */
-    I32s mutflag;
+void DivGenBook(
+    Pcells cp,
+    Event InstExe, /* current time */
+    I32s reaped, /* 1 = the reaper has acted */
+    I32s mom, /* 1 = this is a mother cell, otherwise it it a daughter */
+    I32s same, /* 1 = daughter is same genotype as mother */
+    I32s disk, /* 1 = this creature came from the outside (Inject) */
+    I32s mutflag)
 {   GList *tgl, *tcgl, *otcgl=0;
     float maxp, maxi=0;
     I32s si, gi, gbupdflg, origgi;
@@ -237,9 +237,7 @@ void DivGenBook(cp, InstExe, reaped, mom, same, disk, mutflag)
  * cp - pointer to cell
  * mutflag - 1 = called for mutation bookeeping
  */
-void ReapGenBook(cp, mutflag)
-    Pcells cp;
-    I32s mutflag;
+void ReapGenBook(Pcells cp, I32s mutflag)
 {   Pgl tgl;
     I32s si = cp->d.gen.size;
     I32s gi = cp->d.gi;
@@ -396,10 +394,7 @@ void ReapGenBook(cp, mutflag)
  * Returns: 0 = size class already exists
  *          1 = new size class
  */
-I8s IsNewSize(si, lsiz_sl, lsl)
-    I32s si;
-    I32s lsiz_sl;
-    SList Fp Fp lsl;
+I8s IsNewSize(I32s si, I32s lsiz_sl, SList Fp Fp lsl)
 {   if (si < lsiz_sl && lsl[si])
         return 0;
     return 1;
@@ -428,11 +423,7 @@ I8s IsNewSize(si, lsiz_sl, lsl)
  * lsiz_sl - size of size list array
  * lsl - pointer to size list array
  */
-void NewSize(cd, flags, lsiz_sl, lsl)
-    Dem *cd;
-    I32s flags;
-    I32s *lsiz_sl;
-    SList Fp Fp Fp lsl;
+void NewSize(Dem *cd, I32s flags, I32s *lsiz_sl, SList Fp Fp Fp lsl)
 {   static char *ext[] =
     {"gen", "tmp"};
     I32s i, si, exi;
@@ -514,9 +505,7 @@ void NewSize(cd, flags, lsiz_sl, lsl)
  * si - size to add
  * tl - pointer to TmpList array
  */
-void TmplAdd(si, tl)
-    I32s si;
-    TmpList *tl;
+void TmplAdd(I32s si, TmpList *tl)
 {   I32s i = 0;
 
     if (!(tl->n))
@@ -543,9 +532,7 @@ void TmplAdd(si, tl)
  * si - size to remove
  * tl - pointer to TmpList array
  */
-void TmplRem(si, tl)
-    I32s si;
-    TmpList *tl;
+void TmplRem(I32s si, TmpList *tl)
 {   I32s i, j, *p = NULL;
 
     if (!(tl->n))
@@ -603,11 +590,11 @@ void TmplRem(si, tl)
  *
  * Returns: returns GList index of the genotype in the rambank
  */
-I32s IsInGenQueue(cd, hash, lsl, flags)
-    Dem *cd; /* returns the index of the genotype in the list */
-    I32s hash;
-    SList Fp Fp lsl;
-    I32s flags;
+I32s IsInGenQueue(
+    Dem *cd, /* returns the index of the genotype in the list */
+    I32s hash,
+    SList Fp Fp lsl,
+    I32s flags)
 {   I32s si = cd->gen.size, lhash, i;
     I32s gi = cd->gi;
     GList *tgl;
@@ -650,10 +637,7 @@ I32s IsInGenQueue(cd, hash, lsl, flags)
  * Each genotype that is read will be placed in the genequeue and the complete
  * genome will be placed in the rambank.
  */
-I32s IsInGenBank(cd, hash, flags, lsl)
-    Dem *cd;
-    I32s hash, flags;
-    SList Fp Fp lsl;
+I32s IsInGenBank(Dem *cd, I32s hash, I32s flags, SList Fp Fp lsl)
 {   I32s si = cd->gen.size;
     I32s j, n;
     I32s gi = cd->gi, gih = -1;
@@ -811,11 +795,7 @@ I32s IsInGenBank(cd, hash, flags, lsl)
 /*
  * add a new genotype to the RAM list
  */
-I32s NewGenotype(cd, hash, lsl, flags)
-    Dem *cd;
-    I32s hash;
-    SList Fp Fp lsl;
-    I32s flags;
+I32s NewGenotype(Dem *cd, I32s hash, SList Fp Fp lsl, I32s flags)
 {   Pgl tgl;
     I32s i, size = cd->gen.size;
     I32s gi=0;
@@ -878,7 +858,7 @@ I32s NewGenotype(cd, hash, lsl, flags)
  *
  * Returns:
  */
-GList *gq_read(si, gi)
+GList *gq_read(int si, int gi)
 {   GList *p = sl[si]->g[gi];
     I32s n;
     FILE *fp;
@@ -918,8 +898,7 @@ GList *gq_read(si, gi)
  *
  * Returns:
  */
-void VerifyGB(zeropopchk, cellgbgenchk)   /* verify genebank */
-I32s zeropopchk, cellgbgenchk;
+void VerifyGB(I32s zeropopchk, I32s cellgbgenchk) /* verify genebank */
 {   I32s gNumSizes = 0, cNumSizes = 0, cgNumSizes = 0;
     I32s gNumGenot = 0, cNumGenot = 0, cgNumGenot = 0;
     I32s gNumCells = 0, cNumCells = 0, cgNumCells = 0;
@@ -1235,7 +1214,7 @@ I32s zeropopchk, cellgbgenchk;
  *
  * Returns:
  */
-void GBGarbageCollect()
+void GBGarbageCollect(void)
 {   I32s i, j, maxsiz = 0, tail;
     GList Fp pgl;
     I8s path[80];
@@ -1362,8 +1341,7 @@ void GBGarbageCollect()
  *
  * Returns:
  */
-void GenExTemp(adrt, tsize, tmpcall, tmpcmplflg)
-    I32s adrt, tsize, tmpcall,tmpcmplflg;
+void GenExTemp(I32s adrt, I32s tsize, I32s tmpcall, I32s tmpcmplflg)
 {   I32s i;
     I32u who;   /* 0 same cell; 1 daughter cell; 2 other cell; */
     /* 3 daughter of other cell; 4 free memory */
@@ -1509,8 +1487,7 @@ void GenExTemp(adrt, tsize, tmpcall, tmpcmplflg)
  *
  * Returns:
  */
-void GenExMov(to, from, srccpysegofst, dstcpysegofst)
-    I32s to, from, srccpysegofst, dstcpysegofst;
+void GenExMov(I32s to, I32s from, I32s srccpysegofst, I32s dstcpysegofst)
 {   Pcells ct;
     Pgl tgl, ogl;
     I32u thrdanacolflg, watchflg, dist;
@@ -1614,8 +1591,7 @@ void GenExMov(to, from, srccpysegofst, dstcpysegofst)
  *
  * Returns:
  */
-void GenExExe(adrt)
-    I32s adrt;
+void GenExExe(I32s adrt)
 {   Pcells ct;
     Pgl tgl, ogl, anatgl;
     I32s watchflg, dist, thrdanacolflg, hoffset;
@@ -1692,7 +1668,7 @@ void GenExExe(adrt)
  *
  * Returns:
  */
-void StartGeneBanker()
+void StartGeneBanker(void)
 {   if (!GeneBnkUsage)
     {   GeneBnker=1;
         ChangeGeneBnker(GeneBnker);
@@ -1706,7 +1682,7 @@ void StartGeneBanker()
  *
  * Returns:
  */
-void StopGeneBanker()
+void StopGeneBanker(void)
 {   if (!GeneBnkUsage)
     {   GeneBnker=0;
         ChangeGeneBnker(GeneBnker);
@@ -1722,7 +1698,7 @@ void StopGeneBanker()
  *
  * Returns:
  */
-void OpenGeneBanker()
+void OpenGeneBanker(void)
 {   StartGeneBanker();
     GeneBnkUsage++;
 }
@@ -1734,7 +1710,7 @@ void OpenGeneBanker()
  *
  * Returns:
  */
-void CloseGeneBanker()
+void CloseGeneBanker(void)
 {   I32s MinGeneBnkUsage;
 
     MinGeneBnkUsage=(GeneBnkerOvrd)?1:0;

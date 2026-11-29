@@ -45,9 +45,7 @@ int t = 432432423;
  * argv - pointer to array of argument string pointers
  *
  */
-int main(argc, argv)
-    int argc;
-    char *argv[];
+int main(int argc, char *argv[])
 {   int errflag;
 
 
@@ -87,7 +85,7 @@ int main(argc, argv)
  * life - doles out time slices and death
  *
  */
-void life()
+void life(void)
 {
 
     while((!alive)||(((AliveGen)&&(Generations<alive))||
@@ -121,8 +119,7 @@ void life()
  *
  * Returns:
  */
-void TimeSlice(size_slice)
-    I32s size_slice;
+void TimeSlice(I32s size_slice)
 {   I32s c, di, newintrvl;
 
 /*        USE FOR DEBUGGING PURPOSES  
@@ -260,9 +257,7 @@ void TimeSlice(size_slice)
  * offset - given cell offset
  * gbuf   - pointer to gene name buffer
  */
-static void GenName(offset, gbuf)
-I32s  offset;
-char  *gbuf;
+static void GenName(I32s offset, char *gbuf)
 {
 /*  BEGIN: for 8313aaa
     if (0 <= offset && offset <= 31)
@@ -340,9 +335,8 @@ char  *gbuf;
  *            instruction
  *
  */
-static void Deconstruct(di, lip, cellstrt, threadid, celldem)
-I32s  di, lip, cellstrt, threadid;
-Dem *celldem;
+static void Deconstruct(I32s di, I32s lip, I32s cellstrt, I32s threadid,
+    Dem *celldem)
 {   I32s offset, ooffset, loip, logtrace;
     I8s  buf[100], gbuf[8], ogbuf[8], tgbuf[20];
 
@@ -410,7 +404,7 @@ Dem *celldem;
 /*
  * FetchDecode - prepare to execute next instruction
  */
-I32s FetchDecode()
+I32s FetchDecode(void)
 {   I32s di;
     Pcells cp;
 
@@ -470,7 +464,7 @@ I32s FetchDecode()
 /*
  * IncrementIp - increment current instruction pointer for current cpu
  */
-void IncrementIp()
+void IncrementIp(void)
 {   ce->c.c->ip += is.iip;
     ce->c.c->ip = ad(ce->c.c->ip);
 }
@@ -479,7 +473,7 @@ void IncrementIp()
  * IncrNPrIp - increment current instruction pointer for current cpu
  *             if cell does not have execution privilege
  */
-void IncrNPrIp()
+void IncrNPrIp(void)
 {   ce->c.c->ip += 1;
     ce->c.c->ip = ad(ce->c.c->ip);
 }
@@ -488,7 +482,7 @@ void IncrNPrIp()
  * SystemWork - post instruction execution processing
  *
  */
-void SystemWork()
+void SystemWork(void)
 {   CellInd htis, mtis;
 
     ce->d.inst += is.dib;
@@ -555,7 +549,7 @@ void SystemWork()
  *
  */
 
-void ReapCheck()
+void ReapCheck(void)
 {   I32s i, t, dtime;
     Event result;
 
@@ -586,10 +580,10 @@ void ReapCheck()
  *          1 - no reaping done, suitable cell could not be located
  *
  */
-I32s reaper(ex, sad, extrmcod)
-    I32s ex;                    /* is a creature executing now ? */
-    I32s sad;                   /* suggested address for reaping */
-    I32s extrmcod;              /* cell term code for mtad_extrnterm */
+I32s reaper(
+    I32s ex, /* is a creature executing now ? */
+    I32s sad, /* suggested address for reaping */
+    I32s extrmcod) /* cell term code for mtad_extrnterm */
 {   Pcells cr=NULL;             /* cell to be reaped */
     Event result;
     I32s reap_range, i, j, ll, ul, goon, rtime, found = 0;
@@ -684,9 +678,7 @@ I32s reaper(ex, sad, extrmcod)
  * extrmcod      = cell termination code for mtad_extrnterm
  *
  */
-void ReapCell(cr, extrmcod)
-Pcells cr;
-I32s extrmcod;
+void ReapCell(Pcells cr, I32s extrmcod)
 {   Pcells nc;                  /* daughter of cell to be reaped */
 
 #ifdef ERRORTIE
@@ -747,7 +739,7 @@ I32s extrmcod;
 /*
  * KbdMseSlpStrt - return time of last keyboard/mouse access
  */
-static time_t KbdMseSlpStrt()
+static time_t KbdMseSlpStrt(void)
 {
     struct stat devacc;
     tstat("/dev/kbd", &devacc);
@@ -759,7 +751,7 @@ static time_t KbdMseSlpStrt()
 /*
  * GetCurGene - get gene index for current instruction
  */
-static I16s GetCurGene()
+static I16s GetCurGene(void)
 {   I16s curgene=-1;
     I32s gensize=ce->d.gen.size;
     I16s *genelkup;
@@ -780,8 +772,7 @@ static I16s GetCurGene()
 /**********************************************************************
  * TieSigIO - SIGIO interrupt signal handler
  **********************************************************************/
-void TieSigIO(sig)
-int sig;
+void TieSigIO(int sig)
 {
 #ifdef TIEAUDIO
     AcceptClient();

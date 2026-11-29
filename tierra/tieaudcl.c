@@ -69,9 +69,7 @@ static int sigintflg=0;
 sigset_t SigSet;
 #endif /* SIGBLOCK */
 
-int main(argc,argv)
-int argc;
-char **argv;
+int main(int argc, char **argv)
 {   int dspdes,bitamp,i,j,nsmpl,samplerate,
         siz_audsl=0,totpop=0,lofreq,hifreq,losize,
         hisize,autofrqscale,cnsmpl,logfscl,
@@ -194,10 +192,8 @@ char **argv;
 }
 
 /* process message backlog */
-static int procmsgbklog(fptr,audsl,siz_audsl,totpop)
-FILE *fptr;
-int *siz_audsl,*totpop;
-AudSList **audsl;
+static int procmsgbklog(FILE *fptr, AudSList **audsl, int *siz_audsl,
+    int *totpop)
 {   int errflag=0,tcprdmsgrtn,sizcls,sizpop,i,j;
     char rdbuf[MAXRDBUFLEN+1];
 #ifdef SIGBLOCK
@@ -283,12 +279,8 @@ AudSList **audsl;
     return errflag;
 }
 
-static FILE *opntieaudcl(host,port,reqsmplrate,
-   rsptme,dspdes,nsmpl,wavetable,samplerate)
-char *host;
-unsigned char **wavetable;
-int port,reqsmplrate,*dspdes,*nsmpl,*samplerate;
-double rsptme;
+static FILE *opntieaudcl(char *host, int port, int reqsmplrate, double rsptme,
+    int *dspdes, int *nsmpl, unsigned char **wavetable, int *samplerate)
 {   int errflag=1;
     FILE *fptr=NULL;
 #ifdef SIGBLOCK
@@ -318,9 +310,7 @@ double rsptme;
     return fptr;
 }
 
-static FILE *opntieaudcn(host,port)
-char *host;
-int port;
+static FILE *opntieaudcn(char *host, int port)
 {   FILE *rtnval=NULL,*fptr;
     int s;
     struct protoent *protoent;
@@ -359,11 +349,8 @@ int port;
     return rtnval;
 }
 
-static int opntieaudev(dspdes,samplerate,
-    reqsmplrate,nsmpl,rsptme,wavetable)
-int *dspdes,*samplerate,reqsmplrate,*nsmpl;
-double rsptme;
-unsigned char **wavetable;
+static int opntieaudev(int *dspdes, int *samplerate, int reqsmplrate,
+    int *nsmpl, double rsptme, unsigned char **wavetable)
 {   int smplfmt,errflag=1,arg,frgsizpwr,nsmplfrg,nfrags;
 
     if(((*dspdes)=open("/dev/dsp",O_WRONLY))>=0)
@@ -406,19 +393,13 @@ unsigned char **wavetable;
     return errflag;
 }
 
-static void clstieaudcl(fptr,dspdes,wavetable)
-int dspdes;
-FILE *fptr;
-unsigned char *wavetable;
+static void clstieaudcl(FILE *fptr, int dspdes, unsigned char *wavetable)
 {   free(wavetable);
     close(dspdes);
     fclose(fptr);
 }
 
-static int tcprdmsg(fptr,msgbuf,buflen)
-FILE *fptr;
-char *msgbuf;
-int buflen;
+static int tcprdmsg(FILE *fptr, char *msgbuf, int buflen)
 {   int rtnval=0,selrtn,s;
     fd_set readfds;
     struct timeval tmeout;
@@ -443,10 +424,7 @@ int buflen;
     return rtnval;
 }
 
-static int tcprdbuf(fptr,rdbuf,buflen)
-FILE *fptr;
-char *rdbuf;
-int buflen;
+static int tcprdbuf(FILE *fptr, char *rdbuf, int buflen)
 {   int rtnval=0,len;
     for(len=0;len<(buflen-1);)
     {   if(fgets(&(rdbuf[len]),buflen-len,fptr))
@@ -479,11 +457,8 @@ int buflen;
     return rtnval;
 }
 
-static double smplfun(smpltime,audsl,siz_audsl,
-    totpop,lofreq,hifreq,losize,hisize,logfscl)
-double smpltime;
-int siz_audsl,totpop,lofreq,hifreq,losize,hisize,logfscl;
-AudSList *audsl;
+static double smplfun(double smpltime, AudSList *audsl, int siz_audsl,
+    int totpop, int lofreq, int hifreq, int losize, int hisize, int logfscl)
 {   double rtnval=0.0,tpi=((double)2)*M_PI,frq2siz,
            frqbas=((double)hifreq)/((double)lofreq);
     int i,cursiz,freq;
@@ -510,9 +485,7 @@ AudSList *audsl;
     return rtnval;
 }
 
-static int SetSigHndlr(signum,sighndlr)
-int signum;
-void (*sighndlr)(int hndlrarg);
+static int SetSigHndlr(int signum, void (*sighndlr)(int hndlrarg))
 {   struct sigaction act;
     int rtnval=0;
     memset(&act,0,sizeof(act));
@@ -524,16 +497,14 @@ void (*sighndlr)(int hndlrarg);
     return rtnval;
 }
 
-static void siginthndlr(hndlrarg)
-int hndlrarg;
+static void siginthndlr(int hndlrarg)
 {   fprintf(stdout,"client exiting\n");
     sigintflg=1;
 }
 
 #ifdef SIGBLOCK
 
-static sigset_t TSigBlock(value)
-sigset_t value;
+static sigset_t TSigBlock(sigset_t value)
 {   sigset_t oset;
     while(1)
         if(!sigprocmask(SIG_BLOCK,&value,&oset))
@@ -541,8 +512,7 @@ sigset_t value;
     return oset;
 }
 
-static void TSigRelease(value)
-sigset_t value;
+static void TSigRelease(sigset_t value)
 {   while(1)
         if(!sigprocmask(SIG_SETMASK,&value,NULL))
             break;

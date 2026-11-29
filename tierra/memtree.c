@@ -399,7 +399,7 @@ static I32s memnode P_((void));
    FreeMemry[0].p, FreeMemry[0].s,
    FreeMemry[1].l, FreeMemry[1].r, FreeMemry[1].p.  */
 
-void MemInit()
+void MemInit(void)
 {
 
 #ifdef ERRORTIE
@@ -440,8 +440,7 @@ void MemInit()
    allocator; CJS, Santa Fe, July 1992.                   */
 
 
-I8s IsFree(x)
-    I32s x;
+I8s IsFree(I32s x)
 {
 
     Pmf a,                      /* Addr of memory node array */
@@ -567,8 +566,7 @@ I8s IsFree(x)
    and the most generous allowable tolerance.        */
 
 
-I32s MemAlloc(size, pref, tol)
-    I32s size, pref, tol;
+I32s MemAlloc(I32s size, I32s pref, I32s tol)
 {
 
     Pmf a,                      /* Addr of memory node array */
@@ -917,8 +915,7 @@ I32s MemAlloc(size, pref, tol)
    SoupSize = size of soup in instr slots      :  Not changed  */
 
 
-void MemDealloc(addr, size)
-    I32s addr, size;
+void MemDealloc(I32s addr, I32s size)
 {
 
     Pmf a,                      /* Addr of memory node array */
@@ -1333,9 +1330,7 @@ void MemDealloc(addr, size)
    responsibility of the caller.    */
 
 
-static void deletenode(pa, victim)
-    I32s Hp pa;
-    Pmf victim;
+static void deletenode(I32s Hp pa, Pmf victim)
 {
 
     Pmf a;                      /* Addr of the memory node array */
@@ -1386,9 +1381,7 @@ static void deletenode(pa, victim)
    nected to the given father.      */
 
 
-static void demote(pa, victim)
-    I32s Hp pa;
-    Pmf victim;
+static void demote(I32s Hp pa, Pmf victim)
 {
 
     Pmf a;                      /* Addr of the memory node array */
@@ -1440,9 +1433,7 @@ static void demote(pa, victim)
    tree, and must require promotion.    */
 
 
-static void promote(pa, riser)
-    I32s Hp pa;
-    Pmf riser;
+static void promote(I32s Hp pa, Pmf riser)
 {
 
     Pmf a,                      /* Address of the memory node array */
@@ -1587,7 +1578,7 @@ static void promote(pa, riser)
    w = FreeMemry + ow;     Addr of new node   */
 
 
-static I32s memnode()
+static I32s memnode(void)
 {
 
     Pmf a;                      /* Addr of memory node array */

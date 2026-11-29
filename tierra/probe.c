@@ -94,14 +94,13 @@ static void Probe_ascii_io P_((void));
 static I32s FEGetch P_((I32s x, I32s y));
 
 /*-----------------------------------------------------------------------*/
-static void FEClrscr()
+static void FEClrscr(void)
 {
     system("clear");
 }
 
 /*-----------------------------------------------------------------------*/
-static I32s FEGetch(x, y)
-I32s x,y;
+static I32s FEGetch(I32s x, I32s y)
 {
     char data[84],c;
     fgets(data,84,stdin);
@@ -110,8 +109,7 @@ I32s x,y;
 }
 
 /*-----------------------------------------------------------------------*/
-static void init_uparams(mode)
-I32s mode;
+static void init_uparams(I32s mode)
 {   if(mode == 0)
     {   usize = -1L;
         uLbl = -1L;
@@ -139,7 +137,7 @@ I32s mode;
 
 /*-----------------------------------------------------------------------*/
 
-static void set_imap()
+static void set_imap(void)
 {   
 #ifdef _DBG_
     I32s i;
@@ -158,9 +156,7 @@ static void set_imap()
 }
 /*-----------------------------------------------------------------------*/
 
-static I8s IsInBitSet(bstr,bits)
-I8s bstr[32];
-I32s bits;
+static I8s IsInBitSet(I8s bstr[32], I32s bits)
 {   I32s b,p;
     /* WARNING first 2 bits are not watch bits! */
     for(b=1,p=0; p < 32;p++, b = b << 1L)
@@ -174,9 +170,7 @@ I32s bits;
 
 /*-----------------------------------------------------------------------*/
 
-static void WritEcoFuzzyB(bits, buf)
-    I8s bits[33];
-    I8s *buf;   
+static void WritEcoFuzzyB(I8s bits[33], I8s *buf)
 {
     I32s b,i, j;
 
@@ -198,12 +192,9 @@ static void WritEcoFuzzyB(bits, buf)
 
 /*-----------------------------------------------------------------------*/
 
-static I8s MatchesProfile(usize,uLbl,umpp,umpi,umpo,
-    uOeventB,uOeventE,uMeventB,uMeventE,ubits,Gen)
-I32s usize,uLbl,umpp,umpi,umpo;
-Event uOeventB,uOeventE,uMeventB,uMeventE;
-I8s ubits[32];
-Pgl Gen;
+static I8s MatchesProfile(I32s usize, I32s uLbl, I32s umpp, I32s umpi,
+    I32s umpo, Event uOeventB, Event uOeventE, Event uMeventB, Event uMeventE,
+    I8s ubits[32], Pgl Gen)
 {   if ((Gen == NULL) ||
         ((usize > -1L) && (Gen->gen.size != usize)) ||
         ((uLbl > -1L) && (Lbl2Int(Gen->gen.label) != uLbl)) ||  
@@ -226,7 +217,7 @@ Pgl Gen;
 
 /*-----------------------------------------------------------------------*/
 
-static void Probe()
+static void Probe(void)
 {   I32s i;
     I8s c, file[255];
     head_t head;
@@ -325,7 +316,7 @@ static void Probe()
         c = (I8s)FEGetch(0,0);
 }
 /*-----------------------------------------------------------------------*/
-static void GetBits()
+static void GetBits(void)
 {   I32s b;
     I8s c;
 
@@ -345,7 +336,7 @@ static void GetBits()
 
 /*-----------------------------------------------------------------------*/
 
-static void Probe_ascii_io()
+static void Probe_ascii_io(void)
 {   I8s  answer = ' ', bbuf[4], data[120];
     int ll;
 
@@ -502,9 +493,7 @@ static void Probe_ascii_io()
     }
 }
 /*-----------------------------------------------------------------------*/
-int main (argc,argv)
-int argc;
-char *argv[];
+int main(int argc, char *argv[])
 {       GeneBnker = 1;
         NumCells = 1;
         enc_size_precomp();

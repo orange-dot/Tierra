@@ -28,8 +28,7 @@
  *
  * Returns:
  */
-void tsrand(seed)
-    I32s seed;
+void tsrand(I32s seed)
 {   I32s j;
 
     RandIx1 = (IC1 + seed) % M1;  /* Seed the first routine */
@@ -51,7 +50,7 @@ void tsrand(seed)
  *
  * Returns:
  */
-double tdrand()
+double tdrand(void)
 {   double temp;
     I32s j;
 

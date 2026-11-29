@@ -31,9 +31,7 @@ static int tiscmp P_((const void *obj1, const void *obj2));
  *
  * Returns:
  */
-int main(argc, argv)
-    int argc;
-    char *argv[];
+int main(int argc, char *argv[])
 {   I8s com, *mod;
     I16s *genelkup;
     GeneDefArr gendef;
@@ -463,9 +461,8 @@ int main(argc, argv)
  * returns: errflag = 0 - no error
  *                    1 - error
  */
-static I32s expttsarrarg(tisarg, expttsarr, expttsarrcnt, maxtiscnt, bufpsn)
-char *tisarg;
-I32s *expttsarr, *expttsarrcnt, maxtiscnt, *bufpsn;
+static I32s expttsarrarg(char *tisarg, I32s *expttsarr, I32s *expttsarrcnt,
+    I32s maxtiscnt, I32s *bufpsn)
 {   I32s brkflg=0, intrvstr=0, i;
     I32s intrvend=0, rtnval, errflag=1;
     char delim='\0';
@@ -526,10 +523,7 @@ I32s *expttsarr, *expttsarrcnt, maxtiscnt, *bufpsn;
  *             1 - error
  *             2 - end of string
  */
-static I32s tisstrend(buf,bufpsn,fmt,fldval)
-char *buf, *fmt;
-I32s *bufpsn;
-void *fldval;
+static I32s tisstrend(char *buf, I32s *bufpsn, char *fmt, void *fldval)
 {   I32s rtnval=0, bufpsninc;
     if(buf[*bufpsn])
         if(sscanf((const char *)(&(buf[*bufpsn])),
@@ -555,8 +549,8 @@ void *fldval;
  * returns: rtnval = 0 - no error
  *                   1 - error
  */
-static I32s expttsarradd(expttsarr, expttsarrcnt, tistyp, maxtiscnt)
-I32s *expttsarr, *expttsarrcnt, tistyp, maxtiscnt;
+static I32s expttsarradd(I32s *expttsarr, I32s *expttsarrcnt, I32s tistyp,
+    I32s maxtiscnt)
 {   I32s i, rtnval=1;
     if(tistyp>=0)
         if((*expttsarrcnt)<maxtiscnt)
@@ -573,7 +567,6 @@ I32s *expttsarr, *expttsarrcnt, tistyp, maxtiscnt;
 /*
  * tiscmp - compare function for execution pattern thread array qsort
  */
-static int tiscmp(obj1, obj2)
-const void *obj1, *obj2;
+static int tiscmp(const void *obj1, const void *obj2)
 {   return (((*((int *)obj1))<(*((int *)obj2)))?(-1):1);
 }

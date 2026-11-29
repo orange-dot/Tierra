@@ -49,7 +49,7 @@
 /*
  * IncrSliceQueue - select next cell from slicer queue
  */
-void IncrSliceQueue()
+void IncrSliceQueue(void)
 {   ce = &cells[ce->q.n_time.a][ce->q.n_time.i];
     /* get dead or dormant cells out of queue */
     while (!ce->ld)
@@ -59,7 +59,7 @@ void IncrSliceQueue()
 /*
  * DecrSliceQueue - select previous cell from slicer queue
  */
-void DecrSliceQueue()           /* decrement slicer queue */
+void DecrSliceQueue(void) /* decrement slicer queue */
 {   ce = &cells[ce->q.p_time.a][ce->q.p_time.i];
     while (!ce->ld)  /* get dead cells out of queue */
         RmvFrmSlicer(ce);
@@ -70,8 +70,8 @@ void DecrSliceQueue()           /* decrement slicer queue */
  *
  * nc - pointer to cell to be added to bottom of slicer queue
  */
-void EntBotSlicer(nc)
-    Pcells nc; /* new cell being added to bottom of slicer queue */
+void EntBotSlicer(
+    Pcells nc) /* new cell being added to bottom of slicer queue */
 {   Pcells tc; /* ThisSlice cell (ce) */
     Pcells pc; /* previous slice cell */
 
@@ -94,8 +94,7 @@ void EntBotSlicer(nc)
  *
  * cp - pointer to cell to be moved up in reaper
  */
-void UpReaper(cp)
-    Pcells cp;
+void UpReaper(Pcells cp)
 {   Pcells pe2, pe, ne;
 
     if (cp == TopReap)
@@ -128,8 +127,7 @@ void UpReaper(cp)
  *
  * cp - pointer to cell to be moved down in reaper queue
  */
-void DownReaper(cp)
-    Pcells cp;
+void DownReaper(Pcells cp)
 {   Pcells pe, ne, ne2;
 
     if (cp == BottomReap)
@@ -165,8 +163,7 @@ void DownReaper(cp)
  *
  * cp - given cell
  */
-void UpRprIf(cp)
-    Pcells cp;
+void UpRprIf(Pcells cp)
 {   if (cp->d.flags >= cells[cp->q.p_reap.a][cp->q.p_reap.i].d.flags)
         UpReaper(cp);
 }
@@ -178,8 +175,7 @@ void UpRprIf(cp)
  *
  * cp - given cell
  */
-void DownReperIf(cp)
-    Pcells cp;
+void DownReperIf(Pcells cp)
 {   if (cp->d.flags <= cells[cp->q.n_reap.a][cp->q.n_reap.i].d.flags)
         DownReaper(cp);
 }
@@ -190,8 +186,8 @@ void DownReperIf(cp)
  * nc - pointer to cell to be added to bottom of reaper queue
  */
 
-void EntBotReaper(cp)
-    Pcells cp;  /* cell to be added to the bottom of reaper queue */
+void EntBotReaper(
+    Pcells cp) /* cell to be added to the bottom of reaper queue */
 {   Pcells be = BottomReap;  /* cell presently at bottom of reaper queue */
 
 #ifdef ERRORTIE
@@ -223,8 +219,8 @@ void EntBotReaper(cp)
  *
  * cp - pointer to cell to be removed from reaper queue
  */
-void RmvFrmReaper(cp)
-    Pcells cp; /* cell to be removed from reaper queue */
+void RmvFrmReaper(
+    Pcells cp) /* cell to be removed from reaper queue */
 {   Pcells nc; /* next cell in reaper queue */
     Pcells pc; /* previous cell in reaper queue */
 
@@ -260,8 +256,8 @@ void RmvFrmReaper(cp)
  *
  * rc - pointer to cell to be removed from slicer queue
  */
-void RmvFrmSlicer(rc)
-    Pcells rc; /* cell to be removed from slicer queue */
+void RmvFrmSlicer(
+    Pcells rc) /* cell to be removed from slicer queue */
 {   Pcells nc; /* next cell in slicer queue */
     Pcells pc; /* previous cell in slicer queue */
     nc = &cells[rc->q.n_time.a][rc->q.n_time.i];
@@ -294,8 +290,7 @@ void RmvFrmSlicer(rc)
  * input
  *    listheadbuf - pointer to ListHead structure.
  **********************************************************************/
-void InitListHead(listheadbuf)
-ListHead *listheadbuf;
+void InitListHead(ListHead *listheadbuf)
 {   listheadbuf->lsh_first=(ListNode *)(&(listheadbuf->lsh_firstlast));
     listheadbuf->lsh_firstlast=0;
     listheadbuf->lsh_last=(ListNode *)(&(listheadbuf->lsh_first));
@@ -307,8 +302,7 @@ ListHead *listheadbuf;
  *    prevnode - pointer to previous node
  *    addnode - pointer to node to be added
  **********************************************************************/
-void AddListNode(prevnode, addnode)
-ListNode *prevnode, *addnode;
+void AddListNode(ListNode *prevnode, ListNode *addnode)
 {   prevnode->lnd_next->lnd_prev=addnode;
     addnode->lnd_next=prevnode->lnd_next;
     prevnode->lnd_next=addnode;
@@ -320,8 +314,7 @@ ListNode *prevnode, *addnode;
  * input
  *    remnode - pointer to node to be removed
  **********************************************************************/
-void RemListNode(remnode)
-ListNode *remnode;
+void RemListNode(ListNode *remnode)
 {   remnode->lnd_prev->lnd_next=remnode->lnd_next;
     remnode->lnd_next->lnd_prev=remnode->lnd_prev;
 }
@@ -331,8 +324,7 @@ ListNode *remnode;
  * input
  *    listheadbuf - pointer to list header.
  **********************************************************************/
-void RemHeadNode(listheadbuf)
-ListHead *listheadbuf;
+void RemHeadNode(ListHead *listheadbuf)
 {   RemListNode(listheadbuf->lsh_first);
 }
 
@@ -341,9 +333,7 @@ ListHead *listheadbuf;
  * input
  *    listheadbuf - pointer to list header.
  **********************************************************************/
-void AddTailNode(listheadbuf, listnodebuf)
-ListHead *listheadbuf;
-ListNode *listnodebuf;
+void AddTailNode(ListHead *listheadbuf, ListNode *listnodebuf)
 {   AddListNode((ListNode *)listheadbuf->lsh_last, listnodebuf);
 }
 

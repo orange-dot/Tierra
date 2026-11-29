@@ -53,8 +53,7 @@ static void ReadGBGenBits P_((head_t *head, Pgl gen, XDR *xdrhndl));
  * bit  - bit number
  * value - 0 - clear bit, <>0 - set bit
  */
-void SetBit(seed, bit, value)
-    I32u *seed, bit, value;
+void SetBit(I32u *seed, I32u bit, I32u value)
 {   if (value)
         (*seed) |= (I32UONE << bit);
     else
@@ -71,9 +70,7 @@ void SetBit(seed, bit, value)
  * ifile - pointer to "source" file name
  *
  */
-I32s GetAscGen(g, ifile)
-    Pgl g;
-    I8s ifile[];
+I32s GetAscGen(Pgl g, I8s ifile[])
 {   I8s bit[4], buf[81], *gdat, inst[9];
     I32s j, k, stl, GenSiz, GenStart;
     I8u ti;
@@ -466,11 +463,7 @@ I32s GetAscGen(g, ifile)
  *
  */
 
-I32s add_gen(fp, head, indx, gen)
-    FILE *fp;
-    head_t *head;
-    indx_t **indx;
-    Pgl gen;
+I32s add_gen(FILE *fp, head_t *head, indx_t **indx, Pgl gen)
 {   I32s hiofstused, n, ret, olddatstrt=0, shiftflag;
     I32s datsize=0, newdatstrt=0, indxincr=0, bytincr=0;
     I32s i, newdatsiz, ixupdstrt=0, olddatsiz, xdrbuflen;
@@ -589,10 +582,7 @@ I32s add_gen(fp, head, indx, gen)
  * gen - pointer to genotype label
  * fp - handle for gene bank archive to be updated
  */
-static void write_genome_genbits(head, gen, fp)
-head_t *head;
-Pgl gen;
-FILE *fp;
+static void write_genome_genbits(head_t *head, Pgl gen, FILE *fp)
 {   I8u *xdrbuf;
     I32s xdrbuflen;
     XDR xdrhndl;
@@ -614,10 +604,7 @@ FILE *fp;
  * head - pointer to head_t structure 
  * fp - "FILE *" for genebank archive file
  */
-static void WriteGBGenome(head, gen, xdrhndl)
-head_t *head;
-Pgl gen;
-XDR *xdrhndl;
+static void WriteGBGenome(head_t *head, Pgl gen, XDR *xdrhndl)
 {   GBGenome GBGenome_buf;
     
     (GBGenome_buf.array.array_len)=InstrXdrWrdSize(head->size);
@@ -633,10 +620,7 @@ XDR *xdrhndl;
  * gen - pointer to g_list structure for genotype
  * xdrhndl - pointer to XDR handle
  */
-static void WriteGBGenBits(head, gen, xdrhndl)
-head_t *head;
-Pgl gen;
-XDR *xdrhndl;
+static void WriteGBGenBits(head_t *head, Pgl gen, XDR *xdrhndl)
 {   GBGenBits GBGenBits_buf;
     (GBGenBits_buf.array.array_len)=GenBitsXdrWrdSize(head->size);
     GBGenBits_buf.array.array_val=(xdrwrd *)(gen->gbits);
@@ -652,9 +636,7 @@ XDR *xdrhndl;
  *
  * return: genome hash code
  */
-I32s Hash(size, v)
-    I32s size;
-    FpInst v;
+I32s Hash(I32s size, FpInst v)
 {   I32s h = 0;
     I32s i;
 
@@ -671,9 +653,7 @@ I32s Hash(size, v)
  *
  */
 
-void write_head(fp, head)
-FILE *fp;
-head_t *head;
+void write_head(FILE *fp, head_t *head)
 {   XDR xdrhndl;
     I8u *xdrmsgbuf;
     I32s rtnval;
@@ -700,10 +680,7 @@ head_t *head;
  * head - pointer to head_t structure containing gene bank archive header
  * indx - pointer to indx_t structure array containing archive index
  */
-void write_indx(fp, head, indx)
-FILE *fp;
-head_t *head;
-indx_t *indx;
+void write_indx(FILE *fp, head_t *head, indx_t *indx)
 {
 #ifdef ERRORTIE
     I32s i;
@@ -745,7 +722,7 @@ indx_t *indx;
 /*
  * enc_size_precomp - precompute encoded structure sizes
  */
-void enc_size_precomp()
+void enc_size_precomp(void)
 {   XDR xdrhndl;
     I8u *encbuf;
     I32s rtnval;
@@ -848,8 +825,7 @@ void enc_size_precomp()
  * return: id - InstDef array buffer containing opcode map
  *
  */
-void GetAMap(file)
-I8s *file;
+void GetAMap(I8s *file)
 {   FILE *afp;
     I8s mn[9], regs[9], flags[12], fmtbuf[MAXPRINTFMTSIZ];
     I8s Nop1Done = 0, Nop0Done = 0;
@@ -1056,7 +1032,7 @@ I8s *file;
     }
 }
 
-void FreeAMap()
+void FreeAMap(void)
 {   if(IDregs.Se.n)
        tfree(IDregs.Se.r,((IDregs.Se.n)+1)*sizeof(I8s), 609);
     if(IDregs.De.n)
@@ -1073,8 +1049,7 @@ void FreeAMap()
  *
  * returns : archive header in "head_t" structure
  */
-head_t read_head(fp)
-    FILE *fp;
+head_t read_head(FILE *fp)
 {   head_t t;
     I8u *decbuf;
     XDR xdrhndl;
@@ -1103,9 +1078,7 @@ head_t read_head(fp)
  * returns: pointer to indx_t structure array buffer containing archive index
  */
 
-indx_t *read_indx(fp, head)
-    FILE *fp;
-    head_t *head;
+indx_t *read_indx(FILE *fp, head_t *head)
 {
 #ifdef ERRORTIE
     I32s i;
@@ -1158,11 +1131,7 @@ indx_t *read_indx(fp, head)
  * internally by tierra. the genotype must be in archive. n can be
  * determined by find_gen(). currently no error checking
  */
-Pgl get_gen(fp, head, indxn, n)
-FILE *fp;
-indx_t *indxn;
-head_t *head;
-I32s n;
+Pgl get_gen(FILE *fp, head_t *head, indx_t *indxn, I32s n)
 {   CalLvlIntByIDArr calvlintrvlkupid;
 
     Pgl t = (Pgl) tcalloc(1, sizeof(GList), 1402);
@@ -1220,9 +1189,7 @@ I32s n;
  * returns a pointer to a file opened for update, or NULL if unsuccessful.
  * open_ar fails if size is incompatible with the archive.
  */
-FILE *open_ar(file, size, mode)
-I8s *file;
-I32s size, mode;
+FILE *open_ar(I8s *file, I32s size, I32s mode)
 {   FILE *fp = NULL;
     head_t head;
 #if defined(TIERRA)||defined(ARGTIE)
@@ -1265,10 +1232,7 @@ I32s size, mode;
  * head - pointer to head_t structure containing gene bank archive header
  * fp - file handle for genebank archive
  */
-static void read_genome_genbits(head, gen, fp)
-head_t *head;
-FILE *fp;
-Pgl gen;
+static void read_genome_genbits(head_t *head, Pgl gen, FILE *fp)
 {   I32s xdrbuflen;
     I8u *xdrbuf;
     XDR xdrhndl;
@@ -1287,8 +1251,7 @@ Pgl gen;
  * GenomeGenBitsSize - return total encoded size of the following for a 
  *               genotype: genome, GenBits
  */
-static I32s GenomeGenBitsSize(head)
-head_t *head;
+static I32s GenomeGenBitsSize(head_t *head)
 {   return(((InstrXdrWrdSize(head->size)*
         sizeof(xdrwrd))+sizeof(u_int))+
         ((GenBitsXdrWrdSize(head->size)*
@@ -1304,10 +1267,7 @@ head_t *head;
  *
  * returns: pointer to Genome structure array buffer containing archive index
  */
-static void ReadGBGenome(head, gen, xdrhndl)
-head_t *head;
-Pgl gen;
-XDR *xdrhndl;
+static void ReadGBGenome(head_t *head, Pgl gen, XDR *xdrhndl)
 {   GBGenome GBGenome_buf;
 
     memset((char *)(&GBGenome_buf), 0, sizeof(GBGenome_buf));
@@ -1326,10 +1286,7 @@ XDR *xdrhndl;
  *
  * returns: pointer to GenBits structure array buffer containing archive index
  */
-static void ReadGBGenBits(head, gen, xdrhndl)
-head_t *head;
-Pgl gen;
-XDR *xdrhndl;
+static void ReadGBGenBits(head_t *head, Pgl gen, XDR *xdrhndl)
 {   GBGenBits GBGenBits_buf;
 
     memset((char *)(&GBGenBits_buf), 0, sizeof(GBGenBits_buf));
@@ -1345,11 +1302,8 @@ XDR *xdrhndl;
  * g - pointer to GList structure
  *
  */
-void ReadGenDef(gendef, genelkup, size, label, defdir)
-GeneDefArr *gendef;
-I16s **genelkup;
-I32s size;
-I8s *defdir,*label;
+void ReadGenDef(GeneDefArr *gendef, I16s **genelkup, I32s size, I8s *label,
+    I8s *defdir)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -1400,10 +1354,7 @@ I8s *defdir,*label;
 /*
  * FreeGenDef - free gene definition lookup table
  */
-void FreeGenDef(gendef, genelkup, size)
-GeneDefArr *gendef;
-I16s **genelkup;
-I32s size;
+void FreeGenDef(GeneDefArr *gendef, I16s **genelkup, I32s size)
 {   GenDef *gdfelm;
     I32s i;
 
@@ -1426,10 +1377,8 @@ I32s size;
     InitDynArr((DynArr *)gendef, sizeof(GenDef), 0);
 }
 
-void AddGenDef(gendef,genname,gdfcmnt, gdfstart,gdfend,gdftyp)
-GeneDefArr *gendef;
-I8s *genname,*gdfcmnt;
-I32s gdfstart,gdfend,gdftyp;
+void AddGenDef(GeneDefArr *gendef, I8s *genname, I8s *gdfcmnt, I32s gdfstart,
+    I32s gdfend, I32s gdftyp)
 {   GenDef *gdfelm;
 
     gdfelm=&(gendef->gdf_array[AddDynArrEl(
@@ -1452,10 +1401,7 @@ I32s gdfstart,gdfend,gdftyp;
     strcpy((char *)(gdfelm->gdf_cmnt),(const char *)gdfcmnt);
 }
 
-void BldGenLkup(gendef,genelkup,size)
-GeneDefArr *gendef;
-I16s **genelkup;
-I32s size;
+void BldGenLkup(GeneDefArr *gendef, I16s **genelkup, I32s size)
 {   int i,j;
     GenDef *gdfelm;
 
@@ -1485,10 +1431,7 @@ I32s size;
  *          (0 - [n-1]) in archive
  */
 
-I32s find_gen(indx, gen, n)
-    indx_t *indx;
-    I8s *gen;
-    I32s n;
+I32s find_gen(indx_t *indx, I8s *gen, I32s n)
 {   I32s i;
 
     for (i = 0; i < n; i++)
@@ -1505,8 +1448,7 @@ I32s find_gen(indx, gen, n)
  *
  * Returns:
  */
-void FreeGen(g)
-GList * g;
+void FreeGen(GList * g)
 {   if (!g)
         return;
     if (g->genome)
@@ -1528,8 +1470,7 @@ GList * g;
  *
  * instrlen - length in instructions
  */
-I32s InstrXdrWrdSize(instrlen)
-I32s instrlen;
+I32s InstrXdrWrdSize(I32s instrlen)
 {   return(ByteXdrWrdSize(instrlen*sizeof(Instruction)));
 }
 
@@ -1539,8 +1480,7 @@ I32s instrlen;
  *
  * gbitlen - length in GenBits
  */
-I32s GenBitsXdrWrdSize(gbitlen)
-I32s gbitlen;
+I32s GenBitsXdrWrdSize(I32s gbitlen)
 {   return(ByteXdrWrdSize(gbitlen*sizeof(GenBits)));
 }
 
@@ -1548,9 +1488,7 @@ I32s gbitlen;
  * AllocGenome - allocate genome array in GList structure
  * tgl - pointer to GList structure
  */
-void AllocGenome(tgl,size)
-Pgl tgl;
-I32s size;
+void AllocGenome(Pgl tgl, I32s size)
 {   (tgl->genome)=(FpInst)tcalloc(
         InstrXdrWrdSize(size),sizeof(xdrwrd),1403);
 }
@@ -1559,8 +1497,7 @@ I32s size;
  * FreeGenome - free genome array in GList structure
  * tgl - pointer to GList structure
  */
-void FreeGenome(tgl)
-Pgl tgl;
+void FreeGenome(Pgl tgl)
 {   tfree((void *)(tgl->genome),InstrXdrWrdSize(
         tgl->gen.size)*sizeof(xdrwrd),1403);
 }
@@ -1569,8 +1506,7 @@ Pgl tgl;
  * AllocGenBits - allocate gbits array in GList structure
  * tgl - pointer to GList structure
  */
-void AllocGenBits(tgl,size)
-Pgl tgl;
+void AllocGenBits(Pgl tgl, int size)
 {   (tgl->gbits)=(FpGenB)tcalloc(
         GenBitsXdrWrdSize(size),sizeof(xdrwrd),1404);
 }
@@ -1580,8 +1516,7 @@ Pgl tgl;
  * FreeGenBits - allocate gbits array in GList structure
  * tgl - pointer to GList structure
  */
-void FreeGenBits(tgl)
-Pgl tgl;
+void FreeGenBits(Pgl tgl)
 {   tfree((void *)(tgl->gbits),GenBitsXdrWrdSize(
         tgl->gen.size)*sizeof(xdrwrd),1404);
 }
@@ -1624,17 +1559,10 @@ Pgl tgl;
  * expttsarrcnt - count of entries in expttsarr array
  * genelkup - gene lookup table
  */
-void WritAscFile(g, file, tarpt, sucsiznslrat,
-    sucsiznsl, siznsl, detailrpt, clstrfmt,
-    symclstranafmt, exeptrn, expttsarr, expttsarrcnt,
-    genelkup, gendef, spltisana)
-Pgl g;
-I8s *file;
-I32s tarpt, detailrpt, clstrfmt, symclstranafmt,  *expttsarr, expttsarrcnt;
-double sucsiznslrat;
-I32s sucsiznsl, siznsl, exeptrn, spltisana;
-I16s *genelkup;
-GeneDefArr *gendef;
+void WritAscFile(Pgl g, I8s *file, I32s tarpt, double sucsiznslrat,
+    I32s sucsiznsl, I32s siznsl, I32s detailrpt, I32s clstrfmt,
+    I32s symclstranafmt, I32s exeptrn, I32s *expttsarr, I32s expttsarrcnt,
+    I16s *genelkup, GeneDefArr *gendef, I32s spltisana)
 {   I8s bit[4], chm[4];
     I32u di, t;
 #if defined(TIERRA)||defined(ARGTIE)
@@ -1803,9 +1731,8 @@ GeneDefArr *gendef;
  *             thread/"tissue" type array
  * expttsarrcnt - count of entries in expttsarr array
  */
-static void ExePtrnHead(fp, exeptrn, expttsarr, expttsarrcnt)
-FILE *fp;
-I32s exeptrn, *expttsarr, expttsarrcnt;
+static void ExePtrnHead(FILE *fp, I32s exeptrn, I32s *expttsarr,
+    I32s expttsarrcnt)
 {   I32s i, ncols=(expttsarrcnt<NEXEPTRNCOLS)?expttsarrcnt:NEXEPTRNCOLS;
 
     if(exeptrn)
@@ -1840,11 +1767,8 @@ I32s exeptrn, *expttsarr, expttsarrcnt;
  * incld - 0 - omit line from listing
  *         1 - include line in listing
  */
-static I8s IncLineChk(g, t, trkidx, lstmrk, exeptrn, expttsarr,
-    expttsarrcnt, codthdtstyarr)
-Pgl g;
-I32s t, *expttsarr, expttsarrcnt, *lstmrk, exeptrn, trkidx;
-ThdTsTyArr *codthdtstyarr;
+static I8s IncLineChk(Pgl g, I32s t, I32s trkidx, I32s *lstmrk, I32s exeptrn,
+    I32s *expttsarr, I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr)
 {   I32s i,j;
     MemGenThrdDat *segbti_el;
     MemGenThrdDatEl *segbti_el2;
@@ -1905,12 +1829,8 @@ ThdTsTyArr *codthdtstyarr;
  * expttsarrcnt - count of entries in expttsarr array
  * codthdtstyarr - pointer to "tissue type" table (indexed by thread id)
  */
-static void ExePtrnMrkLine(fp, g, t, trkidx, exeptrn, expttsarr,
-    expttsarrcnt, codthdtstyarr )
-FILE *fp;
-Pgl g;
-I32s t, *expttsarr, expttsarrcnt, exeptrn, trkidx;
-ThdTsTyArr *codthdtstyarr;
+static void ExePtrnMrkLine(FILE *fp, Pgl g, I32s t, I32s trkidx, I32s exeptrn,
+    I32s *expttsarr, I32s expttsarrcnt, ThdTsTyArr *codthdtstyarr)
 {   I32s i,j;
     I32s segbtithraloc;
     MemGenThrdDat *segbti_el;
@@ -1951,9 +1871,9 @@ ThdTsTyArr *codthdtstyarr;
  *        see tierra.h for definition of bits
  * buf - scratch buffer for "bits" report
  */
-void WritEcoB(bits, buf)
-    I32u bits;
-    I8s *buf;                   /* changed by DAN */
+void WritEcoB(
+    I32u bits,
+    I8s *buf) /* changed by DAN */
 {   int i, j;
 
     if (!buf)

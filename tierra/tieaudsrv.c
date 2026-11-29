@@ -10,8 +10,7 @@
 static I32s tmevaldifms P_((struct timeval *tm1,struct timeval *tm2));
 static void SendToClient P_((void *buf,int buflen));
 
-void SndTieAudDat(sizcls)
-I32s sizcls;
+void SndTieAudDat(I32s sizcls)
 {   if(GeneBnker&&(audcnctskt>=0))
     {   tsprintf(&(Fbuf[0]),"size %d;pop %d;\n",
             sizcls,((sl[sizcls]->num_c)>
@@ -24,9 +23,7 @@ I32s sizcls;
     }
 }
 
-static void SendToClient(buf,buflen)
-void *buf;
-int buflen;
+static void SendToClient(void *buf, int buflen)
 {
 
     if(tsend(audcnctskt,buf,buflen,0)<0)
@@ -40,13 +37,12 @@ int buflen;
     }
 }
 
-static I32s tmevaldifms(tm1,tm2)
-struct timeval *tm1,*tm2;
+static I32s tmevaldifms(struct timeval *tm1, struct timeval *tm2)
 {   return (1000*((tm1->tv_sec)-(tm2->tv_sec)))+
            (((tm1->tv_usec)-(tm2->tv_usec))/1000);
 }
 
-void OpnTieAud()
+void OpnTieAud(void)
 {   struct protoent *protoent;
     struct sockaddr_in lstnaddr;
     int errflag=1,optval=1,sverrno;
@@ -85,7 +81,7 @@ void OpnTieAud()
         porterrmsg(2601,NULL,1);
 }
 
-void ClsTieAud()
+void ClsTieAud(void)
 {   if(audcnctskt>=0)
         tclosesocket(audcnctskt);
     if(audlstnskt>=0)
@@ -95,7 +91,7 @@ void ClsTieAud()
 #endif /* TIEAUDMP */
 }
 
-void AcceptClient()
+void AcceptClient(void)
 {   struct sockaddr_in cnctaddr;
     socklen_t addrlen; 
     fd_set readfds;

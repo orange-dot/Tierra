@@ -15,7 +15,7 @@ static void adrfindtmp P_((I32s tmpcall));
 /*
  * DoRPNd - downshift RPN register stack
  */
-void DoRPNd()
+void DoRPNd(void)
 {   I32s i;
 
     if (ce->c.d->idf.P)
@@ -26,7 +26,7 @@ void DoRPNd()
 /*
  * DoRPNu - upshift RPN register stack
  */
-void DoRPNu()
+void DoRPNu(void)
 {   I32s i;
 
     if (ce->c.d->idf.P)
@@ -37,7 +37,7 @@ void DoRPNu()
 /*
  * DoFlags - update cpu register flags
  */
-void DoFlags()
+void DoFlags(void)
 {   ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
     if (*(is.dreg) == 0)
         ce->c.c->fl.Z = 1;
@@ -55,7 +55,7 @@ void DoFlags()
  * is.dmod - modulus or zero if none
  * is.dran - range limit or zero if none
  */
-void DoMods()
+void DoMods(void)
 {   if (is.dmod)
         *(is.dreg) = mo(*(is.dreg), is.dmod);
     else if (is.dran && (*(is.dreg) > is.dran || *(is.dreg) < -is.dran))
@@ -73,7 +73,7 @@ void DoMods()
  * is.dmod2 - modulus or zero if none
  * is.dran2 - range limit or zero if none
  */
-void DoMods2()
+void DoMods2(void)
 {   if (is.dmod2)
         *(is.dreg2) = mo(*(is.dreg2), is.dmod2);
     else if (is.dran2 && (*(is.dreg2) > is.dran2 || *(is.dreg2) < -is.dran2))
@@ -91,7 +91,7 @@ void DoMods2()
  * is.dmod3 - modulus or zero if none
  * is.dran3 - range limit or zero if none
  */
-void DoMods3()
+void DoMods3(void)
 {   if (is.dmod3)
         *(is.dreg3) = mo(*(is.dreg3), is.dmod3);
     else if (is.dran3 && (*(is.dreg3) > is.dran3 || *(is.dreg3) < -is.dran3))
@@ -105,7 +105,7 @@ void DoMods3()
  * clears E, S, and Z cpu flags
  *
  */
-void nop()                      /* no operation */
+void nop(void) /* no operation */
 {   ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
@@ -114,7 +114,7 @@ void nop()                      /* no operation */
 /* void regorder() adjust register order
  * is.sval  = the number of the register that will go to the top
  */
-void regorder()                 /* adjust register order */
+void regorder(void) /* adjust register order */
 {   pushst();
     ce->c.c->re[NUMREG] = is.sval;
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
@@ -124,7 +124,7 @@ void regorder()                 /* adjust register order */
  * pushst - push shadow register stack up once
  *          called by regorder()
  */
-void pushst()
+void pushst(void)
 {   I32s i;
 
     for (i = (2 * NUMREG) - 1; i > NUMREG; i--)
@@ -136,7 +136,7 @@ void pushst()
 /*
  * rollu - roll RPN register stack up once
  */
-void rollu()
+void rollu(void)
 {   I32s tvar;
     I32s i;
 
@@ -150,7 +150,7 @@ void rollu()
 /*
  * rolld - roll RPN register stack down once
  */
-void rolld()
+void rolld(void)
 {   I32s tvar;
     I32s i;
 
@@ -164,7 +164,7 @@ void rolld()
 /*
  * enter - RPN stack "enter" operation
  */
-void enter()
+void enter(void)
 {
     I32s i;
 
@@ -178,7 +178,7 @@ void enter()
  * exch - "execute" function for "register value exchange" instruction
  */
 /* takes no arguments, returns no values (except clears flag) */
-void exch()
+void exch(void)
 {   *(is.dreg) = is.sval2;
     DoMods();
     *(is.dreg2) = is.sval;
@@ -192,7 +192,7 @@ void exch()
  * is.dmod = value by which to modulus destination register
  * is.dran = range within which to contain destination register
  */
-void not()                      /* flip all bits of destination register */
+void not(void) /* flip all bits of destination register */
 {   *(is.dreg) = ~(*(is.dreg)) + flaw();
     DoMods();
     DoFlags();
@@ -202,7 +202,7 @@ void not()                      /* flip all bits of destination register */
  * is.dreg = destination register
  * is.sval = value whose logical not will be put in dest reg
  */
-void notl()                     /* logical not of source value */
+void notl(void) /* logical not of source value */
 {   if (!flaw())
         *(is.dreg) = !(*(is.dreg));
     DoFlags();
@@ -213,7 +213,7 @@ void notl()                     /* logical not of source value */
  * is.dmod = value by which to modulus destination register
  * is.dran = range within which to contain destination register
  */
-void not0()           /* flip low order bit of destination register */
+void not0(void) /* flip low order bit of destination register */
 {   *(is.dreg) ^= (1 + flaw());
     DoMods();
     DoFlags();
@@ -278,10 +278,7 @@ void ifsfl()        /* if send flag is set, do next inst, otherwise skip */
  *
  * Returns: 1 on success, 0 on failure
  */
-I8s WriteIOSToSoup(cp, dest, ios, size)
-Pcells  cp;
-I32s  dest, *size;
-IOS * ios;
+I8s WriteIOSToSoup(Pcells cp, I32s dest, IOS * ios, I32s *size)
 {   I8u *buf;
     I8s ok = 1,svchr;
     I32s i, tadr, nethdrlen;
@@ -329,8 +326,7 @@ IOS * ios;
  *
  * Returns:
  */
-void InitIOS(ios)               /* initialize IOS structure */
-    IOS *ios;
+void InitIOS(IOS *ios) /* initialize IOS structure */
 {   ios->t = 0;
 
 
@@ -347,9 +343,10 @@ void InitIOS(ios)               /* initialize IOS structure */
  *
  * Returns:
  */
-I8s WriteIOS(cp, sou)   /* copy data from soup to IOS buffer */
-    Pcells cp;
-    I32s sou;           /* address in soup where data will be copied from */
+/* copy data from soup to IOS buffer */
+I8s WriteIOS(
+    Pcells cp,
+    I32s sou) /* address in soup where data will be copied from */
 {   IOS *ios;
     I8u *buf = (I8u *) soup + sou;
     I32s nethdrlen;
@@ -400,8 +397,7 @@ I8s WriteIOS(cp, sou)   /* copy data from soup to IOS buffer */
  *
  * cp - pointer to given cell
  */
-IOS *GetIOSOut(cp)              /* get address of IOS output structure */
-    Pcells cp;
+IOS *GetIOSOut(Pcells cp) /* get address of IOS output structure */
 {   if (!cp->c.io.siz)  /* if no buffer, make buffer */
     {   cp->c.io.siz = 1;
         cp->c.io.io = (IOS *) tcalloc((I32u) 1, (I32u) sizeof(IOS), 700);
@@ -423,9 +419,8 @@ IOS *GetIOSOut(cp)              /* get address of IOS output structure */
  * cp->c.pg.pb[cp->c.pg.gsiz]     == index of next output value to be read
  * cp->c.pg.pb[cp->c.pg.gsiz + 1] == index of next output value to be written
  */
-Preg GetFreeIOBuf(putgetbuf, maxbufsize) /* find free PGbf element */
-PGbf *putgetbuf;
-I32s maxbufsize;
+/* find free PGbf element */
+Preg GetFreeIOBuf(PGbf *putgetbuf, I32s maxbufsize)
 {   I32s i, npg, siz=putgetbuf->pgbf_siz;
 
     if (!siz)   /* if no buffer, make buffer */
@@ -461,8 +456,7 @@ I32s maxbufsize;
  * cp->c.pg.pb[cp->c.pg.psiz]     == index of next output value to be read
  * cp->c.pg.pb[cp->c.pg.psiz + 1] == index of next output value to be written
  */
-void FreePGbf(pgbf)
-PGbf *pgbf;
+void FreePGbf(PGbf *pgbf)
 {   if(pgbf->pgbf_buf)
     {   tfree((void *)(pgbf->pgbf_buf),
             (pgbf->pgbf_siz)*sizeof(Reg), 703);
@@ -470,17 +464,13 @@ PGbf *pgbf;
     }
 }
 
-void SavePGbf(pgbf,ouf)
-PGbf *pgbf;
-FILE *ouf;
+void SavePGbf(PGbf *pgbf, FILE *ouf)
 {   if(pgbf->pgbf_buf)
         tfwrite((I8s Fp)(pgbf->pgbf_buf),
             sizeof(Reg), (pgbf->pgbf_siz)+2, ouf);
 }
 
-void ReadPGbf(pgbf,inf)
-PGbf *pgbf;
-FILE *inf;
+void ReadPGbf(PGbf *pgbf, FILE *inf)
 {   if(pgbf->pgbf_buf)
     {   (pgbf->pgbf_buf)=(Preg)
             tcalloc((pgbf->pgbf_siz)+2, sizeof(Reg), 704);
@@ -499,7 +489,7 @@ FILE *inf;
  * is.dmod = value by which to modulus destination register
  * is.dran = range within which to contain destination register
  */
-void put()   /* write a value to the output buffer (prayer) */
+void put(void) /* write a value to the output buffer (prayer) */
 {   if((is.dreg)==(&BitBucket))
     {   ce->c.c->fl.E = 1;
         return;
@@ -542,7 +532,7 @@ void put()   /* write a value to the output buffer (prayer) */
  * is.dmod2 = modulus value for is.dreg2
  * is.dmod3 = modulus value for is.dreg3
  */
-void puticc()          /* write a value to the output buffer */
+void puticc(void) /* write a value to the output buffer */
 {   Pcells dc = is.dcel;
     I32s ta, lpl = Put_limit;
     I8s tmode2 = is.mode2;
@@ -590,9 +580,7 @@ void puticc()          /* write a value to the output buffer */
  * return - pointer to structure of cell at given address
  *
  */
-Pcells FindPutCell(cp, adre)
-    Pcells cp;
-    I32s adre;
+Pcells FindPutCell(Pcells cp, I32s adre)
 {   Pcells lcp;
     I8s md;
 
@@ -618,15 +606,11 @@ Pcells FindPutCell(cp, adre)
  *
  */
 /* for god to read the data in the output buffer */
-I8s ReadFPut(cp, value)
-    Pcells cp;
-    I32s *value;
+I8s ReadFPut(Pcells cp, I32s *value)
 {   return ReadPGbfVal(&(cp->c.pg.pgb_put), value);
 }
 
-I8s ReadPGbfVal(putgetbuf, value)
-PGbf *putgetbuf;
-I32s *value;
+I8s ReadPGbfVal(PGbf *putgetbuf, I32s *value)
 {   Preg pgbf_buf=putgetbuf->pgbf_buf;
     I32s pgbf_siz=putgetbuf->pgbf_siz;
     I32s wi, ri;
@@ -642,9 +626,7 @@ I32s *value;
     return 1;
 }
 
-void WritePGbfVal(putgetbuf, maxpgbufsize)
-PGbf *putgetbuf;
-I32s maxpgbufsize;
+void WritePGbfVal(PGbf *putgetbuf, I32s maxpgbufsize)
 {   Preg pgbf_buf=putgetbuf->pgbf_buf;
     I32s pgbf_siz=putgetbuf->pgbf_siz;
     I32s wi, ri;
@@ -677,7 +659,7 @@ I32s maxpgbufsize;
  *
  */
 /* read a value from the input buffer */
-void get()
+void get(void)
 {   I32s value;
 
     if(!ReadPGbfVal(&(ce->c.pg.pgb_get), &value))
@@ -700,9 +682,7 @@ void get()
  * cp->c.pg.pb[cp->c.pg.gsiz + 1] == index of next output value to be written
  */
 /* place value in input buffer of cell cp */
-void Write2Get(cp, value)
-Pcells cp;
-I32s value;
+void Write2Get(Pcells cp, I32s value)
 {   Preg greg;
     greg=GetFreeIOBuf(&(cp->c.pg.pgb_get), MaxGetBufSiz);
     *greg=value;
@@ -715,8 +695,7 @@ I32s value;
  * value - value to be broadcast
  */
 
-void Broad2Get(value)
-    I32s value;
+void Broad2Get(I32s value)
 {   Pcells tce = ce;
 
     do
@@ -731,7 +710,7 @@ void Broad2Get(value)
 /*
  * clrf 0 clear all cpu flags
  */
-void clrf()
+void clrf(void)
 {   ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z =
         ce->c.c->fl.B = ce->c.c->fl.D = 0;
 }
@@ -739,14 +718,14 @@ void clrf()
 /*
  * clrfi - clear cpu flags associated with CPU cycles
  */
-void clrfi()
+void clrfi(void)
 {   ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
 /*
  * clrrf - clear all cpu CRflags
  */
-void clrrf()
+void clrrf(void)
 {   ce->c.c->cf.Se.t = 0;
     ce->c.c->cf.Se.i = IDregs.Se.r[0];
     ce->c.c->cf.De.t = 0;
@@ -756,31 +735,31 @@ void clrrf()
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
-void togbf()                    /* toggle bits flag */
+void togbf(void) /* toggle bits flag */
 {   ce->c.c->fl.B = (ce->c.c->fl.B)++ % 3;
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
-void togdf()                    /* toggle direction flag */
+void togdf(void) /* toggle direction flag */
 {   (ce->c.c->fl.D)++;
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
-void toger()                    /* toggle segment registers */
+void toger(void) /* toggle segment registers */
 {   ++(ce->c.c->cf.Se.t);
     ce->c.c->cf.Se.t %= IDregs.Se.n;
     ce->c.c->cf.Se.i = IDregs.Se.r[(I32s)(ce->c.c->cf.Se.t)];
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
-void togdr()                    /* toggle destination registers */
+void togdr(void) /* toggle destination registers */
 {   ++(ce->c.c->cf.De.t);
     ce->c.c->cf.De.t %= IDregs.De.n;
     ce->c.c->cf.De.i = IDregs.De.r[(I32s)(ce->c.c->cf.De.t)];
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
-void togsr()                    /* toggle source registers */
+void togsr(void) /* toggle source registers */
 {   ++(ce->c.c->cf.So.t);
     ce->c.c->cf.So.t %= IDregs.So.n;
     ce->c.c->cf.So.i = IDregs.So.r[(I32s)(ce->c.c->cf.So.t)];
@@ -793,7 +772,7 @@ void togsr()                    /* toggle source registers */
  * is.dreg = destination register, where time will be placed
  *
  */
-void ttime()
+void ttime(void)
 {   struct timeval now;
 
     tgettimeofday(&now, NULL);
@@ -810,7 +789,7 @@ void ttime()
  * is.dran = range within which to contain destination register
  *
  */
-void shl()
+void shl(void)
 {   *(is.dreg) <<= (Reg) (1 + flaw());
     DoMods();
     DoFlags();
@@ -824,7 +803,7 @@ void shl()
  * is.dran = range within which to contain destination register
  *
  */
-void shr()                      /* shift right all bits in register */
+void shr(void) /* shift right all bits in register */
 {   *(is.dreg) >>= (Reg) (1 + flaw());
     DoMods();
     DoFlags();
@@ -838,7 +817,7 @@ void shr()                      /* shift right all bits in register */
  * is.iip   = amount to increment IP (1) if is.sval == 1
  *
  */
-void skip()  /* execute or skip next instruction, if is.sval == 0 */
+void skip(void) /* execute or skip next instruction, if is.sval == 0 */
 {   if (!(is.sval))
         is.iip = (I8s)is.sval2;  /* is.sval2 = 2 to skip next instruction */
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
@@ -848,8 +827,7 @@ void skip()  /* execute or skip next instruction, if is.sval == 0 */
  * The entire signal buffer is scanned for a match, returning 1 if a match
  * is found, 0 otherwise
  */
-I8s issignal(sig)
-    I32s sig;
+I8s issignal(I32s sig)
 {   I32s i;
 
     for (i = 0; i < ce->c.sig.siz; i++)
@@ -868,9 +846,7 @@ I8s issignal(sig)
  * are slid down one position.  The first (oldest) buffer entry is lost
  * and the new signal is added to the end of the buffer.
  */
-void addsignal(sig, cp)
-    I32s sig;
-    Pcells cp;
+void addsignal(I32s sig, Pcells cp)
 {   I32s i;
 
     for (i = 0; i < cp->c.sig.siz; i++)
@@ -898,9 +874,7 @@ void addsignal(sig, cp)
  * place at the end of the buffer.  If the named signal is not found
  * an error is reported.
  */
-void remsignal(sig, cp)
-    I32s sig;
-    Pcells cp;
+void remsignal(I32s sig, Pcells cp)
 {   I32s i, found = 0;
 
     for (i = 0; i < cp->c.sig.siz; i++)
@@ -926,7 +900,7 @@ void remsignal(sig, cp)
  * is.dval = destination register # for new cpu number
  *
  */
-void split()                    /* create a new processor */
+void split(void) /* create a new processor */
 {   Cpu *ncpu;
 
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
@@ -962,7 +936,7 @@ void split()                    /* create a new processor */
     }
 }
 
-void slicexit()
+void slicexit(void)
 {   ce->c.c->slicexit = 1;
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
@@ -988,7 +962,7 @@ void slicexit()
  *
  * Returns:
  */
-void csync()                    /* synchronize cpus within a cell */
+void csync(void) /* synchronize cpus within a cell */
 {   I32s i, group = -1;
 
     /* if no CPU in this cell has ever synchronized */
@@ -1060,7 +1034,7 @@ void csync()                    /* synchronize cpus within a cell */
 /*
  * halt - destroy  the current cpu, if it is the only cpu, the cell dies
  */
-void halt()
+void halt(void)
 {   I32s i, j, group=-1;
     Cpu *cpu;
 
@@ -1132,7 +1106,7 @@ void halt()
 /*
  * join - destroy a cpu, but never cpu 0, 0 waits for others to exit
  */
-void join()
+void join(void)
 {   I32s i, j, group;
     Cpu *cpu;
 
@@ -1206,7 +1180,7 @@ void join()
  * is.dran  = range within which to contain destination register
  *
  */
-void add()
+void add(void)
 {   *(is.dreg) = is.sval + is.sval2;
     DoMods();
     DoFlags();
@@ -1223,7 +1197,7 @@ void add()
  * is.dmod  = value by which to modulus destination register
  * is.dran  = range within which to contain destination register
  */
-void mul()
+void mul(void)
 {   *(is.dreg) = is.sval * is.sval2;
     DoMods();
     DoFlags();
@@ -1241,7 +1215,7 @@ void mul()
  * is.dran  = range within which to contain destination register
  *
  */
-void idiv()
+void idiv(void)
 {   I32s a=~(((I32u)(-1))>>1);
     I32s b=-1;
 
@@ -1266,7 +1240,7 @@ void idiv()
  * is.dmod  = value by which to modulus destination register
  * is.dran  = range within which to contain destination register
  */
-void and()
+void and(void)
 {/* if (!is.sval2)
     {   ce->c.c->fl.E = 1;
         return;
@@ -1287,7 +1261,7 @@ void and()
  * is.dmod  = value by which to modulus destination register
  * is.dran  = range within which to contain destination register
  */
-void ior()
+void ior(void)
 {   *(is.dreg) = is.sval | is.sval2;
     DoMods();
     DoFlags();
@@ -1302,7 +1276,7 @@ void ior()
  * is.dmod  = value by which to modulus destination register
  * is.dran  = range within which to contain destination register
  */
-void xor()
+void xor(void)
 {   *(is.dreg) = is.sval ^ is.sval2;
     DoMods();
     DoFlags();
@@ -1322,7 +1296,7 @@ void xor()
  * is.dran  = range within which to contain destination register
  *
  */
-void offset()
+void offset(void)
 {   I32s dreg;
     Pcells cp;
 
@@ -1336,7 +1310,7 @@ void offset()
 /* push - push a value onto the stack
  * is.sval = value to be pushed onto the stack
  */
-void push()
+void push(void)
 {   ce->c.c->sp = ++ce->c.c->sp % STACK_SIZE;
     ce->c.c->st[ce->c.c->sp] = is.sval + flaw();
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
@@ -1347,7 +1321,7 @@ void push()
  * is.dmod = value by which to modulus destination register
  * is.dran = range within which to contain destination register
  */
-void pop()
+void pop(void)
 {   I32s adr1;
 
     DoRPNu();
@@ -1374,7 +1348,7 @@ void pop()
  *
  * Returns: void
  */
-void stup()
+void stup(void)
 {   ce->c.c->sp = ++ce->c.c->sp % STACK_SIZE;
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
@@ -1386,7 +1360,7 @@ void stup()
  *
  * Returns: void
  */
-void stdn()
+void stdn(void)
 {   if (!ce->c.c->sp)
         ce->c.c->sp = STACK_SIZE - 1;  /* decr stack pointer */
     else
@@ -1394,7 +1368,7 @@ void stdn()
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
-void tcall()                    /* call template */
+void tcall(void) /* call template */
 {   adrfindtmp(1);
     if(!(ce->c.c->fl.E))
     {   if(is.sval2)
@@ -1406,7 +1380,7 @@ void tcall()                    /* call template */
     }
 }
 
-void call()                     /* call address */
+void call(void) /* call address */
 {   movdd();
     if(!(ce->c.c->fl.E))
     {   (ce->c.c->callins)=1;
@@ -1418,7 +1392,7 @@ void call()                     /* call address */
  * is.mode = form of mov to use
  * see specific movs below for other passed values
  */
-void mov()                      /* move some data */
+void mov(void) /* move some data */
 {   switch (is.mode)
     {   case 0:
             movdd();
@@ -1442,7 +1416,7 @@ void mov()                      /* move some data */
  * is.dmod = value by which to modulus destination register
  * is.dran = range within which to contain destination register
  */
-void movdd()
+void movdd(void)
 {   DoRPNu();
     *(is.dreg) = is.sval + flaw();
     DoMods();
@@ -1458,7 +1432,7 @@ void movdd()
  * is.sval2 = original value of destination instruction
  * is.dtra  = track of destination instruction
  */
-void movid()
+void movid(void)
 {   I8s  i8,  *pi8s=0, *pi8d;
     I16s i16;
     I32s NumBytes=0, i, coffset;
@@ -1570,7 +1544,7 @@ void movid()
  * is.dran = range within which to contain destination register
  * is.stra  = track of source instruction
  */
-void movdi()
+void movdi(void)
 {   I8s  i8, *pi8d;
     I16s i16;
     I32s NumBytes, i, j, src, sizcls;
@@ -1650,7 +1624,7 @@ void movdi()
  * is.stra  = track of source instruction
  * is.sval2 = original value of destination instruction
  */
-void movii()
+void movii(void)
 {   I32s i, NumBytes=0, coffset;
     I32s srccpysegofst, dstcpysegofst;
     MemThrdAnaDat *memthrdanadat=&(ce->cell_thrdanadat);
@@ -1774,7 +1748,7 @@ void movii()
  * is.dran2 = range to maintain for is.dreg2
  * is.dran3 = range to maintain for is.dreg3
  */
-void adr() /* find address of a template */
+void adr(void) /* find address of a template */
 {   adrfindtmp(0);
 }
 
@@ -1782,8 +1756,7 @@ void adr() /* find address of a template */
  *
  * tmpcall - 1 = called for "call" with template
  */
-static void adrfindtmp(tmpcall) /* find address of a template */
-I32s tmpcall;
+static void adrfindtmp(I32s tmpcall) /* find address of a template */
 {   I32s adrt=0, tval;
 
     if (!is.sval2)
@@ -1833,7 +1806,7 @@ I32s tmpcall;
  * is.mode  = memory protection mode (rwx), probably MemModeProt
  * is.mode2 = memory allocation mode for mal()
  */
-void malchm()                   /* allocate space and protect it */
+void malchm(void) /* allocate space and protect it */
 {   /* is.sval = requested size of block, is.sval2 = flawed size of block */
     /* is.sval3 = suggested address, & returned address */
     /* is.dreg = location of block, is.mode2 = allocation style */
@@ -1863,7 +1836,7 @@ void malchm()                   /* allocate space and protect it */
  * is.sval3 = network version: destination port
  * is.mode  = divide mode (3 steps)
  */
-void divide()                   /* cell division */
+void divide(void) /* cell division */
 {   Pcells nc;                  /* pointer to the new cell */
     I32s i, DGenMemSiz, Thresh, index = -1, divclnup=0, cpu;
 
@@ -2028,7 +2001,7 @@ void divide()                   /* cell division */
  *
  * Returns: pointer to the new free cell structure
  */
-Pcells GetFreeCell()
+Pcells GetFreeCell(void)
 {   Pcells fc=0;
     I32s i, j=0, found = 0;
 
@@ -2058,7 +2031,7 @@ Pcells GetFreeCell()
 /*
  * CheckCells - check and adjust cell structure memory allocation if necessary
  */
-void CheckCells()
+void CheckCells(void)
 {   I32s j;
     CellInd htis, mtis;
 
@@ -2103,7 +2076,7 @@ void CheckCells()
  *        returns  1 if randomly generated integer is even - for increment
  *                -1 if randomly generated integer is odd  - for decrement
  */
-I32s flaw()
+I32s flaw(void)
 {   if (RateFlaw && ++CountFlaw >= RateFlaw)
     {   CountFlaw = tlrand() % RateFlaw;
         TotFlaw++;
@@ -2139,9 +2112,14 @@ I32s flaw()
  *                - 2 bkwd match found
  *                - 3 fwd and bkwd matches found ?
  */
-I32s ctemplate(f, b, slim, mode, tz, dir, tmpcall)
-    I32s *f,*b, *slim, tz, dir, tmpcall;
-    I8s *mode;  /* preference for forward (1) or backward (2) target */
+I32s ctemplate(
+    I32s *f,
+    I32s *b,
+    I32s *slim,
+    I8s *mode, /* preference for forward (1) or backward (2) target */
+    I32s tz,
+    I32s dir,
+    I32s tmpcall)
 {   I32s o, l = 1, adrt;
     I32s i = 0, fmatch = 0, bmatch = 0;
     I8s df=0, db=0;
@@ -2290,7 +2268,7 @@ I32s ctemplate(f, b, slim, mode, tz, dir, tmpcall)
  *           1 - next cpu
  *           2 - random cpu
  */
-void getregs()
+void getregs(void)
 {   I32s i, s=0, d = ce->c.ac;
 
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;

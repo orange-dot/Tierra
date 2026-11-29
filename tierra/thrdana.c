@@ -197,7 +197,7 @@ static void AddMemInstThrdArr P_((MemInstThrdArr *thrdara,
  * Returns: 0 - thread analysis data should not be collected
  *          1 - thread analysis data should be collected
  */
-I32s ThrdAnaCollTst()
+I32s ThrdAnaCollTst(void)
 {   I32s collflg;
 
     collflg=0;
@@ -224,9 +224,7 @@ I32s ThrdAnaCollTst()
  *                 g_list structure in ram bank.
  * cpysegofst - cell offset of copied instruction
  */
-I32s AllocThrdAnaCpy(memthrdanadat, cpysegofst)
-MemThrdAnaDat *memthrdanadat;
-I32s cpysegofst;
+I32s AllocThrdAnaCpy(MemThrdAnaDat *memthrdanadat, I32s cpysegofst)
 {   return AllocThrdAna(cpysegofst, &(memthrdanadat->
         mtad_cpysegbti), COPY_SEG_INCR,
         0,
@@ -246,9 +244,7 @@ I32s cpysegofst;
  * Returns: 0 - thread analysis data collection not complete for given cell
  *          1 - thread analysis data collection complete for given cell
  */
-I32s ThrdAnaCollDone(tc, deathflag, migrflag)
-Pcells tc;
-I32s deathflag, migrflag;
+I32s ThrdAnaCollDone(Pcells tc, I32s deathflag, I32s migrflag)
 {   I32s rtnval=0;
     I32s fecundity=tc->d.fecundity;
 
@@ -301,8 +297,7 @@ I32s deathflag, migrflag;
  * Returns: 0 - fecundity conditions are not met
  *          1 - fecundity conditions are met
  */
-static I32s FecundCondMet(fecundity)
-I32s fecundity;
+static I32s FecundCondMet(I32s fecundity)
 {   return(((ThrdAnaMaxFec>0)&&(fecundity==ThrdAnaMaxFec))||
           ((!ThrdAnaMaxFec)&&(fecundity>=FecundityAvg))||
           (ThrdAnaMaxFec<0))?1:0;
@@ -313,8 +308,7 @@ I32s fecundity;
  * Returns: 0 - conditions are not met
  *          1 - conditions are met
  */
-static I32s DeathCondMet(tc)
-Pcells tc;
+static I32s DeathCondMet(Pcells tc)
 {   return((!ThrdAnaTrmCode)?1:(((tc->
         cell_thrdanadat.mtad_base.
         btad_extrnterm)==ThrdAnaTrmCode)?1:0));
@@ -328,8 +322,7 @@ Pcells tc;
  * cpydst - soup address of copy destination
  * 
  */
-void ThrdAnaDatCollMov(srccpysegofst, cpysrc, cpydst)
-I32s srccpysegofst, cpysrc, cpydst;
+void ThrdAnaDatCollMov(I32s srccpysegofst, I32s cpysrc, I32s cpydst)
 {   I32s mmp=ce->mm.p;
     I32s mms=ce->mm.s;
     I32s mdp=ce->md.p;
@@ -357,9 +350,7 @@ I32s srccpysegofst, cpysrc, cpydst;
  *                  similar to "bits" element in g_list structure
  *                  but indexed by thread id
  */
-void ThrdAnaTdtBits(thrdanacolflg, bitnum)
-I32s thrdanacolflg;
-I32u bitnum;
+void ThrdAnaTdtBits(I32s thrdanacolflg, I32u bitnum)
 {   if(thrdanacolflg)
         ce->cell_thrdanadat.mtad_thdatara.mtda_thdatara[
             is.othreadid]->mtdt_basthrdat.tdt_bits|=I32UONE<<bitnum;
@@ -385,9 +376,8 @@ I32u bitnum;
  *    3 - free memory
  *    4 - daughter of another cell
  */
-void ThrdAnaGenExMov(thrdanacolflg, srccpysegofst, cpysrc, cpydst, whobit)
-I32s thrdanacolflg, srccpysegofst, cpysrc, cpydst;
-I32u whobit;
+void ThrdAnaGenExMov(I32s thrdanacolflg, I32s srccpysegofst, I32s cpysrc,
+    I32s cpydst, I32u whobit)
 {   I32s mmp=ce->mm.p;
     I32s mms=ce->mm.s;
     I32s mdp=ce->md.p;
@@ -435,8 +425,7 @@ I32u whobit;
  *                 1 = thread analysis data is being collected for the current
  *                     cell
  */
-void ThrdAnaGenExUsed(thrdanacolflg, addr)
-I32s thrdanacolflg, addr;
+void ThrdAnaGenExUsed(I32s thrdanacolflg, I32s addr)
 {   I32s mgp=ce->d.mg.p;
     I32s mgs=ce->d.mg.s;
     MemGenThrdDat *codsegbti_el;
@@ -461,8 +450,7 @@ I32s thrdanacolflg, addr;
  * migrflag  - 0 = not called at migration of given cell
  *             1 = called at migration of given cell
  */
-void ThrdAnaDatColl(deathflag, migrflag, addr)
-I32s deathflag, migrflag, addr;
+void ThrdAnaDatColl(I32s deathflag, I32s migrflag, I32s addr)
 {   MemThrdAnaDat *memthrdanadat;
     MemThreadDat *thdatara_el;
     I32s mgp=ce->d.mg.p, mgs=ce->d.mg.s, curcelofst;
@@ -539,8 +527,7 @@ I32s deathflag, migrflag, addr;
  *
  * tc - pointer to given cell
  */
-void ThrdAnaDatSave(tc)
-Pcells tc;
+void ThrdAnaDatSave(Pcells tc)
 {   GList *anatgl;
 
     if((ThreadAnalysis)&&((tc->d.birthtime)>ThrdAnaTimeLastOn)&&
@@ -575,7 +562,7 @@ Pcells tc;
  * ThrdAnaDatDump - delete all thread analysis data from all cells
  *                  and ram bank
  */
-void ThrdAnaDatDump()
+void ThrdAnaDatDump(void)
 {   I32s si, gi, ar, ci;
     Pcells cp;
     SList *slel;
@@ -617,8 +604,7 @@ void ThrdAnaDatDump()
  * memthrdanadat - pointer to MemThrdAnaDat structure for cell or
  *                 g_list structure in ram bank.
  */
-void AllocThrdAnaEvent(memthrdanadat)
-MemThrdAnaDat *memthrdanadat;
+void AllocThrdAnaEvent(MemThrdAnaDat *memthrdanadat)
 {   ThrdAnaEvent *thrdanaevt;
     I8s *mn=&((id[is.di].mn)[0]);
     I32s genetrn;
@@ -654,8 +640,7 @@ MemThrdAnaDat *memthrdanadat;
  *                     1 = include in event list
  *          *genetrn - 1 = gene transition
  */
-static I32s ChkInclEvntList(genetrn)
-I32s *genetrn;
+static I32s ChkInclEvntList(I32s *genetrn)
 {   I32s inclevnt=0;
     I8s *mn=&((id[is.di].mn)[0]);
     I32s mgp=ce->d.mg.p;
@@ -696,9 +681,7 @@ I32s *genetrn;
  * memthrdanadat - pointer to MemThrdAnaDat structure for cell or
  *                 g_list structure in ram bank.
  */
-void AllocSoupUpdEvent(memthrdanadat, src, dest)
-MemThrdAnaDat *memthrdanadat;
-I32s src, dest;
+void AllocSoupUpdEvent(MemThrdAnaDat *memthrdanadat, I32s src, I32s dest)
 {   SoupUpdEvent *soupupdevt;
     Pcells cp;
 
@@ -731,7 +714,7 @@ I32s src, dest;
 /*
  * entcallvlintrvl - set call level structure elements on level interval entry
  */
-void entcallvlintrvl()
+void entcallvlintrvl(void)
 {   CallLvlIntrv *calvlint=(CallLvlIntrv *)
         thcalloc(1, sizeof(CallLvlIntrv), 2217);
     CallLvlIntrv *crcalvlint=ce->c.c->cpu_crcalvlint;
@@ -766,9 +749,7 @@ void entcallvlintrvl()
  * cp - pointer to cell of cpu of call level interval to exit
  * cpu - pointer to cpu of call level interval to exit
  */
-void extcallvlintrvl(cp, cpu)
-Pcells cp;
-Cpu *cpu;
+void extcallvlintrvl(Pcells cp, Cpu *cpu)
 {   CallLvlIntrv *crcalvlint=cpu->cpu_crcalvlint;
     if(crcalvlint)
     {   crcalvlint->clv_base.clb_extinp=cp->d.instP;
@@ -790,9 +771,7 @@ Cpu *cpu;
  * cp - pointer to cell of cpu of call level interval to exit
  * cpu - pointer to cpu of call level interval to exit
  */
-void extthdcallvlintrvl(cp, cpu)
-Pcells cp;
-Cpu *cpu;
+void extthdcallvlintrvl(Pcells cp, Cpu *cpu)
 {   while(cpu->cpu_crcalvlint)
         extcallvlintrvl(cp, cpu);
 }
@@ -803,8 +782,7 @@ Cpu *cpu;
  *
  * cp - pointer to given cell
  */
-void extcelcallvlintrvl(cp)
-Pcells cp;
+void extcelcallvlintrvl(Pcells cp)
 {   int i;
     if(!(cp->cell_thrdanadat.mtad_rtcalvlint))
         for(i=0;i<(cp->c.n);i++)
@@ -815,7 +793,7 @@ Pcells cp;
  * CallLvlIntrvlDevChk - check call level interval for dev gene call
  *                       and flag interval if necessary
  */
-void CallLvlIntrvlDevChk()
+void CallLvlIntrvlDevChk(void)
 {   SList *psl=sl[ce->d.gen.size];
     I16s *genelkup, gene;
     Cpu *cpu=ce->c.c;
@@ -843,8 +821,7 @@ void CallLvlIntrvlDevChk()
  * rtcalvlint - pointer to root of given call level interval tree
  *
  */
-static void PropCalLvlIntPromFlg(rtcalvlint)
-CallLvlIntrv *rtcalvlint;
+static void PropCalLvlIntPromFlg(CallLvlIntrv *rtcalvlint)
 {   CallLvlIntrv *listend, *crcalvlint, *parent;
 
     if((parent=rtcalvlint->clv_parent))
@@ -866,8 +843,7 @@ CallLvlIntrv *rtcalvlint;
  * cp - pointer to given cell
  *
  */
-static void PromClsfyOfstThd(cp)
-Pcells cp;
+static void PromClsfyOfstThd(Pcells cp)
 {   I32s i;
     if(cp->cell_thrdanadat.mtad_codsegbti.mgda_segbti)
         /* for each offset */
@@ -885,9 +861,7 @@ Pcells cp;
  * ofst - given offset
  *
  */
-static void PromClsfyOfstThdOfst(cp, ofst)
-Pcells cp;
-I32s ofst;
+static void PromClsfyOfstThdOfst(Pcells cp, I32s ofst)
 {   I32s i;
     MemGenThrdDat *segbti_el;
     if((segbti_el=cp->cell_thrdanadat.mtad_codsegbti.mgda_segbti[ofst]))
@@ -905,9 +879,7 @@ I32s ofst;
  * track - given track
  *
  */
-static void PromClsfyOfstThdTrk(segbti_el1, track)
-MemGenThrdDat *segbti_el1;
-I32s track;
+static void PromClsfyOfstThdTrk(MemGenThrdDat *segbti_el1, I32s track)
 {   I32s i;
     MemGenThrdDatEl *segbti_el2=&(segbti_el1[track]);
     if(segbti_el2->mgdt_thrd_ara.mita_array)
@@ -925,9 +897,7 @@ I32s track;
  * threadid - given thread id
  *
  */
-static void PromClsfyOfstThdThd(segbti_el, threadid)
-MemGenThrdDatEl *segbti_el;
-I32s threadid;
+static void PromClsfyOfstThdThd(MemGenThrdDatEl *segbti_el, I32s threadid)
 {   MemInstThrd  *mita_el;
     I32s i;
     CallLvlIntrv   *clid_array_el;
@@ -956,8 +926,7 @@ I32s threadid;
  * cp - pointer to given cell
  *
  */
-static void FreeInstThrdCalLvlIntAr(cp)
-Pcells cp;
+static void FreeInstThrdCalLvlIntAr(Pcells cp)
 {   I32s i;
     if(cp->cell_thrdanadat.mtad_codsegbti.mgda_segbti)
         /* for each offset */
@@ -974,9 +943,7 @@ Pcells cp;
  * ofst - given offset
  *
  */
-static void FreeInstThrdCalLvlIntArOfst(cp, ofst)
-Pcells cp;
-I32s ofst;
+static void FreeInstThrdCalLvlIntArOfst(Pcells cp, I32s ofst)
 {   I32s i;
     MemGenThrdDat *segbti_el;
     if((segbti_el=cp->cell_thrdanadat.mtad_codsegbti.mgda_segbti[ofst]))
@@ -992,8 +959,7 @@ I32s ofst;
  * cp - pointer to given cell
  *
  */
-static void FreeCalLvlIntDataCell(cp)
-Pcells cp;
+static void FreeCalLvlIntDataCell(Pcells cp)
 {   I32s i;
     FreeCalLvlIntTree(cp->cell_thrdanadat.mtad_rtcalvlint);
     cp->cell_thrdanadat.mtad_rtcalvlint=NULL;
@@ -1009,8 +975,7 @@ Pcells cp;
  *
  * cp - pointer to given cell
  */
-void FreeThrdAnaDatCell(cp)
-Pcells cp;
+void FreeThrdAnaDatCell(Pcells cp)
 {   FreeCalLvlIntDataCell(cp);
     FreeThrdAnaDat(&(cp->cell_thrdanadat));
 }
@@ -1021,9 +986,7 @@ Pcells cp;
  * memthrdanadat - pointer to MemThrdAnaDat structure for cell or
  *                 g_list structure in ram bank.
  */
-void AllocThrdAnaCod(memthrdanadat, addr)
-MemThrdAnaDat *memthrdanadat;
-I32s addr;
+void AllocThrdAnaCod(MemThrdAnaDat *memthrdanadat, I32s addr)
 {   MemThreadDat *thdatara_el;
     I32s curcelofst;
     I32s mgp=ce->d.mg.p;
@@ -1058,8 +1021,7 @@ I32s addr;
  *
  * cp - pointer to given cell
  */
-static void ChkThrdAnaDatRdy(cp)
-Pcells cp;
+static void ChkThrdAnaDatRdy(Pcells cp)
 {   GList *tgl;
     I32s cpsize=cp->d.gen.size;
     I32s cpgi=cp->d.gi;
@@ -1102,8 +1064,7 @@ Pcells cp;
  *
  * cp - pointer to cell which triggered break trap.
  */
-static void ThrdAnaDatRdySv(cp)
-Pcells cp;
+static void ThrdAnaDatRdySv(Pcells cp)
 {   GList *tgl;
     I32s cporgi=cp->d.origgi;
     I32s cpsize=cp->d.gen.size;
@@ -1122,7 +1083,7 @@ Pcells cp;
  *                 genotype of the cell which last triggered the
  *                 "thread analysis data ready" break trap.
  */
-void initrcnttardy()
+void initrcnttardy(void)
 {   memset(&rcnttardy, 0, sizeof(rcnttardy));
     rcnttardy.si=-1;
     rcnttardy.gi=-1;
@@ -1143,9 +1104,7 @@ void initrcnttardy()
  * memthrdanadat - pointer to MemThrdAnaDat structure for ram bank
  *                 g_list structure.
  */
-void WriteThrdAnaDat(memthrdanadat, fp)
-MemThrdAnaDat *memthrdanadat;
-FILE *fp;
+void WriteThrdAnaDat(MemThrdAnaDat *memthrdanadat, FILE *fp)
 {   I32s i, xdrbuflen;
     MemThreadDat *thdatara_el;
     IdxThreadDat idxthrinf;
@@ -1225,10 +1184,8 @@ FILE *fp;
  * xdrhndl - pointer to XDR handle
  * xdrbuf - pointer to XDR encode/decode buffer
  */
-static void WriteThrdAnaDatBti(memthrdanadat, segbti, xdrhndl)
-MemThrdAnaDat *memthrdanadat;
-MemGenThrdDatArr *segbti;
-XDR *xdrhndl;
+static void WriteThrdAnaDatBti(MemThrdAnaDat *memthrdanadat,
+    MemGenThrdDatArr *segbti, XDR *xdrhndl)
 {   I32s i, trkidx;
     MemGenThrdDat *segbti_el1, *segbti_el2;
     FilGenThrdDat filgenbytthrinf;
@@ -1256,9 +1213,7 @@ XDR *xdrhndl;
  * rtcalvlint - pointer to subtree root
  * xdrhndl - pointer to XDR handle
  */
-static void WriteCalLvlIntTree(rtcalvlint, xdrhndl)
-CallLvlIntrv *rtcalvlint;
-XDR *xdrhndl;
+static void WriteCalLvlIntTree(CallLvlIntrv *rtcalvlint, XDR *xdrhndl)
 {   BaseCallLvlIntrv clvbase;
     CallLvlIntrv *listend, *crcalvlint;
 
@@ -1285,9 +1240,7 @@ XDR *xdrhndl;
  * xdrbuf - pointer to XDR encode/decode buffer
  *
  */
-static void WriteMemInstThrdArr(segbti_el, xdrhndl)
-MemGenThrdDatEl *segbti_el;
-XDR *xdrhndl;
+static void WriteMemInstThrdArr(MemGenThrdDatEl *segbti_el, XDR *xdrhndl)
 {   I32s i,j;
     MemInstThrd  *mita_el;
     FilInstrThrd filinstrthrdbuf;
@@ -1309,9 +1262,7 @@ XDR *xdrhndl;
     }
 }
 
-static void write_FilThrdAnaDat(fp, filthrdanadat)
-FILE *fp;
-FilThrdAnaDat *filthrdanadat;
+static void write_FilThrdAnaDat(FILE *fp, FilThrdAnaDat *filthrdanadat)
 {   I8u *xdrbuf;
     XDR xdrhndl;
 
@@ -1324,10 +1275,8 @@ FilThrdAnaDat *filthrdanadat;
     tfree(xdrbuf, prcencsize.pec_FilThrdAnaDat, 2227);
 }
 
-static I32s ChkExeThdTagExe(ofst,memthrdanadat,cpysegflg,genelkup)
-I32s ofst,cpysegflg;
-I16s *genelkup;
-MemThrdAnaDat *memthrdanadat;
+static I32s ChkExeThdTagExe(I32s ofst, MemThrdAnaDat *memthrdanadat,
+    I32s cpysegflg, I16s *genelkup)
 {   I32s flg=0,i,thrdcnt;
     MemGenThrdDat *mgda_segbti_el1;
     MemGenThrdDatArr *segbti;
@@ -1354,11 +1303,8 @@ MemThrdAnaDat *memthrdanadat;
     return flg;
 }
 
-static I32s ChkExeThdTagThd(memthrdanadat,thrdid,
-    cpysegflg,genelkup,offset,track)
-MemThrdAnaDat *memthrdanadat;
-I32s thrdid,cpysegflg,offset,track;
-I16s *genelkup;
+static I32s ChkExeThdTagThd(MemThrdAnaDat *memthrdanadat, I32s thrdid,
+    I32s cpysegflg, I16s *genelkup, I32s offset, I32s track)
 {   I32s flg=0;
     MemGenThrdDatArr *segbti;
 
@@ -1375,9 +1321,7 @@ I16s *genelkup;
     return flg;
 }
 
-static I32s ChkThrdSpan(memthrdanadat,thrdid)
-MemThrdAnaDat *memthrdanadat;
-I32s thrdid;
+static I32s ChkThrdSpan(MemThrdAnaDat *memthrdanadat, I32s thrdid)
 {   I32s flg=0,lst_evt_instp;
     MemThreadDat *mtda_thdatara_el;
 
@@ -1407,8 +1351,7 @@ I32s thrdid;
  *
  * memthrdanadat - pointer to MemThrdAnaDat structure
  */
-void InitThrdAnaDat(memthrdanadat)
-MemThrdAnaDat *memthrdanadat;
+void InitThrdAnaDat(MemThrdAnaDat *memthrdanadat)
 {   InitThrdAnaDynArr(memthrdanadat);
     memthrdanadat->mtad_rtcalvlint=NULL;
     memthrdanadat->mtad_base.btad_extrnterm=(-1);
@@ -1420,8 +1363,7 @@ MemThrdAnaDat *memthrdanadat;
     memthrdanadat->mtad_base.btad_callvlintcnt=0;
 }
 
-static void InitThrdAnaDynArr(memthrdanadat)
-MemThrdAnaDat *memthrdanadat;
+static void InitThrdAnaDynArr(MemThrdAnaDat *memthrdanadat)
 {   InitDynArr((DynArr *)(&(memthrdanadat->mtad_thdatara)),
         sizeof(MemThreadDat), 1);
     InitDynArr((DynArr *)(&(memthrdanadat->mtad_cpysegbti)),
@@ -1442,10 +1384,8 @@ MemThrdAnaDat *memthrdanadat;
  * calvlintrvlkupid - pointer to call level interval lookup table
  * fp - pointer to FILE structure for disassembly listing
  */
-void ReadThrdAnaDat(memthrdanadat, calvlintrvlkupid, fp)
-MemThrdAnaDat *memthrdanadat;
-CalLvlIntByIDArr *calvlintrvlkupid;
-FILE *fp;
+void ReadThrdAnaDat(MemThrdAnaDat *memthrdanadat,
+    CalLvlIntByIDArr *calvlintrvlkupid, FILE *fp)
 {   I32s i, xdrbuflen;
     IdxThreadDat idxthrinf;
     FilThrdAnaDat filthrdanadat;
@@ -1510,8 +1450,7 @@ FILE *fp;
  *
  * thrdanadat - pointer to MemThrdAnaDat structure
  */
-I32s GTaDatSize(thrdanadat)
-MemThrdAnaDat *thrdanadat;
+I32s GTaDatSize(MemThrdAnaDat *thrdanadat)
 {   return(((thrdanadat->mtad_base.btad_callvlintcnt)*
         (prcencsize.pec_BaseCallLvlIntrv))+
 
@@ -1539,9 +1478,7 @@ MemThrdAnaDat *thrdanadat;
  *
  * fp - handle for gene bank archive to be read
  */
-static void read_FilThrdAnaDat(fp, filthrdanadat)
-FILE *fp;
-FilThrdAnaDat *filthrdanadat;
+static void read_FilThrdAnaDat(FILE *fp, FilThrdAnaDat *filthrdanadat)
 {   I8u *xdrbuf;
     XDR xdrhndl;
 
@@ -1565,14 +1502,10 @@ FilThrdAnaDat *filthrdanadat;
  * calvlintrvlkupid - pointer to call level interval lookup table
  * xdrhndl - pointer to XDR handle
  */
-static void ReadThrdAnaDatBti(memthrdanadat,
-    seg_ct, segbti, segincr, memprof1, memprof2,
-    memprof3, memprof4, calvlintrvlkupid, xdrhndl)
-MemThrdAnaDat *memthrdanadat;
-I32s seg_ct, segincr, memprof1, memprof2, memprof3, memprof4;
-MemGenThrdDatArr *segbti;
-CalLvlIntByIDArr *calvlintrvlkupid;
-XDR *xdrhndl;
+static void ReadThrdAnaDatBti(MemThrdAnaDat *memthrdanadat, I32s seg_ct,
+    MemGenThrdDatArr *segbti, I32s segincr, I32s memprof1, I32s memprof2,
+    I32s memprof3, I32s memprof4, CalLvlIntByIDArr *calvlintrvlkupid,
+    XDR *xdrhndl)
 {   I32s i,j, trkidx;
     FilGenThrdDat filgenbytthrinf;
     FilInstrThrd filinstrthrdbuf;
@@ -1618,13 +1551,9 @@ XDR *xdrhndl;
  *                 id count to be updated
  * xdrhndl - pointer to XDR handle
  */
-static void ReadCalLvlIntByIDArr(filinstrthrdbuf,
-    mita_el, calvlintrvlkupid, memthrdanadat, xdrhndl)
-FilInstrThrd *filinstrthrdbuf;
-MemInstThrd  *mita_el;
-CalLvlIntByIDArr *calvlintrvlkupid;
-MemThrdAnaDat *memthrdanadat;
-XDR *xdrhndl;
+static void ReadCalLvlIntByIDArr(FilInstrThrd *filinstrthrdbuf,
+    MemInstThrd *mita_el, CalLvlIntByIDArr *calvlintrvlkupid,
+    MemThrdAnaDat *memthrdanadat, XDR *xdrhndl)
 {   I32s clvid,i;
     for(i=0;i<filinstrthrdbuf->
         fith_calvlint_ctrl.dync_elmused; i++)
@@ -1641,10 +1570,8 @@ XDR *xdrhndl;
  * rtcalvlint - pointer to pointer to tree root
  * xdrhndl - pointer to XDR handle
  */
-static void ReadCalLvlIntTree(rtcalvlint, calvlintrvlkupid, xdrhndl)
-CallLvlIntrv **rtcalvlint;
-CalLvlIntByIDArr *calvlintrvlkupid;
-XDR *xdrhndl;
+static void ReadCalLvlIntTree(CallLvlIntrv **rtcalvlint,
+    CalLvlIntByIDArr *calvlintrvlkupid, XDR *xdrhndl)
 {   I32s i;
     CallLvlIntrv *calvlint=(CallLvlIntrv *)
         thcalloc(1, sizeof(CallLvlIntrv), 2218);
@@ -1674,10 +1601,8 @@ XDR *xdrhndl;
  * memprof3 - memory profile for mgdt_thrd_ara main array
  * memprof4 - memory profile for mgdt_thrd_ara element data structures
  */
-static void FreeMemGenThrdDatArr(segbtidynarr, memprof1,
-    memprof2, memprof3, memprof4)
-MemGenThrdDatArr *segbtidynarr;
-I32s memprof1, memprof2, memprof3, memprof4;
+static void FreeMemGenThrdDatArr(MemGenThrdDatArr *segbtidynarr, I32s memprof1,
+    I32s memprof2, I32s memprof3, I32s memprof4)
 {   I32s i, trkidx;
     MemGenThrdDat **segbti=segbtidynarr->mgda_segbti;
     MemGenThrdDat *segbti_el;
@@ -1702,9 +1627,8 @@ I32s memprof1, memprof2, memprof3, memprof4;
  * track - given track
  *
  */
-static void FreeInstThrdCalLvlIntArTrk(segbti_el1, track, dbgoffset)
-MemGenThrdDat *segbti_el1;
-I32s track, dbgoffset;
+static void FreeInstThrdCalLvlIntArTrk(MemGenThrdDat *segbti_el1, I32s track,
+    I32s dbgoffset)
 {   I32s i;
     MemGenThrdDatEl *segbti_el2=&(segbti_el1[track]);
     MemInstThrd  **mita_array;
@@ -1726,8 +1650,7 @@ I32s track, dbgoffset;
  * memthrdanadat - pointer to MemThrdAnaDat structure for cell or
  *                 g_list structure in ram bank.
  */
-void FreeThrdAnaDat(memthrdanadat)
-MemThrdAnaDat *memthrdanadat;
+void FreeThrdAnaDat(MemThrdAnaDat *memthrdanadat)
 {   FreeDynArr((DynArr *)(&(memthrdanadat->mtad_thdatara)), 2201, 2202);
     FreeMemGenThrdDatArr(&(memthrdanadat->mtad_cpysegbti),
         2205, 2206, 2208, 2221);
@@ -1745,8 +1668,7 @@ MemThrdAnaDat *memthrdanadat;
  * rtcalvlint - pointer to subtree root
  *
  */
-static void FreeCalLvlIntTree(rtcalvlint)
-CallLvlIntrv *rtcalvlint;
+static void FreeCalLvlIntTree(CallLvlIntrv *rtcalvlint)
 {   CallLvlIntrv *listend, *crcalvlint, *parent;
     if(rtcalvlint)
     {   listend=(struct CallLvlIntrv *)
@@ -1774,8 +1696,7 @@ CallLvlIntrv *rtcalvlint;
  *
  * thrdanadat - pointer to FilThrdAnaDat structure
  */
-I32s FilGTaDatSize(thrdanadat)
-FilThrdAnaDat *thrdanadat;
+I32s FilGTaDatSize(FilThrdAnaDat *thrdanadat)
 {   return(((thrdanadat->ftad_base.btad_callvlintcnt)*
         (prcencsize.pec_BaseCallLvlIntrv))+
 
@@ -1810,11 +1731,9 @@ FilThrdAnaDat *thrdanadat;
  * memprof3 - memory profile for mgdt_thrd_ara main array
  * memprof4 - memory profile for mgdt_thrd_ara element data structures
  */
-static I32s AllocThrdAna(segofst, segbti,
-    segincr, trkidx, thrdid, memprof1, memprof2, memprof3, memprof4)
-I32s segofst, segincr, trkidx, thrdid, memprof1;
-I32s memprof2, memprof3, memprof4;
-MemGenThrdDatArr *segbti;
+static I32s AllocThrdAna(I32s segofst, MemGenThrdDatArr *segbti, I32s segincr,
+    I32s trkidx, I32s thrdid, I32s memprof1, I32s memprof2, I32s memprof3,
+    I32s memprof4)
 {   I32s rtnval,i;
 
     if((rtnval=AddDynArrEl((DynArr *)segbti,
@@ -1836,10 +1755,8 @@ MemGenThrdDatArr *segbti;
  *                 id count to be updated
  * crcalvlint - CallLvlIntrv pointer for new entry
  */
-static void AddCalLvlIntByIDArr(mita_el, memthrdanadat, crcalvlint)
-MemInstThrd  *mita_el;
-MemThrdAnaDat *memthrdanadat;
-CallLvlIntrv *crcalvlint;
+static void AddCalLvlIntByIDArr(MemInstThrd *mita_el,
+    MemThrdAnaDat *memthrdanadat, CallLvlIntrv *crcalvlint)
 {   CallLvlIntrv **clid_el;
     if(!(*(clid_el=&(mita_el->mith_calvlint.
         clid_array[AddDynArrEl((DynArr *)(&(mita_el->
@@ -1861,9 +1778,8 @@ CallLvlIntrv *crcalvlint;
  * memprof2 - memory profile label for thrdara data structure
  *
  */
-static void AddMemInstThrdArr(thrdara, thrdid, memprof1, memprof2)
-MemInstThrdArr *thrdara;
-I32s thrdid, memprof1, memprof2;
+static void AddMemInstThrdArr(MemInstThrdArr *thrdara, I32s thrdid,
+    I32s memprof1, I32s memprof2)
 {   I32s oldsize;
 
     oldsize=thrdara->mita_ctrl.dync_elmaloc;
@@ -1898,18 +1814,10 @@ I32s thrdid, memprof1, memprof2;
  * exeptrn - 0 - not execution pattern report
  *           1 - execution pattern report
  */
-void WrtThrdAnalysis(fp, g, sucsiznslrat, sucsiznsl, siznsl,
-    detailrpt, clstrfmt, symclstranafmt, codthdtstyarr,
-    exeptrn, genelkup, gendef, spltisana)
-FILE *fp;
-Pgl g;
-I32s detailrpt, exeptrn;
-I32s clstrfmt, symclstranafmt, spltisana;
-I16s *genelkup;
-double sucsiznslrat;
-I32s sucsiznsl, siznsl;
-ThdTsTyArr (*codthdtstyarr)[PLOIDY][NSTRTISTYP];
-GeneDefArr *gendef;
+void WrtThrdAnalysis(FILE *fp, Pgl g, double sucsiznslrat, I32s sucsiznsl,
+    I32s siznsl, I32s detailrpt, I32s clstrfmt, I32s symclstranafmt,
+    ThdTsTyArr (*codthdtstyarr)[PLOIDY][NSTRTISTYP], I32s exeptrn,
+    I16s *genelkup, GeneDefArr *gendef, I32s spltisana)
 {   I32s trkidx,tisbygen;
     MemThrdAnaDat *memthrdanadat=&(g->glst_thrdanadat);
     double *clsimtx=NULL;
@@ -2082,11 +1990,8 @@ GeneDefArr *gendef;
  * svsucsiznsl - successful node selections for size class
  * svsiznsl - total node selection attempts for size class
  */
-static void Rpt_gen_spec(fp, g, sucsiznslrat, sucsiznsl, siznsl)
-FILE *fp;
-Pgl g;
-double sucsiznslrat;
-I32s sucsiznsl, siznsl;
+static void Rpt_gen_spec(FILE *fp, Pgl g, double sucsiznslrat, I32s sucsiznsl,
+    I32s siznsl)
 {   double codpct, cpypct;
     double srpefcpd, srpeflen, prpefcpd, prpeflen;
     MemThrdAnaDat *memthrdanadat=&(g->glst_thrdanadat);
@@ -2135,10 +2040,8 @@ I32s sucsiznsl, siznsl;
  * exeptrn - 0 - not execution pattern report
  *           1 - execution pattern report
  */
-static void BldThdTisArr(thdtisarr, ofstthdarr, detailrpt, exeptrn)
-ThdTisArr *thdtisarr;
-I32s detailrpt, exeptrn;
-OfstThdArr *ofstthdarr;
+static void BldThdTisArr(ThdTisArr *thdtisarr, OfstThdArr *ofstthdarr,
+    I32s detailrpt, I32s exeptrn)
 {   I32s i, intrvidx, intrvcnt[2], svthrdid=0;
     ofst_thd *ofstthd;
 
@@ -2193,12 +2096,9 @@ OfstThdArr *ofstthdarr;
  * gensize - genome size
  *
  */
-static void BldOfstThd(ofstthdarr,memthrdanadat,track,detailrpt,
-    exeptrn,cpysegflg,gensize,genelkup,spltisana,tisbygen)
-OfstThdArr *ofstthdarr;
-I32s track, cpysegflg, gensize, detailrpt, exeptrn, spltisana, tisbygen;
-I16s *genelkup;
-MemThrdAnaDat *memthrdanadat;
+static void BldOfstThd(OfstThdArr *ofstthdarr, MemThrdAnaDat *memthrdanadat,
+    I32s track, I32s detailrpt, I32s exeptrn, I32s cpysegflg, I32s gensize,
+    I16s *genelkup, I32s spltisana, I32s tisbygen)
 {   I32s i,intrvstrt=0,intrvend=0, newintrv, svdevstat=0, svthrdid=0;
     DevOfstThdArr devofstthdarr;
     DevOfstThd *devofstthd_el;
@@ -2256,12 +2156,10 @@ MemThrdAnaDat *memthrdanadat;
  * cpysegflg - 1 = copied segment
  * gensize   - genome size
  */
-static void BldDevOfstThd(devofstthdarr,memthrdanadat,track,detailrpt,
-    exeptrn,cpysegflg,gensize,genelkup,spltisana,tisbygen)
-DevOfstThdArr *devofstthdarr;
-I32s track, detailrpt, exeptrn, cpysegflg, gensize, spltisana, tisbygen;
-I16s *genelkup;
-MemThrdAnaDat *memthrdanadat;
+static void BldDevOfstThd(DevOfstThdArr *devofstthdarr,
+    MemThrdAnaDat *memthrdanadat, I32s track, I32s detailrpt, I32s exeptrn,
+    I32s cpysegflg, I32s gensize, I16s *genelkup, I32s spltisana,
+    I32s tisbygen)
 {   MemGenThrdDat **mgda_segbti,*mgda_segbti_el1;
     I32s i,j,k,thrdcnt;
     MemInstThrd  *mita_el;
@@ -2328,11 +2226,8 @@ MemThrdAnaDat *memthrdanadat;
  * tisbygen - 0 - tissues determined by instruction offset
  *            1 - tissues determined by instruction gene
  */
-static void AddDevOfstThdArr(devofstthdarr,
-    devstat,offset,threadid,tisbygen,genelkup)
-DevOfstThdArr *devofstthdarr;
-I32s devstat,offset,threadid,tisbygen;
-I16s *genelkup;
+static void AddDevOfstThdArr(DevOfstThdArr *devofstthdarr, I32s devstat,
+    I32s offset, I32s threadid, I32s tisbygen, I16s *genelkup)
 {   DevOfstThd *devofsthd_el;
     devofsthd_el=&(devofstthdarr->dvfta_devofsthd[AddDynArrEl(
         (DynArr *)devofstthdarr, -1, CODE_SEG_INCR, 2216, 0)]);
@@ -2347,8 +2242,7 @@ I16s *genelkup;
  * CmpDevOfstThdArr - qsort comparison - sort DevOfstThdArr dynamic array
  *                    by dev/thread/offset
  */
-static int CmpDevOfstThdArr(a,b)
-const void *a, *b;
+static int CmpDevOfstThdArr(const void *a, const void *b)
 {   return(((((DevOfstThd *)a)->dvoft_devstat)<
         (((DevOfstThd *)b)->dvoft_devstat))?(-1):
         (((((DevOfstThd *)a)->dvoft_devstat)==
@@ -2365,8 +2259,7 @@ const void *a, *b;
  * cmp_ofst_thd_dev - qsort comparison - sort OfstThdArr dynamic
  *                    array by offset/thread/dev
  */
-static int cmp_ofst_thd_dev(i,j)
-const void *i,*j;
+static int cmp_ofst_thd_dev(const void *i, const void *j)
 {   return(((((ofst_thd *)i)->oftd_start)<
         (((ofst_thd *)j)->oftd_start))?(-1):
         (((((ofst_thd *)i)->oftd_start)==
@@ -2388,8 +2281,7 @@ const void *i,*j;
  * cmp_thd_ofst_dev - qsort comparison - sort OfstThdArr dynamic
  *                    array by thread/offset/dev
  */
-static int cmp_thd_ofst_dev(i,j)
-const void *i,*j;
+static int cmp_thd_ofst_dev(const void *i, const void *j)
 {   return(((((ofst_thd *)i)->oftd_thrd)<
         (((ofst_thd *)j)->oftd_thrd))?(-1):
         (((((ofst_thd *)i)->oftd_thrd)==
@@ -2416,11 +2308,8 @@ const void *i,*j;
  * thdtstyarr - pointer to "tissue type" table indexed by thread id
  * tisdefbuf  - to pointer to lookup table
  */
-static void TypeTissue(ofstthdarr, thdtisarr, thdtstyarr, body)
-OfstThdArr *ofstthdarr;
-ThdTisArr *thdtisarr;
-ThdTsTyArr *thdtstyarr;
-BodyDef *body;
+static void TypeTissue(OfstThdArr *ofstthdarr, ThdTisArr *thdtisarr,
+    ThdTsTyArr *thdtstyarr, BodyDef *body)
 {   I32s unkthdidx, unkintidx;
     I32s stdthdidx, stdintidx, stdintlim;
     ofst_thd *ofstthd=ofstthdarr->ofta_ofstthd;
@@ -2509,9 +2398,8 @@ BodyDef *body;
  *              indexed sequentially
  * ofstthdarr - pointer to lookup table
  */
-static void AddOfstThd(ofstthdarr, thrdid, intrvstrt, intrvend, devstat)
-OfstThdArr *ofstthdarr;
-I32s thrdid, intrvstrt, intrvend, devstat;
+static void AddOfstThd(OfstThdArr *ofstthdarr, I32s thrdid, I32s intrvstrt,
+    I32s intrvend, I32s devstat)
 {   ofst_thd *ofstthdarr_el=&((ofstthdarr->ofta_ofstthd)[
         AddDynArrEl((DynArr *)ofstthdarr, -1, THREADID_INCR, 2209, 0)]);
     ofstthdarr_el->oftd_start=intrvstrt;
@@ -2527,10 +2415,8 @@ I32s thrdid, intrvstrt, intrvend, devstat;
  *
  * tisdefarr - pointer to lookup table
  */
-static void AddTissueDef(body, intrvstrt,
-    npromthdticnt, promthdticnt)
-BodyDef *body;
-I32s intrvstrt, npromthdticnt, promthdticnt;
+static void AddTissueDef(BodyDef *body, I32s intrvstrt, I32s npromthdticnt,
+    I32s promthdticnt)
 {   TissueDef *tisdefarr_el=&((body->bdy_tisdefar.
         tsda_tisdef)[AddDynArrEl((DynArr *)
         (&(body->bdy_tisdefar.tsda_tisdef)), -1,
@@ -2557,10 +2443,8 @@ I32s intrvstrt, npromthdticnt, promthdticnt;
  * npromthdticnt - count of nonpromoted intervals for given thread
  * promthdticnt - count of promoted intervals for given thread
  */
-static void AddThdTisArr(thdtisarr, thrd, thdtistrt,
-   npromthdticnt, promthdticnt)
-ThdTisArr *thdtisarr;
-I32s thrd, thdtistrt, npromthdticnt, promthdticnt;
+static void AddThdTisArr(ThdTisArr *thdtisarr, I32s thrd, I32s thdtistrt,
+    I32s npromthdticnt, I32s promthdticnt)
 {   ThdTis *thdtisarr_el=&((thdtisarr->thda_thdtis)[
         AddDynArrEl((DynArr *)thdtisarr, -1, THREADID_INCR, 2213, 0)]);
     thdtisarr_el->thdi_thrd=thrd;
@@ -2585,12 +2469,9 @@ I32s thrd, thdtistrt, npromthdticnt, promthdticnt;
  * exeptrn - 0 - not execution pattern report
  *           1 - execution pattern report
  */
-static void Rpt_ofst_thd(fp, ofstthdarr, codsegrpt, trkidx,
-    thdatara, detailrpt, clstrfmt, exeptrn)
-FILE *fp;
-I32s trkidx,detailrpt,clstrfmt,exeptrn,codsegrpt;
-OfstThdArr *ofstthdarr;
-MemThreadDatArr *thdatara;
+static void Rpt_ofst_thd(FILE *fp, OfstThdArr *ofstthdarr, I32s codsegrpt,
+    I32s trkidx, MemThreadDatArr *thdatara, I32s detailrpt, I32s clstrfmt,
+    I32s exeptrn)
 {   I32s i;
     I8s *segtitle=(codsegrpt)?(I8s *)"executed":(I8s *)"copied";
     I8s *nothrdid=(codsegrpt)?(I8s *)"n/e":(I8s *)"n/c";
@@ -2648,12 +2529,9 @@ MemThreadDatArr *thdatara;
 }
 
 
-static void AddLine_ofst_thd(fp, ofstthdarr, ofstthdidx,
-    codsegrpt, thdatara, detailrpt, clstrfmt, exeptrn)
-I32s clstrfmt, exeptrn, ofstthdidx, codsegrpt, detailrpt;
-MemThreadDatArr *thdatara;
-OfstThdArr *ofstthdarr;
-FILE *fp;
+static void AddLine_ofst_thd(FILE *fp, OfstThdArr *ofstthdarr, I32s ofstthdidx,
+    I32s codsegrpt, MemThreadDatArr *thdatara, I32s detailrpt, I32s clstrfmt,
+    I32s exeptrn)
 {   ofst_thd *ofstthd_el=&(ofstthdarr->ofta_ofstthd[ofstthdidx]);
     I8s *nothrdid=(codsegrpt)?(I8s *)"n/e":(I8s *)"n/c";
 
@@ -2679,8 +2557,7 @@ FILE *fp;
  * cmp_thd_dev_ofst - qsort comparison function - sort OfstThdArr
  *                    dynamic array by thread/dev/offset
  */
-static int cmp_thd_dev_ofst(i, j)
-const void *i, *j;
+static int cmp_thd_dev_ofst(const void *i, const void *j)
 {   return(((((ofst_thd *)i)->oftd_thrd)<
         (((ofst_thd *)j)->oftd_thrd))?(-1):
         (((((ofst_thd *)i)->oftd_thrd)==
@@ -2713,12 +2590,9 @@ const void *i, *j;
  * exeptrn - 0 - not execution pattern report
  *           1 - execution pattern report
  */
-static void Rpt_thd_ofst(fp, ofstthdarr, codsegrpt,
-    skipline, trkidx, thdatara, detailrpt, clstrfmt, exeptrn)
-I32s clstrfmt, exeptrn, codsegrpt, detailrpt, trkidx, skipline;
-FILE *fp;
-OfstThdArr *ofstthdarr;
-MemThreadDatArr *thdatara;
+static void Rpt_thd_ofst(FILE *fp, OfstThdArr *ofstthdarr, I32s codsegrpt,
+    I32s skipline, I32s trkidx, MemThreadDatArr *thdatara, I32s detailrpt,
+    I32s clstrfmt, I32s exeptrn)
 {   I8s *segtitle, *nothrdid;
     I32s i, svthrdid=0;
     ofst_thd *ofstthd;
@@ -2800,12 +2674,8 @@ MemThreadDatArr *thdatara;
  * exeptrn - 0 - not execution pattern report
  *           1 - execution pattern report
  */
-static void Rpt_thd_dat(fp,memthrdanadat,
-    thdtstyarr,detailrpt,exeptrn,tisbygen)
-FILE *fp;
-MemThrdAnaDat *memthrdanadat;
-ThdTsTyArr *thdtstyarr;
-I32s detailrpt, exeptrn, tisbygen;
+static void Rpt_thd_dat(FILE *fp, MemThrdAnaDat *memthrdanadat,
+    ThdTsTyArr *thdtstyarr, I32s detailrpt, I32s exeptrn, I32s tisbygen)
 {   I32s i;
     MemThreadDat **thdatara=memthrdanadat->mtad_thdatara.mtda_thdatara;
     MemThreadDat *thdatara_el;
@@ -2916,11 +2786,7 @@ I32s detailrpt, exeptrn, tisbygen;
  * g - pointer to g_list structure
  * genelkup - gene lookup table
  */
-static void Rpt_event_list(fp, g, genelkup, gendef)
-FILE *fp;
-Pgl g;
-I16s *genelkup;
-GeneDefArr *gendef;
+static void Rpt_event_list(FILE *fp, Pgl g, I16s *genelkup, GeneDefArr *gendef)
 {   I32s i;
     ThrdAnaEvent **thdevntar=g->glst_thrdanadat.mtad_event.taea_event;
 
@@ -2955,12 +2821,8 @@ GeneDefArr *gendef;
  * i - event list index
  * genelkup - gene lookup table
  */
-static void Rpt_event(fp, g, i, genelkup, gendef)
-FILE *fp;
-Pgl g;
-I32s i;
-I16s *genelkup;
-GeneDefArr *gendef;
+static void Rpt_event(FILE *fp, Pgl g, I32s i, I16s *genelkup,
+    GeneDefArr *gendef)
 {   ThrdAnaEvent *thdevntbuf;
     ThrdAnaEvent **thdevntar=g->glst_thrdanadat.mtad_event.taea_event;
     I8u *nodebyte;
@@ -3039,12 +2901,8 @@ GeneDefArr *gendef;
  * body - pointer to BodyDef structure
  * ofstthdarr - pointer to "offset/thread interval" structure array
  */
-static void Rpt_Tissue_Types(fp, body, ofstthdarr, tisbygen, gendef)
-FILE *fp;
-BodyDef *body;
-OfstThdArr *ofstthdarr;
-I32s tisbygen;
-GeneDefArr *gendef;
+static void Rpt_Tissue_Types(FILE *fp, BodyDef *body, OfstThdArr *ofstthdarr,
+    I32s tisbygen, GeneDefArr *gendef)
 {   I32s i,j,k,svtistyp,flag1=0;
     ofst_thd *ofstthd=ofstthdarr->ofta_ofstthd;
     TissueDef *tisdef=body->bdy_tisdefar.tsda_tisdef;
@@ -3113,8 +2971,7 @@ GeneDefArr *gendef;
  *
  * Returns: overlap size between two intervals
  */
-static I32s CalcIntrvalOverlap(start1, end1, start2, end2)
-I32s start1, end1, start2, end2;
+static I32s CalcIntrvalOverlap(I32s start1, I32s end1, I32s start2, I32s end2)
 {   return(((end1<start2)||(end2<start1))?0:
         ((((end1<=end2)?end1:end2)-
         ((start1>=start2)?start1:start2))+1));
@@ -3128,9 +2985,7 @@ I32s start1, end1, start2, end2;
  * thrdid - thread id table index
  * tissuetype - "tissue type"
  */
-static void AddThdTsTyArr(thdtstyarr, thrdid, tissuetype)
-ThdTsTyArr *thdtstyarr;
-I32s thrdid, tissuetype;
+static void AddThdTsTyArr(ThdTsTyArr *thdtstyarr, I32s thrdid, I32s tissuetype)
 {   I32s i, oldsize;
 
     oldsize=thdtstyarr->ttta_ctrl.dync_elmaloc;
@@ -3157,13 +3012,9 @@ I32s thrdid, tissuetype;
  *                - >0 - symmetrical similarity matrix
  *                       cluster analysis format called for
  */
-static void Rpt_Tissue_Similarity(fp, body, ofstthdarr,
-    clstrfmt, symclstranafmt,clsimtx,tisbygen)
-FILE *fp;
-BodyDef *body;
-I32s clstrfmt, symclstranafmt,tisbygen;
-OfstThdArr *ofstthdarr;
-double *clsimtx;
+static void Rpt_Tissue_Similarity(FILE *fp, BodyDef *body,
+    OfstThdArr *ofstthdarr, I32s clstrfmt, I32s symclstranafmt,
+    double *clsimtx, I32s tisbygen)
 {   I32s colperlin, ncolgrp, tiscolstrt, colstrtisstrt, coldevidxstrt;
     I32s colgrp, remtiscol, tiscolend, tiscol, colstrtis, coldevidx;
     I32s tisrow, rowstrtis, rowdevidx, rowofstthdidx, rowtissize;
@@ -3329,17 +3180,11 @@ double *clsimtx;
  *                - >0 - symmetrical similarity matrix
  *                       cluster analysis format called for
  */
-static void Rpt_Tissue_Similarity_cols(fp, body, ofstthdarr,
-    tisrow, rowstrtis, rowdevidx, rowtissize, clstrfmt,
-    tiscolstrt, tiscolend, colstrtisstrt, coldevidxstrt,
-    symclstranafmt, colstrtisend, coldevidxend,clsimtx)
-I32s tiscolstrt, tiscolend, colstrtisstrt, coldevidxstrt, clstrfmt;
-I32s tisrow, rowdevidx, symclstranafmt, rowstrtis, rowtissize;
-BodyDef *body;
-FILE *fp;
-OfstThdArr *ofstthdarr;
-I32s *colstrtisend, *coldevidxend;
-double *clsimtx;
+static void Rpt_Tissue_Similarity_cols(FILE *fp, BodyDef *body,
+    OfstThdArr *ofstthdarr, I32s tisrow, I32s rowstrtis, I32s rowdevidx,
+    I32s rowtissize, I32s clstrfmt, I32s tiscolstrt, I32s tiscolend,
+    I32s colstrtisstrt, I32s coldevidxstrt, I32s symclstranafmt,
+    I32s *colstrtisend, I32s *coldevidxend, double *clsimtx)
 {   I32s tiscol, colstrtis, coldevidx, comnsiz, colofstthdidx;
     I32s coltissize, rowofstthdidx, maxtissiz;
     TissueDef *tisdef=body->bdy_tisdefar.tsda_tisdef;
@@ -3799,9 +3644,7 @@ Clstr *rtclstr;
  * fp - pointer to FILE structure for disassembly listing
  * g - pointer to g_list structure
  */
-void Rpt_soup_update_event_list(fp, g)
-FILE *fp;
-Pgl g;
+void Rpt_soup_update_event_list(FILE *fp, Pgl g)
 {   I32s i;
     SoupUpdEvent **soupupdevt=g->glst_thrdanadat.
         mtad_soupupdevt.suea_event;
@@ -3821,8 +3664,7 @@ Pgl g;
  * Rpt_soup_update_event_head - soup update event list heading
  * fp - pointer to output FILE structure
  */
-void Rpt_soup_update_event_head(fp)
-FILE *fp;
+void Rpt_soup_update_event_head(FILE *fp)
 {   tfprintf(fp, ";                  soup memory update event list\n");
     tfprintf(fp, ";\n");
     tfprintf(fp, ";     dest         source          ip\n");
@@ -3840,10 +3682,7 @@ FILE *fp;
  * g - pointer to g_list structure
  * i - event list index
  */
-void Rpt_soup_update_event(fp, g, i)
-FILE *fp;
-Pgl g;
-I32s i;
+void Rpt_soup_update_event(FILE *fp, Pgl g, I32s i)
 {   SoupUpdEvent *soupupdevtbuf;
     SoupUpdEvent **soupupdevtar=g->glst_thrdanadat.mtad_soupupdevt.suea_event;
     I32s eventcode;
@@ -3885,10 +3724,7 @@ I32s i;
  *    4 = self (free memory)
  * offset - given offset
  */
-void Rpt_Event_List_Offset(fp, offsettype, offset)
-FILE *fp;
-I32s offsettype;
-I32s offset;
+void Rpt_Event_List_Offset(FILE *fp, I32s offsettype, I32s offset)
 {
     switch(offsettype)
     {   case 0:

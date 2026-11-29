@@ -27,9 +27,7 @@ I8s corefile[120];
  *
  * Returns:
  */
-I8s GetAVar(data, alterflag, MonReq, buflen) 
-I8s *data;
-I32s alterflag, MonReq, buflen;
+I8s GetAVar(I8s *data, I32s alterflag, I32s MonReq, I32s buflen)
 {   I32s rtncode, fldwdth;
     char fmtbuf[MAXPRINTFMTSIZ], *fldnam;
 
@@ -1856,7 +1854,7 @@ I32s alterflag, MonReq, buflen;
 /*
  * initialize variables for Tierra
  */
-void tieinitvar()
+void tieinitvar(void)
 {   pos=tielogpos=reaped=ExtractCount=0;
     initrcnttardy();
     TimeStats=InstExe;
@@ -1914,9 +1912,7 @@ void tieinitvar()
  * argc - from program invocation argc
  * argv - from program invocation argv
  */
-void GetSoup(argc, argv)
-    int argc;
-    char *argv[];
+void GetSoup(int argc, char *argv[])
 {   FILE *inf;
     I32s AlocGenInList=0, AlocGenInBuf=0, feofrtn, lrandval, svNumCells;
     I32u i;
@@ -2194,7 +2190,7 @@ void GetSoup(argc, argv)
 /*
  * GetNewSoup - startup for new run
  */
-void GetNewSoup()
+void GetNewSoup(void)
 {   I32s i, j, ar = 0, ci = 2, cs, sad = 0, tNumCells = NumCells;
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -2281,8 +2277,7 @@ void GetNewSoup()
  *
  * inf - pointer to FILE structure of opened soup_in of run to be resumed
  */
-void GetOldSoup(inf)
-    FILE *inf;
+void GetOldSoup(FILE *inf)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -2629,8 +2624,7 @@ void GetOldSoup(inf)
  * close_disk 0 = do not close open files
  *            >0 = close open files (used for save before exit)
  */
-void WriteSoup(close_disk)
-    I32s close_disk;
+void WriteSoup(I32s close_disk)
 {   FILE *ouf;
     time_t tp;
     I8s soupoutf[80];
@@ -2872,7 +2866,7 @@ void WriteSoup(close_disk)
 /*
  * SavDynMem - build core_out file - called from WriteSoup
  */
-void SavDynMem()
+void SavDynMem(void)
 {   I32s i, j;
     FILE *ouf;
     CellInd cind[3];
@@ -2931,7 +2925,7 @@ void SavDynMem()
 /*
  * ReadDynMem - read core_out file for run resume - called by GetOldSoup
  */
-void ReadDynMem()
+void ReadDynMem(void)
 {   I32s i, j, l;
     CellInd cind[3];
     FILE *inf;
@@ -3012,7 +3006,7 @@ void ReadDynMem()
  * ReadGeneBank - load rambank from gene bank archives for run resume
  *                called from GetOldSoup
  */
-void ReadGeneBank()
+void ReadGeneBank(void)
 {
 #ifdef ERRORTIE
     I32s tgi;
@@ -3143,7 +3137,7 @@ void ReadGeneBank()
  *
  * Returns:
  */
-void SavGeneBank()
+void SavGeneBank(void)
 {   I32s si, gi;
     I8s path[80], tpath[80];
     GList *tgl;
@@ -3221,9 +3215,7 @@ void SavGeneBank()
  *          corresponding to cell to be initialized
  * cp - pointer to cell array element
  */
-void InitCell(ar, ci, cp)
-    I32s ar, ci;
-    Pcells cp;
+void InitCell(I32s ar, I32s ci, Pcells cp)
 {   I32s i;
 #ifdef SHADOW
     I32s j;
@@ -3281,8 +3273,7 @@ void InitCell(ar, ci, cp)
 
 }
 
-void InitCpu(cpu)
-Cpu *cpu;
+void InitCpu(Cpu *cpu)
 {   cpu->threadid      = -1;
     cpu->parthrdid     = -1;
     cpu->prvgene       = -1;
@@ -3298,7 +3289,7 @@ Cpu *cpu;
  *
  * Returns:
  */
-void FreeDynMem()
+void FreeDynMem(void)
 {  I32s i, j;
    Pcells cp;
 

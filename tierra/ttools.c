@@ -26,8 +26,7 @@ static int hg_compare P_((const void *i, const void *j));
  *
  * Returns:
  */
-static int hg_compare(i, j)
-const void *i, *j;
+static int hg_compare(const void *i, const void *j)
 {   return((HistSortOrder==FREQ_GEN)?(((IMode==GEN_EFF)?
         ((((HistType *)j)->dblcount)==(((HistType *)i)->
         dblcount)):((((HistType *)j)->count)==((
@@ -52,8 +51,7 @@ const void *i, *j;
  *
  * Returns:
  */
-static int hs_compare(i, j)
-const void *i, *j;
+static int hs_compare(const void *i, const void *j)
 {   return((HistSortOrder==FREQ_SIZE)?(((IMode==SIZ_EFF)?
         ((((HistType *)i)->dblcount)==(((HistType *)j)->
         dblcount)):((((HistType *)i)->count)==(((
@@ -77,8 +75,7 @@ const void *i, *j;
  *
  * Returns:
  */
-static int bg_compare(i, j)
-const void *i, *j;
+static int bg_compare(const void *i, const void *j)
 {   return ((((size_buf *)i)->lbl)<(((size_buf *)j)->lbl))?(-1):1;
 }
 
@@ -89,9 +86,7 @@ const void *i, *j;
  *
  * Returns:
  */
-size_buf *InitSizeQuery(size_class, num_spec)
-    I32s size_class;
-    int num_spec;
+size_buf *InitSizeQuery(I32s size_class, int num_spec)
 {   size_buf *buf;
     int qbufidx, genidx;
 
@@ -126,10 +121,7 @@ size_buf *InitSizeQuery(size_class, num_spec)
  *
  * Returns:
  */
-void DispSizeQuery(buf, num_spec, size_class)
-    size_buf *buf;
-    int num_spec;
-    I32s size_class;
+void DispSizeQuery(size_buf *buf, int num_spec, I32s size_class)
 {   int querypgidx, loopflag, displinecnt;
     char cc;
 
@@ -171,12 +163,8 @@ void DispSizeQuery(buf, num_spec, size_class)
  *
  * Returns:
  */
-void DispQueryPage(querypgidx, buf, displinecnt, num_spec, size_class)
-    int *querypgidx;
-    size_buf *buf;
-    int displinecnt;
-    int num_spec;
-    I32s size_class;
+void DispQueryPage(int *querypgidx, size_buf *buf, int displinecnt,
+    int num_spec, I32s size_class)
 {   int qbufidx, displine, maxquerypgidx, scrnline;
 
     maxquerypgidx = (displinecnt > num_spec) ? 0 : num_spec - displinecnt;
@@ -229,8 +217,7 @@ void DispQueryPage(querypgidx, buf, displinecnt, num_spec, size_class)
  *
  * Returns:
  */
-void query_species(num)
-    I32s num;
+void query_species(I32s num)
 {   I32s num_ent = 0, nnn = 0, ci, t, n_star = 0;
     I32s maxhistostrt;
     double reprodeff=0.0;
@@ -434,10 +421,7 @@ void query_species(num)
 
 
 
-void T_sig_read(sig)
-int sig;
-
-
+void T_sig_read(int sig)
 {   FILE *inf;
     I8s data[85];
     sigset_t SigSaveSet;
@@ -490,10 +474,7 @@ int sig;
 
 
 
-void T_sig_write(sig)
-int sig;
-
-
+void T_sig_write(int sig)
 {   FEError(-2107, NOEXIT, NOWRITE,
         "==========================================================");
     FEError(-2108, NOEXIT, WRITE, "TIERRA: writing soup ...");
@@ -515,11 +496,7 @@ int sig;
 
 
 
-void T_sig_info(sig)
-int sig;
-
-
-
+void T_sig_info(int sig)
 {   I32s t_hist_print = HistPrint;
 
     if (!HistPrint)
@@ -546,9 +523,7 @@ int sig;
  *
  * Returns:
  */
-void FESoupImage(fp, x, y, n)
-    FILE *fp;
-    I32s x, y, n;
+void FESoupImage(FILE *fp, I32s x, I32s y, I32s n)
 {   I32s addr, fsz, sz;
     Pcells cp;
     I8s tmd;
@@ -585,9 +560,7 @@ void FESoupImage(fp, x, y, n)
  *
  * Returns:
  */
-void FEPrintSI(fp, addr, x, n, sz, md)
-    FILE *fp;
-    I32s x, addr, n, sz, md;
+void FEPrintSI(FILE *fp, I32s addr, I32s x, I32s n, I32s sz, I32s md)
 {   I32s l;
     I8s ch;
 

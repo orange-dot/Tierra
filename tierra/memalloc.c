@@ -16,9 +16,7 @@
  * cp - pointer to given cell
  * a  - soup address
  */
-I8s IsPriv(cp, a)
-    Pcells cp;
-    I32s a;
+I8s IsPriv(Pcells cp, I32s a)
 {
 #ifdef ERRORTIE
     if (a >= SoupSize || a < 0)
@@ -43,10 +41,10 @@ I8s IsPriv(cp, a)
  *        1 - write
  *        2 - read
  */
-I8s IsBitPriv(cp, a, mode)
-    Pcells cp;
-    I32s a;                /* address being checked */
-    I32s mode;  /* modes: 1 bit = execute, 2 bit = write, 4 bit = read */
+I8s IsBitPriv(
+    Pcells cp,
+    I32s a, /* address being checked */
+    I32s mode) /* modes: 1 bit = execute, 2 bit = write, 4 bit = read */
 {   I32s gmode;
 
     if (a < 0 || a >= SoupSize)
@@ -106,9 +104,7 @@ I8s PrivExec(cp, a)             /* return 1 if you have execute privelage */
  * a  - given soup address
  */
 
-I8s PrivWrite(cp, a)
-    Pcells cp;
-    I32s a;
+I8s PrivWrite(Pcells cp, I32s a)
 {   I32s gmode;
 
     if (a < 0 || a >= SoupSize)
@@ -188,9 +184,7 @@ I8s PrivRead(cp, a)
  *
  */
 /* check to see if address is inside allocated memory cell cp */
-I8s IsInsideCell(cp, a)
-    Pcells cp;
-    I32s a;
+I8s IsInsideCell(Pcells cp, I32s a)
 {
 #ifdef ERRORTIE
     if (a >= SoupSize || a < 0)
@@ -218,10 +212,10 @@ I8s IsInsideCell(cp, a)
  *                 'd' - address is in embryo
  *
  */
-void WhichCell(a, wce, md) /* find cell with address a */
-    I32s a;        /* note: a must be in a cell!, call IsFree() before */
-    Pcells Fp wce;  /* WhichCell() to find out if a is in a cell or not */
-    I8s *md;
+void WhichCell(
+    I32s a, /* note: a must be in a cell!, call IsFree() before */
+    Pcells Fp wce, /* WhichCell() to find out if a is in a cell or not */
+    I8s *md) /* find cell with address a */
 {   I32s ar, ci;
     Pcells te;
 
@@ -265,8 +259,7 @@ void WhichCell(a, wce, md) /* find cell with address a */
  * 
  * returns: actual size, or 0 on failure */
 
-I32s mal(sug_addr, sug_size, mode)
-    I32s *sug_addr, sug_size, mode;
+I32s mal(I32s *sug_addr, I32s sug_size, I32s mode)
 {   I32s padr = -1;
     I32s size, sad;
 
@@ -360,8 +353,7 @@ I32s mal(sug_addr, sug_size, mode)
  *        1 = zero
  *        2 = randomize
  */
-void InitDeadMem(start, size, type)
-I32s start, size, type;
+void InitDeadMem(I32s start, I32s size, I32s type)
 {   I32s i, end=start+size;
 
     if(type)

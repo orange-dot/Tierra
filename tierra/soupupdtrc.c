@@ -38,9 +38,7 @@ static void ScanSoupUpdEvt P_((FILE *fp,Pgl g,
 static int sueidxcmp P_((const void *i,const void *j));
 static void RptSoupUpdEvt P_((Pgl g,SouUpdEvtIdxArr *sueidx));
 
-int main(argc,argv)
-int argc;
-char **argv;
+int main(int argc, char **argv)
 {   FILE *fp;
     argst argbuf;
     head_t head;
@@ -78,9 +76,7 @@ char **argv;
 }
 
 
-static void argdefaults(argv,argbuf)
-char **argv;
-argst *argbuf;
+static void argdefaults(char **argv, argst *argbuf)
 {   argbuf->arg_prgnam=argv[0];
     argbuf->arg_file="";
     argbuf->arg_genlbl="";
@@ -92,10 +88,7 @@ argst *argbuf;
     argbuf->arg_thrdid_spec=0;
 }
 
-static int getargs(argc,argv,argbuf)
-int argc;
-char **argv;
-argst *argbuf;
+static int getargs(int argc, char **argv, argst *argbuf)
 {   int i,exitflag=0,errflag=0;
     argdefaults(argv,argbuf);
     if(argc>1)
@@ -144,8 +137,7 @@ argst *argbuf;
     return exitflag;
 }
 
-static void usage(argbuf)
-argst *argbuf;
+static void usage(argst *argbuf)
 {   fprintf(stderr,"%s <genebank archive>\n",argbuf->arg_prgnam);
     printf("    [-gl <%-20s (%-8s)>]\n","genome label",
         (!strlen(argbuf->arg_genlbl))?("use 1st"):argbuf->arg_genlbl);
@@ -165,11 +157,8 @@ argst *argbuf;
     fprintf(stderr,"\n");
 }
 
-static void ScanSoupUpdEvt(fp,g,argbuf,sueidx)
-FILE *fp;
-Pgl g;
-argst *argbuf;
-SouUpdEvtIdxArr *sueidx;
+static void ScanSoupUpdEvt(FILE *fp, Pgl g, argst *argbuf,
+    SouUpdEvtIdxArr *sueidx)
 {   I32s i,j,prvfnd,trg_dstofsttyp,trg_dstofst,
          trg_dsttrk,trg_instp,trg_thrdid,nwidx;
     SoupUpdEvent **soupupdevt=g->glst_thrdanadat.
@@ -230,15 +219,12 @@ SouUpdEvtIdxArr *sueidx;
         sizeof(*(sueidx->suei_idx)),&sueidxcmp);
 }
 
-static int sueidxcmp(i,j)
-const void *i,*j;
+static int sueidxcmp(const void *i, const void *j)
 {   return ((*((I32s *)i))<(*((I32s *)j)))?
         (-1):(((*((I32s *)i))==(*((I32s *)j)))?0:1);
 }
 
-static void RptSoupUpdEvt(g,sueidx)
-Pgl g;
-SouUpdEvtIdxArr *sueidx;
+static void RptSoupUpdEvt(Pgl g, SouUpdEvtIdxArr *sueidx)
 {   int i;
     Rpt_soup_update_event_head(stdout);
     for(i=0;i<(sueidx->suei_ctrl.dync_elmused);i++)

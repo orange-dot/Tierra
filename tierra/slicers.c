@@ -15,7 +15,7 @@
  *                SliceStyle = 1
  *
  */
-void SlicerPhoton()
+void SlicerPhoton(void)
 {   I32s size_slice;
     I32s a;
     I8s md;
@@ -50,10 +50,7 @@ void SlicerPhoton()
  *
  * Returns: tfit - largest fit count of all tracks of photon
  */
-I32s PhotonFit(a, PhotonInst, PhotonSize)
-    I32s a;
-    Instruction *PhotonInst;
-    I32s PhotonSize;
+I32s PhotonFit(I32s a, Instruction *PhotonInst, I32s PhotonSize)
 {   I32s i, j, fit, tfit = 0;
 
     for (j = 0; j < PLOIDY; j++)
@@ -78,10 +75,8 @@ I32s PhotonFit(a, PhotonInst, PhotonSize)
  * Returns: fit - largest fit count of all tracks of photon
  *                in search area
  */
-I32s PhotonSlide(a, PhotonInst, PhotonSize, PhotonWidth)
-    I32s a;
-    Instruction *PhotonInst;
-    I32s PhotonSize, PhotonWidth;
+I32s PhotonSlide(I32s a, Instruction *PhotonInst, I32s PhotonSize,
+    I32s PhotonWidth)
 {   I32s i, ws2, tfit, fit = 0;
 
     ws2 = (PhotonSize + PhotonWidth) / 2;
@@ -103,9 +98,7 @@ I32s PhotonSlide(a, PhotonInst, PhotonSize, PhotonWidth)
  *
  * Returns:
  */
-void PhotonTranslate(PhotonInst, PhotonWord)
-    Instruction *PhotonInst;
-    I8s *PhotonWord;
+void PhotonTranslate(Instruction *PhotonInst, I8s *PhotonWord)
 {   I32s i, j;
 
     for (j = 0; j < PLOIDY; j++)
@@ -128,7 +121,7 @@ void PhotonTranslate(PhotonInst, PhotonWord)
  *
  * Returns:
  */
-void SlicerQueue()
+void SlicerQueue(void)
 {   I32s size_slice;
 
     if (!NumCells)
@@ -153,7 +146,7 @@ void SlicerQueue()
  *
  * Returns:
  */
-void RanSlicerQueue()
+void RanSlicerQueue(void)
 {   I32s size_slice, base_slice;
 
     if (!NumCells)

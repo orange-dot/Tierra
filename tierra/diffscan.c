@@ -16,9 +16,7 @@ static int usage P_((void));
 static int setinfilnam P_((char **infilnam, char *infilnamstr));
 int main P_((int argc, char **argv));
 
-int main(argc, argv)
-int argc;
-char *argv[];
+int main(int argc, char *argv[])
 {   FILE *infilptr;
     char inlinstrt[MAXLINLEN+1], inlinend[MAXLINLEN+1];
     char *infilnam;
@@ -83,8 +81,7 @@ char *argv[];
     return 0;
 }
 
-static int patrnfnd(inlin, patrnstr)
-char *patrnstr, *inlin;
+static int patrnfnd(char *inlin, char *patrnstr)
 {   int patrnfndflg, patrnlen, i, linlen;
     patrnlen=strlen(patrnstr);
     linlen=strlen(inlin);
@@ -96,9 +93,7 @@ char *patrnstr, *inlin;
     return patrnfndflg;
 }
 
-static int rdlintrm(infilptr, inlin)
-FILE *infilptr;
-char *inlin;
+static int rdlintrm(FILE *infilptr, char *inlin)
 {   int fgetsrtn, linlen;
     while((fgetsrtn=fgets(&(inlin[0]), MAXLINLEN, infilptr)!=NULL))
     {   linlen=strlen(&(inlin[0]));
@@ -117,15 +112,13 @@ char *inlin;
     return fgetsrtn;
 }
 
-static int usage()
+static int usage(void)
 {   printf("diffscan -h\n");
     printf("diffscan [-d] filename\n");
     return 1;
 }
 
-static int setinfilnam(infilnam, infilnamstr)
-char **infilnam;
-char *infilnamstr;
+static int setinfilnam(char **infilnam, char *infilnamstr)
 {   int exitflg=0;
     if(!(*infilnam))
         (*infilnam)=infilnamstr;

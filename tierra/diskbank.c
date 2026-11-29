@@ -29,14 +29,8 @@ static void GetSmpFilNam P_((I8s* dirnam,
  * Returns: Pcells cp;
  * pointer to cell struct where injected creature will go
  */
-Pcells Inject(g, size, mg, sad, tol, disk, rrpi,
-    immigrant, immsrcnode)
-FpInst  g;
-I32s  size, sad, tol, disk, immigrant;
-Mem  mg;
-float * rrpi;
-N32u immsrcnode;
-
+Pcells Inject(FpInst g, I32s size, Mem mg, I32s sad, I32s tol, I32s disk,
+    float * rrpi, I32s immigrant, N32u immsrcnode)
 {   float tReapRndProp = ReapRndProp;
     I32s j, flag, allocmemptr;
     Pcells cp = NULL;
@@ -109,11 +103,11 @@ N32u immsrcnode;
  * returns : actual number of copies injected
  *
  */
-I32s InjectFromBank(crit, sad, tol, injectnum)
-    I8s *crit;
-    I32s sad;       /* suggested address for placement of genome */
-    I32s tol;       /* tolerance placement of genome */
-    I32s injectnum; /* number of creatures to be injected */
+I32s InjectFromBank(
+    I8s *crit,
+    I32s sad, /* suggested address for placement of genome */
+    I32s tol, /* tolerance placement of genome */
+    I32s injectnum) /* number of creatures to be injected */
 {   float rrpi;
     I32s size, i, actnuminject, tNumCellsMin;
     GList *g;
@@ -171,8 +165,7 @@ I32s InjectFromBank(crit, sad, tol, injectnum)
  *           0 on failure
  *
  */
-GList *GetAGen(crit)
-    I8s *crit;
+GList *GetAGen(I8s *crit)
 {   GList *g;
 
     if (!(g = GetAGenExt(crit, (I8s *)".gen")))
@@ -198,8 +191,7 @@ GList *GetAGen(crit)
  *           0 on failure
  *
  */
-GList *GetAGenExt(crit, ext)
-    I8s *crit, *ext;
+GList *GetAGenExt(I8s *crit, I8s *ext)
 {   I32s size;
     I32s n;
     GList *g = NULL;
@@ -253,10 +245,7 @@ GList *GetAGenExt(crit, ext)
  *            1 =  called for "thread analysis ready"
  *
  */
-void extract(si, virtextr, gi, tadatrdy)
-    I32s si;
-    I32s virtextr, gi;
-    I32s tadatrdy;
+void extract(I32s si, I32s virtextr, I32s gi, I32s tadatrdy)
 {   Pgl g;
     FILE *fp;
     head_t head;
@@ -321,11 +310,7 @@ void extract(si, virtextr, gi, tadatrdy)
  * label  - pointer to genotype label string
  * nambuf - pointer to sample file name buffer
  */
-static void GetSmpFilNam(dirnam, size, label, nambuf)
-I8s *dirnam;
-I32s size;
-I8s *label;
-I8s *nambuf;
+static void GetSmpFilNam(I8s *dirnam, I32s size, I8s *label, I8s *nambuf)
 {   I32s seq, bufpsn, i;
     struct stat statbuf;
     I8s smpnambuf[81];

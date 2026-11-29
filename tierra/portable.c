@@ -210,10 +210,7 @@ int getdomainname(char *name, size_t len)
 #endif /* POSIX */
 
 
-void ToggleLog(logflag, loghandle, logname, logfilpsn)
-I32s logflag, *logfilpsn;
-FILE **loghandle;
-I8s *logname;
+void ToggleLog(I32s logflag, FILE **loghandle, I8s *logname, I32s *logfilpsn)
 {   I8s TierraLogFile[80];
 
     if(logflag)
@@ -257,8 +254,7 @@ I8s *logname;
  * status - Tierra exit status for exit() system call
  *
  */
-void TierraExit(status)
-int status;
+void TierraExit(int status)
 {
 #ifdef SIGBLOCK
     TieSignal(SIGIO, SIG_IGN);
@@ -297,9 +293,7 @@ int status;
  * starttime - sleep start time
  * sleepintrvl - length of sleep time in seconds
  */
-void TieSleep(starttime, sleepintrvl)
-time_t (*starttime) P_((void));
-I32s sleepintrvl;
+void TieSleep(time_t (*starttime) P_((void)), I32s sleepintrvl)
 {   time_t strttme=0;
     I32s sleptflag;
 
@@ -331,7 +325,7 @@ I32s sleepintrvl;
 /*
  * initialize variables
  */
-void initvar()
+void initvar(void)
 {
 
 
@@ -375,8 +369,8 @@ static I32s SetEndianType()
  * Returns: *(result)=event1-event2
  *          also scalar of event1-event2
  */
-I32s SubEvent(event1, event2, result)      /* subtract e2 from e1 */
-    Event *event1, *event2, *result;
+/* subtract e2 from e1 */
+I32s SubEvent(Event *event1, Event *event2, Event *result)
 {   result->m = event1->m - event2->m;
     result->m += (event1->i - event2->i) / 1000000L;
     result->i = (event1->i - event2->i) % 1000000L;
@@ -399,8 +393,7 @@ I32s SubEvent(event1, event2, result)      /* subtract e2 from e1 */
  * Returns: *(result)=event1+event2
  *          also scalar of event1+event2
  */
-I32s AddEvent(event1, event2, result)      /* add e2 to e1 */
-    Event *event1, *event2, *result;
+I32s AddEvent(Event *event1, Event *event2, Event *result) /* add e2 to e1 */
 {   result->m = event1->m + event2->m;
     result->m += (event1->i + event2->i) / 1000000L;
     result->i = (event1->i + event2->i) % 1000000L;
@@ -411,8 +404,7 @@ I32s AddEvent(event1, event2, result)      /* add e2 to e1 */
  * tusleep - sleep for given interval
  * usec - sleep time in microseconds
  */
-void tusleep(usec)
-unsigned long usec;
+void tusleep(unsigned long usec)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -431,8 +423,7 @@ unsigned long usec;
  * tsleep - sleep for given interval
  * sec - sleep time in seconds
  */
-void tsleep(sec)
-unsigned long sec;
+void tsleep(unsigned long sec)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -454,8 +445,7 @@ unsigned long sec;
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||defined(SOUPUPDTRC)
 
-I8s *getdirnam(filnam)
-I8s *filnam;
+I8s *getdirnam(I8s *filnam)
 {   I8s *dirnam=NULL;
     I32s filnamlen=strlen((const char *)filnam),i;
 
@@ -492,9 +482,7 @@ I8s *filnam;
  * Returns: return from xdr_head_t()
  *
  */
-bool_t txdr_head_t(xdrs, objp)
-XDR *xdrs;
-head_t *objp;
+bool_t txdr_head_t(XDR *xdrs, head_t *objp)
 {   bool_t rtnval;
 
 #ifdef SIGBLOCK
@@ -519,9 +507,7 @@ head_t *objp;
  * Returns: return from xdr_GBindx_t()
  *
  */
-bool_t txdr_GBindx_t(xdrs, objp)
-XDR *xdrs;
-GBindx_t *objp;
+bool_t txdr_GBindx_t(XDR *xdrs, GBindx_t *objp)
 {   bool_t rtnval;
 
 #ifdef SIGBLOCK
@@ -546,9 +532,7 @@ GBindx_t *objp;
  * Returns: return from txdr_indx_t()
  *
  */
-bool_t txdr_indx_t(xdrs, objp)
-XDR *xdrs;
-indx_t *objp;
+bool_t txdr_indx_t(XDR *xdrs, indx_t *objp)
 {   bool_t rtnval;
 
 #ifdef SIGBLOCK
@@ -573,9 +557,7 @@ indx_t *objp;
  * Returns: return from xdr_FilThrdAnaDat()
  *
  */
-void txdr_FilThrdAnaDat(xdrs, objp)
-XDR *xdrs;
-FilThrdAnaDat *objp;
+void txdr_FilThrdAnaDat(XDR *xdrs, FilThrdAnaDat *objp)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -599,9 +581,7 @@ FilThrdAnaDat *objp;
  * Returns: return from xdr_BaseCallLvlIntrv()
  *
  */
-void txdr_BaseCallLvlIntrv(xdrs, objp)
-XDR *xdrs;
-BaseCallLvlIntrv *objp;
+void txdr_BaseCallLvlIntrv(XDR *xdrs, BaseCallLvlIntrv *objp)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -625,9 +605,7 @@ BaseCallLvlIntrv *objp;
  * Returns: return from xdr_IdxThreadDat()
  *
  */
-void txdr_IdxThreadDat(xdrs, objp)
-XDR *xdrs;
-IdxThreadDat *objp;
+void txdr_IdxThreadDat(XDR *xdrs, IdxThreadDat *objp)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -651,9 +629,7 @@ IdxThreadDat *objp;
  * Returns: return from xdr_ThrdAnaEvent()
  *
  */
-void txdr_ThrdAnaEvent(xdrs, objp)
-XDR *xdrs;
-ThrdAnaEvent *objp;
+void txdr_ThrdAnaEvent(XDR *xdrs, ThrdAnaEvent *objp)
 {
 
 #ifdef SIGBLOCK
@@ -678,9 +654,7 @@ ThrdAnaEvent *objp;
  * Returns: return from xdr_SoupUpdEvent()
  *
  */
-void txdr_SoupUpdEvent(xdrs, objp)
-XDR *xdrs;
-SoupUpdEvent *objp;
+void txdr_SoupUpdEvent(XDR *xdrs, SoupUpdEvent *objp)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -704,9 +678,7 @@ SoupUpdEvent *objp;
  * Returns: return from xdr_FilGenThrdDat()
  *
  */
-void txdr_FilGenThrdDat(xdrs, objp)
-XDR *xdrs;
-FilGenThrdDat *objp;
+void txdr_FilGenThrdDat(XDR *xdrs, FilGenThrdDat *objp)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -729,9 +701,7 @@ FilGenThrdDat *objp;
  * objp - pointer to FilInstrThrd structure
  *
  */
-void txdr_FilInstrThrd(xdrs, objp)
-XDR *xdrs;
-FilInstrThrd *objp;
+void txdr_FilInstrThrd(XDR *xdrs, FilInstrThrd *objp)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -755,9 +725,7 @@ FilInstrThrd *objp;
  * Returns: return from txdr_GBGenome()
  *
  */
-bool_t txdr_GBGenome(xdrs, objp)
-XDR *xdrs;
-GBGenome *objp;
+bool_t txdr_GBGenome(XDR *xdrs, GBGenome *objp)
 {   bool_t rtnval;
 
 #ifdef SIGBLOCK
@@ -782,9 +750,7 @@ GBGenome *objp;
  * Returns: return from txdr_GBGenBits()
  *
  */
-bool_t txdr_GBGenBits(xdrs, objp)
-XDR *xdrs;
-GBGenBits *objp;
+bool_t txdr_GBGenBits(XDR *xdrs, GBGenBits *objp)
 {   bool_t rtnval;
 
 #ifdef SIGBLOCK
@@ -814,8 +780,7 @@ GBGenBits *objp;
  *
  * bytelen - length in bytes
  */
-I32s ByteXdrWrdSize(bytelen)
-I32s bytelen;
+I32s ByteXdrWrdSize(I32s bytelen)
 {   return(((bytelen-1)/sizeof(xdrwrd))+1);
 }
 #endif /* defined(TIERRA)||defined(ARGTIE)||
@@ -833,8 +798,7 @@ I32s bytelen;
  * returns the gene bank index integer
  *
  */
-I32s Lbl2Int(s)
-I8s *s;
+I32s Lbl2Int(I8s *s)
 {   I32s index;
 #ifdef BIGNAMES
 I32s i;
@@ -859,8 +823,7 @@ I32s i;
  * returns the genotype label in a 4 character static array
  *
  */
-I8s *Int2Lbl(i)
-    I32s i;
+I8s *Int2Lbl(I32s i)
 {   static I8s s[4];
 
 #ifdef BIGNAMES
@@ -912,7 +875,7 @@ I8s *Int2Lbl(i)
  *
  * Returns: none
  */
-void SetSigSet()
+void SetSigSet(void)
 {   sigemptyset(&SigSet);
     sigaddset(&SigSet,SIGIO);
     sigaddset(&SigSet,SIGINT);
@@ -925,8 +888,7 @@ void SetSigSet()
  *
  * Returns: previous set of blocked signals
  */
-sigset_t TSigBlock(value)
-sigset_t value;
+sigset_t TSigBlock(sigset_t value)
 {   sigset_t oset;
     while(1)
         if(!sigprocmask(SIG_BLOCK, &value, &oset))
@@ -941,8 +903,7 @@ sigset_t value;
  *
  * Returns: none
  */
-void TSigRelease(value)
-sigset_t value;
+void TSigRelease(sigset_t value)
 {   while(1)
         if(!sigprocmask(SIG_SETMASK, &value, NULL))
             break;
@@ -953,7 +914,7 @@ sigset_t value;
  *
  * Returns: previous set of blocked signals
  */
-sigset_t TSigQuery()
+sigset_t TSigQuery(void)
 {   sigset_t oset,value;
     memset(&value,0,sizeof(value));
     while(1)
@@ -962,8 +923,7 @@ sigset_t TSigQuery()
     return oset;
 }
 
-void SetAsyncSkt(sock)
-int sock;
+void SetAsyncSkt(int sock)
 {   I32s sktflg;
     errno=0;
     if((sktflg=tfcntl(sock, F_GETFL, 0))>=0)
@@ -981,13 +941,7 @@ int sock;
  *
  * Returns:
  */
-void TieSignal(sigval, sighndl)
-I32s sigval;
-#ifndef TSysV
-void (*sighndl)();
-#else /* TSysV */
-void (*sighndl)(int);
-#endif /* TSysV */
+void TieSignal(I32s sigval, void (*sighndl)(int))
 {
     struct sigaction act;
 
@@ -1017,8 +971,7 @@ I32s sigval;
  * Returns: return from getprotobyname()
  *             (pointer to protoent structure)
  */
-struct protoent *tgetprotobyname(name)
-I8s *name;
+struct protoent *tgetprotobyname(I8s *name)
 {   struct protoent *rtnval;
 
 #ifdef SIGBLOCK
@@ -1048,8 +1001,7 @@ I8s *name;
  * Returns: return from socket()
  *
  */
-I32s tsocket(domain, type, protocol)
-I32s domain, type, protocol;
+I32s tsocket(I32s domain, I32s type, I32s protocol)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1079,9 +1031,7 @@ I32s domain, type, protocol;
  * Returns: return from bind()
  *
  */
-I32s tbind(s, name, namelen)
-I32s s, namelen;
-struct sockaddr *name;
+I32s tbind(I32s s, struct sockaddr *name, I32s namelen)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1110,8 +1060,7 @@ struct sockaddr *name;
  * Returns: return from listen()
  *
  */
-I32s tlisten(s, bklog)
-I32s s, bklog;
+I32s tlisten(I32s s, I32s bklog)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1138,10 +1087,7 @@ I32s s, bklog;
  * addrlen - length of addr buffer
  * Returns: return from accept()
  */
-I32s taccept(s, addr, addrlen)
-I32s s;
-struct sockaddr *addr;
-I32s *addrlen;
+I32s taccept(I32s s, struct sockaddr *addr, I32s *addrlen)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1167,8 +1113,7 @@ I32s *addrlen;
  * fd - socket descriptor
  * Returns: return from close() or closesocket() (Win32)
  */
-I32s tclosesocket(fd)
-I32s fd;
+I32s tclosesocket(I32s fd)
 {   I32s rtnval;
 
 
@@ -1185,9 +1130,7 @@ I32s fd;
  * flags - see send(2)
  * Returns: return from send()
  */
-I32s tsend(s, msg, len, flags)
-I32s s, len, flags;
-I8s *msg;
+I32s tsend(I32s s, I8s *msg, I32s len, I32s flags)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1226,10 +1169,8 @@ I8s *msg;
  *
  * Returns: return from select()
  */
-I32s tselect(width, readfds, writefds, exceptfds, tmeout)
-I32s width;
-fd_set *readfds, *writefds, *exceptfds;
-struct timeval *tmeout;
+I32s tselect(I32s width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
+    struct timeval *tmeout)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1253,10 +1194,7 @@ struct timeval *tmeout;
  * tsetsockopt - setsockopt socket for I/O ready
  *
  */
-I32s tsetsockopt(s,level,optname,optval,optlen)
-int s,level,optname;
-void *optval;
-socklen_t optlen;
+I32s tsetsockopt(int s, int level, int optname, void *optval, socklen_t optlen)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1283,8 +1221,7 @@ socklen_t optlen;
  * Returns: return from gethostbyname()
  *
  */
-struct hostent *tgethostbyname(name)
-I8s *name;
+struct hostent *tgethostbyname(I8s *name)
 {   struct hostent *rtnval;
 
 #ifdef SIGBLOCK
@@ -1314,9 +1251,7 @@ I8s *name;
  *          -1 - failure
  *
  */
-I32s tgethostname(name, namelen)
-I8s *name;
-I32s namelen;
+I32s tgethostname(I8s *name, I32s namelen)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1360,9 +1295,7 @@ I32s namelen;
 
 
 
-I32s tgettimeofday(tp, tzp)
-struct timeval *tp;
-struct timezone *tzp;
+I32s tgettimeofday(struct timeval *tp, struct timezone *tzp)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1390,8 +1323,7 @@ struct timezone *tzp;
  * arg - command data if any according to fcntl(2)
  *
  */
-I32s tfcntl(fd, cmd, arg)
-I32s fd, cmd, arg;
+I32s tfcntl(I32s fd, I32s cmd, I32s arg)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1469,10 +1401,7 @@ va_dcl
  * Returns:
  * tp - pointer to new buffer.
  */
-I8s Fp tcalloc(num, siz, label)
-    I32u num;
-    I32u siz;
-    I32s label;
+I8s Fp tcalloc(I32u num, I32u siz, I32s label)
 {   I8s Fp tp;
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -1511,10 +1440,7 @@ I8s Fp tcalloc(num, siz, label)
  * Returns: pointer to line buffer
  *
  */
-I8s *tfgets(s, n, filhndl)
-I8s *s;
-I32s n;
-FILE *filhndl;
+I8s *tfgets(I8s *s, I32s n, FILE *filhndl)
 {   I8s *rtnval;
 
 #ifdef SIGBLOCK
@@ -1540,8 +1466,7 @@ FILE *filhndl;
  * filhndl - pointer to FILE structure
  *
  */
-I32s tfclose(filhndl)
-FILE *filhndl;
+I32s tfclose(FILE *filhndl)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -1571,10 +1496,7 @@ FILE *filhndl;
  * Returns: none
  */
 /* free for arrays not greater than 64K */
-void tfree(ptr, siz, label)
-    void *ptr;
-    I32s siz;
-    I32s label;
+void tfree(void *ptr, I32s siz, I32s label)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -1605,10 +1527,7 @@ void tfree(ptr, siz, label)
  * Returns:
  * hp - pointer to new buffer.
  */
-I8s Hp thcalloc(num, siz, label)
-    I32u num;
-    I32u siz;
-    I32s label;
+I8s Hp thcalloc(I32u num, I32u siz, I32s label)
 {   I8s Hp hp;
 #ifdef SIGBLOCK
      sigset_t SigSaveSet;
@@ -1648,10 +1567,7 @@ I8s Hp thcalloc(num, siz, label)
  * Returns:
  * r_size - bytes read
  */
-I32s tfread(ptr, size, n, stream)
-    I8s *ptr;
-    I32s size, n;
-    FILE *stream;
+I32s tfread(I8s *ptr, I32s size, I32s n, FILE *stream)
 {   I32s r_size = 0;
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -1688,10 +1604,7 @@ I32s tfread(ptr, size, n, stream)
  * Returns:
  * r_size - bytes written
  */
-I32s tfwrite(ptr, size, n, stream)
-    I8s *ptr;
-    I32s size, n;
-    FILE *stream;
+I32s tfwrite(I8s *ptr, I32s size, I32s n, FILE *stream)
 {   I32s r_size = 0;
 
 #ifdef SIGBLOCK
@@ -1726,10 +1639,7 @@ I32s tfwrite(ptr, size, n, stream)
  *
  * Returns: error - return from fseek()
  */
-I32s tseek(fp, rpos, mode)
-FILE * fp;
-long rpos;
-int mode;
+I32s tseek(FILE * fp, long rpos, int mode)
 {   int error;
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -1807,8 +1717,7 @@ I8s *fmt;
  * Returns: current time in time_t structure
  *
  */
-time_t tietime(tloc)
-time_t *tloc;
+time_t tietime(time_t *tloc)
 {   time_t rtnval;
 
 #ifdef SIGBLOCK
@@ -1835,9 +1744,7 @@ time_t *tloc;
  * size - size of input line buffer
  *
  */
-I8s *tgets(s, size)
-I8s *s;
-I32s size;
+I8s *tgets(I8s *s, I32s size)
 {   I8s *rtnval;
 
 #ifdef SIGBLOCK
@@ -1865,8 +1772,7 @@ I32s size;
  * Returns: return from fflush()
  *
  */
-I32s tfflush(filhndl)
-FILE *filhndl;
+I32s tfflush(FILE *filhndl)
 {   I32s rtnval=0;
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -1892,11 +1798,7 @@ FILE *filhndl;
  * size - size of encode/decode buffer
  * op - XDR_ENCODE or XDR_DECODE
  */
-void txdrmem_create(xdrs, addr, size, op)
-XDR *xdrs;
-I8s *addr;
-I32u size;
-enum xdr_op op;
+void txdrmem_create(XDR *xdrs, I8s *addr, I32u size, enum xdr_op op)
 {
 
 #ifdef SIGBLOCK
@@ -1923,8 +1825,7 @@ enum xdr_op op;
  * size - size of encode/decode buffer
  * op - XDR_ENCODE or XDR_DECODE
  */
-void txdr_destroy(xdrs)
-XDR *xdrs;
+void txdr_destroy(XDR *xdrs)
 {   
 
 #ifdef SIGBLOCK
@@ -1949,8 +1850,7 @@ XDR *xdrs;
  * xdrs - XDR handle
  * Returns: return from xdr_getpos()
  */
-I32u txdr_getpos(xdrs)
-XDR *xdrs;
+I32u txdr_getpos(XDR *xdrs)
 {   I32u rtnval;
 
 #ifdef SIGBLOCK
@@ -1977,9 +1877,7 @@ XDR *xdrs;
  * nbyte - number of bytes to be written
  *
  */
-I32s twrite(fd, buf, nbyte)
-I32s fd, nbyte;
-char *buf;
+I32s twrite(I32s fd, char *buf, I32s nbyte)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -2005,8 +1903,7 @@ char *buf;
  * fd - file descriptor
  *
  */
-I32s tclose(fd)
-I32s fd;
+I32s tclose(I32s fd)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -2031,8 +1928,7 @@ I32s fd;
  * stream - pointer to FILE structure for given file stream
  * Returns: return from ftell()
  */
-I32s tftell(stream)
-FILE *stream;
+I32s tftell(FILE *stream)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -2058,9 +1954,7 @@ FILE *stream;
  * buf - pointer to stat structure to contain returned status
  * Returns: return from stat() - 0=success, -1=error
  */
-I32s tstat(path, buf)
-char *path;
-struct stat *buf;
+I32s tstat(char *path, struct stat *buf)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -2087,9 +1981,7 @@ struct stat *buf;
  * nbyte - number of bytes to be read
  * Return: return from read() - number of bytes read
  */
-I32s tread(fd, buf, nbyte)
-I32s fd, nbyte;
-I8s *buf;
+I32s tread(I32s fd, I8s *buf, I32s nbyte)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -2113,8 +2005,7 @@ I8s *buf;
  * path - pathname of given file
  * Returns: return from unlink - 0=success, -1=error
  */
-I32s tunlink(path)
-I8s *path;
+I32s tunlink(I8s *path)
 {   I32s rtnval;
 
 #ifdef SIGBLOCK
@@ -2138,8 +2029,7 @@ I8s *path;
  * fd - given file descriptor
  * Returns: from isatty() - 1=linked to interactive terminal, 0=not linked
  */
-int tisatty(fd)
-int fd;
+int tisatty(int fd)
 {   int rtnval;
 
 #ifdef SIGBLOCK
@@ -2171,11 +2061,11 @@ int fd;
  * tp - pointer to new buffer.
  *
  */
-void *trecalloc(ptr, nsiz, osiz, label)
-    void *ptr;
-    I32u nsiz;                  /* new array size */
-    I32u osiz;                  /* old array size */
-    I32s label;
+void *trecalloc(
+    void *ptr,
+    I32u nsiz, /* new array size */
+    I32u osiz, /* old array size */
+    I32s label)
 {   I8s Fp tp;
     I32u swapsiz = (osiz < nsiz) ? osiz : nsiz;
 
@@ -2188,9 +2078,7 @@ void *trecalloc(ptr, nsiz, osiz, label)
     return (void *) tp;
 }
 
-void porterrmsg(errlbl, errmsg, fatal)
-I32s errlbl,fatal;
-char *errmsg;
+void porterrmsg(I32s errlbl, char *errmsg, I32s fatal)
 {	int sverrno;
 #if !defined(ARGTIE)&&!defined(PROBE)&&!defined(THREADTREE)&&\
     !defined(GENALIGN)&&!defined(SOUPUPDTRC)
@@ -2219,9 +2107,7 @@ char *errmsg;
  * dynarr - pointer to dynamic array structure
  * elsize - dynamic array element size
  */
-void InitDynArr(dynarr, elsize, indir)
-DynArr *dynarr;
-I32s elsize, indir;
+void InitDynArr(DynArr *dynarr, I32s elsize, I32s indir)
 {   memset(dynarr, 0, sizeof(DynArr));
     dynarr->dyna_ctrl.dync_elsize=elsize;
     dynarr->dyna_ctrl.dync_indir=indir;
@@ -2237,9 +2123,8 @@ I32s elsize, indir;
  * memprof1 - memory profile label for main(direct)/pointer(indirect) array
  * memprof2 - memory profile label for structure of indirect array
  */
-I32s AddDynArrEl(dynarr, newelem, allocincr, memprof1, memprof2)
-DynArr *dynarr;
-I32s allocincr, memprof1, newelem, memprof2;
+I32s AddDynArrEl(DynArr *dynarr, I32s newelem, I32s allocincr, I32s memprof1,
+    I32s memprof2)
 {   I32s oldsize, rtnnewelem, alocelmsize;
 
     rtnnewelem=(newelem<0)?(dynarr->dyna_ctrl.dync_elmused):newelem;
@@ -2271,9 +2156,7 @@ I32s allocincr, memprof1, newelem, memprof2;
  * dynarr - pointer to dynamic array
  * memprof - MemProf label
  */
-void FreeDynArr(dynarr, memprof1, memprof2)
-DynArr *dynarr;
-I32s memprof1, memprof2;
+void FreeDynArr(DynArr *dynarr, I32s memprof1, I32s memprof2)
 {   I32s i;
     if(dynarr->dyna_array)
     {   if(dynarr->dyna_ctrl.dync_indir)
@@ -2302,8 +2185,7 @@ I32s memprof1, memprof2;
  * Returns:
  * filhndl - pointer to FILE structure for opened file
  */
-FILE *tfopen(filename, type)
-I8s *filename, *type;
+FILE *tfopen(I8s *filename, I8s *type)
 {   FILE *filhndl;
 
 #ifdef SIGBLOCK
@@ -2330,9 +2212,7 @@ I8s *filename, *type;
  * objp - pointer to I32s structure
  *
  */
-void txdr_I32s(xdrs, objp)
-XDR *xdrs;
-I32s *objp;
+void txdr_I32s(XDR *xdrs, I32s *objp)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -2357,10 +2237,7 @@ I32s *objp;
  *
  * Returns: none
  */
-void thfree(ptr, siz, label)
-    void *ptr;
-    I32s siz;
-    I32s label;
+void thfree(void *ptr, I32s siz, I32s label)
 {
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -2390,11 +2267,11 @@ void thfree(ptr, siz, label)
  * Returns:
  * hp - pointer to new buffer.
  */
-void *threcalloc(ptr, nsiz, osiz, label)
-    void *ptr;
-    I32u nsiz;                  /* new array size */
-    I32u osiz;                  /* old array size */
-    I32s label;
+void *threcalloc(
+    void *ptr,
+    I32u nsiz, /* new array size */
+    I32u osiz, /* old array size */
+    I32s label)
 {
     I8s Hp hp;
 

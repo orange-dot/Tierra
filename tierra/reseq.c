@@ -24,9 +24,7 @@ static int chkspace P_((int c));
 static int chkdigit P_((int c));
 int main P_((int argc, char **argv));
 
-int main(argc, argv)
-int argc;
-char **argv;
+int main(int argc, char **argv)
 {   char buf[BUFLEN];
     FILE *stream;
     int offsetstrt, offsetend, stpflg, linlen, ofst=0, ofstwidth, ofstfnd;
@@ -70,8 +68,7 @@ char **argv;
     return 0;
 }
 
-static int trimline(buf)
-char *buf;
+static int trimline(char *buf)
 {   int linlen;
     char lstchar;
     for(linlen=strlen(&(buf[0]));linlen>0;)
@@ -84,8 +81,7 @@ char *buf;
     return linlen;
 }
 
-static int chkdirective(buf)
-char *buf;
+static int chkdirective(char *buf)
 {   int dirctvflg,i;
     for(i=dirctvflg=0;(buf[i])&&(buf[i]!=';');i++)
         if(buf[i]==':')
@@ -95,8 +91,7 @@ char *buf;
     return dirctvflg;
 }
 
-static int chkcomnt(buf)
-char *buf;
+static int chkcomnt(char *buf)
 {   int cmntflg,i;
     for(i=cmntflg=0;buf[i];i++)
         if(buf[i]==';')
@@ -108,13 +103,11 @@ char *buf;
     return cmntflg;
 }
 
-static int chkspace(c)
-int c;
+static int chkspace(int c)
 {   return ((c==' ')||(c=='\t'))?1:0;
 }
 
-static int chkcodedir(buf)
-char *buf;
+static int chkcodedir(char *buf)
 {   int codedirflg,i;
     for(i=codedirflg=0;(buf[i])&&(buf[i]!=';');i++)
         if(!strcmp(&(buf[i]),CODEDIR))
@@ -126,9 +119,7 @@ char *buf;
     return codedirflg;
 }
 
-static int chkoffset(buf, offsetstrt, offsetend, stpflg)
-char *buf;
-int *offsetstrt, *offsetend, *stpflg;
+static int chkoffset(char *buf, int *offsetstrt, int *offsetend, int *stpflg)
 {   int i,offsetfnd, loopflg;
     for(i=offsetfnd=(*stpflg)=0,loopflg=1;buf[i]&&loopflg;i++)
     {   switch(*stpflg)
@@ -172,7 +163,6 @@ int *offsetstrt, *offsetend, *stpflg;
     return offsetfnd;
 }
 
-static int chkdigit(c)
-int c;
+static int chkdigit(int c)
 {   return ((c>='0')&&(c<='9'))?1:0;
 }

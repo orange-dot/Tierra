@@ -108,7 +108,7 @@ To select the donor for a crossover operation (ideas):
  *
  * Returns:
  */
-void GeneticOps()
+void GeneticOps(void)
 {   MutationOps();
     CrossoverInstSamSiz();
     CrossoverInst();
@@ -127,8 +127,7 @@ void GeneticOps()
  *
  * Returns: pointer to the next cell structure in the slicer queue
  */
-Pcells NextSliceQueue(oc)
-Pcells  oc;
+Pcells NextSliceQueue(Pcells oc)
 {   return &cells[oc->q.n_time.a][oc->q.n_time.i];
 }
 
@@ -138,9 +137,7 @@ Pcells  oc;
  * Returns: pointer to cell structure located "n" places beyond the
  * reference cell (oc) in the slicer queue
  */
-Pcells MoveSliceQueue(oc, n)
-Pcells  oc;
-I32s  n;
+Pcells MoveSliceQueue(Pcells oc, I32s n)
 {   Pcells tc = oc;
 
     n %= NumCells;
@@ -155,8 +152,7 @@ I32s  n;
  * Returns: pointer to randomly selected cell structure.
  *
  */
-Pcells RandomCell(cp)
-Pcells  cp;
+Pcells RandomCell(Pcells cp)
 {
     return MoveSliceQueue(cp, tlrand() % NumCells);
 }
@@ -166,8 +162,7 @@ Pcells  cp;
  *
  * Returns:
  */
-Pcells RandomFecundCell(cp)
-Pcells  cp;
+Pcells RandomFecundCell(Pcells cp)
 {   Pcells tc, start;
 
     start = tc = RandomCell(cp);
@@ -186,7 +181,7 @@ Pcells  cp;
  *
  * Returns:
  */
-void mutate()
+void mutate(void)
 {   I32s i,nclist=0;
     Pcells *clist=NULL;
 
@@ -208,9 +203,7 @@ void mutate()
  *
  * Returns: void
  */
-void mut_site(s, track)
-HpInst s;
-I32s track;
+void mut_site(HpInst s, I32s track)
 {   if (tdrand() < MutBitProp) /* flip bit in instruction */
     {
     s[0] ^= (1 << (tirand() % (I32s) InstBitNum));
@@ -228,7 +221,7 @@ I32s track;
  *
  * Returns:
  */
-void MutationOps()
+void MutationOps(void)
 {   I32s  site, DaughtSize, DaughtGenStart;
 
     while (GenPerDivMut && !(tlrand() % GenPerDivMut))
@@ -247,9 +240,7 @@ void MutationOps()
  * within the requested size tolerance (tol)
  * If a cell of the requested size can not be found, returns NULL
  */
-Pcells FindRandCellOfSize(cp, size, tol)
-Pcells  cp;
-I32s  size, tol;
+Pcells FindRandCellOfSize(Pcells cp, I32s size, I32s tol)
 {   Pcells tc, start;
 
     start = tc = RandomCell(cp);
@@ -261,9 +252,7 @@ I32s  size, tol;
     return tc;
 }
 
-void CopyCode(dest, source, size)
-HpInst  dest, source;
-I32s  size;
+void CopyCode(HpInst dest, HpInst source, I32s size)
 {   I32s  i;
 
     for (i = 0; i < size; i++)
@@ -278,7 +267,7 @@ I32s  size;
  *
  * Returns:
  */
-void CrossoverInstSamSiz()
+void CrossoverInstSamSiz(void)
 {   I32s  CrossPoint, DaughtSize, DaughtGenStart, MateGenStart;
     I32s  MateSize, Siz, Adr1, Adr2;
     Pcells  mp;  /* pointer to mate cell */
@@ -317,9 +306,8 @@ void CrossoverInstSamSiz()
  *
  * Returns:
  */
-HpInst AssembleDaught(NumFrag, Adr1, Siz1,
-    Adr2, Siz2, Adr3, Siz3)
-I32s  NumFrag, Adr1, Siz1, Adr2, Siz2, Adr3, Siz3;
+HpInst AssembleDaught(I32s NumFrag, I32s Adr1, I32s Siz1, I32s Adr2, I32s Siz2,
+    I32s Adr3, I32s Siz3)
 {   I32s  DaughtSiz;
     HpInst  daught;
 
@@ -342,8 +330,8 @@ I32s  NumFrag, Adr1, Siz1, Adr2, Siz2, Adr3, Siz3;
  *
  * Returns: 0 on success, 1 on failure
  */
-I32s SharedGenOps(NumFrag, Adr1, Siz1, Adr2, Siz2, Adr3, Siz3)
-I32s NumFrag, Adr1, Siz1, Adr2, Siz2, Adr3, Siz3;
+I32s SharedGenOps(I32s NumFrag, I32s Adr1, I32s Siz1, I32s Adr2, I32s Siz2,
+    I32s Adr3, I32s Siz3)
 {   I32s  NDaughtGenSize, ODaughtGenStart, ODaughtDataSize, NDaughtCellSize;
     I32s  GenSpace, ODaughtGenSize, NGenSiz, MovOffMin, MovOffMax;
     I32s  Thresh, mov_daught;
@@ -422,7 +410,7 @@ I32s NumFrag, Adr1, Siz1, Adr2, Siz2, Adr3, Siz3;
  *
  * Returns:
  */
-void InsertionInst()
+void InsertionInst(void)
 {   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
     I32s  Siz3, Adr3, MateGenStart, MateGenSize, InsOff;
     I32s  MateChunkStart, MateChunkSize;
@@ -484,7 +472,7 @@ void InsertionInst()
  *
  * Returns:
  */
-void DeletionInst()
+void DeletionInst(void)
 {   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
     I32s  DelSiz, DelOff;
 
@@ -518,7 +506,7 @@ void DeletionInst()
  *
  * Returns:
  */
-void CrossoverInst()
+void CrossoverInst(void)
 {   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
     I32s  DCrossPoint, MCrossPoint, MateGenStart, MateSize;
     Pcells  mp;  /* pointer to mate cell */
@@ -565,8 +553,7 @@ void CrossoverInst()
  *
  * Returns:
  */
-I32s IsNop(inst)
-HpInst  inst;
+I32s IsNop(HpInst inst)
 {   if (*inst == Nop0 || *inst == Nop1)
         return 1;
     return 0;
@@ -586,8 +573,7 @@ HpInst  inst;
  *
  * Returns: the number of segments
  */
-I32s CountSegments(Adr, Siz)
-I32s  Adr, Siz;
+I32s CountSegments(I32s Adr, I32s Siz)
 {   I32s    i, NumSegs = 0, IsTempl = 1, stop;
     HpInst  site;
 
@@ -624,8 +610,7 @@ I32s  Adr, Siz;
  * Returns: offset into soup of the start of segment N of cell tc
  * includes the starting template, if there is one
  */
-I32s FindStartSegN(Adr, Siz, SegN)
-I32s  Adr, Siz, SegN;
+I32s FindStartSegN(I32s Adr, I32s Siz, I32s SegN)
 {   I32s    NumSegs = 1, IsTempl = 1, stop;
     HpInst  site;
 
@@ -664,8 +649,7 @@ I32s  Adr, Siz, SegN;
  * Returns: offset into soup of the end of segment N of the "cell"
  * not including the terminating template
  */
-I32s FindEndSegN(Adr, Siz, SegN)
-I32s  Adr, Siz, SegN;
+I32s FindEndSegN(I32s Adr, I32s Siz, I32s SegN)
 {   I32s    NumSegs = 1, IsTempl = 1, stop;
     HpInst  site;
 
@@ -706,7 +690,7 @@ I32s  Adr, Siz, SegN;
  *
  * Returns:
  */
-void DeletionSeg()
+void DeletionSeg(void)
 {   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
     I32s  DelSiz, DelOff, ODaughtNumSegs;
     I32s  DelNumSeg, DelOffSeg, ODaughtGenEnd;
@@ -764,7 +748,7 @@ void DeletionSeg()
  *
  * Returns:
  */
-void InsertionSeg()
+void InsertionSeg(void)
 {   I32s  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Siz3, Adr1, Adr2, Adr3;
     I32s  MateGenStart, MChunkNumSegs;
     I32s  ODaughtNumSegs, DCrossSeg, MateGenSize, MateNumSegs, MChunkStartSeg;
@@ -838,7 +822,7 @@ void InsertionSeg()
  *
  * Returns:
  */
-void CrossoverSeg()
+void CrossoverSeg(void)
 {   I32s  ODaughtGenStart, ODaughtGenSize, ODaughtNumSegs;
     I32s  Siz1, Siz2, Adr1, Adr2;
     I32s  MateGenStart, DCrossSeg;

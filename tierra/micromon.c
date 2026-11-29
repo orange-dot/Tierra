@@ -19,7 +19,7 @@
 /*************************************/
 /* Clear step debugger break point   */
 /*************************************/
-void GoBrkClr()
+void GoBrkClr(void)
 {   if (BrkTrapCondBuf.curbrkdat.BrkSet)
     {   switch (BrkTrapCondBuf.curbrkdat.TrapType)
         {   case BRKTYP_GIVENGEN_OFFSET:
@@ -56,7 +56,7 @@ void GoBrkClr()
  * SavBrkDat - copy break trap parameters for reuse by
  *             break trap repeat
  */
-void SavBrkDat()
+void SavBrkDat(void)
 {   BrkTrapCondBuf.savbrkdat=BrkTrapCondBuf.curbrkdat;
 }
 
@@ -69,10 +69,7 @@ void SavBrkDat()
  * thrdid - track cpu with given threadid
  *
  */
-void TrkCPU(cp, newcpu, thrdid)
-    Pcells cp;
-    I32s newcpu, thrdid;
-
+void TrkCPU(Pcells cp, I32s newcpu, I32s thrdid)
 {   TrkCell(cp);
     BrkTrapCondBuf.NewCpuI=-1;
     if(newcpu)
@@ -92,7 +89,7 @@ void TrkCPU(cp, newcpu, thrdid)
 /*
  * UnTrkCPU - stop any cpu tracking
  */
-void UnTrkCPU()
+void UnTrkCPU(void)
 {
     BrkTrapCondBuf.curbrkdat.MicroCpuI = -1;
 }
@@ -102,15 +99,14 @@ void UnTrkCPU()
  *
  * cp - pointer to given cell
  */
-void TrkCell(cp)
-    Pcells cp;
+void TrkCell(Pcells cp)
 {   BrkTrapCondBuf.curbrkdat.MicroSlice = cp;
 }
 
 /*
  * UnTrkCell - stop cell tracking by debugger
  */
-void UnTrkCell()
+void UnTrkCell(void)
 {   BrkTrapCondBuf.curbrkdat.MicroSlice = 0;
     UnTrkCPU();
 }
@@ -125,9 +121,7 @@ void UnTrkCell()
  * returns : I32s value for break trap parameter
  *           *abortflag - 1 = entry aborted
  */
-I32s EnterLongVal(promptline, prompttext, abortflag)
-    I32s promptline, *abortflag;
-    char *prompttext;
+I32s EnterLongVal(I32s promptline, char *prompttext, I32s *abortflag)
 {   int scanfrtn;
     I32s rtnlongint;
 #ifdef SIGBLOCK
@@ -177,9 +171,7 @@ I32s EnterLongVal(promptline, prompttext, abortflag)
  * returns : floating point value for break trap parameter
  *           *abortflag - 1 = entry aborted
  */
-double EnterFloatVal(promptline, prompttext, abortflag)
-    I32s promptline, *abortflag;
-    char *prompttext;
+double EnterFloatVal(I32s promptline, char *prompttext, I32s *abortflag)
 {   int scanfrtn;
     double rtnfloatval;
 #ifdef SIGBLOCK
@@ -230,9 +222,8 @@ double EnterFloatVal(promptline, prompttext, abortflag)
  * returns : GlIndex structure for break trap parameter
  *           *abortflag - 1 = entry aborted
  */
-GlIndex EnterGenotype(promptline, prompttext, abortflag, genchk)
-I32s promptline, *abortflag, genchk;
-char *prompttext;
+GlIndex EnterGenotype(I32s promptline, char *prompttext, I32s *abortflag,
+    I32s genchk)
 {   char gen[4];
     I32s size;
     int scanfrtn;
@@ -319,7 +310,7 @@ char *prompttext;
  */
 #ifdef MICRO
 
-void GoMicroToggle()
+void GoMicroToggle(void)
 {
     GoBrkClr();
     if (MC_step == -1L)
@@ -348,7 +339,7 @@ void GoMicroToggle()
 /*             repeat break trap     */
 /*             settings              */
 /*************************************/
-void GoBrkMenu()
+void GoBrkMenu(void)
 {   I8s answer;
 
     tsprintf((char *)(&(Fbuf[0])),
@@ -381,7 +372,7 @@ void GoBrkMenu()
 /*************************************/
 /* GoBrkSet - Break Set Menu         */
 /*************************************/
-void GoBrkSet()
+void GoBrkSet(void)
 {   int menuopt, abortflag, menuline, scanfrtn;
     char *menutitles[15];
 #ifdef SIGBLOCK
@@ -526,8 +517,7 @@ void GoBrkSet()
  * cp - pointer to cell to be tracked if any
  *
  */
-void Micro_Spy(cp)
-    Pcells cp;
+void Micro_Spy(Pcells cp)
 {   I32s tlog;
     I8s cc;
     I32s MicroSpyLoop;
@@ -650,10 +640,8 @@ void Micro_Spy(cp)
  *    hostbuf5
  *    hostbuf6
  */
-void DisplayHostCell(cp, hostbuf1, hostbuf2, hostbuf3, hostbuf4,
-    hostbuf5, hostbuf6)
-    Pcells cp;
-    char *hostbuf1, *hostbuf2, *hostbuf3, *hostbuf4, *hostbuf5, *hostbuf6;
+void DisplayHostCell(Pcells cp, char *hostbuf1, char *hostbuf2, char *hostbuf3,
+    char *hostbuf4, char *hostbuf5, char *hostbuf6)
 {   int hostbuflen;
     char hostbuf2a[20], hostbuf3a[10], hostbuf4a[7];
 
@@ -689,9 +677,8 @@ void DisplayHostCell(cp, hostbuf1, hostbuf2, hostbuf3, hostbuf4,
  *    hostbuf2
  *    hostbuf3
  */
-void ViewSoupHost(soupviewaddr, hostbuf1, hostbuf2, hostbuf3)
-    I32s soupviewaddr;
-    char *hostbuf1, *hostbuf2, *hostbuf3;
+void ViewSoupHost(I32s soupviewaddr, char *hostbuf1, char *hostbuf2,
+    char *hostbuf3)
 {   Pcells scncp;
     I32s hosttype, hostoffset;
 
@@ -747,8 +734,7 @@ void ViewSoupHost(soupviewaddr, hostbuf1, hostbuf2, hostbuf3)
  * DebugDisplay - display debugger screen for given cell
  * cp - pointer to cell
  */
-void DebugDisplay(cp)
-    Pcells cp;
+void DebugDisplay(Pcells cp)
 {   I8s off_char = ' ', d_data[80];
     char hostbuf1[30];
     char hostbuf2[30];
@@ -1077,8 +1063,7 @@ void DebugDisplay(cp)
  * BrkTrapCondBuf.curbrkdat.BrkFnd = 0 - break trap condition not found
  *                                   1 - "     "    "         found
  */
-int ChkBrk(cp)
-    Pcells cp;
+int ChkBrk(Pcells cp)
 {   I32s waitforbrk, hosttype, off_int;
     Pcells hostcp;
 
@@ -1252,7 +1237,7 @@ int ChkBrk(cp)
  * BrkTrapCondBuf.curbrkdat.BrkFnd = 0 - break trap condition not found
  *                                   1 - "     "    "         found
  */
-void ChkBrkBd()
+void ChkBrkBd(void)
 {   double curavg, dlta_avg, dlta_pct;
 
     if (BrkTrapCondBuf.curbrkdat.BrkSet)
@@ -1285,8 +1270,7 @@ void ChkBrkBd()
  * returns : event - Event structure
  *
  */
-Event Str2Event(eventbuf)
-char *eventbuf;
+Event Str2Event(char *eventbuf)
 {   Event event;
     int numlen, mlen;
     char mbuf[10];
@@ -1328,7 +1312,7 @@ char *eventbuf;
 /*
  * RclBrkDat - restore previous break trap data for break trap repeat
  */
-void RclBrkDat()
+void RclBrkDat(void)
 {   I32s result1, svBrkSet;
     Event result;
 
@@ -1393,9 +1377,7 @@ void RclBrkDat()
  *                     1 - adult
  *                     2 - daughter
  */
-Pcells FindHost(soupaddr, hosttype)
-    I32s soupaddr;
-    I32s *hosttype;
+Pcells FindHost(I32s soupaddr, I32s *hosttype)
 {   Pcells scncp;
     I32s hostend, daughtend;
 
@@ -1427,7 +1409,7 @@ Pcells FindHost(soupaddr, hosttype)
 /*
  * GoRepeatBrk - Repeat previous break trap setting
  */
-void GoRepeatBrk()
+void GoRepeatBrk(void)
 {   GoBrkClr();
     if (BrkTrapCondBuf.savbrkdat.BrkSet)
     {   MC_step = 1;
@@ -1445,7 +1427,7 @@ void GoRepeatBrk()
  *
  * returns: soupviewstrt - global
  */
-void ViewSoupStartAddr()
+void ViewSoupStartAddr(void)
 {   I32s tsoupviewstrt;
     I32s abortflag;
 
@@ -1484,7 +1466,7 @@ void ViewSoupStartAddr()
 /*
  * DisplaySoupPage - display soup memory page for debugger soup view screen
  */
-void DisplaySoupPage()
+void DisplaySoupPage(void)
 {
 
     I32s soupviewaddr, maxviewstrt;
@@ -1542,7 +1524,7 @@ void DisplaySoupPage()
  * return: avgpoprng - average pop over size range
  *
  */
-double CalcAvgPopSizRng()
+double CalcAvgPopSizRng(void)
 {   int i, j;
     I32s totsizpoprng, totsizcntrng;
     double avgpoprng;
@@ -1599,8 +1581,7 @@ double CalcAvgPopSizRng()
  * cp - cell to be displayed in step mode
  *
  */
-void DbgDisplCtrl(cp)
-    Pcells cp;
+void DbgDisplCtrl(Pcells cp)
 {   char cc;
     I32s loopflag=0,viewsouplines=LINES-(PLN_Y+VIEWSOUPHDRLINES+1);
 
@@ -1708,8 +1689,7 @@ void DbgDisplCtrl(cp)
  *          0 - event1 = event2
  *          1 - event1 > event2
  */
-int CmpEvents(event1, event2)
-Event event1, event2;
+int CmpEvents(Event event1, Event event2)
 {   int eventcmpcd;
 
     if ((event1.m) < (event2.m))
@@ -1733,8 +1713,7 @@ Event event1, event2;
  *
  * cp - pointer to cell to be disassembled
  */
-void DisasmMenu(cp)
-    Pcells cp;
+void DisasmMenu(Pcells cp)
 {   int menuline, menuopt, abortflag;
     char *menutitles[5];
     int scanfrtn;
@@ -1821,9 +1800,7 @@ void DisasmMenu(cp)
  * lineoffset - offset relative to MSG_Y at which to start dialog prompts
  *
  */
-void Disasm_Creature(cp, lineoffset)
-Pcells cp;
-I32s lineoffset;
+void Disasm_Creature(Pcells cp, I32s lineoffset)
 {   I32s tarpt, abortflag, curlineoffset, dtlrpt;
     char curorig, ynspec, file[80], sumdtl;
     I32s gidx;
@@ -1880,8 +1857,7 @@ I32s lineoffset;
  *
  * lineoffset - offset relative to MSG_Y at which to start dialog prompts
  */
-void Disasm_SpecGenome(lineoffset)
-I32s lineoffset;
+void Disasm_SpecGenome(I32s lineoffset)
 {   GlIndex tmpgen;
     I32s tarpt, abortflag, curlineoffset, dtlrpt,n;
     char ynspec, file[80], sumdtl;
@@ -1981,8 +1957,7 @@ I32s lineoffset;
  *
  * lineoffset - offset relative to MSG_Y at which to start dialog prompts
  */
-void Disasm_Resident(lineoffset)
-I32s lineoffset;
+void Disasm_Resident(I32s lineoffset)
 {   I32s disasmaddr, tarpt, abortflag, curlineoffset;
     I32s hosttype, dtlrpt, loopflag;
     Pcells rescp;
@@ -2114,8 +2089,7 @@ I32s lineoffset;
  *
  * lineoffset - offset relative to MSG_Y at which to start dialog prompts
  */
-void Disasm_ThrdAnaDatRdy(lineoffset)
-I32s lineoffset;
+void Disasm_ThrdAnaDatRdy(I32s lineoffset)
 {   GList *tgl;
     char sumdtl;
     I32s dtlrpt, abortflag, curlineoffset;
@@ -2167,9 +2141,7 @@ I32s lineoffset;
  *                     t - temporary genotypes
  *                     b - both permanent and temporary genotypes
  */
-char PermTempBothSpec(lineoffset, speclbl, abortflag)
-    I32s lineoffset, *abortflag;
-    char *speclbl;
+char PermTempBothSpec(I32s lineoffset, char *speclbl, I32s *abortflag)
 {   int loopflag;
     char permtemp;
 
@@ -2225,9 +2197,7 @@ char PermTempBothSpec(lineoffset, speclbl, abortflag)
  *          ynspec - 'y' - yes
  *                   'n' - no
  */
-char YNSpec(line, col, prompt, abortflag)
-I32s line, col, *abortflag;
-    char *prompt;
+char YNSpec(I32s line, I32s col, char *prompt, I32s *abortflag)
 {   int loopflag;
     char ynspec;
 
@@ -2275,8 +2245,7 @@ I32s line, col, *abortflag;
  *          cospec - 'c' - current
  *                   'o' - original
  */
-char CurrOrigSpec(lineoffset, abortflag)
-I32s lineoffset, *abortflag;
+char CurrOrigSpec(I32s lineoffset, I32s *abortflag)
 {   int loopflag;
     char cospec;
 
@@ -2324,8 +2293,7 @@ I32s lineoffset, *abortflag;
  * returns: *abortflag - 0 - entry not aborted
  *                       1 - entry aborted
  */
-char SummDtlSpec(lineoffset, abortflag)
-I32s lineoffset, *abortflag;
+char SummDtlSpec(I32s lineoffset, I32s *abortflag)
 {   int loopflag;
     char sdspec;
 
@@ -2374,9 +2342,7 @@ I32s lineoffset, *abortflag;
  * returns: permtempfnd - 0 - specified kind of genotype not found
  *                        1 - "         "    "  "        found
  */
-int ChkPermTemp(permtempsub, cp)
-    int permtempsub;
-    Pcells cp;
+int ChkPermTemp(int permtempsub, Pcells cp)
 {   int permtempfnd;
 
     permtempfnd = 0;
@@ -2411,8 +2377,7 @@ int ChkPermTemp(permtempsub, cp)
  *          szclsgn - 's' - size class
  *                    'g' - genotype
  */
-I8s SzClsGenSpec(promptline, abortflag)
-I32s promptline, *abortflag;
+I8s SzClsGenSpec(I32s promptline, I32s *abortflag)
 {   I32s loopflag;
     I8s szclsgn;
 
@@ -2459,7 +2424,7 @@ I32s promptline, *abortflag;
 /*************************************/
 /* Given Genotype / Offset           */
 /*************************************/
-void Brk_GivenGen_Offset()
+void Brk_GivenGen_Offset(void)
 {   GlIndex brkgen;
     I32s offset=0;
     I32s abortflag;
@@ -2499,7 +2464,7 @@ void Brk_GivenGen_Offset()
 /*************************************/
 /* Current cell/offset               */
 /*************************************/
-void Brk_CurCell_Offset()
+void Brk_CurCell_Offset(void)
 {   I32s offset;
     I32s abortflag;
     char thrdtrk;
@@ -2550,7 +2515,7 @@ void Brk_CurCell_Offset()
 /*************************************/
 /* Absolute Time (Instr Exec)        */
 /*************************************/
-void Brk_AbsTimeInst()
+void Brk_AbsTimeInst(void)
 {   Event stoptime;
     I32s abortflag;
 
@@ -2605,7 +2570,7 @@ void Brk_AbsTimeInst()
 /*************************************/
 /* Time Interval (Instr Exec)        */
 /*************************************/
-void Brk_IntrvlTimeInst()
+void Brk_IntrvlTimeInst(void)
 {   Event stoptime, intervaltime;
     I32s abortflag;
 
@@ -2659,7 +2624,7 @@ void Brk_IntrvlTimeInst()
 /*************************************/
 /* Given Parasite / Given Host       */
 /*************************************/
-void Brk_GivenParaGivenHost()
+void Brk_GivenParaGivenHost(void)
 {   GlIndex para_gen, host_gen;
     I32s abortflag;
 
@@ -2699,7 +2664,7 @@ void Brk_GivenParaGivenHost()
 /*************************************/
 /* Pct Chg in Population             */
 /*************************************/
-void Brk_PctChgPop()
+void Brk_PctChgPop(void)
 {   I32s abortflag;
     I32s lowlim=0, hilim=0;
     double pctchg=0;
@@ -2786,7 +2751,7 @@ void Brk_PctChgPop()
 /*************************************/
 /* Any Parasite / Any Host / Time    */
 /*************************************/
-void Brk_AnyParaAnyHostTime()
+void Brk_AnyParaAnyHostTime(void)
 {   Event begtime;
     I32s abortflag;
     char permtemp[2];
@@ -2839,7 +2804,7 @@ void Brk_AnyParaAnyHostTime()
 /*************************************/
 /* Any Genotype / Given Time         */
 /*************************************/
-void Brk_AnyGenGivenTime()
+void Brk_AnyGenGivenTime(void)
 {   Event begtime;
     I32s abortflag;
     char permtemp=0;
@@ -2891,7 +2856,7 @@ void Brk_AnyGenGivenTime()
 /*************************************/
 /* Given Parasite / Any Host         */
 /*************************************/
-void Brk_GivenParaAnyHost()
+void Brk_GivenParaAnyHost(void)
 {   GlIndex para_gen;
     I32s abortflag;
     char permtemp=0;
@@ -2929,7 +2894,7 @@ void Brk_GivenParaAnyHost()
 /*************************************/
 /* Any Parasite / Given Host         */
 /*************************************/
-void Brk_AnyParaGivenHost()
+void Brk_AnyParaGivenHost(void)
 {   GlIndex host_gen;
     I32s abortflag;
     char permtemp;
@@ -2966,7 +2931,7 @@ void Brk_AnyParaGivenHost()
 /*************************************/
 /* Any Genotype / Size Range         */
 /*************************************/
-void Brk_AnyGenSizeRange()
+void Brk_AnyGenSizeRange(void)
 {   I32s abortflag, lowlim=0, hilim=0, offset=0, trkthrdid=0;
     char permtemp=0, thrdtrk;
 
@@ -3055,7 +3020,7 @@ void Brk_AnyGenSizeRange()
 /*************************************/
 /* Any Parasite / Host Size Range    */
 /*************************************/
-void Brk_AnyPara_HostSizeRange()
+void Brk_AnyPara_HostSizeRange(void)
 {   I32s abortflag;
     I32s lowlim, hilim=0;
     char permtemp[2];
@@ -3122,7 +3087,7 @@ void Brk_AnyPara_HostSizeRange()
 /*************************************/
 /* Any Host / Parasite Size Range    */
 /*************************************/
-void Brk_AnyHost_ParaSizeRange()
+void Brk_AnyHost_ParaSizeRange(void)
 {   I32s abortflag, lowlim, hilim=0;
     char permtemp[2];
 
@@ -3188,7 +3153,7 @@ void Brk_AnyHost_ParaSizeRange()
 /*************************************/
 /* thread analysis data ready        */
 /*************************************/
-void Brk_ThrdAnaDatRdy()
+void Brk_ThrdAnaDatRdy(void)
 {   GlIndex brkgen;
     I32s abortflag, sizecls=0;
     I8s szclsgn;
@@ -3257,9 +3222,7 @@ void Brk_ThrdAnaDatRdy()
  * regcol - display buffer for special register type
  * regno - register number
  */
-void MrkSpecRegCol(regcol, regno)
-char *regcol;
-int regno;
+void MrkSpecRegCol(char *regcol, int regno)
 {
    int i;
 
@@ -3293,8 +3256,7 @@ int regno;
  *
  * cp - pointer to cell to be displayed by debugger
  */
-void DispDebuggerScrn(cp)
-Pcells cp;
+void DispDebuggerScrn(Pcells cp)
 {   if(!dbgdisptype)
         DebugDisplay(cp);
     else

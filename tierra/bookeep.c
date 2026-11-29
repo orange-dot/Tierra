@@ -20,9 +20,7 @@
  *
  * Returns:
  */
-void DivideBookeep(mc, nc, eject)
-Pcells mc, nc;
-I32s eject;
+void DivideBookeep(Pcells mc, Pcells nc, I32s eject)
 {   I8s same = 0;
     I32s flag;
 
@@ -101,8 +99,8 @@ I32s eject;
  *     cr - cell to be reaped
  */
 
-void ReapBookeep(cr)
-    Pcells cr;                  /* cell to be reaped */
+void ReapBookeep(
+    Pcells cr) /* cell to be reaped */
 {   I32s  i, j;
 
     OutDisk((I32s) 'd', cr->d.gen.size, cr->d.gen.label);
@@ -160,9 +158,7 @@ void ReapBookeep(cr)
  *     instrflg - instruction currently executing
  *                (0 = no, non-zero = yes)
  */
-void MutBookeep(i,instrflg,clist,nclist)
-I32s i, instrflg, *nclist;
-Pcells **clist;
+void MutBookeep(I32s i, I32s instrflg, Pcells **clist, I32s *nclist)
 {   I8s md;
     Pcells cm;                  /* cell to be mutated */
 
@@ -202,9 +198,7 @@ Pcells **clist;
         cm->d.nonslfmut=1;
 }
 
-void CellMutBookeep(clist,nclist)
-Pcells *clist;
-I32s nclist;
+void CellMutBookeep(Pcells *clist, I32s nclist)
 {   I32s i,flag;
     for(i=0;i<nclist;i++)
     {   ReapGenBook(clist[i],1);
@@ -235,9 +229,7 @@ I32s nclist;
  *     size - size of creature
  *     label - genotype label
  */
-void OutDisk(bd, size, label)
-I32s bd, size;
-I8s label[4];
+void OutDisk(I32s bd, I32s size, I8s label[4])
 {   I32s ttime;
 
     if (DiskOut)
@@ -319,7 +311,7 @@ I8s label[4];
  *         update map files on disk
  */
 
-void stats()
+void stats(void)
 {   if (GeneBnker)
     {   if (reaped)
         {   GBGarbageCollect();
@@ -349,7 +341,7 @@ void stats()
  *        initialize data collection variables for 
  *           next million instruction interval
  */
-void plan()
+void plan(void)
 {   I32s OClock;
 
     OClock = TierraClock;
@@ -390,7 +382,7 @@ void plan()
  *
  * Returns: void
  */
-void CalcTimeSoup()
+void CalcTimeSoup(void)
 {   Event TimeSince; /* dummy variable, not used */
     double AvgBD, dt;
     Pcells cr;
@@ -450,7 +442,7 @@ void CalcTimeSoup()
  *
  */
 
-void CalcAverages()             /* call this function only on Tierra nodes */
+void CalcAverages(void) /* call this function only on Tierra nodes */
 {   I32s tNumCells = 0, ar, ci;
     Pcells tc;                  /* temporary cell pointer */
 
@@ -484,7 +476,7 @@ void CalcAverages()             /* call this function only on Tierra nodes */
  *
  * Returns: void
  */
-void CalcSoupStats()
+void CalcSoupStats(void)
 {   I32s lsiz_sl = 1, flag;
     SList Fp Fp lsl;
 
@@ -502,9 +494,7 @@ void CalcSoupStats()
  *
  * Returns: void
  */
-void CalcGBStats(lsl, lsiz_sl)
-SList Fp Fp lsl;
-I32s lsiz_sl;
+void CalcGBStats(SList Fp Fp lsl, I32s lsiz_sl)
 {   I32s si, gi, pop, mem, tNumCells;
     Pgl pgl;
 
@@ -559,9 +549,7 @@ I32s lsiz_sl;
  *     lsiz_sl - size of SList pointer array
  *
  */
-void CalcGBMaxes(lsl, lsiz_sl)
-    SList Fp Fp lsl;
-    I32s lsiz_sl;
+void CalcGBMaxes(SList Fp Fp lsl, I32s lsiz_sl)
 {   I32s si, gi, pop, mem;
     Pgl pgl;
 
@@ -596,9 +584,7 @@ void CalcGBMaxes(lsl, lsiz_sl)
  *     lsiz_sl - pointer to size of SList pointer array
  *
  */
-void FreeGB(lsl, lsiz_sl)
-    SList Fp Fp Fp lsl;
-    I32s *lsiz_sl;
+void FreeGB(SList Fp Fp Fp lsl, I32s *lsiz_sl)
 {   I32s si;
     I32s gi;
     Pgl tgl;
@@ -676,9 +662,7 @@ void FreeGB(lsl, lsiz_sl)
  *                tgl->bits field, otherwise preserve it.
  *
  */
-SList Fp Fp MkGBFromSoup(lsiz_sl, lsl, flag)
-    I32s *lsiz_sl, flag;
-    SList Fp Fp Fp lsl;
+SList Fp Fp MkGBFromSoup(I32s *lsiz_sl, SList Fp Fp Fp lsl, I32s flag)
 {   I32s si, ar, ci, i, tNumCells=0;
     I32s gi;
     Pgl tgl;
@@ -827,7 +811,7 @@ SList Fp Fp MkGBFromSoup(lsiz_sl, lsl, flag)
  *
  */
 
-void CellsGarbageCollect()
+void CellsGarbageCollect(void)
 {   I32s ar, ci;
     I8s LInUse = 0, PInUse = 0;
     Pcells tc;                  /* temporary cell pointer */
@@ -911,10 +895,10 @@ void CellsGarbageCollect()
  *    *hoffset - offset relative to host start
  *
  */
-I32u WhoIs(cp, target, hoffset)
-    Pcells Fp cp;               /* pointer to pointer to cell */
-    I32s target;
-    I32s *hoffset;
+I32u WhoIs(
+    Pcells Fp cp, /* pointer to pointer to cell */
+    I32s target,
+    I32s *hoffset)
 {   I32s mmp=ce->mm.p;
     I32s mdp=ce->md.p;
     I32s mds=ce->md.s;
@@ -971,9 +955,7 @@ I32u WhoIs(cp, target, hoffset)
  *           1 - genomes are identical
  *
  */
-I8s IsSameGen(size, g1, g2)     /* compare two genomes */
-    I32s size;
-    FpInst g1, g2;
+I8s IsSameGen(I32s size, FpInst g1, FpInst g2) /* compare two genomes */
 {   I32s i;
 
     for (i = 0; i < size; i++)
@@ -990,7 +972,7 @@ I8s IsSameGen(size, g1, g2)     /* compare two genomes */
  *                     "put" buffer size
  *                     daughter memory size
  */
-void AdjCtrlVars()              /* adjust control variables */
+void AdjCtrlVars(void) /* adjust control variables */
 {   CalcFlawRates();
     if (JmpSouTra)
         RateJmpSou = (I32s) (2 * JmpSouTra * AverageSize);
@@ -1007,7 +989,7 @@ void AdjCtrlVars()              /* adjust control variables */
  * AdjCtrlVars - for next million instruction interval, update 
  *                  flaw and mutation rates
  */
-void CalcFlawRates()
+void CalcFlawRates(void)
 {   I32s pop_gen_time;
     double prob_of_hit;
 
