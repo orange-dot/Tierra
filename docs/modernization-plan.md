@@ -15,7 +15,11 @@ Status: draft, 2026-11-29.
   The resume check found two checkpoint defects in V6.02, K1 and K2
   (step 7). Until they exist, the reference can only be reproduced by
   hand from local runs, and a clean checkout cannot check itself.
-- Phases 1-9 have not started.
+- **Phase 1 is complete** (2026-11-29). Steps 1-6 removed the other
+  platforms, the bundled XDR, Beagle, network Tierra, the curses frontend
+  and the diploid branches. Every commit passed G1, and the resume gate
+  gives the V6.02 results (K1, K2). The details are in `CHANGES.md`.
+- Phases 2-9 have not started.
 
 This is an altered version of Tierra V6.02 (Copyright (c) 1990-2004
 Thomas S. Ray). See [Licensing](#licensing) for how the changes are
@@ -527,8 +531,8 @@ regression apart from a format regression.
 ### 2a. Meson around the existing sources
 
 - Meson builds the current unity sources (`tie_inc.c`, `arg_inc.c` and
-  the analysis tools' `*_inc.c`) unchanged. It still uses rpcgen,
-  libtirpc and the compat shim.
+  the analysis tools' `*_inc.c`) unchanged. It still uses rpcgen and
+  libtirpc. The `<termio.h>` shim is already gone (end of Phase 1).
 - Options: `debug` (the default, which matches the reference flags) and
   `release` (`-O2`).
 - `-ffp-contract=off` stays explicit in every configuration (see

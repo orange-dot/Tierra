@@ -50,15 +50,16 @@ Newer toolchains (GCC 14+, glibc without SunRPC or `<termio.h>`) break the
 plain `./configure && make` above. On Fedora 44 (GCC 16):
 
 ```sh
-sudo dnf install -y gcc make ncurses-devel libXt-devel libXaw-devel libtirpc-devel rpcgen
+sudo dnf install -y gcc make libXt-devel libXaw-devel libtirpc-devel rpcgen
 ./build-fedora.sh
 ```
 
 The script builds `tierra/`. It compiles with `-std=gnu89` and `-DSHADOW`
-(needed by instruction set 1), takes XDR from libtirpc, and adds a
-`<termio.h>` shim from `compat/`. All changes against V6.02 are listed in
-`CHANGES.md`. Avoid `make clean`, because it deletes the tracked rpcgen
-outputs. See the comments in `build-fedora.sh`. Run Tierra as shown above.
+(needed by instruction set 1) and takes XDR from libtirpc. `libXt` and
+`libXaw` are for `threadtree`, the X11 thread-tree viewer. All changes
+against V6.02 are listed in `CHANGES.md`. Avoid `make clean`, because it
+deletes the tracked rpcgen outputs. See the comments in `build-fedora.sh`.
+Run Tierra as shown above.
 
 ## Running Tierra (Video)
 

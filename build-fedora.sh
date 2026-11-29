@@ -1,6 +1,7 @@
 #!/bin/sh
-# Local build of tierra/ on Fedora 44 (GCC 16, glibc without SunRPC/termio).
-# Needs: gcc make ncurses-devel libXt-devel libXaw-devel libtirpc-devel rpcgen
+# Local build of tierra/ on Fedora 44 (GCC 16, glibc without SunRPC).
+# Needs: gcc make libXt-devel libXaw-devel libtirpc-devel rpcgen
+# (libXt and libXaw for threadtree, the X11 thread-tree viewer)
 #
 #   -std=gnu89          K&R-era code and autoconf 2.13 tests (implicit int)
 #   -DSHADOW            shadow registers (configur.h leaves it commented out).
@@ -8,7 +9,6 @@
 #                       other sets the results are bit-identical to a build
 #                       without it (Phase 0, 2026-11-29). This is the
 #                       reference build.
-#   -I compat           <termio.h> shim, see compat/termio.h
 #   tirpc               <rpc/xdr.h> and XDR routines moved out of glibc
 #   ac_cv_type_*=yes    configure would otherwise add -Dbool_t=int
 #                       -Denum_t=int, which clashes with tirpc typedefs
@@ -31,7 +31,7 @@
 set -eu
 root=$(cd "$(dirname "$0")" && pwd)
 ploidy=${PLOIDY:-1}
-cc="gcc -std=gnu89 -DSHADOW ${EXTRA_CFLAGS:-} -I$root/compat $(pkg-config --cflags libtirpc)"
+cc="gcc -std=gnu89 -DSHADOW ${EXTRA_CFLAGS:-} $(pkg-config --cflags libtirpc)"
 tirpc_libs=$(pkg-config --libs libtirpc)
 
 if [ $# -ge 1 ]; then

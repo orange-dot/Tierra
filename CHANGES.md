@@ -13,9 +13,10 @@ Phase 1 entries change them (see "Scope cut").
 ## Build (fedora-build branch)
 
 - `build-fedora.sh` builds V6.02 with GCC 16 and current glibc:
-  `-std=gnu89`, libtirpc for XDR, configure cache values for `bool_t` and
-  `enum_t`, and `compat/termio.h` for the removed `<termio.h>`. Until
-  Phase 1, step 3, it also built the Beagle Explorer X11 client.
+  `-std=gnu89`, libtirpc for XDR, and configure cache values for `bool_t`
+  and `enum_t`. Until Phase 1, step 3, it also built the Beagle Explorer
+  X11 client. Until the end of Phase 1 it also added `compat/termio.h`, a
+  shim for the removed `<termio.h>`.
 - Out-of-tree builds, for extra compiler flags:
   `EXTRA_CFLAGS=... ./build-fedora.sh DIR`. The script still passes
   `PLOIDY` to `make`, but a value other than 1 now stops at the guard in
@@ -401,6 +402,63 @@ reports `IDENTICAL` for all reference cases after each commit.
       cases.
     - **Resume.** `tools/compare-resume --all` gives the recorded V6.02
       results: K1 for `RS-si0`, K2 for `RS-si8`.
+
+- **End of Phase 1, build clean-up.**
+  - **Removed `compat/termio.h`,** the `<termio.h>` shim. Since step 3 no
+    file in `tierra/` includes `<termio.h>`, and no `Makefile_*.d` names
+    it. `build-fedora.sh` no longer passes `-I compat`, and `README.md` no
+    longer describes the shim.
+    - Without the shim, `configure` no longer finds `termio.h` and drops
+      `-DHAVE_TERMIO_H=1` from the flags. No source tests
+      `HAVE_TERMIO_H`, so the preprocessed output does not change.
+  - **`ncurses-devel` is no longer needed.** It is gone from the package
+    lists in `build-fedora.sh` and `README.md` (Fedora section).
+    - `configure` still checks for `termcap` and `curses`, and defines
+      `HAVE_LIBTERMCAP` and `HAVE_LIBCURSES` when it finds them. No source
+      tests them, no source includes `<curses.h>`, and no program links
+      `TIELDLIBS_BASIC` since step 5.
+    - A build with both checks forced to fail
+      (`ac_cv_lib_curses_main=no ac_cv_lib_termcap_main=no`) builds every
+      program, and its snapshot is identical.
+  - **`libXt-devel` and `libXaw-devel` stay.** They are not left over from
+    Beagle: `threadtree`, the X11 thread-tree viewer, includes the Xt and
+    Xaw headers and links `libXaw`, `libXt`, `libXmu` and `libX11`.
+    `build-fedora.sh` and `README.md` now say so.
+  - **Left in place:**
+    - the Ubuntu instructions at the top of `README.md`, which describe
+      the `main` branch and still name `libncurses-dev`;
+    - the `termcap`, `curses` and `termio.h` checks in `configure.in` and
+      the tracked `configure`, until Phase 2a (Meson);
+    - the reference manifests under `ref/H1/`. They record the compiler
+      command of the reference capture, `-I<root>/compat` included, and
+      stay as recorded.
+  - **Checks.**
+    - **Source.** The `tools/cpp-snapshot` output is identical before and
+      after, with 48 units in 8 programs.
+    - **Gate.** `tools/compare-ref --all` reports `IDENTICAL` for all 17
+      cases.
+    - **Resume.** `tools/compare-resume --all` gives the recorded V6.02
+      results: K1 for `RS-si0`, K2 for `RS-si8`.
+  - **Found on the way: `tools/cpp-snapshot` does not use the flags of
+    every object.**
+    - It takes each program's flags from the `gcc -M` line that writes
+      `Makefile_<program>.d`. For most sources these are the flags of the
+      object as well.
+    - `diffscan.c` and `reseq.c` are the exception. Their objects are
+      compiled with `-DDIFFSCAN -DANSI` and `-DRESEQ -DANSI`, while their
+      `-M` lines have neither. So the Phase 1 snapshots did not show the
+      `#ifdef ANSI` side of these two files, and the gate does not run
+      either program.
+    - The XDR objects (`genebank_xdr.c`, `port_xdr.c`, `tiexdrcom_xdr.c`)
+      are compiled once without a program macro, but snapshotted under
+      each program's macros. They test no program macro, so this does not
+      matter.
+    - **Checked afterwards.** `diffscan.c` and `reseq.c`, preprocessed
+      with the flags of their objects, are identical at `fcf6e8a` (before
+      the first source change of Phase 1) and after this clean-up. So no
+      Phase 1 step changed them.
+    - Phase 2a needs the object flags anyway, to compare the Meson build
+      with this one. The tool is fixed there.
 
 ## Data
 
