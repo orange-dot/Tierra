@@ -1,0 +1,21 @@
+# Build outputs (see build-fedora.sh)
+*.o
+/tierra/Makefile
+/tierra/Makefile_*.d
+/tierra/config.log
+/tierra/config.status
+/tierra/tierra
+/tierra/arg
+/tierra/tbglpasswd
+/tierra/diffscan
+/tierra/genalign
+/tierra/probe
+/tierra/reseq
+/tierra/soupupdtrc
+/tierra/threadtree
+
+# Gene bank files made by the README quick start and by runs
+/tierra/gb0/*.gen
+/tierra/gb0/*.vir
+/tierra/gb0/[0-9][0-9][0-9][0-9][a-z][a-z][a-z]
+/tierra/gb0/instrec

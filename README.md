@@ -52,6 +52,21 @@ HOSTNAME=localhost ./bgl-GUI_X11-Linux
 ```
 For more detail, see [Tierra.doc](https://github.com/bioerrorlog/Tierra/blob/main/Tierra.doc).
 
+### Building on Fedora 44
+
+Newer toolchains (GCC 14+, glibc without SunRPC or `<termio.h>`) break the
+plain `./configure && make` above. On Fedora 44 (GCC 16):
+
+```sh
+sudo dnf install -y gcc make ncurses-devel libXt-devel libXaw-devel libtirpc-devel rpcgen
+./build-fedora.sh
+```
+
+The script builds `tierra/` without source changes: it compiles with
+`-std=gnu89`, takes XDR from libtirpc, and adds a `<termio.h>` shim from
+`compat/`. Avoid `make clean`, because it deletes the tracked rpcgen outputs.
+See the comments in `build-fedora.sh`. The Beagle clients are not covered.
+
 ## Running Tierra (Video)
 
 [![Running Tierra - Artificial Life](https://user-images.githubusercontent.com/51422347/204118501-448ab941-a367-4b3d-b698-7aa20d6ba054.png)](https://youtu.be/X5QBazw4NF4)
