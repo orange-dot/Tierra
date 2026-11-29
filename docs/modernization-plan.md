@@ -127,6 +127,10 @@ with it.
        affects only wall time.
    - **Mask list:** wall-clock timestamps and dates, `clock:`, `ti`,
      `Speed`/`sp`, `TierraClock`, `tielogpos`.
+   - **Long R0 (2026-11-29).** `si0` with seed 20261129 ran for 150 M
+     instructions, into the parasite-heavy phase, and stopped at
+     150,000,007 in both runs. Every artifact is identical, including all
+     548 genotypes.
    - **R1-R3 (2026-11-29).**
      - Pairs that are identical in every artifact: `si3`, `si8`,
        `DiskBank=0`, `SizDepSlice=1`, and `MalMode` 0-4 and 6, each run
