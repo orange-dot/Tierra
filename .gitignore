@@ -1,18 +1,5 @@
-# Build outputs (see build-fedora.sh)
-*.o
+# Build directories (Meson, see README.md)
 /build/
-/tierra/Makefile
-/tierra/Makefile_*.d
-/tierra/config.log
-/tierra/config.status
-/tierra/tierra
-/tierra/arg
-/tierra/diffscan
-/tierra/genalign
-/tierra/probe
-/tierra/reseq
-/tierra/soupupdtrc
-/tierra/threadtree
 
 # Gene bank files made by the README quick start and by runs
 /tierra/gb0/*.gen

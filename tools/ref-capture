@@ -3,11 +3,12 @@
 #
 #   tools/ref-capture [-H HOST] CASE... | --all
 #
-# Builds the committed tree (git archive HEAD) with build-fedora.sh into
-# build/ref-<commit>, unless that build exists. Runs every case twice with
-# tools/ref-run into runs/ref/<HOST>/<case>/r1 and r2 (local, untracked),
-# hashes both with tools/ref-hash, and requires them to be identical and
-# to end as ref/cases.tsv says. Then writes ref/<HOST>/<case>/manifest,
+# Builds the committed tree (git archive HEAD into build/ref-<commit>-src)
+# with Meson, debug configuration, into build/ref-<commit>, unless that
+# build exists. Runs every case twice with tools/ref-run into
+# runs/ref/<HOST>/<case>/r1 and r2 (local, untracked), hashes both with
+# tools/ref-hash, and requires them to be identical and to end as
+# ref/cases.tsv says. Then writes ref/<HOST>/<case>/manifest,
 # expected.sha256 and genebank.sha256. HOST defaults to H1.
 #
 # Use only when a recorded decision regenerates the reference.
@@ -32,13 +33,26 @@ commit=$(git -C "$root" rev-parse HEAD)
 build=$root/build/ref-${commit:0:12}
 mkdir -p "$root/build"
 if [ ! -x "$build/tierra/tierra" ] || [ ! -x "$build/tierra/arg" ]; then
-    "$root/build-fedora.sh" "$build" >"$root/build/ref-${commit:0:12}.log" 2>&1 ||
+    {
+        mkdir -p "$build-src"
+        git -C "$root" archive HEAD | tar -x -C "$build-src"
+        (cd "$build-src" && CC=gcc meson setup --buildtype=debug "$build") &&
+            CCACHE_DISABLE=1 ninja -C "$build"
+    } >"$build.log" 2>&1 ||
         { echo "ref-capture: build failed, see $build.log" >&2; exit 1; }
 fi
 tierra=$build/tierra/tierra
 arg=$build/tierra/arg
-cflags=$(sed -n 's/^CC=//p' "$build/tierra/Makefile" | head -1 | sed -e "s|$build|<build>|g" -e "s|$root|<root>|g")
-debug=$(sed -n 's/^DEBUG=//p' "$build/tierra/Makefile" | head -1)
+# the compile command of tierra.c, as a sample of the flags
+cflags=$(python3 -I -c '
+import json, sys
+for e in json.load(open(sys.argv[1])):
+    if e["file"].endswith("/tierra.c") and "/tierra.p/" in e["output"]:
+        print(e["command"].split(" -MD ")[0])' "$build/compile_commands.json" |
+    sed -e "s|$build|<build>|g" -e "s|$root|<root>|g")
+debug=$(meson introspect --buildoptions "$build" | python3 -I -c '
+import json, sys
+print(next(o["value"] for o in json.load(sys.stdin) if o["name"] == "buildtype"))')
 
 fail=0
 for id in "$@"; do
@@ -88,10 +102,10 @@ for id in "$@"; do
         echo "cpu = $(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1)"
         echo "os = $(. /etc/os-release && echo "$PRETTY_NAME"), kernel $(uname -r)"
         echo "commit = $commit"
-        echo "build = build-fedora.sh"
+        echo "build = meson"
         echo "compiler = $(gcc --version | head -1)"
         echo "cc = $cflags"
-        echo "debug = $debug"
+        echo "buildtype = $debug"
         echo "tierra_sha256 = $(sha256sum "$tierra" | cut -d' ' -f1)"
         echo "arg_sha256 = $(sha256sum "$arg" | cut -d' ' -f1)"
         echo "si = $si"

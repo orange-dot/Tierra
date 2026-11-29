@@ -8,11 +8,11 @@
 # disassembly). An artifact that the run did not write is recorded as
 # "absent". The masked copies are kept in RUNDIR/masked/ for diffs.
 # Masks come from ref/mask. ARG disassembles the genebank (default
-# tierra/arg).
+# build/meson-debug/tierra/arg).
 set -eu
 export LC_ALL=C
 root=$(cd "$(dirname "$0")/.." && pwd)
-arg=$root/tierra/arg
+arg=$root/build/meson-debug/tierra/arg
 while getopts a: o; do
     case $o in
     a) arg=$OPTARG ;;

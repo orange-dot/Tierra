@@ -23,8 +23,10 @@ Status: draft, 2026-11-29.
   sources, next to autoconf. The snapshot is identical, and the gates
   pass with the Meson binaries.
 - **Phase 2b is done** (2026-11-29): Meson compiles the parts of the
-  unity builds as separate units, one set per compilation context. 2c has
-  not started.
+  unity builds as separate units, one set per compilation context.
+- **Phase 2c is done** (2026-11-30): a local XDR codec replaces libtirpc
+  and rpcgen, and autoconf is gone. G1 and G2 pass, so the exit criterion
+  of Phase 2 is met.
 - Phases 3-9 have not started.
 
 This is an altered version of Tierra V6.02 (Copyright (c) 1990-2004
@@ -673,6 +675,45 @@ regression apart from a format regression.
 
 Exit criterion: a Meson build with no tirpc, rpcgen or shim. G1 and G2
 pass.
+
+- **Done 2026-11-30**, in two commits: the codec, then the removal of
+  autoconf. The details are in `CHANGES.md`.
+  - **The codec keeps the callers unchanged.** It has the names of
+    libtirpc and rpcgen (`XDR`, `xdrmem_create`, `xdr_head_t`, ...), the
+    structures are rpcgen's field for field, and even `XDR` keeps
+    libtirpc's layout, because every caller has one on its stack. With
+    full prototypes, as rpcgen gave them: `P_()` is empty without `ANSI`.
+    - So `tools/func-hash` shows exactly the codec's own functions as
+      changed, plus `txdr_destroy` and `txdr_getpos` (libtirpc's
+      `xdr_destroy` and `xdr_getpos` are macros). Every other function, and
+      every data section, is identical. Nothing that the rpc headers
+      declared went missing.
+  - **G2, in three tools:**
+    - `tools/xdr-check`: the codec and libtirpc (with the rpcgen output of
+      `6204613`) give the same bytes on random values of every item and
+      structure, including too small buffers and decoding of random
+      bytes. Every archive of the local runs (1224, and 1471 with the
+      gate runs) round-trips byte for byte, with the same decoded memory
+      in both.
+    - `tools/arg-compare`: the old and the new `arg` write identical
+      archives from every gene bank and read every archive identically, in
+      nine modes.
+    - G1 is `IDENTICAL` in all 17 cases, so the simulator writes the same
+      genebanks; GR gives K1 and K2.
+  - **Surprise: no archive has thread analysis data.** `ThreadAnalysis =
+    1` crashes V6.02 (segmentation fault in `AllocThrdAnaEvent`), with the
+    old and the new binary, at a point that depends on the memory layout.
+    So that part of the format is checked with a synthetic archive
+    (`xdr-check synth`). The crash is for G4 in Phase 3.
+  - **The `.x` files are gone too.** The format is documented in
+    `xdr_codec.h`, and `tools/xdr-check` takes the old implementation from
+    Git.
+  - **`-Dtieaudio=true`** replaces `TIEAUDIO=yes` (D3, open since 2a). Its
+    build is identical, function for function, to autoconf with
+    `TIEAUDIO=yes`.
+  - **Left for later:** `-U_FILE_OFFSET_BITS` (Phase 3, its own gated
+    change), and the other-platform files in `tierra/` that no build uses
+    (`*.mak`, `*.prj`, `*.bat`, `TieScrnSvr.cpp`; Phase 6).
 
 ## Phase 3: C23 conversion
 

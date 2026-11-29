@@ -1,37 +1,28 @@
 #!/bin/bash
 # cpp-snapshot: preprocess every object of a build with that object's flags.
 #
-#   tools/cpp-snapshot BUILD OUT [VAR=VALUE...]
-#   tools/cpp-snapshot --meson BUILDDIR OUT
+#   tools/cpp-snapshot [--meson] BUILDDIR OUT
 #
-# BUILD is a tree configured by build-fedora.sh (for example the DIR of
-# `./build-fedora.sh DIR`). The compile command of every object comes from
-# its object rule in `make -n -B` (`gcc ... -c ... X.c -o X.o`).
-# VAR=VALUE arguments go to make, for example TIEAUDIO=yes.
-# With --meson, BUILDDIR is a Meson build directory, and the commands come
-# from its compile_commands.json, without -MD, -MQ, -MF, -o, -c,
-# -fdiagnostics-color=* and -Winvalid-pch.
+# BUILDDIR is a Meson build directory. The compile command of every object
+# comes from its compile_commands.json, without -MD, -MQ, -MF, -o, -c,
+# -fdiagnostics-color=* and -Winvalid-pch. (Until Phase 2c it also read
+# the object rules of an autoconf tree; --meson is still accepted.)
 # Each source is preprocessed (gcc -E -P, so no line markers) into
-# OUT/<program>/<source>.i. An object that is linked into more than one
-# program (autoconf), or that belongs to a static library (Meson), goes to
-# OUT/common/<source>.i. So both builds give the same layout.
+# OUT/<program>/<source>.i. The objects of a static library go to
+# OUT/common/<source>.i.
 # Two snapshots that are identical show that a change removed only code
 # that no build compiles. __LINE__ uses would still show up.
 # Prints the number of units.
 set -euo pipefail
-meson=no
-if [ "${1:-}" = --meson ]; then meson=yes; shift; fi
-[ $# -ge 2 ] || { sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[ "${1:-}" != --meson ] || shift
+[ $# -eq 2 ] || { sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 build=$(realpath "$1")
 mkdir -p "$2"
 out=$(realpath "$2")
-shift 2
-[ $meson = no ] || [ $# -eq 0 ] || { echo "cpp-snapshot: --meson takes no VAR=VALUE" >&2; exit 2; }
 
 # One line per object: program, unit name, directory, command with source.
 units() {
-    if [ $meson = yes ]; then
-        python3 -I - "$build/compile_commands.json" <<'EOF'
+    python3 -I - "$build/compile_commands.json" <<'EOF'
 import json, os, shlex, sys
 drop = {'-MD', '-c', '-Winvalid-pch'}
 drop_arg = {'-MQ', '-MF', '-o'}
@@ -50,29 +41,9 @@ for e in json.load(open(sys.argv[1])):
     print('\t'.join([prog, os.path.basename(e['file']), e['directory'],
                      shlex.join(keep)]))
 EOF
-    else
-        cd "$build/tierra"
-        make -n -B "$@" 2>/dev/null | awk -v dir="$PWD" '
-            / -c .* -o [^ ]+\.o$/ {
-                obj = $NF; src = $(NF - 2); cmd = $0
-                sub(/ -o [^ ]+$/, "", cmd); sub(/ -c /, " ", cmd)
-                rule[obj] = cmd; name[obj] = src; next
-            }
-            / -o / && / [^ ]+\.o / {
-                for (i = 1; i < NF; i++)
-                    if ($i ~ /\.o$/) { n[$i]++; prog[$i] = $NF }
-            }
-            END {
-                for (o in rule) {
-                    if (!(o in n)) { print "cpp-snapshot: " o " is linked nowhere" > "/dev/stderr"; exit 1 }
-                    printf "%s\t%s\t%s\t%s\n", (n[o] > 1 ? "common" : prog[o]),
-                        name[o], dir, rule[o]
-                }
-            }'
-    fi
 }
 
-units "$@" | sort | while IFS=$'\t' read -r prog name dir cmd; do
+units | sort | while IFS=$'\t' read -r prog name dir cmd; do
     mkdir -p "$out/$prog"
     [ ! -e "$out/$prog/$name.i" ] || { echo "cpp-snapshot: two units $prog/$name" >&2; exit 1; }
     (cd "$dir" && eval "$cmd -E -P -o \"\$out/\$prog/\$name.i\"")

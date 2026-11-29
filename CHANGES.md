@@ -12,6 +12,10 @@ Phase 1 entries change them (see "Scope cut").
 
 ## Build (fedora-build branch)
 
+Since Phase 2c the build is Meson only (see "Build system (Phase 2)"
+below). The entries in this section describe `build-fedora.sh` and the
+autoconf build, which were the build until then.
+
 - `build-fedora.sh` builds V6.02 with GCC 16 and current glibc:
   `-std=gnu89`, libtirpc for XDR, and configure cache values for `bool_t`
   and `enum_t`. Until Phase 1, step 3, it also built the Beagle Explorer
@@ -782,6 +786,40 @@ reports `IDENTICAL` for all reference cases after each commit.
     analysis data into a genebank, and `tools/xdr-check` covers that part
     of the format with a synthetic archive. This is for Phase 3 (G4,
     sanitizers); nothing here changes it.
+- **2c, autoconf removed.** After the codec, the next commit removes the
+  autoconf build, which no longer had anything to fall back on.
+  - **Removed:** `tierra/configure`, `configure.in`, `Makefile.in`,
+    `config.guess`, `config.sub` and `install-sh`; `build-fedora.sh`; and
+    the six unity files `tie_inc.c`, `arg_inc.c`, `genalign_inc.c`,
+    `threadtree_inc.c`, `probe_inc.c` and `soupupdtrc_inc.c`, which only
+    autoconf compiled since 2b. `.gitignore` covers only `build/` and the
+    quick-start gene bank files.
+  - **`-Dtieaudio=true`** (`meson_options.txt`) replaces `TIEAUDIO=yes` of
+    `Makefile.in` (D3): `-DTIEAUDIO` for every unit, and the two audio
+    clients `tieaudcl` (`-DTIEAUDCL`) and `tie2pd` (`-DTIE2PD`), each one
+    file, linked with `-lm` and without the XDR codec. The default stays
+    off.
+    - **Check.** `tools/func-hash` of a `-Dtieaudio=true` build against an
+      autoconf build of the codec commit with `TIEAUDIO=yes`: all ten
+      programs are identical (`tierra` with the audio server has 583
+      functions).
+  - **Tools.**
+    - `tools/compare-ref`, `compare-resume`, `ref-run`, `ref-setup` and
+      `ref-hash` now default to `build/meson-debug/tierra/tierra` and
+      `arg`.
+    - `tools/ref-capture` builds the committed tree with Meson (debug) into
+      `build/ref-<commit>`, from sources in `build/ref-<commit>-src`. New
+      manifests record `build = meson`, the compile command of `tierra.c`
+      as `cc`, and `buildtype` instead of `debug`. The manifests under
+      `ref/H1/` stay as recorded.
+    - `tools/cpp-snapshot` reads only Meson build directories; `--meson`
+      is still accepted.
+  - **README:** the Fedora section describes the Meson build. It no longer
+    needs `make`, `libtirpc-devel` or `rpcgen`.
+  - **Checks.** No compiled source changed: `tools/func-hash` of the build
+    of this commit is identical to that of the codec commit for all eight
+    programs, so the gates of the codec commit hold. `tools/compare-ref
+    R3 R0-a` with the new defaults reports `IDENTICAL`.
 
 ## Data
 

@@ -1,17 +1,16 @@
 # The simulator and its tools. Sources and per-program macros follow
-# Makefile.in.
+# the V6.02 Makefile.in (removed in Phase 2c).
 #
-# Separate units (Phase 2b). Makefile.in builds tie_inc.c, arg_inc.c and
-# the other *_inc.c files, unity builds that #include genio.c, portable.c,
-# thrdana.c and queues.c. Here each program compiles those four files
-# itself, as separate units, in the place of its *_inc.c, so every
-# compilation context (-DTIERRA, -DARGTIE, ...) has its own objects. The
-# *_inc.c files stay for autoconf until Phase 2c.
+# Separate units (Phase 2b). V6.02 built tie_inc.c, arg_inc.c and the other
+# *_inc.c files, unity builds that #included genio.c, portable.c, thrdana.c
+# and queues.c. Here each program compiles those four files itself, as
+# separate units, in the place of its *_inc.c, so every compilation context
+# (-DTIERRA, -DARGTIE, ...) has its own objects.
 
-inc = include_directories('.')   # -I. in Makefile.in
+inc = include_directories('.')   # -I. in V6.02
 
 libm = cc.find_library('m')
-# Nothing calls crypt() any more. Linked as Makefile.in does, but Meson
+# Nothing calls crypt() any more. Linked as V6.02 did, but Meson
 # links with --as-needed, which drops it.
 libcrypt = cc.find_library('crypt')
 
@@ -27,8 +26,8 @@ xdrcodec = static_library('xdrcodec', 'xdr_codec.c',
 
 shared = ['genio.c', 'portable.c', 'thrdana.c', 'queues.c']
 
-# Program: sources, macros, libraries. TIEAUDIO is off, so tieaudcl and
-# tie2pd are not built; tieaudsrv.c is part of tierra (D3).
+# Program: sources, macros, libraries. tieaudsrv.c is always part of tierra,
+# and compiles to nothing without TIEAUDIO (D3).
 x11 = [dependency('xaw7'), dependency('xt'), dependency('x11'),
        dependency('xmu')]
 programs = {
@@ -48,11 +47,18 @@ programs = {
   'probe': [['probe.c'] + shared, ['-DPROBE'], []],
   'soupupdtrc': [['soupupdtrc.c'] + shared, ['-DSOUPUPDTRC'], []],
 }
+# The audio clients: one file each, no XDR (TIEAUDIO=yes in V6.02).
+if get_option('tieaudio')
+  programs += {
+    'tieaudcl': [['tieaudcl.c'], ['-DTIEAUDCL'], [libm]],
+    'tie2pd': [['tie2pd.c'], ['-DTIE2PD'], [libm]],
+  }
+endif
 
 foreach name, p : programs
-  # diffscan and reseq use no XDR; Makefile.in links them without the XDR
+  # diffscan and reseq use no XDR; V6.02 linked them without the XDR
   # objects.
-  xdr = name in ['diffscan', 'reseq'] ? [] : [xdrcodec]
+  xdr = name in ['diffscan', 'reseq', 'tieaudcl', 'tie2pd'] ? [] : [xdrcodec]
   executable(name, p[0],
     c_args: p[1],
     include_directories: inc,

@@ -8,16 +8,18 @@
 #
 #   CC=gcc meson setup --buildtype=release -Doptimization=2 build/meson-release
 #
-# Until Phase 2c, autoconf (tierra/configure, tierra/Makefile.in) and
-# build-fedora.sh stay as the fallback. Every unit compiled here preprocesses
-# to the same bytes as in the autoconf build (tools/cpp-snapshot --meson).
+# -Dtieaudio=true adds the audio server and clients (meson_options.txt).
+#
+# This replaced autoconf and build-fedora.sh in Phase 2c. The code of every
+# function is that of the V6.02 autoconf build (tools/func-hash), except the
+# XDR codec, which tools/xdr-check compares with libtirpc.
 project('tierra', 'c',
   version: '6.02',
   meson_version: '>=1.1',
   default_options: [
-    'c_std=gnu89',        # K&R-era sources, as in build-fedora.sh
+    'c_std=gnu89',        # K&R-era sources, as in the V6.02 Linux build
     'buildtype=debug',
-    'warning_level=1',    # -Wall, as COMCFLAGS in Makefile.in
+    'warning_level=1',    # -Wall, as in the V6.02 Linux build
   ],
 )
 
@@ -40,7 +42,7 @@ add_project_arguments(
   '-DSHADOW',                    # shadow registers; si1 and gb1 need them
   '-DPLOIDY=1',                  # tierra.h stops unless PLOIDY is 1 (D10)
   '-DHAVE_TDT_FST_LST_OFSTTYP',  # also passed to rpcgen (tierra/meson.build)
-  '-DTSysV',                     # Makefile.in sets it for linux-gnu
+  '-DTSysV',                     # V6.02 set it for linux-gnu
   have_headers,
   # AC_HEADER_TIME: <time.h> and <sys/time.h> can be included together.
   # True on every system this build supports, so not checked.
@@ -56,5 +58,11 @@ add_project_arguments(
   '-U_FILE_OFFSET_BITS',
   language: 'c',
 )
+
+# The audio server (D3). As TIEAUDIO=yes in the former Makefile.in, the macro
+# applies to every unit; tierra/meson.build adds the two audio clients.
+if get_option('tieaudio')
+  add_project_arguments('-DTIEAUDIO', language: 'c')
+endif
 
 subdir('tierra')

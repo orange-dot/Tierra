@@ -16,12 +16,13 @@
 #
 # One line per case, IDENTICAL or DIFFERS with the first differing artifact,
 # followed by the V6.02 result recorded in ref/resume.tsv. Exit status 0
-# when every case is identical. Defaults: tierra/tierra, tierra/arg.
+# when every case is identical. Defaults: tierra and arg of
+# build/meson-debug/tierra.
 set -eu
 export LC_ALL=C
 root=$(cd "$(dirname "$0")/.." && pwd)
-tierra=$root/tierra/tierra
-arg=$root/tierra/arg
+tierra=$root/build/meson-debug/tierra/tierra
+arg=$root/build/meson-debug/tierra/arg
 all=no
 while [ $# -gt 0 ]; do
     case $1 in
@@ -34,7 +35,7 @@ while [ $# -gt 0 ]; do
 done
 list=$root/ref/resume.tsv
 [ $all = no ] || set -- $(awk -F'\t' '!/^#/ {print $1}' "$list")
-[ $# -ge 1 ] || { sed -n '2,19s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 tierra=$(realpath "$tierra")
 arg=$(realpath "$arg")
 

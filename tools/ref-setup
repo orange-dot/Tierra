@@ -6,7 +6,8 @@
 #   tools/ref-setup [-a ARG] -h CASE    print the input hashes of CASE as they
 #                                       are now, in case-file column order
 #
-# ARG is the arg binary that assembles the ancestors (default tierra/arg).
+# ARG is the arg binary that assembles the ancestors (default
+# build/meson-debug/tierra/arg).
 # The effective soup file is the base file from tierra/ with these lines
 # replaced: GenebankPath = gb/, TierraLog = 1, GeneBnker = 1, seed, alive,
 # AliveGen = 0 (inserted before alive when missing), and every KEY=VALUE
@@ -14,7 +15,7 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 cases=$root/ref/cases.tsv
-arg=$root/tierra/arg
+arg=$root/build/meson-debug/tierra/arg
 mode=setup
 
 while getopts a:h o; do

@@ -1,0 +1,4 @@
+# Build options. Phase 2c of docs/modernization-plan.md.
+option('tieaudio', type: 'boolean', value: false,
+  description: 'Build the audio server into tierra (-DTIEAUDIO) and the ' +
+               'audio clients tieaudcl and tie2pd (D3)')

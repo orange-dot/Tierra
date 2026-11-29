@@ -47,30 +47,39 @@ For more detail, see [Tierra.doc](https://github.com/bioerrorlog/Tierra/blob/mai
 ### Building on Fedora 44
 
 Newer toolchains (GCC 14+, glibc without SunRPC or `<termio.h>`) break the
-plain `./configure && make` above. On Fedora 44 (GCC 16):
+plain `./configure && make` above. The `fedora-build` branch builds with
+Meson instead. On Fedora 44 (GCC 16):
 
 ```sh
-sudo dnf install -y gcc make meson ninja-build libXt-devel libXaw-devel \
-    libtirpc-devel rpcgen
+sudo dnf install -y gcc meson ninja-build libXt-devel libXaw-devel
 CC=gcc meson setup build/meson-debug
 ninja -C build/meson-debug
 ```
 
-The programs are then in `build/meson-debug/tierra/`. The default is the
-debug configuration (`-O0 -g`), the one the reference gates use. For an
-optimized build use `--buildtype=release -Doptimization=2` (`-O2`) and
-another build directory. Meson never writes into `tierra/`.
+The programs are then in `build/meson-debug/tierra/`. Meson never writes
+into `tierra/`.
 
-`./build-fedora.sh` is the older autoconf build and stays as the fallback
-until Phase 2c of `docs/modernization-plan.md`. It does not need `meson`
-or `ninja-build`.
+- The default is the debug configuration (`-O0 -g`), the one the reference
+  gates use. For an optimized build, use another build directory with
+  `--buildtype=release -Doptimization=2` (`-O2`).
+- `-Dtieaudio=true` also builds the audio server into `tierra` and the
+  audio clients `tieaudcl` and `tie2pd`.
+- It compiles with `-std=gnu89` and `-DSHADOW` (needed by instruction set
+  1). XDR for the genebank files comes from a local codec
+  (`tierra/xdr_codec.c`), so libtirpc and rpcgen are not needed.
+- `libXt` and `libXaw` are for `threadtree`, the X11 thread-tree viewer.
 
-The script builds in `tierra/` itself. It compiles with `-std=gnu89` and `-DSHADOW`
-(needed by instruction set 1) and takes XDR from libtirpc. `libXt` and
-`libXaw` are for `threadtree`, the X11 thread-tree viewer. All changes
-against V6.02 are listed in `CHANGES.md`. Avoid `make clean`, because it
-deletes the tracked rpcgen outputs. See the comments in `build-fedora.sh`.
-Run Tierra as shown above, with the binaries from the build you chose.
+All changes against V6.02 are listed in `CHANGES.md`. Run Tierra as in the
+quick start above, with these binaries:
+
+```sh
+cd tierra/gb0
+../../build/meson-debug/tierra/arg c 0080.gen 0080aaa.tie
+../../build/meson-debug/tierra/arg x 0080.gen aaa
+cp 0080.gen 0080gen.vir
+cd ..
+HOSTNAME=localhost ../build/meson-debug/tierra/tierra si0
+```
 
 ## Running Tierra (Video)
 

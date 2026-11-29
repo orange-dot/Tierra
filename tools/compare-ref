@@ -16,13 +16,14 @@
 # genebank. Records are found in the genebank list (one genotype per line);
 # for the text outputs and core they need the local raw reference from
 # tools/ref-capture (runs/ref/<HOST>/<case>/r1/masked). Exit status 0 when
-# every case is identical. Defaults: HOST H1, tierra/tierra, tierra/arg.
+# every case is identical. Defaults: HOST H1, and tierra and arg of
+# build/meson-debug/tierra.
 set -eu
 export LC_ALL=C
 root=$(cd "$(dirname "$0")/.." && pwd)
 host=H1
-tierra=$root/tierra/tierra
-arg=$root/tierra/arg
+tierra=$root/build/meson-debug/tierra/tierra
+arg=$root/build/meson-debug/tierra/arg
 all=no
 while [ $# -gt 0 ]; do
     case $1 in
@@ -35,7 +36,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 [ $all = no ] || set -- $(awk -F'\t' '!/^#/ {print $1}' "$root/ref/cases.tsv")
-[ $# -ge 1 ] || { sed -n '2,19s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 tierra=$(realpath "$tierra")
 arg=$(realpath "$arg")
 
