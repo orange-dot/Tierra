@@ -632,28 +632,9 @@ This plan meets these conditions through `CHANGES.md`, the README
 marking, the unaltered `license.h` notices, and a notification to Thomas
 S. Ray before the first modified sources are published.
 
-### AGPL-3.0 (under consideration)
+### License of the fork
 
-The fork's owner is considering AGPL-3.0 for this fork. Neither the
-repository nor its GitHub metadata declares a license file today, so the
-only license is the Tierra license in `license.h` and `Tierra.doc`. The
-fork cannot relicense the Tierra code on its own:
-
-- the copyright belongs to Thomas S. Ray;
-- the Tierra license forbids commercial use, which AGPL-3.0 permits, so
-  the two are incompatible.
-
-AGPL-3.0 is therefore possible only in two cases:
-
-1. Ray grants an exception. `license.h` itself invites requests for
-   exceptions ("Please contact Tom Ray ... if you ... would like an
-   exception to any of the above restrictions"). The letter asks for
-   the fork to be distributed under AGPL-3.0.
-2. Code that is genuinely new and not derived from Tierra. Examples are a
-   GUI or MIDI bridge that talks to the simulator only through the
-   observer protocol and contains no Tierra code, such as no copy of the
-   decoder. Such code can carry its own license, kept in its own
-   directory with its own license file.
-
-Until Ray answers, all code in this repository stays under the Tierra
-license.
+Decided 2026-11-29: the whole fork stays under the Tierra license as Ray
+defined it. This includes new components such as the GUI, the MIDI bridge
+and the multi-soup launcher. The repository declares no other license.
+There are no commercial plans.
