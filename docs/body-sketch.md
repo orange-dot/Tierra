@@ -108,6 +108,8 @@ plan.
 | BD-17 | **A phenotype snapshot is recorded at every slice** of every cell, plus birth and death (section 15). | 2026-11-29 |
 | BD-18 | **`BodyFill` is the opcode of `ifz`.** | 2026-11-29 |
 | BD-19 | **Simulator-imposed crossover at `divide` stays on** in body experiments, as in `si0`. | 2026-11-29 |
+| BD-20 | **BX4 includes the key/value cache** (`tfxc`, section 18.1.5). | 2026-11-29 |
+| BD-21 | **BX4 includes lifetime learning** (`tfl`, and the `sense` instruction it needs, section 18.1.8). | 2026-11-29 |
 
 ---
 
@@ -447,7 +449,8 @@ BD-4: separate instructions, in slots 20 and up of the 64-entry map.
 | `eopen` | open the own embryo for genome writes by other cells (section 13) | 1 |
 | `eclose` | close it again | 1 |
 
-- **Count:** 15 instructions, which fit in the 32 free slots.
+- **Count:** 15 instructions. BX4 adds four more: `tfx`, `tfxc`, `tfl` and
+  `sense` (section 18.1). All 19 fit in the 32 free slots.
 - **Defaults:** `BodyBuildCost` = 1 and `BodyGiveCost` = 1.
 - **`mask`** keeps the low `InstBitNum` bits.
 
@@ -870,20 +873,53 @@ fixed shifts after each product.
   neighbour's weights. It gets a model without paying its maintenance. This
   is parasitism of models, a new interaction to measure.
 
-#### 18.1.5 Key/value cache
+#### 18.1.5 The model block and the key/value cache (BD-20)
 
-- **First version: no cache.** `tfx` is stateless, and every call recomputes
-  `K` and `V` for the 8 positions.
-- **Variant: an explicit cache.** The cache is a body region given by the
-  creature: a second offset, through a variant instruction `tfxc`. It holds
-  the `K` and `V` of the last window, and the instruction updates it when
-  the window slides by one cell. Under this rule:
-  - cache cells are ordinary body cells, so they cost maintenance and are
-    subject to somatic mutation and starvation;
-  - a corrupted cache gives wrong outputs, not undefined behaviour;
-  - the saving is about 2-3× per call when calls are on consecutive cells.
+**The model block.** The weights, the cache and the learning trace live in
+one contiguous body region that starts at offset `dx`. Every model
+instruction takes the same `dx`.
 
-  BD-Q10-H1 asks whether to include it.
+| Offset in the block | Content | Cells |
+| ---: | --- | ---: |
+| 0 | weights (18.1.2) | 500 |
+| 500 | cache header: window start (soup address) and weight generation, each a packed `int32` | 12 |
+| 512 | cache: `K` and `V` for 8 positions, 64 `int32` values | 384 |
+| 896 | learning trace (18.1.8): 33 `int32` values | 198 |
+| **total** | | **1,094** |
+
+- **Packing.** An `int32` is stored in 6 consecutive cells, 6 bits each,
+  least significant first (36 bits; the top 4 must be 0, or the value is
+  invalid). The cache is therefore exact, not quantized.
+- **Maintenance.** A full block costs `floor(1,094 / 256)` = 4 work units
+  per slice (BD-14).
+- **Two instructions:**
+  - `tfx` uses only the weights and recomputes `K` and `V` on every call;
+  - `tfxc` uses the cache as well.
+- **Weight generation.** Each body keeps a counter `wgen` (part of the
+  checkpoint). Every write to the body increments it, including somatic
+  mutation, starvation truncation and `tfl` updates. **Writes that `tfxc`
+  makes to its own cache region do not.**
+- **When the cache is valid,** that is, the header's window start is the
+  current window minus one and the header's weight generation equals
+  `wgen`, `tfxc` computes `K` and `V` only for the new position, shifts the
+  cache, and rewrites it.
+- **Otherwise** it recomputes all 8 positions and rewrites the cache and
+  header.
+- **Results match.** When the cache is valid, `tfxc` gives exactly the same
+  result as `tfx`. Its effect on evolution comes only from cost, and from
+  damage to the cache.
+- **Damage.** A cache cell hit by somatic mutation, or a header that decodes
+  as invalid, forces a full recompute, because the mutation changed `wgen`.
+  A block truncated by starvation sets the error flag. The instruction then
+  falls back to `tfx` behaviour, so the daughter cell is still written.
+- **Cost of `tfxc`.** On a valid cache, about 1 + 260 MACs + 500 weight
+  reads + 400 cache reads and writes. That is roughly 2-3 times cheaper
+  than `tfx` when calls fall on consecutive cells. Cache writes count as
+  body writes (`BodyBuildCost`).
+- **Calls must be consecutive.** With the ancestor's rate of one call every
+  16 cells (18.1.6), the window never slides by exactly one between calls,
+  so the cache never pays. Lineages gain from it only if they evolve runs
+  of consecutive calls. That is part of what BX4-c measures.
 
 #### 18.1.6 Usage rate is heritable
 
@@ -913,19 +949,83 @@ fixed shifts after each product.
     daughter inherits the trained model, which is Lamarckian, at a cost of
     500 cells given.
 
-#### 18.1.8 Lifetime learning (later)
+#### 18.1.8 Lifetime learning (BD-21)
 
-- **Without learning,** weights change only by somatic mutation and by the
-  creature's own writes. Selection still acts on lineages, but the model
-  does not learn.
-- **A later variant** adds an update instruction: a local three-factor rule
-  `Δw = sign(m) · ((pre · post) >> s)`, saturated. The modulatory signal
-  `m` comes from a register that the creature computes, for example from
-  its own replication time.
-- **Effect on inheritance.** Learned weights stay in the body, so they are
-  not inherited by default. This is the Baldwin effect. They pass on only
-  through `bgive`, which is Lamarckian.
-- BD-Q11-H1 asks whether this variant is in scope.
+**Trace.** Every `tfx` or `tfxc` call writes its intermediate values into
+the block's trace region:
+
+- the attended input vector (4);
+- `v` (4) and `o` (4);
+- the MLP hidden layer (16);
+- the MLP output (4);
+- the index of the written token (1).
+
+That is 33 `int32` values, packed as in 18.1.5. Trace writes count as body
+writes, but do not change `wgen`.
+
+**Learning instruction.**
+
+| Name | Effect | Cost (work units) |
+| --- | --- | --- |
+| `tfl` | apply a three-factor update to the model block at `dx`, using its trace and the modulatory signal `m = cx` | 1 + 1 per weight updated + `BodyBuildCost` per weight written |
+
+- **Rule.** For each learned layer `y = W x`:
+  `ΔW_ij = sign(m) · ((x_j · y_i) >> s_l)`, saturated to the weight range
+  −32..31, then encoded back into the cell.
+  - `m = 0` updates nothing and costs only 1.
+  - `s_l` is a fixed shift per layer, recorded in `exp.toml`.
+- **Learned layers:** `Wv`, `Wo`, and the MLP weights. That is 16 + 16 + 64
+  + 64 = 160 weights, so a full update costs 1 + 160 + 160 = 321 work units.
+  The embeddings, the positional table, `Wq` and `Wk` change only by
+  evolution: mutation, own writes, `grow`. The learned path is "what to
+  write", and the evolved path is "where to look".
+- **Invalid trace.** A trace that decodes as invalid (somatic mutation,
+  truncation) sets the error flag and updates nothing.
+- **`wgen`.** Every weight that `tfl` writes increments `wgen`, so the cache
+  is invalidated correctly.
+
+**The signal needs a sense.** For `m` to mean anything, the creature must
+be able to observe its own success. BD-21 therefore includes one sense
+instruction:
+
+| Name | Effect | Cost |
+| --- | --- | --- |
+| `sense` | `cx` = reading `k = cx & 7` of the creature's own state | 1 |
+
+| `k` | Reading |
+| --- | --- |
+| 0 | work units since its last successful `divide`, or since birth |
+| 1 | number of successful `divide` calls |
+| 2 | number of failed `mal` calls |
+| 3 | error count (`d.flags`) |
+| 4 | rank in the reaper queue, from the bottom |
+| 5 | age in work units |
+| 6 | own body length |
+| 7 | reserved, reads 0 |
+
+These readings are deterministic, simulated quantities, never host data.
+They are part of the checkpoint.
+
+**The ancestor for learning** (BX4-l) does this after each successful
+`divide`:
+
+1. read `sense 0`, its cycle time;
+2. compute `m = previous cycle time − current cycle time`, which is
+   positive when it got faster;
+3. call `tfl`;
+4. store the current cycle time on the stack for the next cycle.
+
+How `m` is computed is genome code, inherited and evolving, so selection
+grades the learning signal.
+
+**Inheritance.**
+
+- **Baldwin by default.** Learned weights stay in the body and die with it.
+- **Lamarck through `bgive`.** Weights pass on only if the creature gives
+  its model block to the embryo. BX4-lp is the variant whose ancestor does
+  this. Which way lineages go is a measured outcome.
+- **The control** for learning is BX4 with `tfl` as a sham: the same cost,
+  no update.
 
 #### 18.1.9 Comparisons and measures
 
@@ -937,6 +1037,18 @@ fixed shifts after each product.
     whether the model beats unstructured variation;
   - BX4 against genome-resident weights, if `docs/self-improvement-sketch.md`
     (S1a′) is implemented on the same host.
+- **Configurations of BX4:**
+
+  | ID | Model instruction | Learning | Provisioning |
+  | --- | --- | --- | --- |
+  | BX4 | `tfx` | none | none |
+  | BX4-c | `tfxc` | none | none |
+  | BX4-l | `tfx` | `tfl` after every `divide` | none (Baldwin) |
+  | BX4-lp | `tfx` | `tfl` | `bgive` of the model block (Lamarck) |
+  | BX4-cl | `tfxc` | `tfl` | none |
+
+  Each one is compared with its sham: the same genome, with the new part
+  replaced by an instruction of equal cost and no effect.
 - **Measures:**
   - the evolved `tfx` call rate;
   - genome and body size over time;
@@ -1012,10 +1124,11 @@ either agent take the next number with a host suffix (section 3).
 BD-Q1 to BD-Q9 were decided on 2026-11-29 as BD-11 to BD-19 (section 2).
 New questions go here.
 
+BD-Q10-H1 (cache) and BD-Q11-H1 (learning) were decided as BD-20 and BD-21.
+
 | ID | Question | Proposed default |
 | --- | --- | --- |
-| BD-Q10-H1 | Include the explicit key/value cache variant (`tfxc`, 18.1.5) in BX4 | no; first measure the stateless `tfx` |
-| BD-Q11-H1 | Include lifetime learning (18.1.8) in BX4 | no; only after BX4 has a result without learning |
+| BD-Q12-H1 | Learning shifts `s_l` and the cadence of `tfl` | `s_l` chosen so that one update changes a weight by at most 1; `tfl` after every successful `divide` |
 
 ---
 
@@ -1097,3 +1210,13 @@ commit hash and branch.
   - The control `tfx` acts as `movii`.
   - Model borrowing through `bsel` is a new interaction to measure.
   - New open questions BD-Q10-H1 (cache) and BD-Q11-H1 (learning).
+- **2026-11-29, H1.**
+  - The user decided both: BD-20 (cache) and BD-21 (learning).
+  - The model block layout is fixed at 1,094 cells:
+    - `int32` values packed in 6 cells each;
+    - a weight generation counter `wgen` validates the cache;
+    - `tfl` learns `Wv`, `Wo` and the MLP; the attention keys and queries
+      evolve only.
+  - The `sense` instruction was added, because learning needs a signal.
+  - Configurations BX4, BX4-c, BX4-l, BX4-lp and BX4-cl, each with a sham.
+  - New open question BD-Q12-H1.
