@@ -636,6 +636,51 @@ reports `IDENTICAL` for all reference cases after each commit.
     `Makefile.in`) and `build-fedora.sh`, as the fallback until 2c; the
     tracked rpcgen outputs in `tierra/`. A `tieaudio` option is still
     missing; Meson needs one before 2c removes autoconf (D3).
+- **2b, separate translation units.** In the Meson build, every program
+  now compiles `genio.c`, `portable.c`, `thrdana.c` and `queues.c` itself,
+  as four separate units, in the place of its `*_inc.c` unity file. No
+  `.c` or `.h` file changed.
+  - **The unity files.** All six `*_inc.c` files (`tie`, `arg`,
+    `genalign`, `threadtree`, `probe`, `soupupdtrc`) are the same:
+    `license.h` (comments only) and those four `.c` files. The six
+    compilation contexts (`-DTIERRA`, `-DARGTIE`, `-DGENALIGN`,
+    `-DTHREADTREE`, `-DPROBE`, `-DSOUPUPDTRC`) stay apart: each program
+    has its own four objects, 24 in all, and no shared source is compiled
+    once under merged macros. They are program sources, not a static
+    library, so that the link keeps every object, as it did with the one
+    unity object; the link order is unchanged.
+  - **Decision (user, 2026-11-29): the `*_inc.c` files stay for autoconf
+    until 2c.** Autoconf keeps every object in `tierra/` under the name of
+    its source, so it cannot build `genio.o` once per context; that is
+    why the unity files exist. `Makefile.in` therefore still builds them,
+    unchanged, and Meson no longer uses them.
+  - **Nothing to fix.** The plan expected name clashes and order
+    dependencies that the unity builds hid. There are none. Each of the
+    four files, compiled alone with the flags of each context (24
+    compiles):
+    - compiles with no error, no implicit declaration and no new warning;
+    - gives, together with the other three, the same global, static and
+      undefined symbols as the unity object, and no global is defined
+      twice;
+    - preprocesses its own lines, and the seven local headers, to the same
+      text as inside the unity unit (`gcc -E`, per file in the line
+      markers). The only includes after the first lines
+      (`tieaudsrv.h`, `<sys/utsname.h>`) depend on `TIEAUDIO` and `POSIX`,
+      which no build defines;
+    - gives the same `tools/func-hash` output as the unity object (717
+      functions over the six contexts).
+  - **Checks**, with the Meson debug build against the autoconf build:
+    - **Code.** `tools/func-hash` of each program's objects is identical
+      for all eight programs (1318 functions).
+    - **Source.** `tools/cpp-snapshot --meson` now gives 51 units: the 27
+      units outside the unity files are identical, and each `*_inc.c`
+      unit is replaced by its four parts.
+    - **Warnings.** 23, the same as before.
+    - **Gate.** With the Meson debug binaries, `tools/compare-ref --all`
+      reports `IDENTICAL` for all 17 cases, R3 (`arg`) included.
+    - **Resume.** `tools/compare-resume --all` gives the recorded V6.02
+      results: K1 for `RS-si0`, K2 for `RS-si8`, exit status 1.
+    - **Autoconf** is unchanged: no file that it builds changed.
 
 ## Data
 

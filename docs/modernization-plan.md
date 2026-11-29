@@ -21,7 +21,10 @@ Status: draft, 2026-11-29.
   gives the V6.02 results (K1, K2). The details are in `CHANGES.md`.
 - **Phase 2a is done** (2026-11-29): a Meson build of the unchanged
   sources, next to autoconf. The snapshot is identical, and the gates
-  pass with the Meson binaries. 2b and 2c have not started.
+  pass with the Meson binaries.
+- **Phase 2b is done** (2026-11-29): Meson compiles the parts of the
+  unity builds as separate units, one set per compilation context. 2c has
+  not started.
 - Phases 3-9 have not started.
 
 This is an altered version of Tierra V6.02 (Copyright (c) 1990-2004
@@ -627,6 +630,29 @@ regression apart from a format regression.
 - Name clashes and order dependencies that the unity builds hid are fixed
   here (see [Risks](#risks)).
 - Gate: G1 is identical, and the `arg` output is identical on R3.
+- **Done 2026-11-29**, in two commits: `tools/func-hash`, then the split
+  in `tierra/meson.build`. The details are in `CHANGES.md`.
+  - **All six `*_inc.c` files are the same:** `genio.c`, `portable.c`,
+    `thrdana.c` and `queues.c`, under six program macros. Each program
+    now compiles the four itself, so there are 24 objects, one set per
+    context, linked in the place of the unity object.
+  - **Decision taken by the user (2026-11-29):** the `*_inc.c` files
+    stay, for autoconf only, until 2c removes autoconf. Autoconf names
+    every object after its source in one directory, so it cannot build
+    one `genio.o` per context.
+  - **No name clash and no order dependency.** An inventory before the
+    change compiled each part alone in each context: same symbols as the
+    unity object, the same preprocessed text per file, and the same code
+    per function (`tools/func-hash`). So no source changed, and the risk
+    in [Risks](#risks) ("Unity builds") did not occur.
+  - **Check.** `tools/func-hash` is identical for every program, Meson
+    against autoconf (1318 functions). G1 is
+    `IDENTICAL` in all 17 cases, R3 (`arg`) included, and GR gives the
+    V6.02 results (K1, K2).
+  - **`tools/func-hash` replaces the snapshot as the main check** for
+    changes that alter the preprocessed units but not the code. It hashes
+    every function with its relocations resolved to what they refer to,
+    so that layout does not matter.
 
 ### 2c. Local XDR codec
 

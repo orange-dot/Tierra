@@ -1,6 +1,12 @@
 # The simulator and its tools. Sources and per-program macros follow
-# Makefile.in. The *_inc.c files are unity builds that #include other .c
-# files; they stay as they are until Phase 2b.
+# Makefile.in.
+#
+# Separate units (Phase 2b). Makefile.in builds tie_inc.c, arg_inc.c and
+# the other *_inc.c files, unity builds that #include genio.c, portable.c,
+# thrdana.c and queues.c. Here each program compiles those four files
+# itself, as separate units, in the place of its *_inc.c, so every
+# compilation context (-DTIERRA, -DARGTIE, ...) has its own objects. The
+# *_inc.c files stay for autoconf until Phase 2c.
 
 inc = include_directories('.')   # -I. in Makefile.in
 
@@ -46,26 +52,28 @@ tiexdr = static_library('tiexdr',
   pic: false,
 )
 
+shared = ['genio.c', 'portable.c', 'thrdana.c', 'queues.c']
+
 # Program: sources, macros, libraries. TIEAUDIO is off, so tieaudcl and
 # tie2pd are not built; tieaudsrv.c is part of tierra (D3).
 x11 = [dependency('xaw7'), dependency('xt'), dependency('x11'),
        dependency('xmu')]
 programs = {
   'tierra': [
-    ['tierra.c', 'bookeep.c', 'diskbank.c', 'rambank.c', 'tie_inc.c',
+    ['tierra.c', 'bookeep.c', 'diskbank.c', 'rambank.c'] + shared + [
      'decode.c', 'frontend.c', 'instruct.c', 'memalloc.c', 'memtree.c',
      'slicers.c', 'trand.c', 'tsetup.c', 'ttools.c', 'micromon.c',
      'operator.c', 'tieaudsrv.c'],
     ['-DTIERRA', '-DFRONTEND=0'], [libm, libcrypt]],
-  'arg': [['arg.c', 'arg_inc.c'], ['-DARGTIE'], [libm]],
+  'arg': [['arg.c'] + shared, ['-DARGTIE'], [libm]],
   'diffscan': [['diffscan.c'], ['-DDIFFSCAN', '-DANSI'], []],
   'reseq': [['reseq.c'], ['-DRESEQ', '-DANSI'], []],
-  'genalign': [['genalign.c', 'genalign_inc.c', 'stralign.c'],
+  'genalign': [['genalign.c'] + shared + ['stralign.c'],
                ['-DGENALIGN'], []],
-  'threadtree': [['threadtree.c', 'threadtree_inc.c'], ['-DTHREADTREE'],
+  'threadtree': [['threadtree.c'] + shared, ['-DTHREADTREE'],
                  x11 + [libm]],
-  'probe': [['probe.c', 'probe_inc.c'], ['-DPROBE'], []],
-  'soupupdtrc': [['soupupdtrc.c', 'soupupdtrc_inc.c'], ['-DSOUPUPDTRC'], []],
+  'probe': [['probe.c'] + shared, ['-DPROBE'], []],
+  'soupupdtrc': [['soupupdtrc.c'] + shared, ['-DSOUPUPDTRC'], []],
 }
 
 foreach name, p : programs
