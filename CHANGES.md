@@ -25,6 +25,17 @@ files (`*.c`, `*.h`) are unchanged unless an entry below says otherwise.
   the soup and RNG state.
 - `.gitignore` covers build outputs and the quick-start genebank files.
 
+## Reference tooling (Phase 0)
+
+- `ref/cases.tsv` lists the reference cases, with seeds, limits, expected
+  ends and SHA-256 of every input. `ref/r3-inputs.sha256` lists the
+  inputs of the assembler round trip.
+- `tools/ref-setup` builds a case directory from that file and checks the
+  input hashes. It does not change any simulator file.
+- `.gitattributes` keeps LF line endings for genomes, opcode maps, soup
+  files and the reference files, so that their hashes hold on Windows
+  checkouts too.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

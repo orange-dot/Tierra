@@ -6,9 +6,9 @@ Status: draft, 2026-11-29.
   determinism, the clock audit, the R0-R3 pair runs and the semantics of
   undefined behaviour. The build-only repairs are recorded in
   `CHANGES.md`.
-- **Not done: the Phase 0 automation** (steps 4-7). This means the case
-  file, the per-host manifests and hashes, `tools/compare-ref` and the
-  resume check. Until they exist, the reference can only be reproduced by
+- **Not done: the rest of the Phase 0 automation** (steps 5-7). This
+  means the per-host manifests and hashes, `tools/compare-ref` and the
+  resume check. The case file and `tools/ref-setup` exist (step 4). Until they exist, the reference can only be reproduced by
   hand from local runs, and a clean checkout cannot check itself.
 - Phases 1-9 have not started.
 
@@ -228,9 +228,16 @@ with it.
 
    Write the chosen semantics into `docs/semantics.md`. The C23 code must
    implement that semantics explicitly.
-4. **Reference matrix.** The authoritative list of cases is one
-   machine-readable file, `ref/cases.tsv`, which `tools/compare-ref` reads.
-   This section describes it. If the two differ, the file is right.
+4. **Reference matrix (done 2026-11-29).** The authoritative list of
+   cases is one machine-readable file, `ref/cases.tsv`, which
+   `tools/compare-ref` reads. This section describes it. If the two
+   differ, the file is right.
+   - `tools/ref-setup CASE DIR` builds a case directory from a row. It
+     writes the effective soup file, assembles the ancestors with `arg`
+     and checks every input hash. On the 14 cases that already had runs,
+     it reproduces their soup files and `gen.vir` files byte for byte.
+   - R3 inputs are listed in `ref/r3-inputs.sha256`: 34 `.tie` files and
+     5 opcode maps.
    - **One row per case:**
      - the case id, the soup file and the seed;
      - the instruction limit: `alive` in millions of instructions, with
@@ -241,19 +248,25 @@ with it.
    - **The expected end** is one of two values:
      - `limit`, with the recorded final `InstExe`, including the
        overshoot. For example, 20 M ends at 20,000,017;
-     - `extinct`, with the `InstExe` at which the soup died.
+     - `extinct`, with the exit status and the last million reported
+       before the soup died. `MalMode=5` dies after the 8 M report,
+       with exit status 250.
 
    | Case | Config | Limit | Purpose |
    | --- | --- | ---: | --- |
-   | R0 | `si0`, seed 20261129 and two more seeds, genebank on | 20 M | the main evolution path, parasites |
+   | R0 | `si0`, seeds 20261129, 20261130 and 20261131, genebank on | 20 M | the main evolution path, parasites |
    | R0-long | `si0`, seed 20261129 | 150 M | the parasite-heavy phase. Run at phase exits, not on every commit |
    | R1 | `si1`, `si2`, `si3`, `si8`, one seed each | 10 M | the other instruction sets and ancestors. `si1`-`si3` reach the signed-overflow sites in `docs/semantics.md` |
-   | R2 | `si0` with `DiskBank=0`, `SizDepSlice=1`, `MalMode` 0-4 and 6 | 10 M | rarely used slicer and allocator branches |
+   | R2 | `si0` with `DiskBank=0`, `SizDepSlice=1`, `MalMode` 0, 2-4 and 6 | 10 M | rarely used slicer and allocator branches. `MalMode=1` is the `si0` default, which R0 covers |
    | R2x | `si0` with `MalMode=5` | until extinct | an expected extinction |
    | R3 | `arg`: assemble every non-network `.tie`, disassemble, assemble again | none | the assembler and the `.gen` format |
 
-   - `si7` is not a case (D10).
+   - `si7` is not a case (D10). Neither is `gb7` in R3: the haploid
+     `arg` reads its two-track genomes as one genome of double size.
    - The six network ancestors are not in R3 (D2, D8).
+   - The final `InstExe` of the three R0 seeds is 20,000,017,
+     20,000,024 and 20,000,024. The two new seeds evolve normally, with
+     about 470 cells, 210 genotypes and size-45 parasites at 20 M.
 5. **Artifacts.** These are tracked in Git, per host:
    `ref/<host>/<case>/manifest` and `ref/<host>/<case>/expected.sha256`.
    - The manifest records:

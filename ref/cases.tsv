@@ -1,0 +1,41 @@
+# Phase 0 reference cases (docs/modernization-plan.md, Phase 0 step 4).
+# This file is authoritative; the plan only describes it.
+#
+# Columns, tab-separated; - means none:
+#   id        case name
+#   si        base soup file in tierra/
+#   gb        gene bank directory in tierra/ (opcode.map, ancestors)
+#   seed      RNG seed
+#   alive     limit in millions of instructions (AliveGen = 0)
+#   set       extra KEY=VALUE replacements in the soup file, comma-separated
+#   end       limit: stops at the limit; extinct: the soup dies first;
+#             fixpoint: R3, assemble/disassemble/assemble is stable
+#   rc        expected exit status
+#   instexe   final InstExe for limit; for extinct, the last million
+#             reported before the soup died, as M+ (died between M and M+1)
+#   ancestors genotypes inoculated, from the end of the soup file
+#   si_sha256, map_sha256, tie_sha256, gen_sha256
+#             SHA-256 of the base soup file, the opcode map, each ancestor
+#             .tie and each .gen that the reference arg assembles from it.
+#             For R3, tie_sha256 is the SHA-256 of ref/r3-inputs.sha256.
+#
+# tools/ref-setup builds a case directory from a row and checks the hashes.
+# The effective soup file always also sets GenebankPath = gb/,
+# TierraLog = 1 and GeneBnker = 1.
+R0-a	si0	gb0	20261129	20	-	limit	0	20000017	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R0-b	si0	gb0	20261130	20	-	limit	0	20000024	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R0-c	si0	gb0	20261131	20	-	limit	0	20000024	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R0-long	si0	gb0	20261129	150	-	limit	0	150000007	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R1-si1	si1	gb1	20261129	10	-	limit	0	10000033	0095aaa	85642906ff12f0b4ab59380deb33a086047746646e5b499dc7943e58373da567	b0d14ef1f3a796836c642f62763d24ae2dfb362d7fc6408fb0fbeb0e49254376	74bfe33135aeaa7f8d06bff61b1ae3950041bfa3430f16f3e86c5b7ba1b6db9c	8aa652fe7dcd970b2fc3853bf0ce78678d6744c28cac3130c899c1b9cb6b6b92
+R1-si2	si2	gb2	20261129	10	-	limit	0	10000009	0094aaa	30ea389f8a31da7fee4de88b94256748b156e5232cb1d9b176c145a7f394205e	06111b7427e9fd9c65869ae4ef77df08bbe99f0241884218839333b38285b4df	54b02a3667346f97482089e1be54418473219472ce6e4345f5f53c4ee8e97817	4b2bea82a9cb94333a162f5ec897dcc5ed6c1420d456685431778ba28b8b6f95
+R1-si3	si3	gb3	20261129	10	-	limit	0	10000020	0082aaa	fab97ced26f6b23d5d1b3af8e19c0b81bfa4fd040b395632388d1a3084fe6137	3a642e086b4472e79c8bb9a0374a522b1848b787c61afd6c29fa8a700517f17f	9bdd724397fee10b7efd719fcfbfe23180cdb88de230aeb24361737c2b5b8370	193aae2a52c8dfc47355cc04dfa7e4c614c9918ecfc12c3359e027a70ed01c8e
+R1-si8	si8	gb8	20261129	10	-	limit	0	10000003	0082aaa	5a6077f5399d9e02ac880bcbfbb08779b9e2298b3efa77ba026fbb7eb14138c8	e05b933ea405161155a3259c1f6e1bfc4091f4135b5a79b519b12b8580357140	30925765b094591720870a7cae6a9a1f4ac395be883a05303a7c4b2b4bd48ab2	39f6b685c6cc250a471b7f9a74d1dbc63e0ac8e82e56ad2898261de568e24e7b
+R2-DiskBank0	si0	gb0	20261129	10	DiskBank=0	limit	0	10000004	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R2-SizDepSlice1	si0	gb0	20261129	10	SizDepSlice=1	limit	0	10000232	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R2-MalMode0	si0	gb0	20261129	10	MalMode=0	limit	0	10000000	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R2-MalMode2	si0	gb0	20261129	10	MalMode=2	limit	0	10000019	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R2-MalMode3	si0	gb0	20261129	10	MalMode=3	limit	0	10000005	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R2-MalMode4	si0	gb0	20261129	10	MalMode=4	limit	0	10000014	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R2-MalMode6	si0	gb0	20261129	10	MalMode=6	limit	0	10000021	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R2x-MalMode5	si0	gb0	20261129	10	MalMode=5	extinct	250	8+	0080aaa	4ea59bcf83b7ab6253b625fd2aeb13edd79235a83c2f0fe6a6b3bb0bedcd187f	44961351f4d2403bc6060bf1a19af668cde6e12dcd608f233b76824a1aaec0de	6dccb436c52fa08dccd805554ff00d00d861a758a990f5bbd217913d66c7a28b	0d202c7fffa5a3ea44ab4b994034938dd1c2f73720578b29cf2391e3acea535f
+R3	-	gb0,gb1,gb2,gb3,gb8	-	-	-	fixpoint	0	-	*	-	-	8fd09a54f49a3f1164c760c2c3afca4af2f7d82c320b0eba97603e92d7fac08a	-

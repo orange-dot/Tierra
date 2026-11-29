@@ -1,0 +1,8 @@
+# Tierra reads these data files byte for byte, and ref/ records their
+# SHA-256. Keep LF line endings on every checkout, including Windows (H2).
+*.tie           text eol=lf
+*.map           text eol=lf
+tierra/si*      text eol=lf
+clstrsrvr/si-*  text eol=lf
+ref/**          text eol=lf
+tools/*         text eol=lf

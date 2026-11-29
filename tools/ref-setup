@@ -1,0 +1,102 @@
+#!/bin/bash
+# ref-setup: prepare one reference case from ref/cases.tsv.
+#
+#   tools/ref-setup [-a ARG] CASE DIR   create DIR with si, gb/ and etc/ for
+#                                       CASE, and verify the input hashes
+#   tools/ref-setup [-a ARG] -h CASE    print the input hashes of CASE as they
+#                                       are now, in case-file column order
+#
+# ARG is the arg binary that assembles the ancestors (default tierra/arg).
+# The effective soup file is the base file from tierra/ with these lines
+# replaced: GenebankPath = gb/, TierraLog = 1, GeneBnker = 1, seed, alive,
+# AliveGen = 0 (inserted before alive when missing), and every KEY=VALUE
+# in the "set" column. Each replaced key must occur exactly once.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+cases=$root/ref/cases.tsv
+arg=$root/tierra/arg
+mode=setup
+
+while getopts a:h o; do
+    case $o in
+    a) arg=$OPTARG ;;
+    h) mode=hashes ;;
+    *) exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+arg=$(realpath "$arg")
+[ $# -eq $([ $mode = setup ] && echo 2 || echo 1) ] || {
+    sed -n '2,8s/^# \{0,1\}//p' "$0" >&2
+    exit 2
+}
+id=$1
+
+row=$(awk -F'\t' -v id="$id" '!/^#/ && $1 == id' "$cases")
+[ -n "$row" ] || { echo "ref-setup: no case $id in $cases" >&2; exit 2; }
+IFS=$'\t' read -r _ si gb seed alive set end rc instexe anc \
+    si_sha map_sha tie_sha gen_sha <<<"$row"
+[ "$si" != - ] || { echo "ref-setup: $id has no soup file" >&2; exit 2; }
+
+sha() { sha256sum "$1" | cut -d' ' -f1; }
+
+# set_key FILE KEY VALUE: replace the value of the single "KEY = " line.
+set_key() {
+    n=$(grep -c "^$2 = " "$1" || true)
+    [ "$n" -eq 1 ] || { echo "ref-setup: $id: '$2' occurs $n times" >&2; exit 1; }
+    sed -i "s|^$2 = [^[:space:]]*|$2 = $3|" "$1"
+}
+
+work=$(mktemp -d)
+trap 'rm -f -r "$work"' EXIT
+mkdir "$work/gb"
+cp "$root/tierra/$gb/opcode.map" "$work/gb/"
+gens=
+for a in ${anc//,/ }; do
+    cp "$root/tierra/$gb/$a.tie" "$work/gb/"
+    (cd "$work/gb" && "$arg" c "${a%???}.gen" "$a.tie" >/dev/null)
+    cp "$work/gb/${a%???}.gen" "$work/gb/${a%???}gen.vir"
+    gens="$gens ${a%???}.gen"
+done
+ties=
+for a in ${anc//,/ }; do ties="$ties,$(sha "$work/gb/$a.tie")"; done
+gsum=
+for g in $gens; do gsum="$gsum,$(sha "$work/gb/$g")"; done
+now=$(printf '%s\t%s\t%s\t%s' "$(sha "$root/tierra/$si")" \
+    "$(sha "$work/gb/opcode.map")" "${ties#,}" "${gsum#,}")
+
+if [ $mode = hashes ]; then
+    printf '%s\n' "$now"
+    exit 0
+fi
+want=$(printf '%s\t%s\t%s\t%s' "$si_sha" "$map_sha" "$tie_sha" "$gen_sha")
+if [ "$now" != "$want" ]; then
+    names=(si opcode.map tie gen)
+    IFS=$'\t' read -r -a a1 <<<"$now"
+    IFS=$'\t' read -r -a a2 <<<"$want"
+    for i in 0 1 2 3; do
+        [ "${a1[i]}" = "${a2[i]}" ] ||
+            echo "ref-setup: $id: ${names[i]} hash differs from $cases" >&2
+    done
+    exit 1
+fi
+
+cp "$root/tierra/$si" "$work/si"
+set_key "$work/si" GenebankPath gb/
+set_key "$work/si" TierraLog 1
+set_key "$work/si" GeneBnker 1
+set_key "$work/si" seed "$seed"
+set_key "$work/si" alive "$alive"
+if grep -q '^AliveGen = ' "$work/si"; then
+    set_key "$work/si" AliveGen 0
+else
+    sed -i 's|^alive = |AliveGen = 0\nalive = |' "$work/si"
+fi
+if [ "$set" != - ]; then
+    for kv in ${set//,/ }; do set_key "$work/si" "${kv%%=*}" "${kv#*=}"; done
+fi
+rm -f "$work/gb"/*.tie
+cp -r "$root/tierra/etc" "$work/"
+
+mkdir -p "$2"
+cp -r "$work/." "$2/"
