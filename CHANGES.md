@@ -43,6 +43,28 @@ Phase 1 entries change them (see "Scope cut").
 - `tools/cpp-snapshot` preprocesses every translation unit of a
   configured tree with its program's flags. Two identical snapshots show
   that a change removed only code that no build compiles.
+- **`tools/cpp-snapshot` takes its flags from the object rules** (Phase
+  2a, first commit). It used the `gcc -M` line of each program, which
+  lacks `-DANSI` for `diffscan.c` and `reseq.c` and adds a program macro
+  to the XDR objects (see "End of Phase 1" below).
+  - It now reads the compile command of every object from `make -n -B`
+    (`gcc ... -c ... X.c -o X.o`) and writes one snapshot per object:
+    `OUT/<program>/<source>.i`, and `OUT/common/<source>.i` for the
+    objects linked into more than one program (the three XDR objects). So
+    there are 33 units instead of 48.
+  - `--meson BUILDDIR` reads the commands from Meson's
+    `compile_commands.json` instead, drops the flags that are not for the
+    preprocessor (`-MD`, `-MQ`, `-MF`, `-o`, `-c`,
+    `-fdiagnostics-color=*`, `-Winvalid-pch`), and writes the same
+    layout, with a static library's objects under `common/`.
+  - **Checks**, on the autoconf build at `e46c439`:
+    - 28 of the 30 program units are identical to the old tool's
+      output. Each of the three `common/` XDR units is identical to all
+      six copies the old tool made under the program macros.
+    - `diffscan.c` and `reseq.c` differ, as expected: they now take the
+      `#ifdef ANSI` side (prototypes instead of K&R declarations).
+    - Two out-of-tree builds that differ only in `STACK_SIZE` (10 and
+      11, `configur.h`) give 16 differing units, all in `tierra/`.
 - `tools/compare-ref` is the gate. It runs cases with a given binary and
   reports `IDENTICAL` or the first difference.
 - `tools/compare-resume` and `ref/resume.tsv` are the resume gate (GR).
