@@ -158,8 +158,6 @@ void SlicerQueue()
     while (InstExe.m && NumCells > NumCellsMin && LazyTol &&
         ce->d.repinst > RepInst * LazyTol)
     {
-#ifdef NET
-#endif /* NET */
         ReapCell(ce, REAP_LAZY);
     }
 }
@@ -201,8 +199,6 @@ void RanSlicerQueue()
     while (InstExe.m && NumCells > NumCellsMin && LazyTol &&
         ce->d.repinst > RepInst * LazyTol)
     {
-#ifdef NET
-#endif /* NET */
         ReapCell(ce, REAP_LAZY);
     }
 }

@@ -44,9 +44,6 @@ typedef struct
     int     arg_wwidth;
     int     arg_wheight;
     int     arg_fstdiv;
-#ifdef NET
-    int     arg_fstmig;
-#endif
     int     arg_batch;
 } argst;
 
@@ -483,10 +480,6 @@ argst *argbuf;
         fprintf(stderr,fmt1," ","wh"," "," ","screen"," ");
     fprintf(stderr,fmt1," ","fd"," "," ",
         (argbuf->arg_fstdiv)?"yes":"no"," ");
-#ifdef NET
-    fprintf(stderr,fmt1," ","fs"," "," ",
-        (argbuf->arg_fstmig)?"yes":"no"," ");
-#endif
     fprintf(stderr,fmt1," ","tba"," "," ",
         (argbuf->arg_batch)?"yes":"no"," ");
     fprintf(stderr,fmt1," ","if","<",
@@ -517,9 +510,6 @@ argst *argbuf;
     argbuf->arg_wwidth=0;
     argbuf->arg_wheight=0;
     argbuf->arg_fstdiv=0;
-#ifdef NET
-    argbuf->arg_fstmig=0;
-#endif
     argbuf->arg_batch=0;
 }
 
@@ -545,16 +535,7 @@ argst *argbuf;
                     (argbuf->arg_wheight)=atoi(argv[++i]);
                 else if(!strcmp(&(argv[i][1]),"fd"))
                 {   (argbuf->arg_fstdiv)=1;
-#ifdef NET
-                    (argbuf->arg_fstmig)=0;
-#endif
                 }
-#ifdef NET
-                else if(!strcmp(&(argv[i][1]),"fs"))
-                {   (argbuf->arg_fstmig)=1;
-                    (argbuf->arg_fstdiv)=0;
-                }
-#endif
                 else if(!strcmp(&(argv[i][1]),"tba"))
                     (argbuf->arg_batch)=1;
                 else if(!strcmp(&(argv[i][1]),"tti"))
@@ -827,14 +808,6 @@ ClientData *client;
         if(((client->cldt_argbuf.arg_fstdiv)&&
             ((pThrdAnaEvent->taev_instP)>
             (client->cldt_g->d1.instP)))
-#ifdef NET
-            ||((client->cldt_argbuf.arg_fstmig)&&
-            ((pThrdAnaEvent->taev_instP)>
-            (((client->cldt_g->glst_thrdanadat.mtad_base.
-            btad_extrnterm)==REAP_SURF)?(client->
-            cldt_g->glst_thrdanadat.mtad_base.
-            btad_termInstP):(client->cldt_g->d1.instP))))
-#endif
         )
             break;
 
@@ -1018,22 +991,10 @@ ClientData *client;
                         client->cldt_instp=((client->cldt_argbuf.
                             arg_fstdiv)?(client->cldt_g->d1.
                             instP):(
-#ifdef NET
-                            (client->cldt_argbuf.arg_fstmig)?
-                            (((client->cldt_g->
-                            glst_thrdanadat.mtad_base.
-                            btad_extrnterm)==REAP_SURF)?
-                            (client->cldt_g->glst_thrdanadat.mtad_base.
-                            btad_termInstP):(client->cldt_g->d1.
-                            instP)):(
-#endif
                             client->cldt_g->glst_thrdanadat.
                             mtad_event.taea_event[(client->cldt_g->
                             glst_thrdanadat.mtad_event.taea_ctrl.
                             dync_elmused)-1]->taev_instP
-#ifdef NET
-                            )
-#endif
                             ))+1;
 
                         (client->cldt_gc)=XCreateGC(
@@ -1192,18 +1153,6 @@ ClientData *client;
             cldt_pXFontStruct,msg,strlen(msg)))/2),
             YMARGIN+(2*fontheight),msg,strlen(msg));
     }
-#ifdef NET
-    if(client->cldt_argbuf.arg_fstmig)
-    {   msg="stop at first migration if any";
-        XDrawString(XtDisplay(client->cldt_draw),
-            XtWindow(client->cldt_draw),
-            client->cldt_gc,
-            XMARGIN+((((client->cldt_dwidth)-
-            (2*XMARGIN))-XTextWidth(client->
-            cldt_pXFontStruct,msg,strlen(msg)))/2),
-            YMARGIN+(2*fontheight),msg,strlen(msg));
-    }
-#endif
 }
 
 static void FindThrdLim(endinstp,client)
@@ -1253,14 +1202,6 @@ ClientData *client;
         if(((client->cldt_argbuf.arg_fstdiv)&&
             ((pThrdAnaEvent->taev_instP)>
             (client->cldt_g->d1.instP)))
-#ifdef NET
-            ||((client->cldt_argbuf.arg_fstmig)&&
-            ((pThrdAnaEvent->taev_instP)>
-            (((client->cldt_g->glst_thrdanadat.mtad_base.
-            btad_extrnterm)==REAP_SURF)?(client->
-            cldt_g->glst_thrdanadat.mtad_base.
-            btad_termInstP):(client->cldt_g->d1.instP))))
-#endif
         )
             break;
 
@@ -1342,20 +1283,6 @@ ClientData *client;
                     (client->cldt_g->d1.instP))?
                     (client->cldt_g->d1.instP):
                     (pThreadTree->thtr_lstinstP);
-#ifdef NET
-                if(client->cldt_argbuf.arg_fstmig)
-                {   lstinstp=((client->cldt_g->
-                        glst_thrdanadat.mtad_base.
-                        btad_extrnterm)==REAP_SURF)?
-                        (client->cldt_g->glst_thrdanadat.
-                        mtad_base.btad_termInstP):
-                        (client->cldt_g->d1.instP);
-                    (pThreadTree->thtr_lstinstP)=
-                        ((pThreadTree->thtr_lstinstP)>
-                        lstinstp)?lstinstp:
-                        (pThreadTree->thtr_lstinstP);
-                }
-#endif
                 if((pThreadTree->thtr_lstinstP)>(*endinstp))
                     (*endinstp)=pThreadTree->thtr_lstinstP;
             }
@@ -1562,14 +1489,6 @@ int x,y;
         if(((client->cldt_argbuf.arg_fstdiv)&&
             ((pThrdAnaEvent->taev_instP)>
             (client->cldt_g->d1.instP)))
-#ifdef NET
-            ||((client->cldt_argbuf.arg_fstmig)&&
-            ((pThrdAnaEvent->taev_instP)>
-            (((client->cldt_g->glst_thrdanadat.mtad_base.
-            btad_extrnterm)==REAP_SURF)?(client->
-            cldt_g->glst_thrdanadat.mtad_base.
-            btad_termInstP):(client->cldt_g->d1.instP))))
-#endif
         )
             break;
 

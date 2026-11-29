@@ -41,10 +41,6 @@
 #define BITSPERBYTE 8
 #define NAMBUFSIZ 80
 #define TIERRALOGNAME "tierra.log"
-#ifdef NET
-#define TPINGLOGNAME "tping.dat"
-#define MIGR_BUF_MAX 50
-#endif /* NET */
 #define NUMSPECREG 3
 #define EXPTARRSIZ   80
 #define NEXEPTRNCOLS  9
@@ -68,22 +64,16 @@
 #define REAP_HALT               3 /* halt of last cpu                    */
 #define REAP_NON_NET_EJECT      4 /* non-net ejection                    */
 #define REAP_SOUP_FULL          5 /* soup full                           */
-#ifdef NET
-#define REAP_APOCALYPSE       101 /* Apocalypse                          */
-#define REAP_SUBNET           102 /* attempt to surf to different subnet */
-#define REAP_SURF             103 /* normal surf                         */
-#define REAP_DIVIDE           104 /* remote divide                       */
-#endif /* NET */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||\
-    defined(SOUPUPDTRC)||defined(CLSTRSRVR)
+    defined(SOUPUPDTRC)
 #include <errno.h>
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||
-          defined(SOUPUPDTRC)||defined(CLSTRSRVR) */
+          defined(SOUPUPDTRC) */
 
 #ifdef HAVE_FCNTL_H
 #include <fcntl.h>
@@ -142,26 +132,16 @@ extern int nice __P((int __val));
 #endif /* __VARARGS_H__ */
 #endif /* HAVE_STDARG_H */
 
-#if defined(NET)||defined(TIEAUDIO)
+#ifdef TIEAUDIO
 #include <sys/socket.h>
-#endif /* defined(NET)||defined(TIEAUDIO) */
+#endif /* TIEAUDIO */
 
-#if defined(NET)
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#endif /* defined(NET) */
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
-#if defined(NET)||defined(TIEAUDIO)
+#ifdef TIERRA
+#ifdef TIEAUDIO
 #include <netdb.h>
-#endif /* defined(NET)||defined(TIEAUDIO) */
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
-
-#if defined(TIERRA)||defined(CLSTRSRVR)||defined(LOG2IPMAP)
-#ifdef NET
-#include "mesg.h"
-#endif /* NET */
-#endif /* defined(TIERRA)||defined(CLSTRSRVR)||defined(LOG2IPMAP) */
+#endif /* TIEAUDIO */
+#endif /* TIERRA */
 
 #if FRONTEND == BASIC
 #include <curses.h>
@@ -189,7 +169,7 @@ extern int nice __P((int __val));
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
 
 
-#if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)||defined(CLSTRSRVR)
+#if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
 
 #define tuintrand() ((unsigned int)(tdrand()*(((double)INTU_MAX)+1.0)))
 #define tintrand()  ((int)(tdrand()*(((double)INTS_MAX)+1.0)))
@@ -219,7 +199,7 @@ extern int nice __P((int __val));
 
 #define mo(A,B) ((A) >=0 ? ((A)%(B)) : (((B)-(-(A)%(B)))%(B)))
 
-#endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE)||defined(CLSTRSRVR) */
+#endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
 
 #ifdef TIERRA
 #define PLN_STATS 1
@@ -240,29 +220,22 @@ extern int nice __P((int __val));
 #endif /* TIERRA */
 
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
-#ifdef NET
-#define OPEN_MAX_GUESS 256  /* if OPEN_MAX is indeterminate */
-                            /* we're not guaranteed this is adequate */
-#endif /* NET */
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
-
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 #define WRITE 1
 #define NOWRITE 0
 #define EXIT 1
 #define NOEXIT 0
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||\
-    defined(CLSTRSRVR)||defined(SOUPUPDTRC)
+    defined(SOUPUPDTRC)
 #include <rpc/xdr.h>
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||
-          defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
+          defined(SOUPUPDTRC) */
 
 #ifdef TIERRA
 #endif /* TIERRA */
@@ -385,7 +358,7 @@ typedef struct
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||\
-    defined(CLSTRSRVR)||defined(SOUPUPDTRC)
+    defined(SOUPUPDTRC)
 
 typedef struct
 {   void          *dyna_array;    /* structure array   */
@@ -408,7 +381,7 @@ typedef struct
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||
-          defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
+          defined(SOUPUPDTRC) */
 
 #if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
 typedef struct
@@ -496,9 +469,6 @@ typedef struct /* structure for demographic data */
     I32s srctrksw;  /* source track has switched */
     I32s thrdanacolldone; /* thread analysis data collection done */
     I32s birthtime; /* time of birth */
-#ifdef NET
-    BglTrackFlag BglTrack; /* flag for migration tracking by Beagle */
-#endif /* NET */
 #ifdef EXEINSTSIZTIMSLC
     CellGenBits *cellgenbits;
     I32s ExeSegSiz; /* total executed segments */
@@ -543,49 +513,16 @@ typedef struct /* structure for communications data */
 
 typedef struct /* structure for IO for communication */
 {   I32s t;    /* tag for type of message 0 reserved for free struct */
-#ifdef NET
-    ComAddr s; /* source address */
-    ComAddr e; /* destination address */
-#endif /* NET */
     ComData d; /* data */
 } IOS;
 
 typedef struct /* structure for IO for communications buffer */
 {
-#ifdef NET
-    I32s ipic; /* index into IPMapC list, of NumNodesC */
-    I32s ipic1; /* first index into IPMapC list, of NumNodesC */
-    I32s ipis; /* index into IPMapS list, of NumNodesS */
-    I32s ipis1; /* first index into IPMapS list, of NumNodesS */
-#endif /* NET */
     I32s siz; /* currently allocated size of IOS buffer */
     I32s nio; /* index of next free IOS for incoming messages */
     IOS *io;  /* pointer to IOS buffer; 0 struct for outgoing */
 } IOb;        /* 1 to (siz - 1) for incoming */
 #endif /* TIERRA */
-
-#if defined(TIERRA)||defined(CLSTRSRVR)
-#ifdef NET
-
-typedef struct /* structure for IPMap array */
-{   NetAddr address;
-    TPingData data;
-    I32s PendReq;   /* number of pending TPing requests */
-    I32s ipi1;
-    TPrivPingData PrivPingData;
-} MapNode;
-
-typedef struct
-{   I32u  SNumMess;
-    I32u  SNumPack;
-    I32u  SNumByte;
-    I32u  RNumMess;
-    I32u  RNumPack;
-    I32u  RNumByte;
-} ComCount;
-
-#endif /* NET */
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
@@ -759,12 +696,6 @@ typedef struct /* structure for size list */
                          /* reproduction efficiency */
     double sucsiznslrat; /* succ divide frac, prev million */
 
-#ifdef NET
-    I32s siznsl; /* # divides, curr million */
-    I32s sucsiznsl; /* # successful divides, curr million */
-    I32s svsiznsl; /* # divides, prev million */
-    I32s svsucsiznsl; /* # successful divides, prev million */
-#endif /* NET */
 
     I16s *genelkup;  /* gene lookup table */
     GeneDefArr slst_gendef;
@@ -873,7 +804,7 @@ typedef struct
 } size_buf;
 #endif /* TIERRA */
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 typedef struct
 {   I8s type;
     I8s *s;
@@ -884,7 +815,7 @@ typedef struct
     I8s name[40];
     I8s value[40];
 } VarQuer;
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
 
 #if defined(TIERRA)||defined(ARGTIE)||\
@@ -1080,13 +1011,6 @@ struct g_list /* structure for genotype list */
     FpGenB gbits;       /* pointer to genome bit field */
     I32s max_cpus;      /* max number CPUs simult used during lifetime */
 
-#ifdef NET
-    double sucgennslrat; /* succ divide frac, prev million */
-    I32s gennsl;        /* # divides, orig gen. curr million */
-    I32s sucgennsl;     /* # successful divides, orig gen. prev million */
-    I32s svgennsl;      /* # divides, orig gen. curr million */
-    I32s svsucgennsl;   /* # successful divides, orig gen. prev million */
-#endif /* NET */
 
     MemThrdAnaDat glst_thrdanadat; /* thread analysis data */    
 };
@@ -1172,22 +1096,13 @@ typedef I32s HAMMINGDIST;
 
 #endif /* TIERRA */
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
-#ifdef NET
-#include "tiecomm.h"
-#if NETTYPE == UDPASM
-#include "datpkt.h"
-#endif /* NETTYPE == UDPASM */
-#endif /* NET */
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
-
 #ifdef MEM_CHECKER
 #include "checker_api.h"
 #endif /* MEM_CHECKER */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(CLSTRSRVR)||\
+    defined(PROBE)||\
     defined(SOUPUPDTRC)
 
 typedef struct
@@ -1205,11 +1120,11 @@ typedef struct
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(CLSTRSRVR)||
+          defined(PROBE)||
           defined(SOUPUPDTRC) */
 
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 typedef I16u chksum;
 typedef I16s schksum;
 typedef I32u cksacc;
@@ -1223,7 +1138,7 @@ typedef struct
     } cksmhdr_u;
 } cksmhdr;
 
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)
 

@@ -3,6 +3,5 @@
 *.tie           text eol=lf
 *.map           text eol=lf
 tierra/si*      text eol=lf
-clstrsrvr/si-*  text eol=lf
 ref/**          text eol=lf
 tools/*         text eol=lf

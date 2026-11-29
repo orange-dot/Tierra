@@ -326,51 +326,7 @@ extern void ThrdAnaGenExUsed P_((I32s thrdanacolflg, I32s addr));
 void extthdcallvlintrvl P_((Pcells cp, Cpu *cpu));
 extern void tieinitvar P_((void));
 
-#ifdef NET
-extern void STPingUpdateReq P_((void));
-extern void NetRecvFunc P_((void));
-extern void Apocalypse P_((void));
-extern int ProcTierraMsg P_((TMessage *mesg,NetAddr *msgsrc,I32u msgid));
-extern void AddIPMap P_((MapNode new, I32s  whichmap));
-I32s EmigSubNetChk P_((I32s srcsubnet, I32s dstsubnet, I32s dstmap));
-extern I32s NEject P_((Pcells cr, I32s IP, I32s whichmap));
-extern I32s InIPMap P_((NetAddr addr, I32s  whichmap));
-extern I32s Remot_from_IPMap P_((I32s index, I32s  whichmap));
-extern I32s RandIP P_((void));
-extern void tpingsnd P_((void));
-extern void tpingrec P_((void));
-extern void getip P_((void));
-extern void getipp P_((void));
-extern I32s TPing_recv P_((TMessage * mesg));
-extern I32s ChooseIP P_((Reg addr, Reg port, I32s whichmap, I32s strict));
-extern bool_t xdr_ComAddr P_((XDR * xdrsp, ComAddr * cell_addr));
-extern I32u ReadIPMap P_((Pcells cp));
-extern void IncrIOSnio P_((Pcells cp));
-extern I8s ReadIOS P_((Pcells cp, I32s tag, I32s dest, I32s * size));
-extern IOS *GetFreeIOS P_((Pcells cp));
-extern IOS *GetTagIOS P_((Pcells cp, I32s tag));
-extern I32s HammingDist P_((I32u a, I32u b));
-extern I32s RemoveIPMap P_((NetAddr dead, I32s  whichmap));
-extern void SaveIPMap P_((I32s  whichmap));
-extern I32s connectTCP P_((I8s * host, I8s * service));
-extern I32s connectUDP P_((I8s * host, I8s * service));
-extern I32s connectsock P_((I8s * host, I8s * service, I8s * protocol));
-extern I32s passiveTCP P_((I8s * service, I32s qlen));
-extern I32s passiveUDP P_((I8s * service));
-extern I32s passivesock P_((I8s * service, I8s * protocol, I32s qlen));
-extern I32s MonInitMesFunc P_((I32s fd));
-extern I32s CalcSubNetPop P_((I32s whichmap,
-    I32s subnet,I32s *sbntnodct,I32s *subnetavgsiz));
-extern I32s SockBlkCtl P_((int s, I32s blksktflg));
-extern void migrate P_((void));
 
-
-
-#endif /* NET */
-
-#if defined(NET)
-extern void GoBglComm P_((void));
-#endif /* defined(NET) */
 
 
 #if FRONTEND != STDIO
@@ -524,16 +480,12 @@ extern void MemStats P_((I32s label, I32s af, I32s size));
 extern void MemStatCleanUp P_((void));
 #endif /* MEM_PROF */
 
-#if defined(MSGCHKSUM)||(defined(PKTCHKSUM)&&(NETTYPE == UDPASM))
-extern int getchksum P_((I8u *buf,I32u buflen));
-extern void setchksum P_((I8u *buf,I32u buflen));
-#endif /* defined(MSGCHKSUM)||(defined(PKTCHKSUM)&&(NETTYPE == UDPASM)) */
 
 extern void TieSigIO P_((int sig));
 
 #endif /* TIERRA */
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 extern void FEError P_((I32s errno1, I32s exit, I32s write, char * buff));
 extern void tsrand P_((I32s seed));
 extern void ToggleLog P_((I32s logflag, FILE **loghandle,
@@ -568,51 +520,9 @@ void tusleep P_((unsigned long usec));
 void tsleep P_((unsigned long sec));
 
 
-#ifdef NET
-extern void GetIPMap P_((FILE * fp, I32s  whichmap));
-extern void LdIPMapTPingDat P_((I32s whichmap));
-extern I32u pr_inet P_((I8s ** listptr, I32s length));
-extern void UpdateOwnMapNode P_((void));
-extern void IPMapTPing_send P_((I32s whichmap));
-extern void CleanIPMap P_((I32s whichmap));
-extern I32s Map_send P_((I32s srcmap, I32s dstmap));
-extern void WriteTPingDat P_((I32s  whichmap));
-extern I32s Addr_recv P_((TMessage * mesg, NetAddr *msgsrc));
-extern void TreatTPingData P_((TMessage *mesg,
-    NetAddr *address, I32s reply, I32s *index));
-extern I32s TPing_reply P_((TMessage * mesg,I32s index,NetAddr *msgsrc));
-extern void GetTPingData P_((TPingData *data,
-    TPrivPingData *PrivPingData, I32s index));
-extern I32s Bye_recv P_((TMessage * mesg, NetAddr *msgsrc));
-extern void SelfID P_((void *cp, ComAddr * cell_addr));
-extern I32s TPing_send P_((I32s index, ComAddr * cell_addr, I32s whichmap));
-extern I32s MapNode_send_mesg P_((NetAddr destaddr,
-    I32s dstmap, MapNode *mapnode));
-extern I32s Addr_send_mesg P_((NetAddr destaddr, I32s whichmap, I32s index));
-extern I32s Bye_send_mesg P_((NetAddr destaddr, I32s whichmap, I32s index));
-extern bool_t txdr_TMessage P_((XDR *xdrs, TMessage *objp));
-extern void SetRemOutBndCap P_((void));
-extern I32s Bye_send P_((I32s whichmap));
-extern I32s Addr_send P_((I32s whichmap));
-extern int tgetsockopt P_((int s, int level,
-    int optname, char *optval, int *optlen));
-extern void UpdRemOutBndCap P_((void));
 
-#if NETTYPE == UDPASM
-extern bool_t txdr_datpkt P_((XDR *xdrs, datpkt *objp));
-extern bool_t txdr_pkthdr P_((XDR *xdrs, pkthdr *objp));
-#endif /* NETTYPE == UDPASM */
+#endif /* TIERRA */
 
-
-#endif /* NET */
-
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
-
-#ifdef CLSTRSRVR 
-extern void srvrFEPlan P_((I32s tielog));
-extern I32s MapNode_send P_((I32s dstmap, MapNode *mapnode));
-extern void clstrinitvar P_((void));
-#endif /* CLSTRSRVR */
 
 #if defined(TIERRA)||defined(ARGTIE)
 extern I32s GetAscGen P_((Pgl g, I8s ifile[]));
@@ -679,7 +589,7 @@ void FreeAMap P_((void));
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(CLSTRSRVR)||defined(SOUPUPDTRC)
+    defined(PROBE)||defined(SOUPUPDTRC)
 
 extern void GetAMap P_((I8s * file));
 extern time_t tietime P_((time_t *tloc));
@@ -692,7 +602,7 @@ extern I32s ByteXdrWrdSize P_((I32s bytelen));
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(CLSTRSRVR)||
+          defined(PROBE)||
           defined(SOUPUPDTRC) */
 
 #if defined(TIERRA)||defined(PROBE)
@@ -717,23 +627,11 @@ void Rpt_Event_List_Offset
 #endif /* defined(TIERRA)||defined(ARGTIE)||defined(SOUPUPDTRC) */
 
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 extern I32s tgettimeofday P_((struct timeval *tp, struct timezone *tzp));
 
-#if defined(NET)
-extern struct hostent *tgethostbyaddr P_((I8s *addr, I32s len, I32s type));
-extern I32s tsendto P_((I32s s, I8s *msg, I32s len,
-    I32s flags, struct sockaddr *to, I32s tolen));
-extern I32s trecv P_((I32s s, I8s *buf, I32s len, I32s flags));
-extern int trecvfrom P_((I32s s, I8s *buf, I32s len, I32s flags,
-    struct sockaddr *from, I32s *fromlen));
-extern I32s tconnect P_((I32s s, struct sockaddr *name,
-    I32s namelen, I32s remoteflag));
-extern struct servent *tgetservbyname P_((I8s *name, I8s *proto));
-#endif /* defined(NET) */
 
-#if defined(NET)||\
-    defined(TIEAUDIO)
+#ifdef TIEAUDIO
 extern struct protoent *tgetprotobyname P_((I8s *name));
 extern I32s tsocket P_((I32s domain, I32s type, I32s protocol));
 extern I32s tbind P_((I32s s, struct sockaddr *name, I32s namelen));
@@ -747,7 +645,7 @@ extern I32s tsetsockopt P_((int s,int level,int optname,
     void *optval, socklen_t optlen));
 extern I32s tgethostname P_((I8s *name, I32s namelen));
 extern struct hostent *tgethostbyname P_((I8s *name));
-#endif /* defined(NET)||defined(TIEAUDIO) */
+#endif /* TIEAUDIO */
 
 #ifdef SIGBLOCK
 extern void T_sig_int P_((int sig));
@@ -769,12 +667,12 @@ extern __sighandler_t QrySignalHndlr P_((I32s sigval));
 #endif /* QRYSIGNALHNDLR */
 #endif /* SIGBLOCK */
 
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||\
-    defined(CLSTRSRVR)||defined(SOUPUPDTRC)
+    defined(SOUPUPDTRC)
 
 extern FILE *tfopen P_((I8s *filename, I8s *type));
 extern I32s tfclose P_((FILE *filhndl));
@@ -823,5 +721,5 @@ void AddTailNode P_((ListHead *listheadbuf, ListNode *listnodebuf));
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||
-          defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
+          defined(SOUPUPDTRC) */
 #endif /* PROTOTYP_H */

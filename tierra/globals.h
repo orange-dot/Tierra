@@ -46,89 +46,6 @@ extern I32s CpuLoadLimitPeriod; /* millisec, 0 - no cpu load limit */
 extern I32s M_tvWait_sec;   /* time out for select in OV mode (sec.) */
 extern I32s M_OV_threshold; /* Threshold for time out in OV mode */
 
-#ifdef NET
-EXTERN I32s ClusterServerUp;
-EXTERN I32s FEBirthLocal;   /* count of local births per million */
-EXTERN I32s FEBirthInject;  /* count of injection births per million */
-EXTERN I32s FEBirthEject;   /* count of ejected births per million */
-EXTERN I32s FEFecundYesSum; /* count of deaths of reproductives */
-EXTERN I32s FEFecunZeroSum; /* count of deaths of non-reproductives */
-EXTERN I32s FEFecunEjecSum; /* count of ejected daughters per million */
-EXTERN I32s BirthLocal;     /* count of local births per million */
-EXTERN I32s BirthInject;    /* count of injection births per million */
-EXTERN I32s BirthEject;     /* count of ejected births per million */
-EXTERN I32s FecundYesSum;   /* count of deaths of reproductives */
-EXTERN I32s FecunZeroSum;   /* count of deaths of non-reproductives */
-EXTERN I32s FecunEjecSum;   /* count of ejected daughters per million */
-extern I32s NodeSelSucRatPrec; /* stop after NodeSelSucRatPrec         */
-                               /* node selection attempts              */
-                               /* <0 = parameter not used              */
-extern I32s GetIPPStrtIdxC;    /* getipp start for IPMapC              */
-                               /* >=0 : start index in IPMap array     */
-                               /* -1  : own node                       */
-                               /* -2  : random start                   */
-extern I32s GetIPPStrtIdxS;    /* getipp start for IPMapS              */
-                               /* >=0 : start index in IPMap array     */
-                               /* -1  : own node                       */
-                               /* -2  : random start                   */
-extern I32s BrkIPPStrtIdxC;    /* stop on specific IPMapC start index  */
-                               /* >=0 : break on given start index     */
-                               /* < 0 : not used                       */
-extern I32s BrkIPPStrtIdxS;    /* stop on specific IPMapS start index  */
-                               /* >=0 : break on given start index     */
-                               /* < 0 : not used                       */
-extern I32s BrkIPPStopIdxC;    /* stop on specific IPMapC stop index   */
-                               /* >=0 : break on given stop index      */
-                               /* < 0 : not used                       */
-extern I32s BrkIPPStopIdxS;    /* stop on specific IPMapS stop index   */
-                               /* >=0 : break on given stop index      */
-                               /* < 0 : not used                       */
-extern I32s NetRcvUpdFreq; /* freq in sec of net message check */
-EXTERN I32s LstRcvTime; /* time of last net message check */
-EXTERN BglTrackFlag  MigrStartBuf[MIGR_BUF_MAX];   /* need new cell to track */
-EXTERN int MigrStartBufSize;
-EXTERN BglTrackFlag  MigrStopBuf[MIGR_BUF_MAX];    /* need to stop tracking */
-EXTERN int MigrStopBufSize;
-EXTERN I32s  MigrationTrackCount; /* count of trackings on this node */
-extern I32s SensMapAtt; /* count of sensory system attempts for sensory */
-                           /* system mapping                            */
-                           /* <  0 = map all regardless of count        */
-                           /* >= 0 = map only those with this count     */
-EXTERN I32s SrvrApocFlag;   /* 1 = server triggered apocalype */
-EXTERN I32s SrvSubNetSet;   /* 1 = subnet set from server */
-extern float ImmigLimFrac; /* fraction of incoming messages accepted */
-                           /* - < 0 = no limit (normal operation) */
-                           /* used to prevent flooding during sampling */
-extern I32s PendReqMax; /* max # pending TPing requests before node removal */
-EXTERN I32u MessageLen; /* Message length */
-EXTERN I8s ping_fn[40];  /* file for writing TPing data */
-EXTERN I32s PipmapC;     /* global pointer into IPMapC array */
-EXTERN I32s PipmapS;     /* global pointer into IPMapS array */
-EXTERN I32s clilen;
-EXTERN struct sockaddr_in client;
-EXTERN I32s CellSockUDP; /* UDP Socket for internet comm between Cells */
-EXTERN I32s MonSockUDP;  /* UDP Socket for Network Monitor */
-EXTERN I32s MonSockTCP;  /* TCP Socket for Network Monitor */
-EXTERN I32s MsgRdSockTCP;   /* TCP Socket for incoming messages */
-EXTERN MonSock MonSockTCP_ID[64];  /* Multiple TCP Socket for Network Monitor */
-EXTERN I32s SuMonFlg;  /* Flag for if SU Monitor is exit(=1) or not(=0) */
-EXTERN I32s MonTCPNid; /* Number of used MonSockTCP_ID */
-EXTERN fd_set Afds, Rfds, Wfds, Efds;
-EXTERN struct timeval tvWait;   /* time out for select */
-EXTERN I8s RecvBuf[2048];
-EXTERN I32s RecvLength;
-EXTERN struct sockaddr_in remot;
-EXTERN I32s remotlen;
-EXTERN I32s SendLength;
-EXTERN I8s *SendBuf;
-EXTERN I8s *RemotHostName;
-EXTERN I8s *RemotHostAddr;
-EXTERN I32s NetWriteSoupFlg;
-extern I32s BklogProcFreq;
-EXTERN I32s LastBklogProc;
-
-
-#endif /* NET */
 
 #ifdef MICRO
 EXTERN I32s MC_step;
@@ -382,7 +299,7 @@ extern I16u MonPort;            /* Port Number of Network Monitor */
 extern I16u MigrCtrlPort;       /* Port Number for Beagle short connection */
 #endif /* TIERRA */
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 EXTERN VarQuer vqu;         /* structure for variable query */
 extern I8s GenebankPath[80]; /* path for genebank */
 extern I32s new_soup;      /* 0 = processed soup core, 1 = new soup core */
@@ -422,70 +339,8 @@ EXTERN I32s EndianType; /* 0-little, 1-big */
 EXTERN I32s FE_DV_Mode;
 EXTERN Event InstExe;           /* counter of instructions executed */
 
-#ifdef NET
-extern I32s ApocalypseFreq; /* frequency of apocalypse, in millions */
-extern float ApocFixFrac;   /* fixed fraction of apocalypse frequency */
-extern float ApocRanFrac;   /* random fraction of apocalypse frequency */
-EXTERN I32s ApocalypseNowFreq; /* current freq of apocalypse, in millions */
-EXTERN I32s ApocalypseNow;  /* Apocalypse flag */
-EXTERN I32s ApocToggle;  /* Apocalypse toggle */
-extern I32s AutoAddIPMap; /* automatically add new nodes to IPMap array ? */
-extern I32s AutoRemIPMap; /* automatically remove inactive or offline nodes */
-extern I32s BasSubNetChgFrq; /* frequency of subnet change */
-extern float SubNetChgFrqRanFrac; /* random fraction of BasSubNetChgFrq */
-extern float SubNetChgFrqFixFrac; /* fixed fraction of BasSubNetChgFrq */
-extern I16u LocalPort;
-extern I8s map_fnC[40];  /* mapfile for Internet, local cluster */
-extern I8s map_fnS[40];  /* mapfile for Internet, cluster servers */
-extern I32s OnLineStat; /* 0 = offline, 1 = online */
-extern I32s PendReqTime; /*max pending TPing request time before node removal*/
-extern I32s PingDatLog;     /* save log of ping data in ping.dat, boolean*/
-extern I32s SubNetCnt; /* number of subnets */
-extern double SubNetChgApocProb; /* subnet transition apocalypse prob */
-extern I32s SpdZeroTime; /* max time before Speed zero */
-extern I32s SrvrApocSleep; /* sleep time after server triggered apocalype */
-extern I32s TieMsgBkLog, TieMsgMaxAge;
-EXTERN TieCommInfo globtcibuf;
-extern I32s TieSubNet; /* subnet number */
-extern float TieMinOutBndFrac; /* fraction of MaxOutBandWidth allocated for */
-                               /* minimum outgoing bandwidth of tierra nodes */
-EXTERN FILE *ping_fp;
-EXTERN I32s tpinglogpos; /* file pointer for position in tping log files */
-EXTERN NetAddr LocalClusterAddr;
-EXTERN MapNode *IPMapS; /* list of Tierra cluster servers */
-EXTERN I8s LocalHostName[NAMBUFSIZ];
-EXTERN NetAddr LocalNetAddr;
-EXTERN I32u NumNodesC;  /* number of nodes in local cluster */
-EXTERN I32u NumNodesS;  /* number of cluster servers */
-EXTERN MapNode *IPMapC; /* list of Tierra nodes in the local cluster */
-EXTERN I32s SubNetChgTime; /* time of next subnet change */
-EXTERN ComCount  FEMonCom[6];
-EXTERN ComCount  MonCom[6];
-EXTERN I32s RemOutBndCap; /* remaining outgoing bandwidth capacity */
-EXTERN I16u RemotPort;
-EXTERN Event InstExeConnect; /* counter of inst executed while connected */
-EXTERN I32s OpSys;           /* nature of the OS */
-EXTERN int sigioerrflag;
-EXTERN I32s Nfds;      /* Number of descriptors */
-EXTERN TieCommInfo *globcominfobuf;
-EXTERN I32s OutCapUpdTog;  /* remaining outgoing capacity toggle */
-extern double MinSubNetApoRat; /* < MinSubNetApoRat, no subnet contamination */
 
-#if NETTYPE == UDP || NETTYPE == UDPASM
-extern I32s TieMTU;
-extern I32s PktSndDelay; /* delay after outgoing packet in usec */
-#endif /* NETTYPE == UDP || NETTYPE == UDPASM */
-
-#if NETTYPE == TCP
-extern I32s TCPRemSelTmeSec;
-extern I32s TCPRemSelTmeUSec;
-extern I32s TCPLocSelTmeSec;
-extern I32s TCPLocSelTmeUSec;
-#endif /* NETTYPE == TCP */
-
-#endif /* NET */
-
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)
 extern I32s hangup;/* 0 = exit on error, 1 = hangup on error, for debugging */
@@ -511,41 +366,27 @@ EXTERN I32s NopS;          /* sum of nops */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(CLSTRSRVR)||defined(SOUPUPDTRC)
+    defined(PROBE)||defined(SOUPUPDTRC)
 EXTERN prec_enc_size prcencsize;
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
+          defined(PROBE)||defined(SOUPUPDTRC) */
 
-#ifdef CLSTRSRVR
-extern I32s ClsIPSUpdInt; /* cluster IPMapS update interval */
-extern I32s FirstSrvrApocWait; /* time before 1st server Apocalypse */
-extern I32s IntrvlOutBndCap; /* bandwidth capacity reset interval */
-extern I32s MaxOutBandWidth; /* maximum band width available */
-extern I32s ServerSleep; /* cluster server sleep interval */
-extern float SrvrOutBndFrac;   /* fraction of MaxOutBandWidth */
-                              /* allocated to server */
-EXTERN I32s srvactivity;
-EXTERN I32s SrvrApocOK; /* server Apocalypse startup wait is over */
-EXTERN double FpAgeAvg; /* average cr->d.inst at death per million */
-EXTERN time_t LstOutBndCapRst; /* time of last RemOutBndCap reset */
-#endif /* CLSTRSRVR */
 
 #if defined(TIERRA)||defined(ARGTIE)||defined(PROBE)
 extern I32s GeneBnker;   /* 0 = don't keep track genotyes, 1 = keep track */
 #endif /* defined(TIERRA)||defined(ARGTIE)||defined(PROBE) */
 
-#if defined(TIERRA)||defined(ARGTIE)||defined(PROBE)||defined(CLSTRSRVR)
+#if defined(TIERRA)||defined(ARGTIE)||defined(PROBE)
 extern I32s NumCells;    /* present number of cells in soup */
-#endif /* defined(TIERRA)||defined(ARGTIE)||
-          defined(PROBE)||defined(CLSTRSRVR) */
+#endif /* defined(TIERRA)||defined(ARGTIE)||defined(PROBE) */
 
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 #ifdef SIGBLOCK
 EXTERN sigset_t SigSet;
 #endif /* SIGBLOCK */
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
@@ -562,13 +403,13 @@ EXTERN I8s Buf85b[85];   /* nice global text buff for all sorts of messages */
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||\
-    defined(CLSTRSRVR)||defined(SOUPUPDTRC)
+    defined(SOUPUPDTRC)
 extern I32s XDRBufMaxSize; /* max XDR encode/decode buffer size */
 EXTERN I8s Fbuf[90]; /* global text buff for FEPrintf & FEError messages */
 EXTERN I8s Buff[120];    /* nice global text buff for all sorts of messages */
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||
-          defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
+          defined(SOUPUPDTRC) */
 
 #endif /* LEXTERN_H */

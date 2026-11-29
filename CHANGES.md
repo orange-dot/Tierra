@@ -139,6 +139,78 @@ reports `IDENTICAL` for all reference cases after each commit.
       the removed prompt in `frontend.c`.
     - The final build passes the gate.
 
+- **Step 4, network Tierra (D2).**
+  - The last tree with the network code is `bef07d7`. Phase 7b recovers
+    it from there.
+  - **Removed files:**
+    - in `tierra/`: `tiecomm.c`, `tiecomm.h`, `tiecommtcp.c`,
+      `tiecommudpasm.c`, `netfunc.c`, `tieudptnl.c`, `tieudptnlc.c`,
+      `opnsock.c`, `opnsock.h` and `log2ipmap.c`;
+    - the network XDR messages `mesg.x` and `datpkt.x`, with their rpcgen
+      outputs `mesg.h`, `mesg_xdr.c`, `datpkt.h` and `datpkt_xdr.c`;
+    - `clstrsrvr/`, the cluster server, with its makefiles. Its `si-Net`
+      is a four-line server configuration (port, request time,
+      bandwidth), not the soup file `tierra/si-Net`, which stays.
+  - **Removed branches.** `unifdef` treated `NET`, `CLSTRSRVR`,
+    `USE_PORT`, `NETMON`, `MSGCHKSUM`, `PKTCHKSUM` and `LOG2IPMAP` as
+    undefined, in 19 of the source and header files that the build
+    compiles. No build defined any of them: `NET` was off, and
+    `Makefile.in` set `USE_PORT` only with `NET=yes`.
+    - This removes the `NET`-only instructions: `surf` and `surff`
+      (`migrate`), `tpings`, `tpingr`, `getip`, `getipp` and `getippf`.
+      It also removes the `USE_PORT` decoding of `divide`, and the IP map,
+      ping and emigration code in the core.
+    - The opcode maps still name these instructions. A non-network build
+      of V6.02 did not have them either.
+  - **By hand,** in the `#if` line and in its `#else` and `#endif`
+    comments:
+    - `defined(TIERRA)||defined(CLSTRSRVR)` became `TIERRA`, in 15
+      conditions. Three of them were then empty and were removed;
+    - `defined(NET)||defined(TIEAUDIO)` became `TIEAUDIO`, in four
+      conditions. The audio paths stay (D3). A fifth, in `tsetup.c`, was
+      already empty in V6.02 and was removed;
+    - `CLSTRSRVR` was dropped from 13 longer lists, in `queues.c`,
+      `globals.h`, `portable.c`, `prototyp.h` and `tierra.h`. `queues.c`
+      changed only here;
+    - the network branches left two more blocks empty, one in
+      `thrdana.c` and one in `tierra.h`. Both were removed;
+    - the commented-out `#define NET` line in `configur.h` was removed.
+  - **Not treated as network switches:**
+    - `NETTYPE`, `TCP`, `UDP` and `UDPASM`. These are values: `tiecomm.h`
+      defined the last three, and `Makefile.in` set `NETTYPE` with
+      `NET=yes`. The reference build defines none of them, so a test such
+      as `#if NETTYPE == UDPASM` reads `0 == 0` and is true. They were not
+      passed to `unifdef`. All their uses sat inside `NET` blocks and went
+      with them.
+    - `CLSTRAVGLNK`, `CLSTRANADBG` and `CLSTRPYTHDIST`. These belong to
+      the clustering in the thread analysis (`thrdana.c`), not to the
+      cluster server, and stay.
+    - `MON` and `MONKIM`, the monitor hooks. `tierra.h` compiles the
+      `MonSock` type under `#ifndef MON` today, so removing them would
+      change the build. `MonSock` has no users left.
+  - **Build.** `Makefile.in` no longer has the `NET` and `NETTYPE`
+    settings, the network sources and XDR files, the `-DNET -DUSE_PORT`
+    rpcgen flags, the programs `log2ipmap`, `tieudptnl` and `tieudptnlc`,
+    or their rules. `.gitattributes` no longer names `clstrsrvr/`.
+  - **Left in place:**
+    - the network data (D8): `si-Net`, `gb-Net9/`, `gb-Netcluster/`,
+      `opcode-Net3.map`, `MapFile-Net` and `NetgbTom`, and also
+      `use_port_opcode.map`;
+    - the `#ifdef NET` block of `genebank.x` and the tracked rpcgen
+      outputs (D7), which Phase 2c replaces;
+    - `configure.in` and the tracked `configure`. They still substitute
+      `LOG2IPMAPLDLIBS`, `TIEUDPTNLLDLIBS` and `TIEUDPTNLCLDLIBS`, which
+      nothing uses now, like `TBGLPASSWDLDLIBS` after step 3;
+    - Ray's description of network Tierra in `tierra/README` and
+      `Tierra.doc`.
+  - **Checks.**
+    - **Source.** The `tools/cpp-snapshot` output is identical before and
+      after, with 48 units in 8 programs.
+    - **Gate.** `tools/compare-ref --all` reports `IDENTICAL` for all 17
+      cases.
+    - **Resume.** `tools/compare-resume --all` gives the recorded V6.02
+      results: K1 for `RS-si0`, K2 for `RS-si8`.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

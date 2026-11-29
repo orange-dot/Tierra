@@ -17,7 +17,6 @@
 
 #define MICRO   /* define for micro step debugging */
 #define IO      /* define for buffered input-output */
-/* #define NET       *//* define for network version of tierra */
 /* #define SHADOW */
 /* #define READPROT */ /* define to implement read protection of soup */
 #define WRITEPROT  /* define to implement write protection of soup */
@@ -25,15 +24,12 @@
 #define ERRORTIE     /* use to include error checking code */
 /* #define MEM_PROF  *//* profile dynamic memory usage */
 
-#ifdef NET
-/* #define DYNIPADR */  /* define for dynamically assigned ip address */
-#endif
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 #ifndef MEM_CHECKER
 #define SIGBLOCK
 #endif /* MEM_CHECKER */
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
 #define STACK_SIZE 10
 #ifdef SHADOW

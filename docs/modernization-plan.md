@@ -454,6 +454,24 @@ Remove in small commits. Run the gate after each one.
    `clstrsrvr/`. This includes the `NET`-only instruction
    implementations, which Phase 7b recovers from history. `si-Net`,
    `gb-Net9` and `gb-Netcluster` stay as data (D8).
+   - **Done 2026-11-29.** The details are in `CHANGES.md`. The last tree
+     with the network code is `bef07d7`.
+   - **Check.** The snapshot is identical (48 units in 8 programs), and
+     so is the gate. The resume gate gives the V6.02 results, K1 and K2.
+   - **Found on the way: the network type tests are true in the
+     reference build.**
+     - `NETTYPE`, `TCP`, `UDP` and `UDPASM` are values. `tiecomm.h`
+       defined the last three, and only `NET=yes` set `NETTYPE`.
+     - The reference build defines none of them, so `#if NETTYPE ==
+       UDPASM` reads `0 == 0` and is true. Treating them as undefined in
+       `unifdef` would have been wrong.
+     - They were left out of `unifdef`. Every use sat inside a `NET`
+       block and went with it.
+   - **The `CLSTR*` switches in `thrdana.c` are not the cluster server.**
+     `CLSTRAVGLNK`, `CLSTRANADBG` and `CLSTRPYTHDIST` belong to the
+     clustering in the thread analysis, and stay.
+   - `clstrsrvr/si-Net` was the server's own configuration, not soup
+     data, and went with `clstrsrvr/`. `tierra/si-Net` stays.
 5. The curses frontend (D4): the `FRONTEND=basic` paths in `frontend.c`
    and `tierra.c`. Statistics output stays, and so do the `TIEAUDIO`
    sources (D3).

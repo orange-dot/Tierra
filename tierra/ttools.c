@@ -636,9 +636,6 @@ int sig;
     FEError(-2106, NOEXIT, NOWRITE,
         "==========================================================");
     ToggleLog(TierraLog, &tfp_log, (I8s *)TIERRALOGNAME, &tielogpos);
-#ifdef NET
-    ToggleLog(PingDatLog, &ping_fp, (I8s *)TPINGLOGNAME, &tpinglogpos);
-#endif /* NET */
 }
 
 /*-----------------------------------------------------------------------*/

@@ -300,18 +300,10 @@ int main(argc, argv)
                 file = (I8s *) malloc(8);
                 sprintf((char *)file, "%.4d%3s", head.size, g->gen.label);
     
-#ifdef NET
-                WritAscFile(g, file, tarpt,                 
-                    head.hdsucsiznslrat, head.hdsvsucsiznsl,
-                    head.hdsvsiznsl, dtlrpt, clstrfmt,
-                    symclstranafmt, exeptrn, &(expttsarr[0]), expttsarrcnt,
-                    genelkup, &gendef, spltisana);
-#else
                 WritAscFile(g, file, tarpt, 0.0, 0, 0,
                     dtlrpt, clstrfmt, symclstranafmt,
                     exeptrn, &(expttsarr[0]), expttsarrcnt,
                     genelkup, &gendef, spltisana);
-#endif /* NET */
                 if (v)
                 {   fprintf(stdout, "x - %.4d%3s %.3f %.3f", g->gen.size,
                         g->gen.label, g->MaxPropPop, g->MaxPropInst);
@@ -354,19 +346,10 @@ int main(argc, argv)
 
                 file = (I8s *) malloc(12);
                 sprintf((char *)file, "%.4d%3s", head.size, g->gen.label);
-#ifdef NET
-                WritAscFile(g, file, tarpt,
-                    head.hdsucsiznslrat, head.hdsvsucsiznsl,
-                    head.hdsvsiznsl, dtlrpt, clstrfmt,
-                    symclstranafmt, exeptrn,
-                    &(expttsarr[0]), expttsarrcnt, genelkup,
-                    &gendef, spltisana);
-#else
                 WritAscFile(g, file, tarpt, 0.0, 0, 0,
                     dtlrpt, clstrfmt, symclstranafmt, exeptrn,
                     &(expttsarr[0]), expttsarrcnt, genelkup,
                     &gendef, spltisana);
-#endif /* NET */
     
     
     

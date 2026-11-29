@@ -286,7 +286,7 @@ void RmvFrmSlicer(rc)
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(CLSTRSRVR)||\
+    defined(PROBE)||\
     defined(SOUPUPDTRC)
 
 /**********************************************************************
@@ -349,5 +349,5 @@ ListNode *listnodebuf;
 
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(CLSTRSRVR)||
+          defined(PROBE)||
           defined(SOUPUPDTRC) */

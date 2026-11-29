@@ -80,67 +80,13 @@ N32u immsrcnode;
                 strcpy((char *)(&(cp->d.gen.label[0])),
                     (const char *)Int2Lbl(cp->d.gi));
 
-#ifdef NET
-                if(immigrant){
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                    if(!HistoInEffect())
-                    {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                        tsprintf((char *)(&(Fbuf[0])),
-                "%s: Genome %.4d%3s was injected from %.2d.%.2d.%.2d.%.2d\n",
-                            LocalHostName, cp->d.gen.size, cp->d.gen.label,
-                            ((I8u *)(&(immsrcnode)))[0],
-                            ((I8u *)(&(immsrcnode)))[1],
-                            ((I8u *)(&(immsrcnode)))[2],
-                            ((I8u *)(&(immsrcnode)))[3]);
-
-                        FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                }
-#endif /* NET */
 
                 DivGenBook(cp, InstExe, reaped, 0, 0, disk, 0);
              }
-#ifdef NET
-            else
-            {   if(immigrant){
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                    if(!HistoInEffect())
-                    {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                        tsprintf((char *)(&(Fbuf[0])),
-                "%s: Genome %.4d was injected from %.2d.%.2d.%.2d.%.2d\n",
-                            LocalHostName, cp->d.gen.size,
-                            ((I8u *)(&(immsrcnode)))[0],
-                            ((I8u *)(&(immsrcnode)))[1],
-                            ((I8u *)(&(immsrcnode)))[2],
-                            ((I8u *)(&(immsrcnode)))[3]);
-                        FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                }
-            }
-#endif /* NET */
 
             OutDisk((I32s) 'b', cp->d.gen.size, cp->d.gen.label);
             BirthNum++;
 
-#ifdef NET
-            BirthInject++;
-#endif /* NET */
 
             LastDiv = InstExe;
 #if FRONTEND != STDIO

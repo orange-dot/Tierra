@@ -608,11 +608,6 @@ I32s add_gen(fp, head, indx, gen)
     tp_indx->mppT = gen->mpp_time;
     tp_indx->pt = (gen->ploidy << 4) /* + gen->track */ ;
 
-#ifdef NET
-    tp_indx->ixsucgennslrat=gen->sucgennslrat;
-    tp_indx->ixsvgennsl=gen->svgennsl;
-    tp_indx->ixsvsucgennsl=gen->svsucgennsl;
-#endif /* NET */
 
     if(ret)
         tp_indx->g_off=head->g_off;
@@ -817,13 +812,6 @@ void enc_size_precomp()
         SoupUpdEvent       un_SoupUpdEvent;
         FilGenThrdDat      un_FilGenThrdDat;
         FilInstrThrd       un_FilInstrThrd;
-#ifdef NET
-#if defined(TIERRA)
-#if NETTYPE == UDPASM
-        pkthdr             un_pkthdr;
-#endif /* NETTYPE == UDPASM */
-#endif /* defined(TIERRA) */
-#endif
     } strctbuf;
     
     encbuf=(I8u *)thcalloc(XDRBufMaxSize, 1, 607);
@@ -900,20 +888,6 @@ void enc_size_precomp()
     txdr_destroy(&xdrhndl);
 
 
-#ifdef NET
-#if defined(TIERRA)
-#if NETTYPE == UDPASM
-    txdrmem_create(&xdrhndl, (I8s *)encbuf, XDRBufMaxSize, XDR_ENCODE);
-    memset(&strctbuf, 0, sizeof(pkthdr));
-    if((rtnval=txdr_pkthdr(&xdrhndl,
-        (pkthdr *)(&strctbuf))))
-        (prcencsize.pec_pkthdr)=txdr_getpos(&xdrhndl);
-    else
-        porterrmsg(628,"pkthdr encoded size precomputation failed",1);
-    txdr_destroy(&xdrhndl);
-#endif /* NETTYPE == UDPASM */
-#endif /* defined(TIERRA) */
-#endif /* NET */
 
 
     tfree(encbuf, XDRBufMaxSize*sizeof(I8u), 607);
@@ -1271,11 +1245,6 @@ I32s n;
    t->track = indxn->pt & 017; 017 is not portable, octal
  */
 
-#ifdef NET
-    t->sucgennslrat=indxn->ixsucgennslrat;
-    t->svgennsl=indxn->ixsvgennsl;
-    t->svsucgennsl=indxn->ixsvsucgennsl;
-#endif /* NET */
 
     /* read thread analysis data */
     ReadThrdAnaDat(&(t->glst_thrdanadat), &calvlintrvlkupid, fp);
@@ -1747,11 +1716,7 @@ GeneDefArr *gendef;
 #if defined(TIERRA)||defined(ARGTIE)
     if(tarpt||exeptrn)
         WrtThrdAnalysis(fp, g,
-#ifdef NET
-            sucsiznslrat, sucsiznsl, siznsl,
-#else
             0.0, 0, 0,
-#endif /* NET */
             detailrpt, clstrfmt, symclstranafmt,
             &codthdtstyarr, exeptrn, genelkup,
             gendef, spltisana);

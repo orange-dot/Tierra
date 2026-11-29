@@ -66,9 +66,6 @@ int main(argc, argv)
     GoBrkClr();
     SavBrkDat();
 
-#ifdef NET
-    TieCommInit(&globtcibuf);
-#endif /* NET */
 
     FEStartup();
 
@@ -91,12 +88,6 @@ int main(argc, argv)
     if (hangup)
         FEMenu();
 
-#ifdef NET
-    if (ping_fp)
-    {   tfclose(ping_fp);
-        ping_fp=NULL;
-    }
-#endif /* NET */
 
     FEExit(0);
     return 0;
@@ -108,9 +99,6 @@ int main(argc, argv)
  */
 void life()
 {
-#ifdef NET
-   I32s  LClock;
-#endif /* NET */
 
     while((!alive)||(((AliveGen)&&(Generations<alive))||
         ((!AliveGen)&&(InstExe.m<alive))))
@@ -129,25 +117,8 @@ void life()
                 CpuLoadLimitLstSlp=tietime(NULL);
             }
 
-#ifdef NET
-        STPingUpdateReq();
-        if(ClusterServerUp)
-            CleanIPMap(1);
-#endif /* NET */
 
 
-#ifdef NET
-        NetRecvFunc();
-
-        LClock = (I32s) tietime(NULL);
-        if (LClock - LastSpeedUpdate > SpeedUpdate)
-        {   if (NumCells)
-                Speed = InstExe.i / (LClock - TierraClock);
-            else
-                Speed=(MinSpeed<ARBLRGSPEED)?ARBLRGSPEED:MinSpeed;
-            LastSpeedUpdate=LClock;
-        }
-#endif /* NET */
     }
 }
 
@@ -278,18 +249,6 @@ void TimeSlice(size_slice)
 #endif /* EXECPROT */
         }  /* do each cpu of the cell */
 
-#ifdef NET
-    if(BklogProcFreq)
-        if((NumCells<=NumCellsMin)||((tietime(NULL)-
-            LastBklogProc)>=BklogProcFreq))
-        {   TieRcvIncMsg();
-            LastBklogProc=tietime(NULL);
-        }
-    if(NetRcvUpdFreq)
-        if((NumCells<=NumCellsMin)||((tietime(NULL)-
-            LstRcvTime)>=NetRcvUpdFreq))
-            NetRecvFunc();
-#endif /* NET */
 #ifdef TIEAUDIO
     if(AudConnProcFreq)
         if((tietime(NULL)-LastAudConnProc)>=AudConnProcFreq)
@@ -506,11 +465,6 @@ I32s FetchDecode()
     is.oi32a=0;
     is.oport=0;
     is.divide=0;
-#ifdef NET
-    is.onodetype=0;
-    is.oipic1=(-1);
-    is.oipis1=(-1);
-#endif /* NET */
 
     is.ocellmem=ce->mm;
 
@@ -584,15 +538,6 @@ void SystemWork()
         extract(cells[extr.a][extr.i].d.gen.size, 0,
             cells[extr.a][extr.i].d.gi, 0);
 
-#ifdef NET
-    if (OnLineStat)
-    {   InstExeConnect.i++;
-        if (InstExeConnect.i > 999999L)
-        {   InstExeConnect.i %= 1000000L;
-            InstExeConnect.m++;
-        }
-    }
-#endif /* NET */
 
 #if FRONTEND == BASIC
     if(InstExeUpdFreq)
@@ -630,11 +575,6 @@ void SystemWork()
                         &cells[mtis.a][mtis.i];
             }
         }
-#ifdef NET
-        ApocalypseNowFreq--;
-        if (ApocalypseFreq && ApocalypseNowFreq <= 0)
-            ApocalypseNow = 1;
-#endif /* NET */
         stats();
         plan();
         if(TierraSleep>0)
@@ -653,17 +593,7 @@ void SystemWork()
 void ReapCheck()
 {   I32s i, t, dtime;
     Event result;
-#ifdef NET
-    I32s srvapcslpdur;
-#endif /* NET */
 
-#ifdef NET
-    if (ApocalypseNow)
-    {   srvapcslpdur=(SrvrApocFlag)?SrvrApocSleep:0;
-        TieSleep(0, srvapcslpdur);
-        return;
-    }
-#endif /* NET */
     if (DistFreq < -.00001 || !reaped || (!DistNext.m && !DistNext.i))
         return;
     dtime = SubEvent(&InstExe, &DistNext, &result);
@@ -678,45 +608,6 @@ void ReapCheck()
     }
 }
 
-#ifdef NET
-/*
- * Apocalypse - kill the current soup population
- *
- */
-void Apocalypse()
-{   I32s   i,k,nclist, mgp;
-#if PLOIDY > 1
-    I32s j;
-#endif /* PLOIDY > 1 */
-    Pcells cr,*clist;
-
-    InitDeadMem(0, SoupSize, (!DeadMemInit)?2:DeadMemInit);
-    while (NumCells > NumCellsMin)
-    {
-#ifdef NET
-#endif /* NET */
-        ReapCell(TopReap, REAP_APOCALYPSE);
-    }
-
-    for (cr=TopReap,i=0;i<NumCells;i++)
-    {   mgp=(cr->mm.p)+(cr->d.mg.p);
-        nclist=0;
-        clist=NULL;
-        for(k=mgp;k<(mgp+(cr->d.mg.s));k++)
-            MutBookeep(k,0,&clist,&nclist);
-        CellMutBookeep(clist,nclist);
-#ifdef NET
-#endif /* NET */
-        cr = &cells[cr->q.n_reap.a][cr->q.n_reap.i];
-    }
-    ApocalypseNowFreq=((I32s)
-        (ApocFixFrac*((double)ApocalypseFreq)))+
-        (tlrand()%(((I32s)(ApocRanFrac*
-        ((double)ApocalypseFreq)))+1));
-    SrvrApocFlag=0;
-    ApocalypseNow = 0;
-}
-#endif /* NET */
 
 /*
  * reaper - decide which cell in reaper queue to kill and kill it.
@@ -813,8 +704,6 @@ I32s reaper(ex, sad, extrmcod)
             FEError(-8, EXIT, WRITE,
                 "Tierra reaper() error 0, attempt to reap last creature");
  */
-#ifdef NET
-#endif /* NET */
         ReapCell(cr, extrmcod);
         return 0;
     }
@@ -889,44 +778,6 @@ I32s extrmcod;
     ReapBookeep(cr);  /* does InitCell(ci); and NumCells-- */
 }
 
-#ifdef NET
-
-/*
- * NetRecvFunc - process beagle connections and outstanding
- *               tierra message backlog
- */
-void NetRecvFunc()
-{
-    I32s nselect;
-    struct timeval *pWait;
-    struct sockaddr_in fsin;
-    int alen = sizeof(fsin);
-
-    pWait = &tvWait;
-    memcpy((char *) &Rfds, (char *) &Afds, sizeof(Rfds));
-    if ((nselect = tselect(FD_SETSIZE, &Afds, &Rfds, (fd_set *) 0, pWait)) > 0)
-    {
-        if (FD_ISSET(MonSockTCP, &Rfds))
-        {   if (SuMonFlg == 0)
-                MonTCPNid = 0;
-            if((MonSockTCP_ID[MonTCPNid].fd=accept(
-                MonSockTCP, (struct sockaddr *) &fsin, &alen))>=0)
-            {   MonSockTCP_ID[MonTCPNid].flg = 'T';
-                SuMonFlg = 1;
-                if (MonInitMesFunc((I32s)(MonSockTCP_ID[MonTCPNid].fd))==0)
-                {   tclosesocket(MonSockTCP_ID[MonTCPNid].fd);
-                    FD_CLR((I32u)MonSockTCP_ID[MonTCPNid].fd, &Afds);
-                    MonSockTCP_ID[MonTCPNid].flg = 'F';
-                }
-            }   /* End of "if (MonSockTCP_ID[MonTCPNid].fd < 0) " */
-        }       /* End of "if(FD_ISSET(MonTCPNid, &Rfds))" */
-    }          /* END of "if ((nselect = select(Nfds..." */
-    if(OnLineStat)
-        TieCommProcMsgBkLog(&globtcibuf, ProcTierraMsg);
-    LstRcvTime=tietime(NULL);
-}
-
-#endif /* NET */
 
 /*
  * KbdMseSlpStrt - return time of last keyboard/mouse access
@@ -938,156 +789,6 @@ static time_t KbdMseSlpStrt()
     return devacc.st_atime;
 }
 
-#ifdef NET
-/*
- * ProcTierraMsg - process incoming Tierra message
- *
- * mesg - pointer to TMessage structure containing incoming message
- * msgsrc - source address of message
- */
-int ProcTierraMsg(mesg,msgsrc,msgid)
-TMessage *mesg;
-NetAddr *msgsrc;
-I32u msgid;
-{   I32s result, tpingrcvrtn, tpingreplyrtn, tNumCellsMin, index;
-    NetAddr address;
-    Pcells cp; /* pointer to cell struct where injected creature will go */
-
-    switch ((int) mesg->info.tag)
-    {   case SENDADDRTAG:
-        {   Addr_recv(mesg, msgsrc);
-            TreatTPingData(mesg, msgsrc, 0, &index);
-            if(index>=0)
-                TPing_reply(mesg, index, msgsrc);
-            break;
-        }
-        case EMIGRATETAG:
-        {   TreatTPingData(mesg, msgsrc, 0, &index);
-            if(index>=0)
-            {   TPing_reply(mesg, index, msgsrc);
-                if(EmigSubNetChk(mesg->PrivPingData.subnet,
-                    TieSubNet, mesg->dstmap))
-                {   tNumCellsMin = NumCellsMin;
-                    NumCellsMin = 0;
-                    while (!(cp = Inject((FpInst)
-                        (FpInst)(mesg->info.Data_u.
-                            Creature.genome.genome_val),
-                        mesg->info.Data_u.Creature.genome_siz,
-                        mesg->info.Data_u.Creature.mg,
-                        -1, 0, 0, &ReapRndProp, 1, msgsrc->node)))
-                    {   if (reaper(1, -1, REAP_SOUP_FULL))
-                            break;
-                    }
-                    if(cp)
-                    {   cp->d.birthtime= (I32s) tietime(NULL);
-                        cp->d.RanID = mesg->info.Data_u.Creature.ranID;
-#ifdef EXEINSTSIZTIMSLC
-                        cp->d.PExeSegSiz=mesg->info.
-                            Data_u.Creature.PExeSegSiz;
-#endif /* EXEINSTSIZTIMSLC */
-                    }
-                    NumCellsMin = tNumCellsMin;
-                }
-            }
-            break;
-        }
-        case TPINGREQTAG:
-        {   mesg->info.Data_u.TPingReq.source.address=*msgsrc;
-            address = mesg->info.Data_u.TPingReq.source.address;
-            TreatTPingData(mesg, &address, 0, &index);
-            if(index>=0)
-            {   tpingreplyrtn=TPing_reply(mesg, index, msgsrc);
-                if (tpingreplyrtn < 0)
-                {
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                    if(!HistoInEffect())
-                    {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                        tsprintf((char *)(&(Fbuf[0])),
-                            "Tping request could not be processed\n");
-                        FEPrintf(MSG_X, MSG_Y, 0, 0, &(Fbuf[0]));
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                }
-                else
-                {
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                    if(!HistoInEffect())
-                    {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                        tsprintf((char *)(&(Fbuf[0])),
-                            "TPing request processed\n");
-                        FEPrintf(MSG_X, MSG_Y, 0, 0, &(Fbuf[0]));
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                }
-            }
-            break;
-        }
-        case TPINGREPTAG:
-        {   mesg->info.Data_u.TPingRep.source.address=*msgsrc;
-            address = mesg->info.Data_u.TPingRep.source.address;
-            TreatTPingData(mesg, &address, 1, &index);
-            if(index>=0)
-                tpingrcvrtn=TPing_recv(mesg);
-            break;
-        }
-        case BYETAG:
-        {   if((result=Bye_recv(mesg, msgsrc))>=0)
-            {
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                if(!HistoInEffect())
-                {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                    tsprintf((char *)(&(Fbuf[0])),
-                        "Node no. %d erased from IPMap\n",
-                        result);
-                    FEPrintf(MSG_X,MSG_Y,0,0,
-                        (char *)(&(Fbuf[0])));
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-            }
-            break;
-        }
-        default:
-        {
-#ifdef TIERRA
-#if FRONTEND == BASIC
-            if(!HistoInEffect())
-            {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                if (IMode == PLN_STATS)
-                {   tsprintf((char *)(&(Fbuf[0])),
-                        "Unknown message type\n");
-                    FEPrintf(MSG_X, MSG_Y, 0, 0, &(Fbuf[0]));
-                }
-#ifdef TIERRA
-#if FRONTEND == BASIC
-            }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-            break;
-        }
-    }
-    return 0;
-}
-#endif /* NET */
 
 #if defined (TIERRA)
 /*
@@ -1117,9 +818,6 @@ static I16s GetCurGene()
 void TieSigIO(sig)
 int sig;
 {
-#ifdef NET
-    TieRcvIncMsg();
-#endif /* NET */
 #ifdef TIEAUDIO
     AcceptClient();
 #endif /* TIEAUDIO */

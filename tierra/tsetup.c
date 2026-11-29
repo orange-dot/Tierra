@@ -5,7 +5,6 @@
 /* MemProf labels: #19XX, in use: 1900-1907 */
 /* FEError labels: #19XX, in use: 1908-1910, 1912-1917, 1920-1923, 1925-1931 */
 
-#ifndef CLSTRSRVR
 
 #include "license.h"
 #include "tierra.h"
@@ -89,53 +88,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-        if (!strncmp((const char *)data,
-            (const char *)"ApocalypseFreq", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ApocalypseFreq");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", ApocalypseFreq);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"ApocalypseFreq = %d", &ApocalypseFreq);
-            vqu.type = 'i';
-            vqu.i = ApocalypseFreq;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data,
-            (const char *)"ApocFixFrac", 11))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ApocFixFrac");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", ApocFixFrac);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"ApocFixFrac = %f", &ApocFixFrac);
-            vqu.type = 'f';
-            vqu.f = ApocFixFrac;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data,
-            (const char *)"ApocRanFrac", 11))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ApocRanFrac");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", ApocRanFrac);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"ApocRanFrac = %f", &ApocRanFrac);
-            vqu.type = 'f';
-            vqu.f = ApocRanFrac;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
 
 #ifdef TIEAUDIO
         if (!strncmp((const char *)data,
@@ -185,50 +137,6 @@ I32s alterflag, MonReq, buflen;
         }
 #endif /* TIEAUDIO */
 
-#ifdef NET
-        if (!strncmp((const char *)data,
-            (const char *)"AutoAddIPMap", 12))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"AutoAddIPMap");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", AutoAddIPMap);
-            }
-            else if (alterflag)
-            {   if (alterflag == 2)
-                    sscanf((const char *)data,
-                        (const char *)"AutoAddIPMap = %d", &AutoAddIPMap);
-                else
-                {   rtncode=0;
-                    break;
-                }
-            }
-            vqu.type = 'i';
-            vqu.h = AutoAddIPMap;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data,
-            (const char *)"AutoRemIPMap", 12))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"AutoRemIPMap");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", AutoRemIPMap);
-            }
-            else if (alterflag)
-            {   if (alterflag == 2)
-                    sscanf((const char *)data,
-                        (const char *)"AutoRemIPMap = %d", &AutoRemIPMap);
-                else
-                {   rtncode=0;
-                    break;
-                }
-            }
-            vqu.type = 'i';
-            vqu.h = AutoRemIPMap;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         break;
     case 'd':
         if (!strncmp((const char *)data,
@@ -320,23 +228,6 @@ I32s alterflag, MonReq, buflen;
         }
         break;
     case 'B':
-#ifdef NET
-        if (!strncmp((const char *)data,
-            (const char *)"BklogProcFreq", 13))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"BklogProcFreq");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", BklogProcFreq);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"BklogProcFreq = %d", &BklogProcFreq);
-            vqu.type = 'i';
-            vqu.i = BklogProcFreq;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         if (!strncmp((const char *)data, (const char *)"BrkupSiz", 8))
         {   if (MonReq)
             {   strcpy(((char *)&(vqu.name[0])),
@@ -357,113 +248,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-        if (!strncmp((const char *)data,
-            (const char *)"GetIPPStrtIdxC", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GetIPPStrtIdxC");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GetIPPStrtIdxC);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"GetIPPStrtIdxC = %d", &GetIPPStrtIdxC);
-            vqu.type = 'i';
-            vqu.i = GetIPPStrtIdxC;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data,
-            (const char *)"GetIPPStrtIdxS", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GetIPPStrtIdxS");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GetIPPStrtIdxS);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"GetIPPStrtIdxS = %d", &GetIPPStrtIdxS);
-            vqu.type = 'i';
-            vqu.i = GetIPPStrtIdxS;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data,
-            (const char *)"BrkIPPStopIdxC", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"BrkIPPStopIdxC");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", BrkIPPStopIdxC);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"BrkIPPStopIdxC = %d", &BrkIPPStopIdxC);
-            vqu.type = 'i';
-            vqu.i = BrkIPPStopIdxC;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data,
-            (const char *)"BrkIPPStopIdxS", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"BrkIPPStopIdxS");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", BrkIPPStopIdxS);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"BrkIPPStopIdxS = %d", &BrkIPPStopIdxS);
-            vqu.type = 'i';
-            vqu.i = BrkIPPStopIdxS;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data,
-            (const char *)"BrkIPPStrtIdxC", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"BrkIPPStrtIdxC");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", BrkIPPStrtIdxC);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"BrkIPPStrtIdxC = %d", &BrkIPPStrtIdxC);
-            vqu.type = 'i';
-            vqu.i = BrkIPPStrtIdxC;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data,
-            (const char *)"BrkIPPStrtIdxS", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"BrkIPPStrtIdxS");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", BrkIPPStrtIdxS);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"BrkIPPStrtIdxS = %d", &BrkIPPStrtIdxS);
-            vqu.type = 'i';
-            vqu.i = BrkIPPStrtIdxS;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data,
-            (const char *)"BasSubNetChgFrq", 15))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"BasSubNetChgFrq");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", BasSubNetChgFrq);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"BasSubNetChgFrq = %d", &BasSubNetChgFrq);
-            vqu.type = 'i';
-            vqu.i = BasSubNetChgFrq;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         break;
     case 'C':
         if (!strncmp((const char *)data,
@@ -936,36 +720,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-        if (!strncmp((const char *)data, (const char *)"GetIPPStrtIdxC", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GetIPPStrtIdxC");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GetIPPStrtIdxC);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"GetIPPStrtIdxC = %d", &GetIPPStrtIdxC);
-            vqu.type = 'i';
-            vqu.i = GetIPPStrtIdxC;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data, (const char *)"GetIPPStrtIdxS", 14))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GetIPPStrtIdxS");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GetIPPStrtIdxS);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"GetIPPStrtIdxS = %d", &GetIPPStrtIdxS);
-            vqu.type = 'i';
-            vqu.i = GetIPPStrtIdxS;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         break;
     case 'H':
         break;
@@ -998,28 +752,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-        if (!strncmp((const char *)data, (const char *)"LocalPort", 9))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"LocalPort");
-                tsprintf((char *)(&((vqu.value)[0])), "%hu", LocalPort);
-            }
-            else if (alterflag)
-            {   if (alterflag == 2)
-                    sscanf((const char *)data,
-                        (const char *)"LocalPort = %hu", &LocalPort);
-                else
-                {   rtncode=0;
-                    break;
-                }
-            }
-            vqu.type = 'h';
-            vqu.h = LocalPort;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         break;
     case 'I':
         fldnam="IMapFile";
@@ -1049,22 +781,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-        if (!strncmp((const char *)data, (const char *)"ImmigLimFrac", 12))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ImmigLimFrac");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", ImmigLimFrac);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"ImmigLimFrac = %f", &ImmigLimFrac);
-            vqu.type = 'f';
-            vqu.f = ImmigLimFrac;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
 #if FRONTEND == BASIC
         if (!strncmp((const char *)data, (const char *)"InstExeUpdFreq", 14))
         {   if (MonReq)
@@ -1418,25 +1134,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-        if (!strncmp((const char *)data,
-            (const char *)"MinSubNetApoRat", 15))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MinSubNetApoRat");
-                tsprintf((char *)(&((vqu.value)[0])),
-                    "%f", MinSubNetApoRat);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"MinSubNetApoRat = %lf",
-                    &MinSubNetApoRat);
-            vqu.type = 'd';
-            vqu.d = MinSubNetApoRat;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         if (!strncmp((const char *)data, (const char *)"MinTemplSize ", 12))
         {   if (MonReq)
             {   strcpy(((char *)&(vqu.name[0])),
@@ -1591,94 +1288,8 @@ I32s alterflag, MonReq, buflen;
         }
         break;
     case 'm':
-#ifdef NET
-        fldnam="map_fnC";
-        if (!strncmp((const char *)data, (const char *)fldnam, strlen(fldnam)))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)fldnam);
-                tsprintf((char *)(&((vqu.value)[0])), "%s", map_fnC);
-            }
-            else if (alterflag)
-            {   if (alterflag == 2)
-                {   fldwdth=(sizeof(map_fnC)<buflen)?
-                        sizeof(map_fnC):buflen;
-                    tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
-                        fldnam, "%", fldwdth, "s");
-                    sscanf((const char *)data,
-                        (const char *)(&(fmtbuf[0])), map_fnC);
-                }
-                else
-                {   rtncode=0;
-                    break;
-                }
-            }
-            vqu.type = 's';
-            vqu.s = map_fnC;
-            rtncode=1;
-            break;
-        }
-        fldnam="map_fnS";
-        if (!strncmp((const char *)data,
-            (const char *)fldnam, strlen(fldnam)))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)fldnam);
-                tsprintf((char *)(&((vqu.value)[0])), "%s", map_fnS);
-            }
-            else if (alterflag)
-            {   if (alterflag == 2)
-                {   fldwdth=(sizeof(map_fnS)<buflen)?
-                        sizeof(map_fnS):buflen;
-                    tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
-                        fldnam, "%", fldwdth, "s");
-                    sscanf((const char *)data,
-                        (const char *)(&(fmtbuf[0])), map_fnS);
-                }
-                else
-                {   rtncode=0;
-                    break;
-                }
-            }
-            vqu.type = 's';
-            vqu.s = map_fnS;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         break;
     case 'N':
-#ifdef NET
-        if (!strncmp((const char *)data, (const char *)"NetRcvUpdFreq", 13))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"NetRcvUpdFreq");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", NetRcvUpdFreq);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"NetRcvUpdFreq = %d", &NetRcvUpdFreq);
-            vqu.type = 'i';
-            vqu.i = NetRcvUpdFreq;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data, (const char *)"NodeSelSucRatPrec", 17))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"NodeSelSucRatPrec");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", NodeSelSucRatPrec);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"NodeSelSucRatPrec = %d",
-                    &NodeSelSucRatPrec);
-            vqu.type = 'i';
-            vqu.i = NodeSelSucRatPrec;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         if (!strncmp((const char *)data, (const char *)"NumCellsMin", 11))
         {   if (MonReq)
             {   strcpy(((char *)&(vqu.name[0])),
@@ -1715,74 +1326,8 @@ I32s alterflag, MonReq, buflen;
         }
         break;
     case 'O':
-#ifdef NET
-        if (!strncmp((const char *)data, (const char *)"OnLineStat", 10))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"OnLineStat");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", OnLineStat);
-            }
-            else if (alterflag)
-            {   if (alterflag == 2)
-                    sscanf((const char *)data,
-                        (const char *)"OnLineStat = %d", &OnLineStat);
-                else
-                {   rtncode=0;
-                    break;
-                }
-            }
-            vqu.type = 'i';
-            vqu.i = OnLineStat;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         break;
     case 'P':
-#ifdef NET
-        if (!strncmp((const char *)data, (const char *)"PendReqMax", 10))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"PendReqMax");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", PendReqMax);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"PendReqMax = %d", &PendReqMax);
-            vqu.type = 'i';
-            vqu.i = PendReqMax;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data, (const char *)"PendReqTime", 11))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"PendReqTime");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", PendReqTime);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"PendReqTime = %d", &PendReqTime);
-            vqu.type = 'i';
-            vqu.i = PendReqTime;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((const char *)data, (const char *)"PingDatLog", 10))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"PingDatLog");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", PingDatLog);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"PingDatLog = %d", &PingDatLog);
-            vqu.type = 'i';
-            vqu.i = PingDatLog;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         if (!strncmp((const char *)data, (const char *)"PhotonPow", 9))
         {   if (MonReq)
             {   strcpy(((char *)&(vqu.name[0])),
@@ -1831,24 +1376,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-#if NETTYPE == UDPASM
-        if (!strncmp((const char *)data, (const char *)"PktSndDelay", 11))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"PktSndDelay((char *)&(");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", PktSndDelay);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"PktSndDelay = %d", &PktSndDelay);
-            vqu.type = 'i';
-            vqu.i = PktSndDelay;
-            rtncode=1;
-            break;
-        }
-#endif /* NETTYPE == UDPASM */
-#endif /* NET */
         if (!strncmp((const char *)data, (const char *)"PutLimit", 8))
         {   if (MonReq)
             {   strcpy(((char *)&(vqu.name[0])),
@@ -2111,22 +1638,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-        if (!strncmp((char *)data, (char *)"SrvrApocSleep", 13))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SrvrApocSleep");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SrvrApocSleep);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"SrvrApocSleep = %d", &SrvrApocSleep);
-            vqu.type = 'i';
-            vqu.i = SrvrApocSleep;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         if (!strncmp((char *)data, (char *)"StrictIP", 8))
         {   if (MonReq)
             {   strcpy(((char *)&(vqu.name[0])),
@@ -2141,98 +1652,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-        if (!strncmp((char *)data, (char *)"SensMapAtt", 10))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SensMapAtt");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SensMapAtt);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"SensMapAtt = %d",
-                    &SensMapAtt);
-            vqu.type = 'i';
-            vqu.i = SensMapAtt;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((char *)data, (char *)"SpdZeroTime", 11))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SpdZeroTime");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SpdZeroTime);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"SpdZeroTime = %d", &SpdZeroTime);
-            vqu.type = 'i';
-            vqu.i = SpdZeroTime;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((char *)data, (char *)"SubNetCnt", 9))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SubNetCnt");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SubNetCnt);
-            }
-            else if (alterflag)
-            {   sscanf((const char *)data,
-                    (const char *)"SubNetCnt = %d", &SubNetCnt);
-                SubNetCnt=(SubNetCnt>0)?SubNetCnt:0;
-            }
-            vqu.type = 'i';
-            vqu.i = SubNetCnt;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((char *)data, (char *)"SubNetChgFrqRanFrac", 19))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SubNetChgFrqRanFrac");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", SubNetChgFrqRanFrac);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"SubNetChgFrqRanFrac = %f",
-                    &SubNetChgFrqRanFrac);
-            vqu.type = 'f';
-            vqu.f = SubNetChgFrqRanFrac;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((char *)data, (char *)"SubNetChgFrqFixFrac", 19))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SubNetChgFrqFixFrac");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", SubNetChgFrqFixFrac);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"SubNetChgFrqFixFrac = %f",
-                    &SubNetChgFrqFixFrac);
-            vqu.type = 'f';
-            vqu.f = SubNetChgFrqFixFrac;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((char *)data, (char *)"SubNetChgApocProb", 17))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SubNetChgApocProb");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", SubNetChgApocProb);
-            }
-            else if (alterflag)
-                sscanf((const char *)data,
-                    (const char *)"SubNetChgApocProb = %lf",
-                    &SubNetChgApocProb);
-            vqu.type = 'f';
-            vqu.f = (float)SubNetChgApocProb;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
         break;
     case 'T':
         if (!strncmp((char *)data, (char *)"ThreadAnalysis", 14))
@@ -2371,155 +1790,6 @@ I32s alterflag, MonReq, buflen;
             rtncode=1;
             break;
         }
-#ifdef NET
-        if (!strncmp((char *)data, (char *)"TieMsgBkLog", 11))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TieMsgBkLog");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TieMsgBkLog);
-            }
-            else if (alterflag)
-                if (sscanf((const char *)data,
-                    (const char *)"TieMsgBkLog = %d",
-                    &TieMsgBkLog))
-                    globtcibuf.tci_queuesize=TieMsgBkLog;
-            vqu.type = 'i';
-            vqu.i = TieMsgBkLog;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((char *)data, (char *)"TieMsgMaxAge", 12))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TieMsgMaxAge");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TieMsgMaxAge);
-            }
-            else if (alterflag)
-                if (sscanf((const char *)data,
-                    (const char *)"TieMsgMaxAge = %d",
-                    &TieMsgMaxAge))
-                    globtcibuf.tci_maxmsgage=TieMsgMaxAge;
-            vqu.type = 'i';
-            vqu.i = TieMsgMaxAge;
-            rtncode=1;
-            break;
-        }
-        if (!strncmp((char *)data, (char *)"TieSubNet", 9))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TieSubNet");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TieSubNet);
-            }
-            else if (alterflag)
-            {   if((alterflag==2)||(!(LocalClusterAddr.node)))
-                {   if(sscanf((const char *)data,
-                        (const char *)"TieSubNet = %d", &TieSubNet))
-                        TieSubNet=(SubNetCnt<2)?0:((TieSubNet>
-                            (SubNetCnt-1))?(SubNetCnt-1):TieSubNet);
-                }
-                else
-                {   rtncode=0;
-                    break;
-                }
-            }
-            vqu.type = 'i';
-            vqu.i = TieSubNet;
-            rtncode=1;
-            break;
-        }
-#if NETTYPE == UDPASM
-        if (!strncmp((char *)data, (char *)"TieMTU", 6))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TieMTU");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TieMTU);
-            }
-            else if (alterflag)
-                if(sscanf((const char *)data,
-                    (const char *)"TieMTU = %d", &TieMTU))
-                    globtcibuf.tci_pktmtu=TieMTU;
-
-            vqu.type = 'i';
-            vqu.i = TieMTU;
-            rtncode=1;
-            break;
-        }
-#endif /* NETTYPE == UDPASM */
-
-#if NETTYPE == TCP
-
-        if (!strncmp((char *)data, (char *)"TCPLocSelTmeSec", 15))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TCPLocSelTmeSec");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TCPLocSelTmeSec);
-            }
-            else if (alterflag)
-                if(sscanf((const char *)data,
-                    (const char *)"TCPLocSelTmeSec = %d",
-                    &TCPLocSelTmeSec))
-                    globtcibuf.tci_tcplocseltimeout.tv_sec=TCPLocSelTmeSec;
-            vqu.type = 'i';
-            vqu.i = TCPLocSelTmeSec;
-            rtncode=1;
-            break;
-        }
-
-        if (!strncmp((char *)data, (char *)"TCPLocSelTmeUSec", 16))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TCPLocSelTmeUSec");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TCPLocSelTmeUSec);
-            }
-            else if (alterflag)
-                if(sscanf((const char *)data,
-                    (const char *)"TCPLocSelTmeUSec = %d",
-                    &TCPLocSelTmeUSec))
-                    globtcibuf.tci_tcplocseltimeout.tv_usec=TCPLocSelTmeUSec;
-            vqu.type = 'i';
-            vqu.i = TCPLocSelTmeUSec;
-            rtncode=1;
-            break;
-        }
-
-        if (!strncmp((char *)data, (char *)"TCPRemSelTmeSec", 15))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TCPRemSelTmeSec");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TCPRemSelTmeSec);
-            }
-            else if (alterflag)
-                if(sscanf((const char *)data,
-                    (const char *)"TCPRemSelTmeSec = %d",
-                    &TCPRemSelTmeSec))
-                    globtcibuf.tci_tcplocseltimeout.tv_sec=TCPRemSelTmeSec;
-            vqu.type = 'i';
-            vqu.i = TCPRemSelTmeSec;
-            rtncode=1;
-            break;
-        }
-
-        if (!strncmp((char *)data, (char *)"TCPRemSelTmeUSec", 16))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TCPRemSelTmeUSec");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TCPRemSelTmeUSec);
-            }
-            else if (alterflag)
-                if(sscanf((const char *)data,
-                    (const char *)"TCPRemSelTmeUSec = %d",
-                    &TCPRemSelTmeUSec))
-                    globtcibuf.tci_tcplocseltimeout.tv_usec=TCPRemSelTmeUSec;
-            vqu.type = 'i';
-            vqu.i = TCPRemSelTmeUSec;
-            rtncode=1;
-            break;
-        }
-
-#endif /* NETTYPE == TCP */
-
-
-#endif /* NET */
         break;
     case 'W':
         if (!strncmp((char *)data, (char *)"WatchExe", 8))
@@ -2643,25 +1913,6 @@ void tieinitvar()
     dbgdisptype = 0;
 #endif /* MICRO */
 
-#ifdef NET
-    RemOutBndCap=-1;
-    SrvSubNetSet=SrvrApocFlag=ClusterServerUp=0;
-    MigrationTrackCount=0;
-    LastBklogProc=tiestrtme;
-    LstRcvTime=tiestrtme;
-    FEBirthLocal=BirthLocal=0L;
-    FEBirthInject=BirthInject=0L;
-    FEBirthEject=BirthEject=0L;
-    FEFecundYesSum=FecundYesSum=0L;
-    FEFecunEjecSum=FecunEjecSum=0L;
-    tmpl.n=0; /* list of .tmp files */
-    tmpl.l=NULL;  /* list of .tmp files */
-    PipmapC=0;    /* global pointer into IPMapC array */
-    PipmapS=0;    /* global pointer into IPMapS array */
-    tvWait.tv_sec=0;  /* time out for select */
-    tvWait.tv_usec=0;
-    NetWriteSoupFlg=0;
-#endif /* NET */
 
 #ifdef MEM_PROF
     InitMemProf();
@@ -2686,15 +1937,6 @@ void GetSoup(argc, argv)
     I32s AlocGenInList=0, AlocGenInBuf=0, feofrtn, lrandval, svNumCells;
     I32u i;
 
-#ifdef NET
-    FILE *fp;
-    struct hostent *LocalHost;
-    struct in_addr LocalHostAddr;
-    I8s tmpbuf1[39], tmpbuf2[39];
-    I32s QLEN = 5;
-    I8s MonPortStr[7];
-    I8s LocalPortStr[7];
-#endif /* NET */
 #ifdef SIGBLOCK       
     sigset_t SigSaveSet;  
 #endif /* SIGBLOCK */
@@ -2899,9 +2141,6 @@ void GetSoup(argc, argv)
     if (DivSameGen)
         DivSameSiz = 1;
 
-#if defined(NET)||defined(TIEAUDIO)
-#endif /* defined(NET) */
-
 #ifdef TIEAUDIO
     OpnTieAud();
 #endif /* TIEAUDIO */
@@ -2910,92 +2149,13 @@ void GetSoup(argc, argv)
     else
         GetOldSoup(inf);
     ToggleLog(TierraLog, &tfp_log, (I8s *)TIERRALOGNAME, &tielogpos);
-#ifdef NET
-    ToggleLog(PingDatLog, &ping_fp, (I8s *)TPINGLOGNAME, &tpinglogpos);
 
-    tsprintf((char *)(&(Buff[0])), "%s%s", GenebankPath, map_fnC);
-    if ((fp = tfopen(&(Buff[0]), (I8s *)"r")) == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
-            "Node Machine Map file %s can't open\n", Buff);
-        FEError(-1911, EXIT, WRITE, (char *)(&(Fbuf[0])));
-    }
-    GetIPMap(fp, 0);  /* fill in IPMap array */
-    tfclose(fp);
-    LdIPMapTPingDat(0);
-
-    tsprintf((char *)(&(Buff[0])), "%s%s", GenebankPath, map_fnS);
-    if((fp=tfopen(&(Buff[0]), (I8s *)"r")))
-    {   GetIPMap(fp, 1);  /* fill in IPMap array */
-        tfclose(fp);
-        LdIPMapTPingDat(1);
-    }
-
-    ApocalypseNowFreq=((I32s)(ApocFixFrac*((double)ApocalypseFreq)))+
-        (tlrand()%(((I32s)(ApocRanFrac*((double)ApocalypseFreq)))+1));
-    if(NumNodesS)
-    {   LocalClusterAddr = IPMapS[0].address;
-        ClusterServerUp=1;
-    }
-#endif /* NET */
-
-#ifdef NET
-    /* get a LocalHostName */
-    memset(tmpbuf1, 0, sizeof(tmpbuf1));
-    memset(tmpbuf2, 0, sizeof(tmpbuf2));
-    tgethostname(tmpbuf1, sizeof(tmpbuf1));
-    getdomainname((char *)(&(tmpbuf2[0])), sizeof(tmpbuf2));
-    memset((char *)(&(LocalHostName[0])), 0, sizeof(LocalHostName));
-    tsprintf((char *)(&(LocalHostName[0])), "%s.%s", tmpbuf1, tmpbuf2);
-
-    tsprintf((char *)(&(Fbuf[0])), "LocalHostName = %s\n", LocalHostName);
-    FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-    if(PingDatLog)
-        tfprintf(ping_fp, "%s\n", LocalHostName);
-    if ((LocalHost = tgethostbyname(tmpbuf1)) == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
-            "Error tgethostbyname(tmpbuf1) = %s\n", tmpbuf1);
-        FEError(-1914, EXIT, WRITE, (char *)(&(Fbuf[0])));
-    }
-    LocalHostAddr.s_addr = pr_inet((I8s**)
-        (LocalHost->h_addr_list), (I32s)(LocalHost->h_length));
-    LocalNetAddr.node = LocalHostAddr.s_addr;
-    LocalNetAddr.portnb = htons(LocalPort);
-    Nfds = open_max();
-    TieCommOnOffLine(OnLineStat, 1);
-    TieCommChgSubNet(0, 1, new_soup, 0);
-    tsprintf((char *)(&(LocalPortStr[0])), "%hu", LocalPort);
-    tsprintf((char *)(&(Fbuf[0])), "LocalPort=%hu\n", LocalPort);
-    FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf(MonPortStr, "%hu", MonPort);
-    MonSockUDP = (I32s)passiveUDP(MonPortStr);
-    tsprintf((char *)(&(Fbuf[0])), "MonSockUDP = %d\n", MonSockUDP);
-    FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    MonSockTCP = (I32s)passiveTCP(MonPortStr, QLEN);
-    tsprintf((char *)(&(Fbuf[0])), "MonSockTCP = %d\n", MonSockTCP);
-    FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    FD_ZERO(&Afds);
-    FD_ZERO(&Wfds);
-    FD_ZERO(&Efds);
-    FD_SET(MonSockUDP, &Afds);
-    FD_SET(MonSockTCP, &Afds);
-    {   I32s ifd;
-        for (ifd = 0; ifd < MAX_MONS; ifd++)
-        {   MonSockTCP_ID[ifd].fd = -1;
-            MonSockTCP_ID[ifd].flg = 'F';
-        }
-    }
-    MonTCPNid = 0;
-
-#endif /* NET */
 
 #ifdef SIGBLOCK
     TieSignal(SIGIO, TieSigIO);
 #ifdef TIEAUDIO
     SetAsyncSkt(audlstnskt);
 #endif /* TIEAUDIO */
-#ifdef NET
-    SetAsyncSkt(globcominfobuf->tci_comrdhndl);
-#endif /* NET */
 #endif /* SIGBLOCK */
 
     nice(TierraNice);
@@ -3155,16 +2315,6 @@ void GetOldSoup(inf)
 #endif /* SIGBLOCK */
 
     tfgets(Buff, 84, inf);
-#ifdef NET
-    tfgets(Buff, 84, inf);
-    sscanf((const char *)(&(Buff[0])),
-        (const char *)"ApocalypseNow = %d",
-        &ApocalypseNow);
-    tfgets(Buff, 84, inf);
-    sscanf((const char *)(&(Buff[0])),
-        (const char *)"ApocalypseNowFreq = %d",
-        &ApocalypseNowFreq);
-#endif /* NET */
     tfgets(Buff, 84, inf);
     sscanf((const char *)(&(Buff[0])),
         (const char *)"AverageSize = %d",
@@ -3271,16 +2421,6 @@ void GetOldSoup(inf)
     sscanf((const char *)(&(Buff[0])),
         (const char *)"NumSizes = %d",
         &NumSizes);
-#ifdef NET
-    tfgets(Buff, 84, inf);
-    sscanf((const char *)(&(Buff[0])),
-        (const char *)"PipmapC = %d",
-        &PipmapC);
-    tfgets(Buff, 84, inf);
-    sscanf((const char *)(&(Buff[0])),
-        (const char *)"PipmapS = %d",
-        &PipmapS);
-#endif /* NET */
     tfgets(Buff, 84, inf);
     sscanf((const char *)(&(Buff[0])),
         (const char *)"Put_limit = %d",
@@ -3453,35 +2593,16 @@ void GetOldSoup(inf)
     sscanf((const char *)(&(Buff[0])),
         (const char *)"RepInst = %d",
         &RepInst);
-#ifdef NET
-    tfgets(Buff, 84, inf);
-    sscanf((const char *)(&(Buff[0])),
-        (const char *)"SubNetChgTime = %d",
-        &SubNetChgTime);
-    tfgets(Buff, 84, inf);
-    sscanf((const char *)(&(Buff[0])),
-        (const char *)"tpinglogpos = %d",
-        &tpinglogpos);
-#endif /* NET */
     tfgets(Buff, 84, inf);
     sscanf((const char *)(&(Buff[0])),
         (const char *)"CpuLoadLimitSleepNow = %d",
         &CpuLoadLimitSleepNow);
 
-#ifdef NETMON
-    strcpy(Buff, "outfile_core");
-#endif /* NETMON */
     strcpy((char *)(&(Buff[0])), (const char *)"core_out");
-#ifdef NETMON
-    strcpy(Buff, "core_out_net");
-#endif /* NETMON */
 
     ReadDynMem();
     ReadGeneBank();
 
-#ifdef NETMON
-    DiskOut = 0;
-#endif /* NETMON */
 
     if (DiskOut)
     {
@@ -3542,10 +2663,6 @@ void WriteSoup(close_disk)
     }
     if(TierraLog)
         tielogpos=tftell(tfp_log);
-#ifdef NET
-    if(PingDatLog)
-        tpinglogpos=tftell(ping_fp);
-#endif /* NET */
     if (DiskBank)
         SavGeneBank();
     new_soup = 0;
@@ -3587,49 +2704,11 @@ void WriteSoup(close_disk)
     tfprintf(ouf, "MonPort = %hu\n", MonPort);
     tfprintf(ouf, "MigrCtrlPort = %hu\n", MigrCtrlPort);
 
-#ifdef NET
-    tfprintf(ouf, "\n# NET\n");
-    tfprintf(ouf, "map_fnC = %s\n", map_fnC);
-    tfprintf(ouf, "map_fnS = %s\n", map_fnS);
-    tfprintf(ouf, "PingDatLog = %d\n", PingDatLog);
-    tfprintf(ouf, "LocalPort = %hu\n", LocalPort);
-    tfprintf(ouf, "AutoAddIPMap = %d\n", AutoAddIPMap);
-    tfprintf(ouf, "AutoRemIPMap = %d\n", AutoRemIPMap);
-#endif /* NET */
 
     tfprintf(ouf, "\n# environmental variables:\n\n");
 
     tfprintf(ouf, "alive = %d\n", alive);
     tfprintf(ouf, "AliveGen = %d\n", AliveGen);
-#ifdef NET
-    tfprintf(ouf, "ApocalypseFreq = %d\n", ApocalypseFreq);
-    tfprintf(ouf, "ApocFixFrac = %f\n", ApocFixFrac);
-    tfprintf(ouf, "ApocRanFrac = %f\n", ApocRanFrac);
-    tfprintf(ouf, "ImmigLimFrac = %f\n", ImmigLimFrac);
-    tfprintf(ouf, "SrvrApocSleep = %d\n", SrvrApocSleep);
-    tfprintf(ouf, "TieMsgBkLog = %d\n", TieMsgBkLog);
-    tfprintf(ouf, "TieMsgMaxAge = %d\n", TieMsgMaxAge);
-    tfprintf(ouf, "NodeSelSucRatPrec = %d\n", NodeSelSucRatPrec);
-    tfprintf(ouf, "GetIPPStrtIdxC = %d\n", GetIPPStrtIdxC);
-    tfprintf(ouf, "GetIPPStrtIdxS = %d\n", GetIPPStrtIdxS);
-    tfprintf(ouf, "BrkIPPStrtIdxC = %d\n", BrkIPPStrtIdxC);
-    tfprintf(ouf, "BrkIPPStrtIdxS = %d\n", BrkIPPStrtIdxS);
-    tfprintf(ouf, "BrkIPPStopIdxC = %d\n", BrkIPPStopIdxC);
-    tfprintf(ouf, "BrkIPPStopIdxS = %d\n", BrkIPPStopIdxS);
-
-#if NETTYPE == UDPASM
-    tfprintf(ouf, "TieMTU = %d\n", TieMTU);
-    tfprintf(ouf, "PktSndDelay = %d\n", PktSndDelay);
-#endif /* NETTYPE == UDPASM */
-
-#if NETTYPE == TCP
-    tfprintf(ouf, "TCPLocSelTmeSec = %d\n", TCPLocSelTmeSec);
-    tfprintf(ouf, "TCPLocSelTmeUSec = %d\n", TCPLocSelTmeUSec);
-    tfprintf(ouf, "TCPRemSelTmeSec = %d\n", TCPRemSelTmeSec);
-    tfprintf(ouf, "TCPRemSelTmeUSec = %d\n", TCPRemSelTmeUSec);
-#endif /* NETTYPE == TCP */
-
-#endif /* NET */
     tfprintf(ouf, "DistFreq = %f\n", DistFreq);
     tfprintf(ouf, "DistProp = %f\n", DistProp);
     tfprintf(ouf, "DivSameGen = %d\n", DivSameGen);
@@ -3677,12 +2756,6 @@ void WriteSoup(close_disk)
     tfprintf(ouf, "NumCells = %d\n", NumCells);
     tfprintf(ouf, "NumCellsMin = %d\n", NumCellsMin);
 
-#ifdef NET
-    tfprintf(ouf, "PendReqMax = %d\n", PendReqMax);
-    tfprintf(ouf, "PendReqTime = %d\n", PendReqTime);
-    tfprintf(ouf, "SpdZeroTime = %d\n", SpdZeroTime);
-    tfprintf(ouf, "MinSubNetApoRat = %g\n", MinSubNetApoRat);
-#endif /*  NET */
 
     tfprintf(ouf, "PhotonPow = %g\n", PhotonPow);
     tfprintf(ouf, "PhotonWidth = %d\n", PhotonWidth);
@@ -3717,18 +2790,6 @@ void WriteSoup(close_disk)
     tfprintf(ouf, "AudioPort = %d\n", AudioPort);
 #endif /* TIEAUDIO */
  
-#ifdef NET
-    tfprintf(ouf, "SensMapAtt = %d\n", SensMapAtt);
-    tfprintf(ouf, "OnLineStat = %d\n", OnLineStat);
-    tfprintf(ouf, "XDRBufMaxSize = %d\n", XDRBufMaxSize);
-    tfprintf(ouf, "SubNetCnt = %d\n", SubNetCnt);
-    tfprintf(ouf, "BasSubNetChgFrq = %d\n", BasSubNetChgFrq);
-    tfprintf(ouf, "SubNetChgFrqRanFrac = %f\n", SubNetChgFrqRanFrac);
-    tfprintf(ouf, "SubNetChgFrqFixFrac = %f\n", SubNetChgFrqFixFrac);
-    tfprintf(ouf, "TieSubNet = %d\n", TieSubNet);
-    tfprintf(ouf, "NetRcvUpdFreq = %d\n", NetRcvUpdFreq);
-    tfprintf(ouf, "BklogProcFreq = %d\n", BklogProcFreq);
-#endif /* NET */
 
 #if FRONTEND == BASIC
     tfprintf(ouf, "InstExeUpdFreq = %d\n", InstExeUpdFreq);
@@ -3744,10 +2805,6 @@ void WriteSoup(close_disk)
     tfprintf(ouf, "\n0 to stop GetAVar\n\n");
     /* end soup_in variables */
 
-#ifdef NET
-    tfprintf(ouf, "ApocalypseNow = %d\n", ApocalypseNow);
-    tfprintf(ouf, "ApocalypseNowFreq = %d\n", ApocalypseNowFreq);
-#endif /* NET */
     tfprintf(ouf, "AverageSize = %d\n", AverageSize);
     tfprintf(ouf, "AvgPop = %f\n", AvgPop);
     tfprintf(ouf, "BrkupCou = %d\n", BrkupCou);
@@ -3776,10 +2833,6 @@ void WriteSoup(close_disk)
     tfprintf(ouf, "NumCelAr = %d\n", NumCelAr);
     tfprintf(ouf, "NumGenotypes = %d\n", NumGenotypes);
     tfprintf(ouf, "NumSizes = %d\n", NumSizes);
-#ifdef NET
-    tfprintf(ouf, "PipmapC = %d\n", PipmapC);
-    tfprintf(ouf, "PipmapS = %d\n", PipmapS);
-#endif /* NET */
     tfprintf(ouf, "Put_limit = %d\n", Put_limit);
     tfprintf(ouf, "RandIx1 = %d\n", RandIx1);
     tfprintf(ouf, "RandIx2 = %d\n", RandIx2);
@@ -3826,10 +2879,6 @@ void WriteSoup(close_disk)
     tfprintf(ouf, "MaxGenMem.size = %d\n", MaxGenMem.size);
     tfprintf(ouf, "MaxGenMem.label = %-3s\n", MaxGenMem.label);
     tfprintf(ouf, "RepInst = %d\n", RepInst);
-#ifdef NET
-    tfprintf(ouf, "SubNetChgTime = %d\n", SubNetChgTime);
-    tfprintf(ouf, "tpinglogpos = %d\n", tpinglogpos);
-#endif /* NET */
     tfprintf(ouf, "CpuLoadLimitSleepNow = %d\n", CpuLoadLimitSleepNow);
     tfprintf(ouf, "CpuLoadLimitProp = %g\n", CpuLoadLimitProp);
     tfprintf(ouf, "CpuLoadLimitPeriod = %d\n", CpuLoadLimitPeriod);
@@ -3837,10 +2886,6 @@ void WriteSoup(close_disk)
 
     tfclose(ouf);
 
-#ifdef NET
-    SaveIPMap(0);
-    SaveIPMap(1);
-#endif /* NET */
     SavDynMem();
 
 #ifdef MEM_PROF
@@ -3854,9 +2899,6 @@ void WriteSoup(close_disk)
  */
 void SavDynMem()
 {   I32s i, j;
-#ifdef NET
-    I32s k;
-#endif /* NET */
     FILE *ouf;
     CellInd cind[3];
     Pcells cw;                  /* cell to be written */
@@ -3897,15 +2939,6 @@ void SavDynMem()
             if (cw->c.sig.sig)
                 tfwrite((I8s Fp) cw->c.sig.sig, sizeof(I8s), cw->c.sig.siz,
                     ouf);
-#ifdef NET
-            if (cw->c.io.io)
-            {   tfwrite((I8s Fp) cw->c.io.io, sizeof(IOS), cw->c.io.siz, ouf);
-                for (k = 0; k < cw->c.io.siz; k++)
-                    if (cw->c.io.io[k].d.d)
-                        tfwrite((I8s Fp) cw->c.io.io[k].d.d, sizeof(I8s),
-                            cw->c.io.io[k].d.len, ouf);
-            }
-#endif /* NET */
 #ifdef IO
             SavePGbf(&(cw->c.pg.pgb_put), ouf);
             SavePGbf(&(cw->c.pg.pgb_get), ouf);
@@ -3917,10 +2950,6 @@ void SavDynMem()
     tfwrite((I8s Fp) & tmpl, sizeof(TmpList), 1, ouf);
     if (tmpl.n)
         tfwrite((I8s Fp) tmpl.l, sizeof(I32s), tmpl.n, ouf);
-#ifdef NET
-    tfwrite((I8s Fp)   MonCom, sizeof(ComCount), 6, ouf);
-    tfwrite((I8s Fp) FEMonCom, sizeof(ComCount), 6, ouf);
-#endif /* NET */
     tfclose(ouf);
 }
 
@@ -3929,9 +2958,6 @@ void SavDynMem()
  */
 void ReadDynMem()
 {   I32s i, j, l;
-#ifdef NET
-    I32s k;
-#endif /* NET */
     CellInd cind[3];
     FILE *inf;
     Pcells cr;                  /* cell to be read */
@@ -3976,20 +3002,6 @@ void ReadDynMem()
                     706);
                 tfread((I8s Fp) cr->c.sig.sig, sizeof(I8s), cr->c.sig.siz, inf);
             }
-#ifdef NET
-            if (cr->c.io.io)
-            {   cr->c.io.io = (IOS *) tcalloc(cr->c.io.siz, sizeof(IOS), 700);
-                tfread((I8s Fp) cr->c.io.io, sizeof(IOS), cr->c.io.siz, inf);
-                for (k = 0; k < cr->c.io.siz; k++)
-                    if (cr->c.io.io[k].d.d)
-                    {   cr->c.io.io[k].d.d = (I8s Fp)    
-                            tcalloc(cr->c.io.io[k].d.len,
-                            sizeof(I8s), 702);
-                        tfread((I8s Fp) cr->c.io.io[k].d.d, sizeof(I8s),
-                            cr->c.io.io[k].d.len, inf);
-                    }
-            }
-#endif /* NET */
 #ifdef IO
             ReadPGbf(&(cr->c.pg.pgb_put), inf);
             ReadPGbf(&(cr->c.pg.pgb_get), inf);
@@ -4011,10 +3023,6 @@ void ReadDynMem()
     {   tmpl.l = (I32s *) tcalloc(tmpl.n, sizeof(I32s), 1406);
         tfread((I8s Fp) tmpl.l, sizeof(I32s), tmpl.n, inf);
     }
-#ifdef NET
-    tfread((I8s Fp)   MonCom, sizeof(ComCount), 6, inf);
-    tfread((I8s Fp) FEMonCom, sizeof(ComCount), 6, inf);
-#endif /* NET */
 
     tfclose(inf);
 
@@ -4189,17 +3197,7 @@ void SavGeneBank()
         fp = open_ar(path, si, -1);
         tf = open_ar(tpath, si, 1);
         head = read_head(fp);
-#ifdef NET
-        head.hdsucsiznslrat=sl[si]->sucsiznslrat;
-        head.hdsvsiznsl=sl[si]->svsiznsl;
-        head.hdsvsucsiznsl=sl[si]->svsucsiznsl;
-#endif /* NET */
         thead = read_head(tf);
-#ifdef NET
-        thead.hdsucsiznslrat=sl[si]->sucsiznslrat;
-        thead.hdsvsiznsl=sl[si]->svsiznsl;
-        thead.hdsvsucsiznsl=sl[si]->svsucsiznsl;
-#endif /* NET */
         indx = read_indx(fp, &head);
         tindx = read_indx(tf, &thead);
         /* for each genotype of this size */
@@ -4270,19 +3268,6 @@ void InitCell(ar, ci, cp)
         cp->c.sig.siz = 0;
         cp->c.sig.sig = NULL;
     }
-#ifdef NET
-    if (cp->c.io.io)
-    {   for (i = 0; i < cp->c.io.siz; i++)
-        {   if (cp->c.io.io[i].d.d)
-                tfree((void *) (cp->c.io.io[i].d.d),
-                    cp->c.io.io[i].d.len * sizeof(I8s), 702);
-            cp->c.io.io[i].d.d = NULL;
-        }
-        tfree((void *) (cp->c.io.io), cp->c.io.siz * sizeof(IOS), 700);
-        cp->c.io.siz = 0;
-        cp->c.io.io = NULL;
-    }
-#endif /* NET */
 #ifdef IO
     FreePGbf(&(cp->c.pg.pgb_put));
     FreePGbf(&(cp->c.pg.pgb_get));
@@ -4321,12 +3306,6 @@ void InitCell(ar, ci, cp)
     }
     cp->c.c = &(cp->c.ar[0]);
 
-#ifdef NET
-    cp->c.io.ipic = -1;
-    cp->c.io.ipic1 = -1;
-    cp->c.io.ipis = -1;
-    cp->c.io.ipis1 = -1;
-#endif /* NET */
 
 }
 
@@ -4349,9 +3328,6 @@ Cpu *cpu;
  */
 void FreeDynMem()
 {  I32s i, j;
-#ifdef NET
-   I32s k;
-#endif /* NET */
    Pcells cp;
 
     FreeGB(&sl, &siz_sl);
@@ -4379,20 +3355,6 @@ void FreeDynMem()
                     cp->c.sig.siz = 0;
                     cp->c.sig.sig = NULL;
                 }
-#ifdef NET
-                if (cp->c.io.io)
-                {   for (k = 0; k < cp->c.io.siz; k++)
-                    {   if (cp->c.io.io[k].d.d)
-                            tfree((void *) (cp->c.io.io[k].d.d),
-                                cp->c.io.io[k].d.len * sizeof(I8s), 702);
-                        cp->c.io.io[k].d.d = NULL;
-                    }
-                    tfree((void *) (cp->c.io.io), cp->c.io.siz * sizeof(IOS),
-                        700);
-                    cp->c.io.siz = 0;
-                    cp->c.io.io = NULL;
-                }
-#endif /* NET */
 #ifdef IO
                 FreePGbf(&(cp->c.pg.pgb_put));
                 FreePGbf(&(cp->c.pg.pgb_get));
@@ -4420,6 +3382,3 @@ void FreeDynMem()
         tmpl.n = 0;
     }
 }
-
-
-#endif /* CLSTRSRVR */

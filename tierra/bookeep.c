@@ -25,8 +25,6 @@ Pcells mc, nc;
 I32s eject;
 {   I8s same = 0;
     I32s flag;
-#ifdef NET
-#endif /* NET */
 
     LastDiv = InstExe;
     if (!mc->d.fecundity && !mc->d.nonslfmut && !mc->d.flaw)
@@ -73,9 +71,6 @@ I32s eject;
     if (eject != -1)
     {
 
-#ifdef NET
-        BirthEject++;
-#endif /* NET */
 
         if(ThrdAnaCollTst())
             (ce->cell_thrdanadat.mtad_thdatara.
@@ -84,17 +79,12 @@ I32s eject;
     }
     else
     {
-#ifdef NET
-        BirthLocal++;
-#endif /* NET */
         if(ThrdAnaCollTst())
             (ce->cell_thrdanadat.mtad_thdatara.
                mtda_thdatara[is.othreadid]->
                mtdt_basthrdat.tdt_locrepl)++;
     }
     nc->d.birthtime = (I32s) tietime(NULL);
-#ifdef NET
-#endif /* NET */
     mc->d.repinst++;
     if(mc->d.mov_daught)
     {   RepInstEffSum += (double) mc->d.repinst / (double) mc->d.mov_daught;
@@ -119,24 +109,11 @@ void ReapBookeep(cr)
 {   I32s  i, j;
 
     OutDisk((I32s) 'd', cr->d.gen.size, cr->d.gen.label);
-#ifdef NET
-    if (cr->ld == 2)     /* don't sum fecundity for ejected daughters */
-        FecunEjecSum++;
-    else
-#else /* NET */
     if (cr->ld != 2)
-#endif /* NET */
     {
         if (cr->d.fecundity)
         {   FecunditySum += cr->d.fecundity;
-#ifdef NET
-            FecundYesSum++;
-#endif /* NET */
         }
-#ifdef NET
-        else
-            FecunZeroSum++;
-#endif /* NET */
         AgeSum += cr->d.inst;
         DeathNum++;
     }
@@ -358,21 +335,6 @@ void stats()
     else
         CalcSoupStats();
     CalcTimeSoup();  /* call this function only on Tierra nodes */
-#ifdef NET
-    if(!(LocalClusterAddr.node))
-    {   if((SubNetCnt>1)&&(BasSubNetChgFrq))
-        {   SubNetChgTime--;
-            if(SubNetChgTime<=0)
-                TieCommChgSubNet(TieSubNet, 0,0,0);
-            else
-                UpdateOwnMapNode();
-        }
-        else
-            UpdateOwnMapNode();
-    }
-    else
-        UpdateOwnMapNode();
-#endif /* NET */
 }
 
 /*
@@ -392,9 +354,6 @@ void stats()
  */
 void plan()
 {   I32s OClock;
-#ifdef NET
-    I32s i;
-#endif /* NET */
 
     OClock = TierraClock;
     TierraClock = (I32s) tietime(NULL);
@@ -406,19 +365,9 @@ void plan()
     }
     if (reaped)
         CellsGarbageCollect();  /* call this function only on Tierra nodes */
-#ifdef NET
-    if (PingDatLog)
-    {   WriteTPingDat(0);
-        WriteTPingDat(1);
-
-        tfflush(ping_fp);
-
-    }
-#endif /* NET */
     /* adjust control variables */
     AdjCtrlVars();
 
-#ifndef CLSTRSRVR
     if(IMode==PLN_STATS)
         FEPlan(1);
 #if FRONTEND == BASIC
@@ -426,25 +375,12 @@ void plan()
         query_species(fe_lines);
 #endif /* FRONTEND == BASIC */
 
-#else /* CLSTRSRVR */
-    srvrFEPlan(1);
-#endif /* CLSTRSRVR */
     RepInstEffSum = TimePop = 0.;
     RepInstSum = RepNum = DeathNum = 0L;
     AgeSum = BirthNum = 0;
 
-#ifdef NET
-    BirthEject = BirthLocal = BirthInject = 0L;
-    FecunditySum = FecunEjecSum = FecunZeroSum = FecundYesSum = 0L;
-#endif /* NET */
 
     EjectToSelf = 0L;
-#ifdef NET
-    for (i = 0; i < 6; i++)
-    {   MonCom[i].SNumMess = MonCom[i].SNumPack = MonCom[i].SNumByte =
-        MonCom[i].RNumMess = MonCom[i].RNumPack = MonCom[i].RNumByte = 0;
-    }
-#endif /* NET */
     TimeStats = InstExe;
 }
 
@@ -508,28 +444,10 @@ void CalcTimeSoup()
         }
     }
 
-#ifdef NET
-    FEBirthLocal = BirthLocal;
-    FEBirthInject = BirthInject;
-    FEBirthEject = BirthEject;
-    FEFecundYesSum = FecundYesSum;
-    FEFecunZeroSum = FecunZeroSum;
-    FEFecunEjecSum = FecunEjecSum;
-#endif /* NET */
 
     FEDeathNum = DeathNum;
     FEBirthNum = BirthNum;
     FEEjectToSelf = EjectToSelf;
-#ifdef NET
-    for (i = 0; i < 6; i++)
-    {   FEMonCom[i].SNumMess = MonCom[i].SNumMess;
-        FEMonCom[i].SNumPack = MonCom[i].SNumPack;
-        FEMonCom[i].SNumByte = MonCom[i].SNumByte;
-        FEMonCom[i].RNumMess = MonCom[i].RNumMess;
-        FEMonCom[i].RNumPack = MonCom[i].RNumPack;
-        FEMonCom[i].RNumByte = MonCom[i].RNumByte;
-    }
-#endif /* NET */
     if (MaxGenMem.size)
         MaxMemry = MaxMemry / MaxGenMem.size;
 }
@@ -622,18 +540,6 @@ I32s lsiz_sl;
                                 AverageSize+=mem;
                                 tNumCells+=pop;
                             }
-#ifdef NET
-                            if(((lsl[si]->siznsl)>=NodeSelSucRatPrec)||
-                                (NodeSelSucRatPrec<0))
-                            {   (pgl->sucgennslrat)=(pgl->gennsl)?
-                                    (((double)(pgl->sucgennsl))/
-                                    ((double)(pgl->gennsl))):0.0;
-                                pgl->svgennsl=pgl->gennsl;
-                                pgl->gennsl=0;
-                                pgl->svsucgennsl=pgl->sucgennsl;
-                                pgl->sucgennsl=0;
-                            }
-#endif /* NET */
                         }
                     }
                 }
@@ -642,18 +548,6 @@ I32s lsiz_sl;
                     AverageSize+=lsl[si]->num_c*si;
                 }
             }
-#ifdef NET
-            if(((lsl[si]->siznsl)>=NodeSelSucRatPrec)||
-                (NodeSelSucRatPrec<0))
-            {   (lsl[si]->sucsiznslrat)=(lsl[si]->siznsl)?
-                    (((double)(lsl[si]->sucsiznsl))/
-                    ((double)(lsl[si]->siznsl))):0.0;
-                lsl[si]->svsiznsl=lsl[si]->siznsl;
-                lsl[si]->siznsl=0;
-                lsl[si]->svsucsiznsl=lsl[si]->sucsiznsl;
-                lsl[si]->sucsiznsl=0;
-            }
-#endif /* NET */
         }
     }
     if(tNumCells!=NumCells)
@@ -950,9 +844,6 @@ SList Fp Fp MkGBFromSoup(lsiz_sl, lsl, flag)
 
 void CellsGarbageCollect()
 {   I32s ar, ci;
-#ifdef NET
-    I32s i;
-#endif /* NET */
     I8s LInUse = 0, PInUse = 0;
     Pcells tc;                  /* temporary cell pointer */
     CellInd htis, mtis;
@@ -998,20 +889,6 @@ void CellsGarbageCollect()
                 tc->c.sig.siz = 0;
                 tc->c.sig.sig = NULL;
             }
-#ifdef NET
-            if (tc->c.io.io)
-            {   for (i = 0; i < tc->c.io.siz; i++)
-                {   if (tc->c.io.io[i].d.d)
-                        tfree((void *) (tc->c.io.io[i].d.d),
-                            tc->c.io.io[i].d.len * sizeof(I8s), 702);
-                    tc->c.io.io[i].d.d = NULL;
-                }
-                tfree((void *) (tc->c.io.io), tc->c.io.siz * sizeof(IOS),
-                    700);
-                tc->c.io.siz = 0;
-                tc->c.io.io = NULL;
-            }
-#endif /* NET */
 #ifdef IO
             FreePGbf(&(tc->c.pg.pgb_put));
             FreePGbf(&(tc->c.pg.pgb_get));

@@ -292,23 +292,12 @@ IOS * ios;
     Pcells *clist;
     I32s nclist;
 
-#ifdef NET
-    nethdrlen=20;
-#else /* NET */
     nethdrlen=8;
-#endif /* NET */
     /* create char buffer, copy tag, source address and data to buffer */
     /* tag = 4, source address = 16, data = len bytes */
     buf = (I8u *) tcalloc(nethdrlen + ios->d.len, sizeof(I8u), 701);
     *((Intu *) (buf + 0)) = ios->t;
-#ifdef NET
-    *((Intu *) (buf + 4)) = ios->s.address.node;
-    *((Intu *) (buf + 8)) = (I32u) ios->s.address.portnb;
-    *((Ints *) (buf + 12)) = ios->s.ranID;
-    *((Ints *) (buf + 16)) = ios->d.len;
-#else /* NET */
     *((Ints *) (buf + 4)) = ios->d.len;
-#endif /* NET */
     memcpy(buf+nethdrlen, ios->d.d, ios->d.len);
 
     nclist=0;
@@ -347,11 +336,6 @@ void InitIOS(ios)               /* initialize IOS structure */
     IOS *ios;
 {   ios->t = 0;
 
-#ifdef NET
-    ios->e.address.node = ios->s.address.node = 0;
-    ios->e.address.portnb = ios->s.address.portnb = (N16u)0;
-    ios->e.ranID = ios->s.ranID = 0;
-#endif /* NET */
 
     if (ios->d.d)
         tfree(ios->d.d, ios->d.len * sizeof(I8s), 702);
@@ -387,28 +371,8 @@ I8s WriteIOS(cp, sou)   /* copy data from soup to IOS buffer */
         {
 #endif /* READPROT */
         
-#ifdef NET
-            ios->s.address.node=(N32u)(*((Intu *)(buf+4)));
-#ifdef READPROT
-            if(PrivReadRange(cp,sou+8,sou+11))
-            {
-#endif /* READPROT */
-                ios->s.address.portnb=(N16u)(*((Ints *)(buf+8)));
-#ifdef READPROT
-                if(PrivReadRange(cp,sou+12,sou+15))
-                {
-#endif /* READPROT */
-                    ios->s.ranID=(I32s)(*((Ints *)(buf+12)));
-#ifdef READPROT
-                    if(PrivReadRange(cp,sou+16,sou+19))
-                    {
-#endif /* READPROT */
-                        ios->d.len=(I32s)(*((Ints *)(buf+16)));
-                        nethdrlen=20;
-#else /* NET */
                         ios->d.len=(I32s)(*((Ints *)(buf+4)));
                         nethdrlen=8;
-#endif /* NET */
                     
 #ifdef READPROT
                         if(PrivReadRange(cp,sou+nethdrlen,
@@ -447,116 +411,6 @@ IOS *GetIOSOut(cp)              /* get address of IOS output structure */
     }
     return cp->c.io.io;
 }
-#ifdef NET
-
-/* BEGIN NETWORK COMMUNICATIONS */
-
-/*
- * GetFreeIOS - find an IOS to write incoming message t
- *
- * cp - cell to find IOS buffer for
- *
- * returns: pointer to free IOS buffer for incoming message to cell
- */
-IOS *GetFreeIOS(cp)
-    Pcells cp;
-{   I32s i, nio;
-
-    if (!cp->c.io.siz)  /* if no buffer, make buffer */
-    {   cp->c.io.siz = 2;
-        cp->c.io.nio = 1;
-        cp->c.io.io = (IOS *) tcalloc((I32u) 2, (I32u) sizeof(IOS), 700);
-    }
-    if (cp->c.io.siz < 2)  /* there is an output struct, but no input buffer */
-    {   cp->c.io.io = (IOS *) trecalloc((void *) cp->c.io.io,
-            2 * sizeof(IOS), cp->c.io.siz * sizeof(IOS), 700);
-        cp->c.io.siz = 2;
-    }
-    for (i = 0, nio = cp->c.io.nio; i < (cp->c.io.siz - 1); i++)
-    {   if (!cp->c.io.io[nio].t)  /* if tag = 0 struct is free for use */
-        {   memset((char *) &(cp->c.io.io[nio]), 0, sizeof(IOS));
-            return &(cp->c.io.io[nio]);
-        }
-        nio++;
-        if (nio >= cp->c.io.siz)
-            nio = 1;  /* note: 0 struct is used for output, not input */
-    }           /* note: MaxIOBufSiz counts both input and output structs */
-    if (cp->c.io.siz < MaxIOBufSiz)
-    {   cp->c.io.io = (IOS *) trecalloc((void *) cp->c.io.io,
-            (cp->c.io.siz + 1) * sizeof(IOS), cp->c.io.siz * sizeof(IOS), 700);
-     /* this loop moves the input buffers above nio to the end of the array */
-        /* so that we put the fresh struct where nio points ? */
-        for (i = cp->c.io.siz; i > cp->c.io.nio; i--)
-            cp->c.io.io[i] = cp->c.io.io[i - 1];
-        ++(cp->c.io.siz);
-    }
-    memset((char *) &(cp->c.io.io[cp->c.io.nio]), 0, sizeof(IOS));
-    return &(cp->c.io.io[cp->c.io.nio]);
-}
-
-/*
- * GetTagIOS - find next IOS with specified tag, to read
- *
- * cp - pointer to cell in which to search
- * tag - IOS tag to search for
- *
- * returns: pointer to IOS buffer with given tag, or NULL if not found
- */
-IOS *GetTagIOS(cp, tag)         /* find next IOS with specified tag, to read */
-    Pcells cp;
-    I32s tag;
-{   I32s i, nio;
-
-    if (cp->c.io.siz < 2)
-        return NULL;
-    for (i = 0, nio = cp->c.io.nio; i < (cp->c.io.siz - 1); i++)
-    {   if (cp->c.io.io[nio].t == tag)
-            return &(cp->c.io.io[nio]);
-        nio++;
-        if (nio >= cp->c.io.siz)
-            nio = 1;  /* note: 0 struct is used for output, not input */
-    }
-    return NULL;
-}
-
-/*
- * IncrIOSnio - increment cp->c.io.nio and roll over at cp->c.io.siz
- *
- * cp - pointer to cell
- */
-void IncrIOSnio(cp)
-    Pcells cp;
-{   (cp->c.io.nio)++;
-    if (cp->c.io.nio >= cp->c.io.siz)
-        cp->c.io.nio = 1;  /* note: 0 struct is used for output, not input */
-}
-
-/*
- * n a m e : ReadIOS
- *
- * copy data from IOS buffer to soup
- *
- * Pcells cp
- * I32s   tag    tag for type of message to be read
- * I32s   dest   address in soup where data will be written
- *
- * Returns: returns 1 on success, 0 on failure
- */
-I8s ReadIOS(cp, tag, dest, size)
-Pcells  cp;
-I32s  tag, dest, *size;
-{   IOS *ios;
-    I8s ok;
-
-    ios = GetTagIOS(cp, tag);
-    if (ios == NULL)
-        return 0;
-    ok = WriteIOSToSoup(cp, dest, ios, size);
-    InitIOS(ios);
-    return ok;
-}
-
-#endif /* NET */
 
 /* END NETWORK COMMUNICATIONS */
 
@@ -1244,8 +1098,6 @@ void halt()
         AllocThrdAnaEvent(&(ce->cell_thrdanadat));
         CellHalt = 1;
         ThrdAnaDatColl(1,0, is.oip);
-#ifdef NET
-#endif /* NET */
         ReapCell(ce, REAP_HALT);
         return;
     }
@@ -2075,15 +1927,6 @@ void divide()                   /* cell division */
             return;
         }
     }
-#ifdef NET
-    if (is.mode == 2 && (is.sval || (EjectRate && !(tlrand() % EjectRate))))
-    {   index = ChooseIP(is.sval, is.sval3, 0, StrictIP);
-        if (index == -1)
-        {   ce->c.c->fl.E = 1;
-            return;
-        }
-    }
-#endif /* NET */
 
     switch (is.mode)
     {   case 0:  /* create cpu */
@@ -2163,17 +2006,6 @@ void divide()                   /* cell division */
                 return;
             }
 
-#ifdef NET
-            if((GeneBnker)&&(is.sval))
-                if(index>=0)
-                {   (ce->d.sensattempt)++;
-                    if ((IPMapC[index].address.node != LocalNetAddr.node)||
-                        (IPMapC[index].address.portnb != LocalNetAddr.portnb))
-                    {   (sl[ce->d.gen.size]->g[ce->d.origgi]->gennsl)++;
-                        (sl[ce->d.gen.size]->siznsl)++;
-                    }
-                }
-#endif /* NET */
 
             if ((ce->d.ne.a == ce->q.htis.a) &&
                 (ce->d.ne.i == ce->q.htis.i))
@@ -2198,40 +2030,6 @@ void divide()                   /* cell division */
             }
             else
                 nc = &cells[ce->d.ne.a][ce->d.ne.i];
-#ifdef NET
-            if(index>=0)
-            {   if(EmigSubNetChk(TieSubNet,
-                    IPMapC[index].PrivPingData.subnet, 0))
-                {   if(((IPMapC[index].address.node)==
-                        (LocalNetAddr.node))&&
-                        ((IPMapC[index].address.portnb)==
-                        (LocalNetAddr.portnb)))
-                    {   index = -1;
-                        EjectToSelf++;
-                    }
-                    else
-                        nc->ld=2;
-                }
-                else
-                {   /* clean up daughter memory */
-                    MemDealloc(ce->md.p, ce->md.s);
-                    InitDeadMem(ce->md.p, ce->md.s, DeadMemInit);
-                    ce->md.p=0;
-                    ce->md.s=0;
-                    ce->d.repinst=0;
-                    ce->d.mov_daught=0;
-                    ce->d.mut=0;
-                    ce->d.MovOffMin=0;
-                    ce->d.MovOffMax=0;
-                    if(divclnup)
-                    {   NumCells--;
-                        nc->ld=0;
-                    }
-                    ce->c.c->fl.E=0;
-                    return;
-                }
-            }
-#endif /* NET */
             if (!nc->d.is)  /* no slicer, div 2 before div 1 */
             {   EntBotSlicer(nc);
                 EntBotReaper(nc);
@@ -2248,558 +2046,20 @@ void divide()                   /* cell division */
             nc->d.PExeSegSiz=ce->d.ExeSegSiz;
 #endif /* EXEINSTSIZTIMSLC */
 
-#ifdef NET
-            is.onodetype=0;
-            if (index != -1)
-            {   is.onodetype=1;
-                is.oi32a=IPMapC[index].address.node;
-                is.oport=IPMapC[index].address.portnb;
-                NEject(nc, index, 0);
-             /* NEject(nc, RandIP(), 0); random ver */
-                ReapCell(nc, REAP_DIVIDE);
-            }
-#ifdef EXEINSTSIZTIMSLC
-            else
-                AllocCellGenBits(nc);
-#endif /* EXEINSTSIZTIMSLC */
-
-#else /* NET */
             if((is.mode==2)&&(EjectRate)&&(!(tlrand()%EjectRate)))
                 ReapCell(nc, REAP_NON_NET_EJECT);
 #ifdef EXEINSTSIZTIMSLC
             else
                 AllocCellGenBits(nc);
 #endif /* EXEINSTSIZTIMSLC */
-#endif /* NET */
             is.divide=1;
         }
     }       /* switch */
 
-#ifdef NET
-    if((GeneBnker)&&(is.sval))
-        if(index>=0)
-            if ((IPMapC[index].address.node != LocalNetAddr.node)||
-                (IPMapC[index].address.portnb != LocalNetAddr.portnb))
-            {   (sl[ce->d.gen.size]->g[ce->d.origgi]->sucgennsl)++;
-                (sl[ce->d.gen.size]->sucsiznsl)++;
-                if(((ce->c.io.ipic1)>=0)&&((ce->c.io.ipic1)<(I32s)NumNodesC))
-                    if((SensMapAtt<0)||((ce->d.sensattempt)==SensMapAtt))
-                    {   (IPMapC[ce->c.io.ipic1].ipi1)++;
-                        is.oipic1=ce->c.io.ipic1;
-                        (ce->c.io.ipic1)=(-1);
-                    }
-            }
-#endif /* NET */
 
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
-#ifdef NET
-/* migrate - send genome to remote node
- *
- * is.sval = IP address of the remote node to which creature is to be sent
- * is.sval2 = port of the remote node to which creature is to be sent
- * is.sval3 : 0 = local cluster migration, 1 = remote cluster migration
- */
-void migrate()
-{   I32s  index, NumNodes, *ipi1, *oipi1;
-    MapNode  *IPMap;
-
-    if (NumCells <= NumCellsMin || !ce->d.fecundity)
-    {   ce->c.c->fl.E = 1;
-        return;
-    }
-
-    if (is.sval3)
-    {   IPMap=IPMapS;
-        NumNodes=NumNodesS;
-        ipi1=&(ce->c.io.ipis1);
-        oipi1=&(is.oipis1);
-    }
-    else
-    {   IPMap=IPMapC;
-        NumNodes=NumNodesC;
-        ipi1=&(ce->c.io.ipic1);
-        oipi1=&(is.oipic1);
-    }
-    if(OnLineStat)
-    {   index = ChooseIP(is.sval, is.sval2, is.sval3, StrictIP);
-        if (index == -1)
-        {   ce->c.c->fl.E = 1;
-            return;
-        }
-
-        if(is.sval3 &&
-            (IPMap[index].address.node == LocalClusterAddr.node)&&
-            (IPMap[index].address.portnb == LocalClusterAddr.portnb))
-            return; /* no cluster migration to the local cluster */
-
-        if(GeneBnker)
-        {   (ce->d.sensattempt)++;
-            if ((IPMap[index].address.node != LocalNetAddr.node)||
-                (IPMap[index].address.portnb != LocalNetAddr.portnb))
-            {   (sl[ce->d.gen.size]->g[ce->d.origgi]->gennsl)++;
-                (sl[ce->d.gen.size]->siznsl)++;
-            }
-        }
-
-        if(EmigSubNetChk(TieSubNet, IPMap[index].
-            PrivPingData.subnet, is.sval3))
-        {   if((IPMap[index].address.node!=LocalNetAddr.node)||
-               (IPMap[index].address.portnb!=LocalNetAddr.portnb))
-            {   if(GeneBnker)
-                {   (sl[ce->d.gen.size]->g[ce->d.origgi]->sucgennsl)++;
-                    (sl[ce->d.gen.size]->sucsiznsl)++;
-                    if(((*ipi1)>=0)&&((*ipi1)<NumNodes))
-                        if((SensMapAtt<0)||((
-                            ce->d.sensattempt)==SensMapAtt))
-                        {   (IPMap[*ipi1].ipi1)++;
-                            (*oipi1)=(*ipi1);
-                            (*ipi1)=(-1);
-                        }
-                }
-
-                /* if sufficient remaining bandwidth capacity */
-                ce->c.c->fl.E=0;
-                if(NEject(ce, index, is.sval3))
-                {
-                    is.oi32a=IPMap[index].address.node;
-#ifdef USE_PORT
-                    is.oport=IPMap[index].address.portnb;
-#endif /* USE_PORT */
-                    GenExExe(is.oip);
-                    AllocThrdAnaEvent(&(ce->cell_thrdanadat));
-                    CellHalt = 1;
-                    ThrdAnaDatColl(1,1, is.oip);
-                    ReapCell(ce, REAP_SURF);
-                }
-            }
-        }
-        else
-        {
-            ce->c.c->fl.E=0;
-            is.oi32a=IPMap[index].address.node;
-#ifdef USE_PORT
-            is.oport=IPMap[index].address.portnb;
-#endif /* USE_PORT */
-            GenExExe(is.oip);
-            AllocThrdAnaEvent(&(ce->cell_thrdanadat));
-            CellHalt = 1;
-            ThrdAnaDatColl(1,1, is.oip);
-            ReapCell(ce, REAP_SUBNET);
-            return;
-        }
-    }
-    return;
-}
-
-/*
- * void tpingsnd()
- *
- * send a tping
- * is.sval = IP address of the remote node to which the ping is to be sent
- * is.sval2 = port of the remote node to which the ping is to be sent
- *
- * Returns:
- */
-void tpingsnd()
-{   ComAddr cell_addr;
-    I32s  index;
-
-    index = ChooseIP(is.sval, is.sval2, 0, StrictIP);
-    if (index == -1)
-    {   ce->c.c->fl.E = 1;
-        return;
-    }
-    if ((IPMapC[index].address.node != LocalNetAddr.node)||
-       (IPMapC[index].address.portnb != LocalNetAddr.portnb))
-    {   SelfID(ce, &cell_addr);  /* fill in the source cell address */
-        if(OnLineStat)
-            TPing_send(index, &cell_addr, 0);  /* send the tping */
-    }
-    else
-    {   IPMapC[index].data.TransitTime = 0;
-        GetTPingData(&(IPMapC[index].data),
-            &(IPMapC[index].PrivPingData), -1);
-        IPMapC[index].data.TransitTime = 0;
-    }
-    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
-    if (issignal(1))
-        ce->c.c->fl.E = 1;
-}
-
-/* tpingrec - receive a tping response
- * is.dreg = points to location in soup where data will be written
- */
-void tpingrec()
-{   I32s  size;
-    I32s dest = *(is.dreg);
-
-    if (ReadIOS(ce, TPINGREPTAG, dest, &size))
-    {   remsignal(TPINGREPTAG, ce);
-        ce->c.c->fl.E = 0;
-    }
-    else
-        ce->c.c->fl.E = 1;
-    ce->c.c->fl.S = ce->c.c->fl.Z = 0;
-}
-
-/*
- * n a m e
- *
- * get an TPing data from the map file, put in soup 
- * The first call will return the TPing data for the local machine
- * or cluster.  After the first call the pointer into the list is
- * randomized
- *
- * is.dreg = the register containing address in soup where data will go
- * is.sval : 0 = local cluster data, 1 = remote cluster server data
- *
- * Returns: void
- */
-void getipp()
-{   IOS  ios;
-    I32s size;
-    I32s dest = *(is.dreg);
-    I32s index, NumNodes;
-    I8s  ok;
-    MapNode *IPMap, clrmapnode, *mapnodeptr;
-    Pcells cp;
-
-    if (is.sval)
-    {   NumNodes=NumNodesS;
-        IPMap=IPMapS;
-        if (ce->c.io.ipis == -1)
-        {   if(GetIPPStrtIdxS==(-2))
-                index=(NumNodes)?(tlrand()%NumNodes):0;
-            else
-                if(GetIPPStrtIdxS==(-1))
-                    index=ChooseIP(LocalClusterAddr.node,
-                        LocalClusterAddr.portnb, is.sval, 1);
-                else
-                    index=GetIPPStrtIdxS;
-            index=(index<0)?0:((index>NumNodes)?NumNodes:index);
-            (ce->c.io.ipis1)=index;
-            (ce->c.io.ipis)=index+1;
-        }
-        else
-        {   index=ce->c.io.ipis;
-            (ce->c.io.ipis)++;
-        }
-        if (ce->c.io.ipis >= NumNodes)
-            ce->c.io.ipis=0;
-    }
-    else
-    {   NumNodes=NumNodesC;
-        IPMap=IPMapC;
-        if (ce->c.io.ipic == -1)
-        {   if(GetIPPStrtIdxC==(-2))
-                index=(NumNodes)?(tlrand()%NumNodes):0;
-            else
-                if(GetIPPStrtIdxC==(-1))
-                    index=ChooseIP(LocalNetAddr.node,
-                        LocalNetAddr.portnb, is.sval, 1);
-                else
-                    index=GetIPPStrtIdxC;
-            index=(index<0)?0:((index>NumNodes)?NumNodes:index);
-            (ce->c.io.ipic1)=index;
-            (ce->c.io.ipic)=index+1;
-        }
-        else
-        {   index=ce->c.io.ipic;
-            (ce->c.io.ipic)++;
-        }
-        if (ce->c.io.ipic >= NumNodes)
-            ce->c.io.ipic=0;
-    }
-#ifdef ERRORTIE
-    if (index == -1)
-        FEError(-714, EXIT, WRITE, "Local Node or Server not in MapFile");
-#endif /* ERRORTIE */
-
-    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
-    memset((char *) &(ios), 0, sizeof(IOS));
-    ios.t = TPINGREPTAG;
-    ios.s.address = IPMap[index].address;
-    ios.d.len = sizeof(TPingData);
-    ios.d.d = (I8s *) tcalloc(ios.d.len, sizeof(I8s), 702);
-
-    memset(&clrmapnode, 0, sizeof(MapNode));
-
-    clrmapnode.address=IPMap[index].address;
-    clrmapnode.PrivPingData.subnet=
-        IPMap[index].PrivPingData.subnet;
-
-    mapnodeptr=(!EmigSubNetChk(TieSubNet,
-        IPMap[index].PrivPingData.subnet, is.sval))?
-        (&clrmapnode):(&(IPMap[index]));
-    memcpy(ios.d.d, &(mapnodeptr->data), ios.d.len);
-
-    if (!(ok=WriteIOSToSoup(ce, dest, &ios, &size)))
-        ce->c.c->fl.E = 1;
-    if(ok)
-    {   is.oi32a=mapnodeptr->address.node;
-#ifdef USE_PORT
-        is.oport=mapnodeptr->address.portnb;
-#endif /* USE_PORT */
-        is.odstoffsettype=(I8u)WhoIs(&cp, dest, &(is.odstoffset));
-    }
-    tfree(ios.d.d, (ios.d.len) * sizeof(I8s), 702);
-}
-
-#ifdef COMMENT
-
-This is a description of the data written to the soup by getipp():
-
-    struct NetAddr   /* internet address */
-    {   I32u node;   /* internet node address */
-        I16u portnb; /* socket port number, identifies process within a node */
-    };
-
-    struct ComAddr /* structure for communication addresses */
-    {   struct NetAddr address; /* internet address */
-        I32s ranID;    /* random ID # of cell */
-    /*  I32s soup; */  /* soup within a process, as on parallel machines */
-    };
-
-    typedef struct   /* structure for communications data */
-    {   I32s len;    /* length of message */
-        I8s *d;      /* array for data communications */
-    } ComData;
-
-    typedef struct  /* structure for IO for communication */
-    {   I32s t;     /* tag for type of message 0 reserved for free struct */
-        ComAddr s;  /* source address */
-        ComAddr e;  /* destination address */
-        ComData d;  /* data */
-    } IOS;
-
-    struct Event  /* structure for time measured in executed instructions */
-    {   I32s m;   /* count of millions of instructions */
-        I32s i;   /* count of instructions */
-    };
-
-struct TPingData {
-    I32s FecundityAvg; /* average fecundity at death, over last million */
-    I32s Speed; /* average instructions/second during last million */
-    I32s NumCells;
-    I32s AgeAvg; /* average inst age at death, over last million */
-    I32s SoupSize;
-    I32u TransitTime; /* in milliseconds */
-    I32u Fresh; /* local clock time at last refresh of this data struct */
-    I32u Time; /* clock time at node */
-    I32s InstExec;
-    I32s InstExecConnect;
-    I32s OS; /* operating system tag */
-};
-
-    /* create char buffer, copy tag, source address and data to buffer */
-    /* tag = 4, source address = 16, data = len bytes */
-buf = (I8u *) tcalloc(20 + ios->d.len, sizeof(I8u), 701);
-*((I32s *) (buf + 0)) = ios->t;
-*((I32u *) (buf + 4)) = ios->s.address.node;
-*((I32u *) (buf + 8)) = (I32u) ios->s.address.portnb;
-*((I32s *) (buf + 12)) = ios->s.ranID;
-*((I32s *) (buf + 16)) = ios->s.len;
-
-In the case of getipp(), the ios->d.d is the TPingData data structure
-
-000000  0 -  3 4 I32s t
-000100  4 -  7 4 I32u address.node
-001000  8 - 11 4 I32u address.portnb
-001100 12 - 15 4 I32s ranID
-010000 16 - 19 4 I32s len;
-memcpy(buf + 20, ios->d.d, ios->d.len);
-010100 20 - 23 4 I32s FecundityAvg; /* avg fecundity at death, last million */
-011000 24 - 27 4 I32s Speed; /* average inst/second during last million */
-011100 28 - 31 4 I32s NumCells;
-100000 32 - 35 4 I32s AgeAvg; /* average inst age at death, last million */
-100100 36 - 39 4 I32s SoupSize;
-101000 40 - 43 4 I32u TransitTime; /* in milliseconds */
-101100 44 - 47 4 I32u Fresh; /* local clock time at last refresh this data */
-110000 48 - 51 4 I32u Time; /* clock time at node */
-110100 52 - 55 4 I32s InstExec;
-111000 56 - 59 4 I32s InstExecConnect;
-111100 60 - 63 4 I32s OS; /* operating system tag */
-
-#endif /* COMMENT */
-
-/* getip - get an IP address from the map file
- * is.dreg = the register where the IP address will be placed
- */
-void getip()
-{   *(is.dreg) = ReadIPMap(ce);
-    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
-}
-
-/* ReadIPMap - read node address from IP Map
- * cp - cell to supply next index in IPMap
- */
-I32u ReadIPMap(cp)
-    Pcells cp;
-{   I32s  index;
-
-    if (cp->c.io.ipic == -1)
-    {   if(GetIPPStrtIdxC==(-2))
-            index=(NumNodesC)?(tlrand()%NumNodesC):0;
-        else
-            if(GetIPPStrtIdxC==(-1))
-                index=ChooseIP(LocalNetAddr.node,
-                    LocalNetAddr.portnb, is.sval, 1);
-            else
-                index=GetIPPStrtIdxC;
-        index=(index<0)?0:((index>((I32s)NumNodesC))?NumNodesC:index);
-        (cp->c.io.ipic1)=index;
-        (cp->c.io.ipic)=index+1;
-    }
-    else
-    {   index=cp->c.io.ipic;
-        (cp->c.io.ipic)++;
-    }
-    if (cp->c.io.ipic >= (I32s)NumNodesC)
-        cp->c.io.ipic = 0;
-    return (I32u) (IPMapC[index].address.node);
-}
-
-/*
- * NEject - Eject cell from soup
- *          for network model, send cell to remote node
- *          for non-network model, kill cell
- *
- * cr - pointer to cell structure of migrating cell
- * index - index of target node into the IPMap array
- * whichmap - 0 - local cluster map (IPMapC) 
- *            1 - cluster server map (IPMapS) 
- *
- * Returns:
- */
-I32s NEject(cr, index, whichmap)
-Pcells  cr;
-I32s  index;
-I32s  whichmap;
-{
-#if PLOIDY != 1
-    I32u j;
-#endif /* PLOIDY != 1 */
-    I32s gen = cr->mm.p;      /* offset into soup of genome */
-    I32s siz = cr->mm.s;      /* size of cell */
-    FpInst p = soup + gen;
-    TMessage mesg;
-    struct TieCommID dstcommid;
-    MapNode  *IPMap;
-    I32s sufrembndcap=1,addrmod;
-
-#ifdef ERRORTIE
-    if (!siz)
-        FEError(-716, EXIT, WRITE, "Tierra NEject() error: size = 0");
-    if (gen < 0 || gen + siz > SoupSize)
-    {   tsprintf((char *)(&(Fbuf[0])),
-            "Tierra NEject() error: genome gen: %d siz: %d not in soup",
-                siz, gen);
-        FEError(-717, EXIT, WRITE, (char *)(&(Fbuf[0])));
-    }
-#endif /* ERRORTIE */
-
-    IPMap=(whichmap)?IPMapS:IPMapC;
-
-    if(OnLineStat)
-    {   memset((char *) &mesg, 0, sizeof(TMessage));
-        mesg.dstmap=whichmap;
-        mesg.srcmap=0;
-        mesg.info.tag = EMIGRATETAG;
-        mesg.info.Data_u.Creature.dest.node=
-            IPMap[index].address.node;
-        mesg.info.Data_u.Creature.dest.portnb=
-            IPMap[index].address.portnb;
-        mesg.info.Data_u.Creature.BglTrack=cr->d.BglTrack;
-        mesg.info.Data_u.Creature.ranID=cr->d.RanID;
-        mesg.info.Data_u.Creature.genome_siz=siz;
-
-        /* genome len in 32 bit words */
-        mesg.info.Data_u.Creature.genome.genome_len=
-            InstrXdrWrdSize(mesg.info.Data_u.Creature.genome_siz);
-
-        if((addrmod=(cr->mm.p)%sizeof(*(mesg.info.Data_u.
-            Creature.genome.genome_val))))
-        {   mesg.info.Data_u.Creature.genome.genome_val=
-                (xdrwrd *)thcalloc(mesg.info.Data_u.
-                Creature.genome.genome_len, sizeof(xdrwrd), 708);
-            memcpy(mesg.info.Data_u.Creature.genome.genome_val,
-                p, (mesg.info.Data_u.Creature.genome.
-                genome_len)*sizeof(xdrwrd));
-        }
-        else
-            mesg.info.Data_u.Creature.genome.genome_val=(xdrwrd *)p;
-
-        mesg.info.Data_u.Creature.mg = cr->d.mg;
-
-#ifdef EXEINSTSIZTIMSLC
-        mesg.info.Data_u.Creature.PExeSegSiz=cr->d.PExeSegSiz;
-#endif /* EXEINSTSIZTIMSLC */
-
-        mesg.PingData.TransitTime = 0;
-        GetTPingData(&(mesg.PingData), &(mesg.PrivPingData), -1);
-
-        if ((IPMap[index].address.node)
-            && (IPMap[index].address.portnb))
-        {   dstcommid.tiec_node=IPMap[index].address.node;
-            dstcommid.tiec_port=IPMap[index].address.portnb;
-            if(!TieCommSend(&globtcibuf, &mesg,
-                dstcommid, &sufrembndcap))
-            {   
-
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                if(!HistoInEffect())
-                {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-                    if (GeneBnker)
-                    {   tsprintf((char *)(&(Fbuf[0])),
-                    "%s:Send Genome %.4d%3s to %.2d.%.2d.%.2d.%.2d:%d",
-                            LocalHostName, siz, "---",
-                            ((I8u *)(&(IPMap[index].address.node)))[0],
-                            ((I8u *)(&(IPMap[index].address.node)))[1],
-                            ((I8u *)(&(IPMap[index].address.node)))[2],
-                            ((I8u *)(&(IPMap[index].address.node)))[3],
-                            ntohs(IPMap[index].address.portnb));
-                    }
-                    else
-                    {   tsprintf((char *)(&(Fbuf[0])),
-                        "%s:Send Genome %.4d to %.2d.%.2d.%.2d.%.2d:%d\n",
-                            LocalHostName, siz,
-                            ((I8u *)(&(IPMap[index].address.node)))[0],
-                            ((I8u *)(&(IPMap[index].address.node)))[1],
-                            ((I8u *)(&(IPMap[index].address.node)))[2],
-                            ((I8u *)(&(IPMap[index].address.node)))[3],
-                            ntohs(IPMap[index].address.portnb));
-                    }
-                    FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-
-#ifdef TIERRA
-#if FRONTEND == BASIC
-                }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-            }
-        }
-        if(addrmod)
-            tfree(mesg.info.Data_u.Creature.
-                genome.genome_val, InstrXdrWrdSize(
-                (mesg.info.Data_u.Creature.genome.
-                genome_len))*sizeof(xdrwrd), 708);
-    }
-
-/* the following code erases the genome from the soup */
-
-    /* if no TieCommSend failure due to insufficient remaining */
-    /*     bandwidth capacity */
-    if(sufrembndcap)
-        InitDeadMem(gen, siz, DeadMemInit);
-    return sufrembndcap;
-}
-
-#endif /* NET */
 
 /*
  * GetFreeCell - gets a free cell structure from the cells array

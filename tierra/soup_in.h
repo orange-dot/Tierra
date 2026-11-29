@@ -122,67 +122,6 @@ I32s M_OV_threshold = 100; /* Threshold for time out in OV mode */
 
 I8s GenebankPath[80] = "gb/";   /* path for genebanker output */
 
-#ifdef NET
-I32s BklogProcFreq=3; /* message backlog processing frequency */
-I32s SensMapAtt = -1;
-I32s PingDatLog = 0;   /*save log of ping data in ping.dat */
-I16u LocalPort = 18001; /*  Port number for local node */
-I32s TrackNormLike = 0; /*  mode for gene and size tracking */
-I32s ApocalypseFreq = 0; /* frequency of apocalypse, in millions */
-I32s SrvrApocSleep=60;  /* sleep time after server triggered apocalype */
-I32s TieMsgBkLog=200; /* maximum message backlog */
-I32s TieMsgMaxAge=60; /* maximum message age */
-I32s NodeSelSucRatPrec=-1; /* node selection success rate precision */
-/*
- * =  -2 - random start
- * =  -1 - local node
- * >=  0 - map node index
- */
-I32s GetIPPStrtIdxC=-1; /* cluster map getipp start */
-I32s GetIPPStrtIdxS=-1; /* server map getipp start */
-I32s BrkIPPStrtIdxC=-1; /* break on this cluster map getipp start */
-I32s BrkIPPStrtIdxS=-1; /* break on this server map getipp start */
-I32s BrkIPPStopIdxC=-1; /* break on this cluster map getipp start */
-I32s BrkIPPStopIdxS=-1; /* break on this server map getipp start */
-
-I32s OnLineStat=1; /* online ? 0=no, 1=yes */
-I32s SubNetCnt=1; /* number of subnets */
-I32s TieSubNet=0; /* subnet number */
-I32s BasSubNetChgFrq=0; /* frequency of subnet change */
-float SubNetChgFrqRanFrac=(float)0.0; /* random fraction of BasSubNetChgFrq */
-float SubNetChgFrqFixFrac=(float)0.0; /* fixed fraction of BasSubNetChgFrq */
-double SubNetChgApocProb=0.9; /* subnet transition apocalypse prob */
-float ApocFixFrac = (float)0.0; /* fixed fraction of apocalypse frequency */
-float ApocRanFrac = (float)2.0; /* random fraction of apocalypse frequency */
-float ImmigLimFrac=(-1.0); /* fraction of incoming messages accepted */
-                           /* - < 0 = no limit (normal operation) */
-                           /* used to prevent flooding during sampling */
-I32s PendReqMax = 5; /* max # pending TPing requests before Speed zero */
-I32s PendReqTime = 86400; /* pending TPing request time before node removal */
-I32s SpdZeroTime = 60; /* max time before Speed zero */
-I32s NetRcvUpdFreq = 3; /* freq in sec of net message check */
-I32s AutoAddIPMap = 0; /* automatically add new nodes to IPMap array ? */
-                       /* 0=no, 1=yes */
-I32s AutoRemIPMap = 0; /* automatically remove inactive or offline nodes */
-                       /* from IPMap array ?  0=no, 1=yes */
-double MinSubNetApoRat = 0.25; /* < MinSubNetApoRat, no subnet contamination */
-
-I8s map_fnC[40] = "MapFileC"; /* mapfile for Internet, local cluster */
-I8s map_fnS[40] = "MapFileS"; /* mapfile for Internet, cluster servers */
-
-
-#if NETTYPE == UDP || NETTYPE == UDPASM
-I32s TieMTU=1500;      /* default Tierra MTU */
-I32s PktSndDelay=0;    /* default delay after outgoing packet in usec */
-#endif /* NETTYPE == UDP || NETTYPE == UDPASM */
-
-#if NETTYPE == TCP
-I32s TCPLocSelTmeSec=0;         /* local TCP select timeout in  sec  */
-I32s TCPLocSelTmeUSec=100000;   /*                          and usec */
-I32s TCPRemSelTmeSec=5;         /* remote TCP select timeout in  sec */
-I32s TCPRemSelTmeUSec=0;        /*                          and usec */
-#endif /* NETTYPE == TCP */
-#endif /* NET */
 
 #if FRONTEND == BASIC
 I32s InstExeUpdFreq=5000; /* message backlog processing frequency */
@@ -209,11 +148,7 @@ InstDef idt[] =
     {0, 1, "decC", add, dec1d1s, "cc", {0}},  /* "cc" */
     {0, 1, "div", idiv, dec1d2s, "", {0}},  /* "r" */
     {0, 1, "div2", idiv, dec1d2s, "", {0}},  /* "r" */
-#ifdef USE_PORT
-    {0, 1, "divide", divide, dec3s, "", {0}},  /* "rr" */
-#else /* USE_PORT */
     {0, 1, "divide", divide, dec2s, "", {0}},  /* "rr" */
-#endif /* USE_PORT */
     {0, 1, "enter", enter, pnop, "", {0}},  /* no decode args */
     {0, 1, "exch", exch, dec2s, "", {0}},  /* "rr" */
     {0, 1, "getregs", getregs, dec1s, "t", {0}},  /* "#" */
@@ -288,15 +223,6 @@ InstDef idt[] =
     {0, 1, "subCAB", add, dec1d2s, "cab", {0}},  /* "cab" */
     {0, 1, "subCBA", add, dec1d2s, "cba", {0}},  /* "cba" */
     {0, 1, "subCCD", add, dec1d2s, "ccd", {0}},  /* "ccd" */
-#ifdef NET
-#ifdef USE_PORT
-    {0, 1, "surf", migrate, dec2s, "", {0}},  /* "r" */
-    {0, 1, "surff", migrate, dec2s, "", {0}},  /* "r" */
-#else /* USE_PORT */
-    {0, 1, "surf", migrate, dec1s, "", {0}},  /* "r" */
-    {0, 1, "surff", migrate, dec1s, "", {0}},  /* "r" */
-#endif /* USE_PORT */
-#endif /* NET */
     {0, 1, "togbf", togbf, pnop, "", {0}},  /* no decode args */
     {0, 1, "togdf", togdf, pnop, "", {0}},  /* no decode args */
     {0, 1, "toger", toger, pnop, "", {0}},  /* no decode args */
@@ -332,17 +258,6 @@ InstDef idt[] =
     {0, 1, "C", NULL, NULL, "", {0}},
     {0, 1, "D", NULL, NULL, "", {0}},
 #endif                          /* SHADOW */
-#ifdef NET
-#ifdef USE_PORT
-    {0, 1, "tpings", tpingsnd, dec2s, "", {0}},  /* "r" */
-#else /* USE_PORT */
-    {0, 1, "tpings", tpingsnd, dec1s, "", {0}},  /* "r" */
-#endif /* USE_PORT */
-    {0, 1, "tpingr", tpingrec, dec1d, "", {0}},  /* "r" */
-    {0, 1, "getip", getip, dec1d, "", {0}},  /* "r" */
-    {0, 1, "getipp", getipp, dec1d, "", {0}},  /* "r" */
-    {0, 1, "getippf", getipp, dec1d, "", {0}},  /* "r" */
-#endif                          /* NET */
     {0, 1, "END", NULL, NULL, "", {0}}  /* this line must be last! */
 };
 #endif /* TIERRA */

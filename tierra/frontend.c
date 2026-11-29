@@ -92,9 +92,7 @@ void FEExit(ENO)
 #endif /* INTERFACE == BASICW */
 #endif /* FRONTEND == BASIC */
 
-#ifndef CLSTRSRVR
     fclose(sgfile);
-#endif /* CLSTRSRVR */
 
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
     textmode(C80);
@@ -351,12 +349,9 @@ void FEStartup()
           (INTERFACE == BASICM)||(INTERFACE == BASICA)||
           (INTERFACE == BASICV) */
 
-#ifndef CLSTRSRVR
 IMode = PLN_STATS;
-#endif /* CLSTRSRVR */
 
 
-#ifndef CLSTRSRVR
 #if INTERFACE != BASICM
     tsprintf((char *)(&(Fbuf[0])), "\n\n");  /* Title screen */
     FEPrintf(0, 3, 0, 0, (char *)(&(Fbuf[0])));
@@ -381,7 +376,6 @@ IMode = PLN_STATS;
     tsprintf((char *)(&(Fbuf[0])),
         "Daniel Pirone, Tom Uffner, Marc Cygnus\n\n");
     FEPrintf(20, 19, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* CLSTRSRVR */
 
     FEClear();
 
@@ -390,11 +384,7 @@ IMode = PLN_STATS;
 
 #if FRONTEND != STDIO
     CtrBufStr(&(Fbuf[0]),COLS,
-#ifdef CLSTRSRVR
-        "cluster server initializing, please wait ..."
-#else /* CLSTRSRVR */
         "Tierra initializing, please wait ..."
-#endif /* CLSTRSRVR */
     );
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
 #endif /* FRONTEND != STDIO */
@@ -771,17 +761,14 @@ void FEStats()
     bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),
         "  Cells = %4d", NumCells);
 
-#ifndef CLSTRSRVR
     if(GeneBnker)
         bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),
             "  Genotypes = %4d  Sizes =%4d",
             NumGenotypes, NumSizes);
-#endif /* CLSTRSRVR */
 
     bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),"\n");
     FEPrintf(0, 0, 1, 0, (char *)(&(Fbuf[0])));
 
-#ifndef CLSTRSRVR
     bfpsn=0;
     if (GeneBnker)
         bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),
@@ -790,7 +777,6 @@ void FEStats()
         (MC_step == (-1)) ? "normal" :
         (MC_step == 1) ? "step" : "delay");
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
-#endif /* CLSTRSRVR */
 
 #if FRONTEND == BASIC
 #if (INTERFACE != BASICD) && (INTERFACE != BASICB)
@@ -799,9 +785,7 @@ void FEStats()
     trefresh();
 #endif /* INTERFACE != BASICW */
 #endif /* (INTERFACE != BASICD) && (INTERFACE != BASICB) */
-#ifndef CLSTRSRVR
     InstExeUpdNow=InstExeUpdFreq;
-#endif /* CLSTRSRVR */
 #endif /* FRONTEND == BASIC */
 }
 
@@ -883,7 +867,6 @@ void FEMenu()
 #endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA)||
           (INTERFACE == BASICV) */
 
-#ifndef CLSTRSRVR
 #if FRONTEND == STDIO
     tsprintf((char *)(&(Fbuf[0])),
         "\n==========================================================\n");
@@ -959,41 +942,32 @@ void FEMenu()
         "---------------------------------------------------------\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
 #endif /* FRONTEND == STDIO */
-#endif /* CLSTRSRVR */
 
     while (1)
     {   FEVidInit((I32s)0);
-#ifndef CLSTRSRVR
         tsprintf((char *)(&(Fbuf[0])),"%s%s",
             "i-info  v-var  s-save  S-shell  q-save&quit",
             "  Q-quit  m-misc  c-continue |->");
-#else /* CLSTRSRVR */
-        tsprintf((char *)(&(Fbuf[0])), "v-var  Q-quit  c-continue |->");
-#endif /* CLSTRSRVR */
 
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
         answer=(I8s)FEGetch(HLP_X+strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
         if (answer == 'c')
             break;
-#ifndef CLSTRSRVR
         else if (answer == 's')
             GoSave();
         else if (answer == 'S')
             GoShell();
         else if (answer == 'q')
             GoSaveQuit();
-#endif /* CLSTRSRVR */
         else if (answer == 'Q')
             GoQuit();
         else if (answer == 'v')
             GoVariable();
-#ifndef CLSTRSRVR
         else if (answer == 'i')
             GoInfo();
         else if (answer == 'm')
             GoMisc();
-#endif /* CLSTRSRVR */
         answer = ' ';
     }           /* end while loop */
 #ifdef TIERRA
@@ -1010,7 +984,6 @@ void FEMenu()
     TC_Menu = 0;
 }   /* end of FEMenu */
 
-#ifndef CLSTRSRVR
 /*
  * GoSave - confirm soup save selection and save soup
  */
@@ -1084,17 +1057,10 @@ void GoSaveQuit()
         tsprintf((char *)(&(Fbuf[0])), "Tierra going down ...\n");
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
 
-#ifdef NET
-        if (ping_fp)
-        {   tfclose(ping_fp);
-            ping_fp=NULL;
-        }
-#endif /* NET */
 
         FEExit(0);
     }
 }
-#endif /* CLSTRSRVR */
 
 
 /*
@@ -1136,13 +1102,7 @@ void GoVariable()
  */
 void GoAlter()
 {   I8s answer;
-#ifdef NET
-    I32s TBasSubNetChgFrq, TSubNetCnt, TTieSubNet;
-    double TSubNetChgFrqRanFrac, TSubNetChgFrqFixFrac;
-#endif /* NET */
-#ifndef CLSTRSRVR
     I32s TThreadAnalysis;
-#endif /* CLSTRSRVR */
     int getavarrtn;
 
 #if FRONTEND == BASIC
@@ -1151,17 +1111,8 @@ void GoAlter()
     FEStats();
 #endif /* FRONTEND == BASIC */
 
-#ifdef NET
-    TTieSubNet=TieSubNet;
-    TSubNetCnt=SubNetCnt;
-    TBasSubNetChgFrq=BasSubNetChgFrq;
-    TSubNetChgFrqRanFrac=SubNetChgFrqRanFrac;
-    TSubNetChgFrqFixFrac=SubNetChgFrqFixFrac;
-#endif /* NET */
-#ifndef CLSTRSRVR
     TGeneBnker = GeneBnker;
     TThreadAnalysis=ThreadAnalysis;
-#endif /* CLSTRSRVR */
 
     tsprintf((char *)(&(Fbuf[0])),
         "To alter any global variable from soup_in, type\n");
@@ -1191,10 +1142,6 @@ void GoAlter()
     else
     {   ToggleLog(TierraLog, &tfp_log,
             (I8s *)TIERRALOGNAME, &tielogpos);
-#ifdef NET
-        ToggleLog(PingDatLog, &ping_fp,
-            (I8s *)TPINGLOGNAME, &tpinglogpos);
-#endif /* NET */
         tsprintf((char *)(&(Fbuf[0])),
             "FE: Var change @ %d,%.5d - %.30s\n",
             InstExe.m, InstExe.i, FGSbuf);
@@ -1207,7 +1154,6 @@ void GoAlter()
             (const char *)(&(Fbuf[0]))), HLP_Y);
     }
 
-#ifndef CLSTRSRVR
     if(TGeneBnker!=GeneBnker)
     {   if((TGeneBnker)&&(!GeneBnker))
         {   GeneBnkerOvrd=0;
@@ -1231,16 +1177,7 @@ void GoAlter()
             }
         }
     }
-#endif /* CLSTRSRVR */
 
-#ifdef NET
-    if((TSubNetCnt!=SubNetCnt)||
-        (TBasSubNetChgFrq!=BasSubNetChgFrq)||
-        (TSubNetChgFrqRanFrac!=SubNetChgFrqRanFrac)||
-        (TSubNetChgFrqFixFrac!=SubNetChgFrqFixFrac)||
-        (TTieSubNet!=TieSubNet))
-        TieCommChgSubNet(TTieSubNet,0,0,1);
-#endif /* NET */
 #ifdef TIERRA
     if(TierraSleep)
     {   CpuLoadLimitRunTime=(I32s)(CpuLoadLimitProp*
@@ -1288,7 +1225,6 @@ void GoExamine()
     }
 }
 
-#ifndef CLSTRSRVR
 /*
  * GoInfo - Tierra histogram mode menu
  */
@@ -1629,7 +1565,6 @@ void GoInject()
         }
     }
 }
-#endif /* CLSTRSRVR */
 
 /*
  * FEClrmsg - clear Tierra display message area
@@ -1787,13 +1722,11 @@ void FEError(errno1, exit, write, buff)
             tfprintf(tfp_log, "%s\n", buff);
     }
 
-#ifndef CLSTRSRVR
     if (write == WRITE)
     {   tsprintf((char *)(&(Fbuf[0])), "Writing soup ...");
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
         WriteSoup(exit);
     }
-#endif /* CLSTRSRVR */
 
     if (exit == EXIT)
     {   tsprintf((char *)(&(Fbuf[0])), "going down ... ");
@@ -1803,10 +1736,8 @@ void FEError(errno1, exit, write, buff)
 "                      Tierra exiting  (PRESS ANY KEY)                   \n");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
 
-#ifndef CLSTRSRVR
         if (hangup)
             FEMenu();
-#endif /* CLSTRSRVR */
 
         ch = (I8s)FEGetch(-1, -1);
 
@@ -1818,7 +1749,6 @@ void FEError(errno1, exit, write, buff)
     }
 }
 
-#ifndef CLSTRSRVR
 /*
  * FEPlan - display Plan mode display screen
  *          tielog - 0 - do not add entries to tierra.log
@@ -1860,29 +1790,15 @@ void FEPlan(tielog)
 
 
     tsprintf((char *)(&(Fbuf[0])),
-#ifdef NET
-        "Births    %8d  BirthLoca %8d  BirthInje %8d  BirthEjec %8d\n"
-#else /* NET */
         "Births    %8d\n"
-#endif /* NET */
 
         , FEBirthNum
-#ifdef NET
-        , FEBirthLocal, FEBirthInject, FEBirthEject
-#endif /* NET */
     );
     FEPrintf(PLN_X, PLN_Y + 4, 0, 0, (char *)(&(Fbuf[0])));
 
     tsprintf((char *)(&(Fbuf[0])),
-#ifdef NET
-        "Deaths    %8d  DeathFecY %8d  DeathFecZ %8d  DeathEjec %8d\n"
-#else /* NET */
         "Deaths    %8d\n"
-#endif /* NET */
         , FEDeathNum
-#ifdef NET
-        , FEFecundYesSum, FEFecunZeroSum, FEFecunEjecSum
-#endif /* NET */
     );
     FEPrintf(PLN_X, PLN_Y + 5, 0, 0, (char *)(&(Fbuf[0])));
 
@@ -1895,72 +1811,12 @@ void FEPlan(tielog)
         FEPrintf(PLN_X, PLN_Y + 6, 0, 0, (char *)(&(Fbuf[0])));
     }
 
-#ifdef NET
-    tsprintf((char *)(&(Fbuf[0])),
-"SImmigMs  %8d  SImmigPk  %8d  SImmigBt  %8d  NumNodes  %8hu\n",
-        FEMonCom[EMIGRATETAG].SNumMess,
-        FEMonCom[EMIGRATETAG].SNumPack,
-        FEMonCom[EMIGRATETAG].SNumByte,
-        NumNodesC);
-    FEPrintf(PLN_X,PLN_Y+6+((GeneBnker)?1:0),
-        0,0,(char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
-"SPingQMs  %8d  SPingQPk  %8d  SPingQBt  %8d  EjToSelf  %8d\n",
-        FEMonCom[TPINGREQTAG].SNumMess,
-        FEMonCom[TPINGREQTAG].SNumPack,
-        FEMonCom[TPINGREQTAG].SNumByte,
-        FEEjectToSelf);
-    FEPrintf(PLN_X,PLN_Y+7+((GeneBnker)?1:0),
-        0,0,(char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
-"SPingPMs  %8d  SPingPPk  %8d  SPingPBt  %8d  RImmigMs  %8d\n",
-        FEMonCom[TPINGREPTAG].SNumMess,
-        FEMonCom[TPINGREPTAG].SNumPack,
-        FEMonCom[TPINGREPTAG].SNumByte,
-        FEMonCom[EMIGRATETAG].RNumMess);
-    FEPrintf(PLN_X, PLN_Y+8+((GeneBnker)?1:0),
-        0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
-"SAllMesg  %8d  SAllPack  %8d  SAllByte  %8d  RPingQMs  %8d\n",
-        FEMonCom[0].SNumMess,
-        FEMonCom[0].SNumPack,
-        FEMonCom[0].SNumByte,
-        FEMonCom[TPINGREQTAG].RNumMess);
-    FEPrintf(PLN_X, PLN_Y+9+((GeneBnker)?1:0),
-        0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
-"RAllMesg  %8d  RAllPack  %8d  RAllByte  %8d  RPingPMs  %8d\n",
-        FEMonCom[0].RNumMess,
-        FEMonCom[0].RNumPack,
-        FEMonCom[0].RNumByte,
-        FEMonCom[TPINGREPTAG].RNumMess);
-    FEPrintf(PLN_X, PLN_Y+10+((GeneBnker)?1:0),
-        0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
-"SAllMs/S  %8d  SAllPk/S  %8d  SAllBt/S  %8d\n",
-        FEMonCom[0].SNumMess / FESpeed,
-        FEMonCom[0].SNumPack / FESpeed,
-        FEMonCom[0].SNumByte / FESpeed);
-    FEPrintf(PLN_X, PLN_Y+11+((GeneBnker)?1:0),
-        0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
-"RAllMs/S  %8d  RAllPk/S  %8d  RAllBt/S  %8d\n",
-        FEMonCom[0].RNumMess / FESpeed,
-        FEMonCom[0].RNumPack / FESpeed,
-        FEMonCom[0].RNumByte / FESpeed);
-    FEPrintf(PLN_X, PLN_Y+12+((GeneBnker)?1:0),
-        0, 0, (char *)(&(Fbuf[0])));
-
-#endif /* NET */
 
 #ifdef MEM_PROF
     tsprintf((char *)(&(Fbuf[0])),
         "DynMemUse %8d  TotNumAlo %8d\n",
         MemStat.DynMemUse, MemStat.TotNumAloc);
     FEPrintf(PLN_X, PLN_Y+6+
-#ifdef NET
-        7
-#endif /* NET */
         +((GeneBnker)?1:0), 0, 0, (char *)(&(Fbuf[0])));
 #endif /* MEM_PROF */
 
@@ -1980,17 +1836,9 @@ void FEPlan(tielog)
             AverageSize, AvgPop, FecundityAvg, RepInstEff);
 
         tfprintf(tfp_log, "bn%d", FEBirthNum);
-#ifdef NET
-        tfprintf(tfp_log, " bl%d bi%d be%d",
-            FEBirthLocal, FEBirthInject, FEBirthEject);
-#endif /* NET */
         tfprintf(tfp_log, "\n");
 
         tfprintf(tfp_log, "dn%d", FEDeathNum);
-#ifdef NET
-        tfprintf(tfp_log, " dy%d dz%d de%d",
-            FEFecundYesSum, FEFecunZeroSum, FEFecunEjecSum);
-#endif /* NET */
         tfprintf(tfp_log, "\n");
 
         if (GeneBnker)
@@ -2002,41 +1850,6 @@ void FEPlan(tielog)
                 NumGenDG, gtypentrp, szclsentrp);
         }
 
-#ifdef NET
-        tfprintf(tfp_log, "sim%d sip%d sib%d nn%hu\n",
-            FEMonCom[EMIGRATETAG].SNumMess,
-            FEMonCom[EMIGRATETAG].SNumPack,
-            FEMonCom[EMIGRATETAG].SNumByte,
-            NumNodesC);
-        tfprintf(tfp_log, "spqm%d spqp%d spqb%d es%d\n",
-            FEMonCom[TPINGREQTAG].SNumMess,
-            FEMonCom[TPINGREQTAG].SNumPack,
-            FEMonCom[TPINGREQTAG].SNumByte,
-            FEEjectToSelf);
-        tfprintf(tfp_log, "sppm%d sppp%d sppb%d rim%d\n",
-            FEMonCom[TPINGREPTAG].SNumMess,
-            FEMonCom[TPINGREPTAG].SNumPack,
-            FEMonCom[TPINGREPTAG].SNumByte,
-            FEMonCom[EMIGRATETAG].RNumMess);
-        tfprintf(tfp_log, "sam%d sap%d sab%d rpqm%d\n",
-            FEMonCom[0].SNumMess,
-            FEMonCom[0].SNumPack,
-            FEMonCom[0].SNumByte,
-            FEMonCom[TPINGREQTAG].RNumMess);
-        tfprintf(tfp_log, "ram%d rap%d rab%d rppm%d\n",
-            FEMonCom[0].RNumMess,
-            FEMonCom[0].RNumPack,
-            FEMonCom[0].RNumByte,
-            FEMonCom[TPINGREPTAG].RNumMess);
-        tfprintf(tfp_log, "sams%d saps%d sabs%d\n",
-            FEMonCom[0].SNumMess / FESpeed,
-            FEMonCom[0].SNumPack / FESpeed,
-            FEMonCom[0].SNumByte / FESpeed);
-        tfprintf(tfp_log, "rams%d raps%d rabs%d\n",
-            FEMonCom[0].RNumMess / FESpeed,
-            FEMonCom[0].RNumPack / FESpeed,
-            FEMonCom[0].RNumByte / FESpeed);
-#endif /* NET */
 
 #ifdef MEM_PROF
         if (TierraLog && InstExe.m)
@@ -2052,7 +1865,6 @@ void FEPlan(tielog)
 
     }
 }
-#endif /* CLSTRSRVR */
 
 /*
  * Log code:
@@ -2127,7 +1939,6 @@ void FEPlan(tielog)
  * co = coreleft
  */
 
-#ifndef CLSTRSRVR
 /*
  * ChangeGeneBnker - turn gene banker on or off
  *    gb - 0 - turn gene banker off and free gene bank
@@ -2499,11 +2310,7 @@ void GoMiscMore()
     FEStats();
 #endif /* FRONTEND == BASIC */
     tsprintf((char *)(&(Fbuf[0])), "O-Histo Ctrl %s %s %s->",
-#ifdef NET
-   "o-online", "f-offline"
-#else /* NET */
    "", ""
-#endif /* NET */
 #ifdef MEM_PROF
     ,"m-mem prof"
 #else /* MEM_PROF */
@@ -2517,14 +2324,6 @@ void GoMiscMore()
     {   case 'O':                  /* Display Control */
             GoHistoCtrl();
             break;
-#ifdef NET
-        case 'o':
-            GoOnLine();
-            break;
-        case 'f':
-            GoOffLine();
-            break;
-#endif /* NET */
 #ifdef MEM_PROF
         case 'm':
             if (tfp_log)
@@ -2537,24 +2336,6 @@ void GoMiscMore()
     answer = ' ';
 }
 
-#ifdef NET
-/*
- * GoOnLine - place Tierra node online if not already online
- */
-void GoOnLine()
-{   if(!OnLineStat)
-        TieCommOnOffLine(1, 0);
-}
-
-/*
- * GoOnLine - take Tierra node offline if not already offline
- */
-void GoOffLine()
-{   if(OnLineStat)
-        TieCommOnOffLine(0, 0);
-}
-
-#endif /* NET */
 
 /*
  * HistoInEffect - check for histogram in effect
@@ -2578,7 +2359,6 @@ I32s HistoInEffect()
     }
     return histoflag;
 }
-#endif /* CLSTRSRVR */
 
 /*
  * kbhit - return TRUE if key is hit, otherwise return FALSE
@@ -2598,14 +2378,8 @@ void SetPlanMSG_Y()
     MSG_Y=PLN_Y
 #ifdef TIERRA
         +((IMode!=PLN_STATS)?0:(6+((GeneBnker)?1:0)
-#ifdef NET
-        +7
-#endif /* NET */
         ))
 #endif /* TIERRA */
-#ifdef CLSTRSRVR
-        +5
-#endif /* CLSTRSRVR */
 #ifdef MEM_PROF
         +1
 #endif /* MEM_PROF */
@@ -2653,7 +2427,6 @@ I32s n;
 #endif /* INTERFACE == BASICM */
 }
 
-#ifndef CLSTRSRVR
 static void CalcEntropy(gtypentrp, szclsentrp)
 double *gtypentrp;
 double *szclsentrp;
@@ -2696,4 +2469,3 @@ double *szclsentrp;
     (*szclsentrp)*=(-1.0);
     return;
 }
-#endif /* CLSTRSRVR */

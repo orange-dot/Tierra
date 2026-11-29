@@ -10,12 +10,6 @@ FRONTEND=stdio
 DEBUG=yes
 
 # yes/no
-NET=no
-
-# tcp/udp
-#NETTYPE=udp
-
-# yes/no
 TIEAUDIO=no
 
 # ********** no changes below this line **********
@@ -24,9 +18,6 @@ MAKEFILE=Makefile
 CC=@CC@
 
 RPCGENFLAGS=-DHAVE_TDT_FST_LST_OFSTTYP
-ifeq ($(NET),yes)
-RPCGENFLAGS+=-DNET -DUSE_PORT
-endif # NET
 
 OSFLAGS=$(strip -DPLOIDY=$(PLOIDY) $(RPCGENFLAGS))
 
@@ -73,43 +64,15 @@ COMCFLAGS+=-I/usr/include/bsd -Wall -Wstrict-prototypes -Wno-unused
 endif # linux-gnu
 endif # gcc
 
-ifeq ($(NET),yes)
-NETXDRBASNAM=mesg_xdr
-ifeq ($(NETTYPE),udp)
-NETXDRBASNAM+=datpkt_xdr
-endif # NETTYPE
-NETXDRSRCS=$(addsuffix .c,$(NETXDRBASNAM))
-NETXDROBJS=$(NETXDRSRCS:.c=.@OBJEXT@)
-NETXDRCFLAGS=$(COMCFLAGS)
-endif # NET
-
 
 TIEEXE=tierra
 TIEBASNAM1=$(strip $(TIEEXE) bookeep diskbank rambank \
     tie_inc decode frontend instruct memalloc memtree slicers trand \
     tsetup ttools micromon operator tieaudsrv)
-ifeq ($(NET),yes)
-TIEBASNAM1+=netfunc tiecomm
-ifeq ($(NETTYPE),udp)
-TIEBASNAM1+=tiecommudpasm
-else # NETTYPE
-TIEBASNAM1+=tiecommtcp
-endif # NETTYPE
-endif # NET
 TIEBASNAM=$(TIEBASNAM1) $(COMBASNAM)
-ifeq ($(NET),yes)
-TIEBASNAM+=$(NETXDRBASNAM)
-endif # NET
 TIESRCS=$(addsuffix .c,$(TIEBASNAM))
 TIEOBJS=$(TIESRCS:.c=.@OBJEXT@)
 TIECFLAGS=$(COMCFLAGS) -DTIERRA
-ifeq ($(NET),yes)
-ifeq ($(NETTYPE),tcp)
-TIECFLAGS+=-DNETTYPE=2
-else # NETTYPE
-TIECFLAGS+=-DNETTYPE=1
-endif # NETTYPE
-endif # NET
 ifeq ($(FRONTEND),basic)
 TIECFLAGS+=-DFRONTEND=1
 else # FRONTEND
@@ -199,56 +162,6 @@ TIE2PDOBJS1=$(addsuffix .@OBJEXT@,$(TIE2PDBASNAM1))
 
 endif # TIEAUDIO
 
-ifeq ($(NET),yes)
-
-LOG2IPMAPEXE=log2ipmap
-LOG2IPMAPBASNAM=$(LOG2IPMAPEXE)
-LOG2IPMAPSRCS=$(addsuffix .c,$(LOG2IPMAPBASNAM))
-LOG2IPMAPOBJS=$(LOG2IPMAPSRCS:.c=.@OBJEXT@)
-LOG2IPMAPCFLAGS=$(COMCFLAGS) -DLOG2IPMAP
-
-ifeq ($(NETTYPE),udp)
-
-OPNSOCKBASNAM=opnsock
-OPNSOCKSRCS=$(addsuffix .c,$(OPNSOCKBASNAM))
-OPNSOCKOBJS=$(OPNSOCKSRCS:.c=.@OBJEXT@)
-OPNSOCKCFLAGS=$(COMCFLAGS)
-ifeq ($(findstring sunos,@host_os@),)
-ifneq ($(CC),cc)
-OPNSOCKCFLAGS+=-DANSI
-endif # cc
-endif # sunos
-OPNSOCKOBJS=$(addsuffix .@OBJEXT@,$(OPNSOCKBASNAM))
-
-TIEUDPTNLEXE=tieudptnl
-TIEUDPTNLBASNAM1=$(TIEUDPTNLEXE)
-TIEUDPTNLBASNAM=$(TIEUDPTNLBASNAM1) $(OPNSOCKBASNAM)
-TIEUDPTNLSRCS=$(addsuffix .c,$(TIEUDPTNLBASNAM))
-TIEUDPTNLOBJS=$(TIEUDPTNLSRCS:.c=.@OBJEXT@)
-TIEUDPTNLCFLAGS=$(COMCFLAGS) -DTIEUDPTNL
-ifeq ($(findstring sunos,@host_os@),)
-ifneq ($(CC),cc)
-TIEUDPTNLCFLAGS+=-DANSI
-endif # cc
-endif # sunos
-TIEUDPTNLOBJS1=$(addsuffix .@OBJEXT@,$(TIEUDPTNLBASNAM1))
-
-TIEUDPTNLCEXE=tieudptnlc
-TIEUDPTNLCBASNAM1=$(TIEUDPTNLCEXE)
-TIEUDPTNLCBASNAM=$(TIEUDPTNLCBASNAM1) $(OPNSOCKBASNAM)
-TIEUDPTNLCSRCS=$(addsuffix .c,$(TIEUDPTNLCBASNAM))
-TIEUDPTNLCOBJS=$(TIEUDPTNLCSRCS:.c=.@OBJEXT@)
-TIEUDPTNLCCFLAGS=$(COMCFLAGS) -DTIEUDPTNLC
-ifeq ($(findstring sunos,@host_os@),)
-ifneq ($(CC),cc)
-TIEUDPTNLCCFLAGS+=-DANSI
-endif # cc
-endif # sunos
-TIEUDPTNLCOBJS1=$(addsuffix .@OBJEXT@,$(TIEUDPTNLCBASNAM1))
-
-endif # NETTYPE
-endif # NET
-
 .PHONY: programs clean
 
 %_xdr.c: %.x
@@ -263,13 +176,6 @@ programs: $(strip $(TIEEXE) $(ARGEXE) $(DIFFSCANEXE) $(RESEQEXE) \
           $(GENALIGNEXE) $(THREADTREEEXE) $(PROBEEXE) \
           $(SOUPUPDTRCEXE))
 
-
-ifeq ($(NET),yes)
-programs: $(LOG2IPMAPEXE)
-ifeq ($(NETTYPE),udp)
-programs: $(TIEUDPTNLEXE) $(TIEUDPTNLCEXE)
-endif # NETTYPE
-endif # NET
 
 ifeq ($(TIEAUDIO),yes)
 programs: $(TIEAUDCLEXE) $(TIE2PDEXE)
@@ -315,22 +221,6 @@ $(TIE2PDEXE): $(TIE2PDOBJS)
 
 endif # TIEAUDIO
 
-ifeq ($(NET),yes)
-
-$(LOG2IPMAPEXE): $(LOG2IPMAPOBJS)
-	$(CC) $(LDFLAGS) $^ @LOG2IPMAPLDLIBS@ -o $@
-
-ifeq ($(NETTYPE),udp)
-
-$(TIEUDPTNLEXE): $(TIEUDPTNLOBJS)
-	$(CC) $(LDFLAGS) $^ @TIEUDPTNLLDLIBS@ -o $@
-
-$(TIEUDPTNLCEXE): $(TIEUDPTNLCOBJS)
-	$(CC) $(LDFLAGS) $^ @TIEUDPTNLCLDLIBS@ -o $@
-
-endif # NETTYPE
-endif # NET
-
 clean:
 	-$(RM) $(strip \
                $(TIEEXE) $(TIEOBJS) $(MAKEFILE)_$(TIEEXE).d \
@@ -344,17 +234,6 @@ clean:
                $(MAKEFILE)_$(SOUPUPDTRCEXE).d \
                $(PROBEEXE) $(PROBEOBJS) $(MAKEFILE)_$(PROBEEXE).d \
                genebank.h genebank_xdr.c tiexdrcom.h tiexdrcom_xdr.c)
-ifeq ($(NET),yes)
-	-$(RM) $(strip mesg.h $(NETXDRSRCS) \
-               $(LOG2IPMAPEXE) $(LOG2IPMAPOBJS) \
-               $(MAKEFILE)_$(LOG2IPMAPEXE).d)
-ifeq ($(NETTYPE),udp)
-	-$(RM) $(strip datpkt.h $(TIEUDPTNLEXE) $(TIEUDPTNLOBJS) \
-               $(MAKEFILE)_$(TIEUDPTNLEXE).d \
-               $(TIEUDPTNLCEXE) $(TIEUDPTNLCOBJS) \
-               $(MAKEFILE)_$(TIEUDPTNLCEXE).d)
-endif # NETTYPE
-endif # NET
 ifeq ($(TIEAUDIO),yes)
 
 	-$(RM) $(strip $(TIEAUDCLEXE) $(TIEAUDCLOBJS) \
@@ -366,18 +245,9 @@ ifeq ($(TIEAUDIO),yes)
 endif # TIEAUDIO
 
 $(MAKEFILE)_$(TIEEXE).d: $(TIESRCS) genebank.h tiexdrcom.h
-ifeq ($(NET),yes)
-$(MAKEFILE)_$(TIEEXE).d: mesg.h
-ifeq ($(NETTYPE),udp)
-$(MAKEFILE)_$(TIEEXE).d: datpkt.h
-endif # NETTYPE
-endif # NET
 	$(CC) -M $(TIECFLAGS) -c $(TIESRCS) > $@
 
 $(MAKEFILE)_$(ARGEXE).d: $(ARGSRCS) genebank.h tiexdrcom.h
-ifeq ($(NET),yes)
-$(MAKEFILE)_$(ARGEXE).d: mesg.h
-endif # NET
 	$(CC) -M $(ARGCFLAGS) -c $(ARGSRCS) > $@
 
 
@@ -423,27 +293,6 @@ endif # TIEAUDIO
 
 $(PROBEOBJS1):
 	$(CC) -c $(PROBECFLAGS) $(subst .@OBJEXT@,.c,$@) -o $@
-$(OPNSOCKOBJS):
-	$(CC) -c $(OPNSOCKCFLAGS) $(subst .@OBJEXT@,.c,$@) -o $@
-$(TIEUDPTNLOBJS1):
-	$(CC) -c $(TIEUDPTNLCFLAGS) $(subst .@OBJEXT@,.c,$@) -o $@
-$(TIEUDPTNLCOBJS1):
-	$(CC) -c $(TIEUDPTNLCCFLAGS) $(subst .@OBJEXT@,.c,$@) -o $@
-
-ifeq ($(NET),yes)
-$(MAKEFILE)_$(LOG2IPMAPEXE).d: $(LOG2IPMAPSRCS) mesg.h tiexdrcom.h
-	$(CC) -M $(LOG2IPMAPCFLAGS) -c $(LOG2IPMAPSRCS) > $@
-$(LOG2IPMAPOBJS):
-	$(CC) -c $(LOG2IPMAPCFLAGS) $(subst .@OBJEXT@,.c,$@) -o $@
-$(NETXDROBJS):
-	$(CC) -c $(NETXDRCFLAGS) $(subst .@OBJEXT@,.c,$@)
-ifeq ($(NETTYPE),udp)
-$(MAKEFILE)_$(TIEUDPTNLEXE).d: $(TIEUDPTNLSRCS)
-	$(CC) -M $(TIEUDPTNLCFLAGS) -c $(TIEUDPTNLSRCS) > $@
-$(MAKEFILE)_$(TIEUDPTNLCEXE).d: $(TIEUDPTNLCSRCS)
-	$(CC) -M $(TIEUDPTNLCCFLAGS) -c $(TIEUDPTNLCSRCS) > $@
-endif # NETTYPE
-endif # NET
 
 ifeq ($(TIEAUDIO),yes)
 
@@ -466,14 +315,6 @@ ifneq ($(MAKECMDGOALS),clean)
     $(MAKEFILE)_$(SOUPUPDTRCEXE).d \
     $(MAKEFILE)_$(PROBEEXE).d)
 
-
-ifeq ($(NET),yes)
--include $(MAKEFILE)_$(LOG2IPMAPEXE).d
-ifeq ($(NETTYPE),udp)
--include $(strip $(MAKEFILE)_$(TIEUDPTNLEXE).d \
-         $(MAKEFILE)_$(TIEUDPTNLCEXE).d)
-endif # NETTYPE
-endif # NET
 
 ifeq ($(TIEAUDIO),yes)
 -include $(MAKEFILE)_$(TIEAUDCLEXE).d

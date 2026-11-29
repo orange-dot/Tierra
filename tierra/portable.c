@@ -25,8 +25,6 @@ static I32s SetEndianType P_((void));
 
 
 
-#ifdef NET
-#endif /* NET */
 
 #if INTERFACE == BASICW
 
@@ -64,7 +62,7 @@ static I32s endwin(void);
 #endif /* INTERFACE == BASICW */
 
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 #ifdef MEM_PROF
 
 /*
@@ -817,65 +815,6 @@ int getdomainname(char *name, size_t len)
 }
 #endif /* POSIX */
 
-#if defined(MSGCHKSUM)||(defined(PKTCHKSUM)&&(NETTYPE == UDPASM))
-
-int getchksum(buf,buflen)
-I8u *buf;
-I32u buflen;
-{   chksum sum,*trmptr;
-    cksacc acc=0,bytrem;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    for(trmptr=(chksum *)buf,
-        bytrem=buflen,sum=0,acc=0;
-        bytrem>=sizeof(chksum);
-        bytrem-=sizeof(chksum))
-        acc+=ntohchksum(*(trmptr++));
-    if(bytrem)
-    {   memcpy(&sum,trmptr,bytrem);
-        acc+=ntohchksum(sum);
-    }
-    acc=((~((~0)<<(sizeof(chksum)*BITSPERBYTE)))&acc)+
-        (acc>>(sizeof(chksum)*BITSPERBYTE));
-    acc+=(acc>>(sizeof(chksum)*BITSPERBYTE));
-    sum=htonchksum((chksum)(~acc));
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-    return (schksum)sum;
-}
-
-void setchksum(buf,buflen)
-I8u *buf;
-I32u buflen;
-{
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    *((I32u *)buf)=htonl(0);
-    *((chksum *)buf)=htonchksum(0);
-    *((chksum *)buf)=getchksum(&(buf[
-        sizeof(chksum)]),buflen-sizeof(chksum));
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-}
-#endif /* defined(MSGCHKSUM)||(defined(PKTCHKSUM)&&(NETTYPE == UDPASM)) */
 
 void ToggleLog(logflag, loghandle, logname, logfilpsn)
 I32s logflag, *logfilpsn;
@@ -930,32 +869,12 @@ int status;
 #ifdef SIGBLOCK
     TieSignal(SIGIO, SIG_IGN);
 #endif /* SIGBLOCK */
-#ifdef NET
-    TieCommOnOffLine(0, 0);
-#ifndef CLSTRSRVR
-#endif /* CLSTRSRVR */
-#endif /* NET */
 
-#ifndef CLSTRSRVR
     if(GeneBnker)
         ChangeGeneBnker(0);
     FreeAMap();
     FreeDynMem();
-#endif /* CLSTRSRVR */
 
-#ifdef NET
-    if(IPMapS)
-        tfree(IPMapS, NumNodesS * sizeof(MapNode), 1000);
-    IPMapS = NULL;
-    if(IPMapC)
-        tfree(IPMapC, NumNodesC * sizeof(MapNode), 1000);
-    IPMapC = NULL;
-
-    if (ping_fp)
-    {   tfclose(ping_fp);
-        ping_fp=NULL;
-    }
-#endif /* NET */
 
 
     if (tfp_log)
@@ -990,11 +909,6 @@ I32s sleepintrvl;
 {   time_t strttme=0;
     I32s sleptflag;
 
-#ifdef NET
-#ifdef SIGBLOCK
-    TieSignal(SIGIO, SIG_IGN);
-#endif /* SIGBLOCK */
-#endif /* NET */
 
     sleptflag=0;
     if(sleepintrvl)
@@ -1008,8 +922,6 @@ I32s sleepintrvl;
             if(((tietime(NULL)-strttme)<sleepintrvl)&&
                 (strttme>tiestrtme))
             {
-#ifdef NET
-#endif /* NET */
 
                 sleep(1);
 
@@ -1020,21 +932,6 @@ I32s sleepintrvl;
                 break;
         }
     }
-#ifdef NET
-    if((!sleepintrvl)||((sleepintrvl)&&(sleptflag)))
-    {   rdhndlflsh(globtcibuf.tci_comrdhndl);
-        DelMsgTree(&globtcibuf, &(globtcibuf.tci_msgbklog));
-
-#ifndef CLSTRSRVR
-        Apocalypse();
-#endif /* CLSTRSRVR */
-    }
-
-#ifdef SIGBLOCK
-    TieSignal(SIGIO, TieSigIO);
-#endif /* SIGBLOCK */
-
-#endif /* NET */
 }
 
 /*
@@ -1042,13 +939,7 @@ I32s sleepintrvl;
  */
 void initvar()
 {
-#ifdef NET
-I32s i;
-#endif /* NET */
 
-#ifdef CLSTRSRVR
-    clstrinitvar();
-#endif /* CLSTRSRVR */
 
 #ifdef TIERRA
     tieinitvar();
@@ -1065,22 +956,6 @@ I32s i;
 
     FE_DV_Mode=0;
 
-#ifdef NET
-    ApocToggle=OutCapUpdTog=InstExeConnect.i=InstExeConnect.m=0;
-    SubNetChgTime=ApocalypseNow=0;
-    NumNodesC=0;  /* number of nodes in the local cluster */
-    NumNodesS=0;  /* number of cluster servers in the net */
-    OpSys=0;
-    ping_fp=NULL;
-
-    memset(&LocalClusterAddr, 0, sizeof(LocalClusterAddr));
-    for(i=0;i<6;i++)
-    {   MonCom[i].SNumMess=MonCom[i].SNumPack=MonCom[i].SNumByte=
-        MonCom[i].RNumMess=MonCom[i].RNumPack=MonCom[i].RNumByte=0;
-        FEMonCom[i].SNumMess=FEMonCom[i].SNumPack=FEMonCom[i].SNumByte=
-        FEMonCom[i].RNumMess=FEMonCom[i].RNumPack=FEMonCom[i].RNumByte=0;
-    }
-#endif /* NET */
 }
 
 #ifdef SETENDIAN
@@ -1179,113 +1054,7 @@ unsigned long sec;
 }
 
 
-#ifdef NET
-int tgetsockopt(s, level, optname, optval, optlen)
-int s, level, optname;
-char *optval;
-int *optlen;
-{   int rtnval;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    rtnval=getsockopt(s, level, optname, optval, optlen);
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-    return rtnval;
-}
-/*
- * txdr_TMessage - encode/decode Tierra TMessage structure
- *
- * xdrs - XDR handle
- * objp - pointer to UDPASM Tierra message packet
- * Returns: return from xdr_TMessage()
- *
- */
-bool_t txdr_TMessage(xdrs, objp)
-XDR *xdrs;
-TMessage *objp;
-{   bool_t rtnval;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-    rtnval=xdr_TMessage(xdrs, objp);
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-    return rtnval;
-}
-
-#if NETTYPE == UDPASM
-/*
- * txdr_datpkt - encode/decode UDPASM Tierra message packet
- *
- * xdrs - XDR handle
- * objp - pointer to UDPASM Tierra message packet
- * Returns: return from xdr_datpkt()
- *
- */
-bool_t txdr_datpkt(xdrs, objp)
-XDR *xdrs;
-datpkt *objp;
-{   bool_t rtnval;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-    rtnval=xdr_datpkt(xdrs, objp);
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-    return rtnval;
-}
-
-/*
- * txdr_pkthdr - encode/decode Tierra pkthdr structure
- *
- * xdrs - XDR handle
- * objp - pointer to pkthdr structure
- * Returns: return from xdr_pkthdr()
- *
- */
-bool_t txdr_pkthdr(xdrs, objp)
-XDR *xdrs;
-pkthdr *objp;
-{   bool_t rtnval;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-    rtnval=xdr_pkthdr(xdrs, objp);
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-    return rtnval;
-}
-#endif /* NETTYPE == UDPASM */
-#endif /* NET */
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
@@ -1644,7 +1413,7 @@ GBGenBits *objp;
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
-    defined(PROBE)||defined(CLSTRSRVR)||\
+    defined(PROBE)||\
     defined(SOUPUPDTRC)
 /*
  * ByteXdrWrdSize - convert length in bytes to length in xdrwrd structures
@@ -1657,7 +1426,7 @@ I32s bytelen;
 }
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
-          defined(PROBE)||defined(CLSTRSRVR)||
+          defined(PROBE)||
           defined(SOUPUPDTRC) */
 
 #if defined(TIERRA)||defined(PROBE)
@@ -1741,7 +1510,7 @@ I8s *Int2Lbl(i)
 }
 #endif /* defined(TIERRA)||defined(PROBE) */
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
+#ifdef TIERRA
 
 #ifdef SIGBLOCK
 /*
@@ -1841,249 +1610,11 @@ I32s sigval;
 }
 #endif /* QRYSIGNALHNDLR */
 #endif /* SIGBLOCK */
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
-#if defined(TIERRA)||defined(CLSTRSRVR)
-#if defined(NET)
+#ifdef TIERRA
 
-/*
- * tgethostbyaddr - get hostent structure given host ip address
- *
- * addr - pointer to host address buffer
- * len - size of host address buffer
- * type- host address type
- *
- */
-struct hostent *tgethostbyaddr(addr, len, type)
-I8s *addr;
-I32s len, type;
-{   struct hostent *rtnval;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    rtnval=gethostbyaddr(addr, (int)len, (int)type);
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-   return rtnval;
-}
-
-/*
- * tsendto - send message using given socket to given address
- * s - socket descriptor
- * msg - pointer to message buffer
- * len - size of message buffer
- * flags - see sendto(2)
- * Returns: return from sendto()
- * to - structure containing destination address
- * tolen - size of destination address buffer
- * Returns: return fron sendto()
- */
-I32s tsendto(s, msg, len, flags, to, tolen)
-I32s s, len, flags, tolen;
-I8s *msg;
-struct sockaddr *to;
-{   I32s rtnval;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    for(;;)
-    {   if((rtnval=sendto(s, msg, len, flags, to, tolen))<0)
-        {
-            if(!((errno==ECONNREFUSED)||(errno==ENOBUFS)))
-               break;
-        }
-        else
-           break;
-    }
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-    return rtnval;
-}
-
-/*
- * trecv - receive message using given socket
- * s - socket descriptor
- * buf - buffer to hold incoming message
- * len - size of incoming message buffer
- * flags - see recv(2)
- * Returns: return from recv()
- */
-I32s trecv(s, buf, len, flags)
-I32s s, len, flags;
-I8s *buf;
-{   I32s rtnval;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    rtnval=recv(s, buf, len, flags);
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-    return rtnval;
-}
-
-/*
- * trecvfrom - receive message using given socket
- * s - socket descriptor
- * buf - buffer to hold incoming message
- * len - size of incoming message buffer
- * flags - see recv(2)
- * Returns: return from recvfrom()
- */
-int trecvfrom(s, buf, len, flags, from, fromlen)
-I32s s, len, flags;
-I8s *buf;
-struct sockaddr *from;
-I32s *fromlen;
-{   I32s rtnval;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    rtnval=recvfrom(s, buf, len, flags, from, fromlen);
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-    return rtnval;
-}
-
-/*
- * tconnect - connect given local socket to specified remote address
- * s - socket descriptor
- * name - pointer to remote address buffer
- * namelen - size of remote address buffer
- * remote flag - 1 - use long timeouts
- *               0 - use short timeouts
- * Returns: return from connect()
- */
-I32s tconnect(s, name, namelen, remoteflag)
-I32s s, namelen, remoteflag;
-struct sockaddr *name;
-{   I32s rtnval, cnctrtn;
-    int cncterrno;
-
-#ifdef NET
-#if NETTYPE == TCP
-    fd_set wrtfds, rdfds;
-    struct timeval tmeout;
-#endif /* NETTYPE == TCP */
-#endif /* NET */
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    rtnval=0;
-
-#ifdef NET
-#if NETTYPE == TCP
-    rtnval=SockBlkCtl(s, 0);
-#endif /* NETTYPE == TCP */
-#endif /* NET */
-
-    if(rtnval>=0)
-    {   cnctrtn=connect(s, name, namelen);
-        cncterrno=errno;
-
-#if (defined(NET)&&(NETTYPE == TCP))
-        if((rtnval=SockBlkCtl(s, 1))>=0)
-        {
-            if(cnctrtn<0)
-                if(cncterrno==EINPROGRESS)
-                {
-                    FD_ZERO(&rdfds);
-                    FD_ZERO(&wrtfds);
-                    FD_SET(s, &rdfds);
-                    FD_SET(s, &wrtfds);
-                    if(remoteflag)
-                    {   tmeout.tv_sec=TCPRemSelTmeSec;
-                        tmeout.tv_usec=TCPRemSelTmeUSec;
-                    }
-                    else
-                    {   tmeout.tv_sec=TCPLocSelTmeSec;
-                        tmeout.tv_usec=TCPLocSelTmeUSec;
-                    }
-                    tselect(Nfds, &rdfds, &wrtfds, 0, &tmeout);
-                    if(FD_ISSET(s,&wrtfds))
-                        if(FD_ISSET(s,&rdfds))
-                            rtnval=-1;
-                        else
-                           rtnval=0;
-                    else
-                        rtnval=0;
-                }
-                else
-                    rtnval=cnctrtn;
-            else
-                rtnval=cnctrtn;
-        }
-#endif /* (defined(NET)&&(NETTYPE == TCP)) */
-    }
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-    return rtnval;
-}
-
-struct servent *tgetservbyname(name, proto)
-I8s *name, *proto;
-{   struct servent *rtnval;
-
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-    rtnval=getservbyname((const char *)name, (const char *)proto);
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-    return rtnval;
-}
-#endif /* defined(NET) */
-
-#if defined(NET)||defined(TIEAUDIO)
+#ifdef TIEAUDIO
 
 /*
  * tgetprotobyname - get protoent structure by protocol name
@@ -2429,7 +1960,7 @@ I32s namelen;
 
    return rtnval;
 }
-#endif /* defined(NET)||defined(TIEAUDIO) */
+#endif /* TIEAUDIO */
 
 
 
@@ -2485,12 +2016,12 @@ I32s fd, cmd, arg;
 
    return rtnval;
 }
-#endif /* defined(TIERRA)||defined(CLSTRSRVR) */
+#endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||\
-    defined(CLSTRSRVR)||defined(SOUPUPDTRC)
+    defined(SOUPUPDTRC)
 
 #ifdef HAVE_STDARG_H
 I32s tsprintf(char *buf,char *fmt, ...)
@@ -3516,4 +3047,4 @@ void *threcalloc(ptr, nsiz, osiz, label)
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||
-          defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
+          defined(SOUPUPDTRC) */

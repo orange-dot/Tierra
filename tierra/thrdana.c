@@ -40,9 +40,6 @@ static void FreeCalLvlIntDataCell P_((Pcells cp));
 static I32s FecundCondMet P_((I32s fecundity));
 static I32s DeathCondMet P_((Pcells tc));
 
-#ifdef NET
-    static void Rpt_IPMap_Strt P_((FILE *fp));
-#endif /* NET */
 
 #endif /* TIERRA */
 
@@ -663,9 +660,6 @@ MemThrdAnaDat *memthrdanadat;
                     thrdanaevt->taev_dstoffsettype=is.odstoffsettype;
                     thrdanaevt->taev_nodetype=is.onodetype;
                     thrdanaevt->taev_i32a=is.oi32a;
-#ifdef USE_PORT
-                    thrdanaevt->taev_port=is.oport;
-#endif /* USE_PORT */
                     thrdanaevt->taev_instP=ce->d.instP;
                     thrdanaevt->taev_genetrn=(I8u)genetrn;
                 }
@@ -1090,55 +1084,15 @@ Pcells cp;
     I32s cpsize=cp->d.gen.size;
     I32s cpgi=cp->d.gi;
 
-#ifdef NET
-    I32s IPstopflg=1;
-#endif /* NET */
 
     tgl=0;
     if(GeneBnker)
         tgl=sl[cpsize]->g[cpgi];
     if(BrkTrapCondBuf.curbrkdat.BrkSet)
     {
-#ifdef NET
-        if((sl[cpsize]->svsiznsl>=NodeSelSucRatPrec)||
-            (NodeSelSucRatPrec<0))
-        {
-#endif /* NET */
             switch(BrkTrapCondBuf.curbrkdat.TrapType)
             {   case BRKTYP_THRDANADATRDY:
 
-#ifdef NET
-                    if(BrkIPPStrtIdxC>=0)
-                    {   if(BrkIPPStrtIdxC!=(is.oipic1))
-                        {   if(BrkIPPStrtIdxS>=0)
-                            {   if(BrkIPPStrtIdxS!=(is.oipis1))
-                                    IPstopflg=0;
-                            }
-                            else
-                                IPstopflg=0;
-                        }
-                    }
-                    else
-                        if(BrkIPPStrtIdxS>=0)
-                            if(BrkIPPStrtIdxS!=(is.oipis1))
-                                IPstopflg=0;
-
-                    if(IPstopflg)
-                    {   if(BrkIPPStopIdxC>=0)
-                        {   if(BrkIPPStopIdxC!=(is.oipic1))
-                            {   if(BrkIPPStopIdxS>=0)
-                                    IPstopflg=0;
-                                else
-                                    IPstopflg=0;
-                            }
-                        }
-                        else
-                            if(BrkIPPStopIdxS>=0)
-                                IPstopflg=0;
-
-                        if(IPstopflg)
-                        {
-#endif /* NET */
                             switch(BrkTrapCondBuf.curbrkdat.szclsgn)
                             {   case 's':
                                     if(cpsize==(BrkTrapCondBuf.
@@ -1155,17 +1109,10 @@ Pcells cp;
                                 default :
                                     break;
                             }
-#ifdef NET
-                        }
-                    }
-#endif /* NET */
                     break;
                 default:
                     break;
             }
-#ifdef NET
-        }
-#endif /* NET */
     }
 }
 
@@ -1202,43 +1149,6 @@ void initrcnttardy()
 }
 #endif /* MICRO */
 
-#ifdef NET
-/*
- * Rpt_IPMap_Strt - report ip map starting nodes for 
- *                  successful node selections
- *
- * fp - pointer to FILE structure for disassembly listing
- */
-static void Rpt_IPMap_Strt(fp)
-FILE *fp;
-{   I32s i;
-
-    if(NumNodesC>0)
-    {   if(NumNodesS>0)
-            tfprintf(fp,"; for Cluster Map\n");
-        else
-            tfprintf(fp,"; for IP Map\n");
-        tfprintf(fp,";            successful\n");
-        tfprintf(fp,"; IPMap      selection\n");
-        tfprintf(fp,"; start        count\n");
-        tfprintf(fp,"; --------   ----------\n");
-        for(i=0; i<(I32s)NumNodesC; i++)
-            if(IPMapC[i].ipi1)
-                tfprintf(fp,"; %8d   %10d\n", i, IPMapC[i].ipi1);
-    }
-
-    if(NumNodesS>0)
-    {   tfprintf(fp,"; for Server Map\n");
-        tfprintf(fp,";            successful\n");
-        tfprintf(fp,"; IPMap      selection\n");
-        tfprintf(fp,"; start        count\n");
-        tfprintf(fp,"; --------   ----------\n");
-        for(i=0; i<(I32s)NumNodesS; i++)
-            if(IPMapS[i].ipi1)
-                tfprintf(fp,"; %8d   %10d\n", i, IPMapS[i].ipi1);
-    }
-}
-#endif /* NET */
 
 #endif /* TIERRA */
 
@@ -2040,20 +1950,6 @@ GeneDefArr *gendef;
         /*     reproductive efficiencies */
         Rpt_gen_spec(fp, g, sucsiznslrat, sucsiznsl, siznsl);
 
-#ifdef TIERRA
-#ifdef NET
-        /* detail report selected and getipp start */
-        /* is selected at random */
-        if((detailrpt)&&(GetIPPStrtIdxC==(-2)))
-        {   tfprintf(fp, "\n");
-
-            /* report ip map starting nodes for */
-            /* successful node selections */
-                Rpt_IPMap_Strt(fp);
-        }
-#endif /* NET */
-#endif /* TIERRA */
-
         tisbygen=STRTISINST;
         for(trkidx=0; trkidx<PLOIDY; trkidx++)
         {
@@ -2229,18 +2125,6 @@ I32s sucsiznsl, siznsl;
        "bytes copied", cpyseg_ct, cpypct);
     tfprintf(fp, "; %-24s - %8d bytes\n", "genome length", g->gen.size);
 
-#ifdef NET
-    tfprintf(fp, ";\n");
-    tfprintf(fp, "; node selection\n");
-    tfprintf(fp, "; genotype\n");
-    tfprintf(fp, ";    success rate          -  %8.2f\n", g->sucgennslrat);
-    tfprintf(fp, ";    # successes           -  %5d\n", g->svsucgennsl);
-    tfprintf(fp, ";    # attempts            -  %5d\n", g->svgennsl);
-    tfprintf(fp, "; size class\n");
-    tfprintf(fp, ";    success rate          -  %8.2f\n", sucsiznslrat);
-    tfprintf(fp, ";    # successes           -  %5d\n", sucsiznsl);
-    tfprintf(fp, ";    # attempts            -  %5d\n", siznsl);
-#endif /* NET */
 
     tfprintf(fp, ";\n");
     tfprintf(fp, "; reproduction efficiency\n");
@@ -3034,11 +2918,6 @@ I32s detailrpt, exeptrn, tisbygen;
                             case REAP_SOUP_FULL:
                                 termcause=(I8u *)"no mem";
                                 break;
-#ifdef NET
-                            case REAP_APOCALYPSE:
-                                termcause=(I8u *)"apoc";
-                                break;
-#endif /* NET */
                             default:
                                 termcause=(I8u *)" ";
                                 break;
@@ -3151,14 +3030,6 @@ GeneDefArr *gendef;
                 {   case 0:
                         tfprintf(fp, " %15s", "local");
                         break;
-#ifdef NET
-                    case 1:
-                        tsprintf((char *)(&(Fbuf[0])),"%d.%d.%d.%d",
-                            nodebyte[0], nodebyte[1],
-                            nodebyte[2], nodebyte[3]);
-                        tfprintf(fp, " %15s", &(Fbuf[0]));
-                        break;
-#endif /* NET */
                     default:
                         tfprintf(fp, " %15s", " ");
                         break;

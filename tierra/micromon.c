@@ -1942,13 +1942,7 @@ I32s lineoffset;
                 if(!abortflag)
                 {   WritAscFile(sl[cp->d.gen.size]->
                         g[gidx], (I8s *)(&(file[0])), tarpt,
-#ifdef NET
-                        sl[cp->d.gen.size]->sucsiznslrat,
-                        sl[cp->d.gen.size]->svsucsiznsl,
-                        sl[cp->d.gen.size]->svsiznsl
-#else /* NET */
                         0.0, 0, 0
-#endif /* NET */
                         , dtlrpt, 0, 0, 0, NULL, 0,
                         sl[cp->d.gen.size]->genelkup,
                         &(sl[cp->d.gen.size]->slst_gendef),
@@ -2039,13 +2033,7 @@ I32s lineoffset;
                         if(!abortflag)
                         {   WritAscFile(sl[tmpgen.si]->
                                 g[tmpgen.gi], (I8s *)(&(file[0])), tarpt,
-#ifdef NET
-                                sl[tmpgen.si]->sucsiznslrat,
-                                sl[tmpgen.si]->svsucsiznsl,
-                                sl[tmpgen.si]->svsiznsl
-#else /* NET */
                                 0.0, 0, 0
-#endif /* NET */
                             , dtlrpt, 0, 0, 0, NULL, 0,
                             sl[tmpgen.si]->genelkup,
                             &(sl[tmpgen.si]->slst_gendef),
@@ -2157,19 +2145,7 @@ I32s lineoffset;
                                         if(!abortflag)
                                         {   WritAscFile(sl[rescp->d.gen.size]->
                                                 g[gidx], (I8s *)(&(file[0])), tarpt,
-#ifdef NET
-                                                sl[rescp->d.gen.size]->
-                                                sucsiznslrat,
-
-                                                sl[rescp->d.gen.size]->
-                                                svsucsiznsl,
-
-                                                sl[rescp->d.gen.size]->
-                                                svsiznsl
-
-#else /* NET */
                                                 0.0, 0, 0
-#endif /* NET */
                                                 , dtlrpt, 0, 0, 0, NULL, 0,
                                                 sl[rescp->d.gen.size]->
                                                     genelkup,
@@ -2243,13 +2219,7 @@ I32s lineoffset;
             {   dtlrpt=(sumdtl=='d')?1:0;
                 WritAscFile(sl[rcnttardy.si]->
                     g[rcnttardy.gi], &(SmplNam[0]), 1,
-#ifdef NET
-                    sl[rcnttardy.si]->sucsiznslrat,
-                    sl[rcnttardy.si]->svsucsiznsl,
-                    sl[rcnttardy.si]->svsiznsl
-#else /* NET */
                     0.0, 0, 0
-#endif /* NET */
                     , dtlrpt, 0, 0, 0, NULL, 0,
                     sl[rcnttardy.si]->genelkup,
                     &(sl[rcnttardy.si]->slst_gendef),
