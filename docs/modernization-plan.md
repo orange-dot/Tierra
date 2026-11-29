@@ -6,10 +6,9 @@ Status: draft, 2026-11-29.
   determinism, the clock audit, the R0-R3 pair runs and the semantics of
   undefined behaviour. The build-only repairs are recorded in
   `CHANGES.md`.
-- **Not done: the rest of the Phase 0 automation** (steps 6-7). This
-  means `tools/compare-ref` and the resume check. The case file
-  (step 4) and the H1 reference with its manifests and hashes (step 5)
-  exist. Until they exist, the reference can only be reproduced by
+- **Not done: the resume check** (Phase 0, step 7). The case file
+  (step 4), the H1 reference with its manifests and hashes (step 5) and
+  the gate `tools/compare-ref` (step 6) exist. Until they exist, the reference can only be reproduced by
   hand from local runs, and a clean checkout cannot check itself.
 - Phases 1-9 have not started.
 
@@ -297,16 +296,32 @@ with it.
        binaries of the same source, some of them without `SHADOW`.
        Hashed with the same tools, they are identical to the new
        reference in every artifact, for all 16 soup cases.
-6. **Gate script.** `tools/compare-ref` takes a `tierra` and an `arg`
-   binary and one or more cases, or `--all`.
+6. **Gate script (done 2026-11-29).** `tools/compare-ref` takes a
+   `tierra` and an `arg` binary and one or more cases, or `--all`.
    - It runs each case from the case file in a fresh directory and checks
      the input hashes first.
    - It masks the outputs and compares them with the expected hashes of
      the host.
    - It prints one verdict per case: `IDENTICAL`, or the first differing
      artifact and record.
-   - `--capture` writes a new manifest and new hashes instead. It is used
-     only when a recorded decision regenerates the reference.
+     - Artifacts are checked in a fixed order: rc, `run.out`,
+       `tierra.log`, `soup_out`, core, genebank.
+     - In the genebank it names the first genotype that is missing,
+       extra or changed.
+     - For text outputs it gives the line, and for the core the soup slot
+       or the RNG byte. Those details need the local raw reference that
+       `tools/ref-capture` leaves in `runs/ref/`.
+   - The exit status is 0 only when every case is identical.
+   - Regenerating the reference is a separate tool, `tools/ref-capture`.
+     It is used only when a recorded decision regenerates the reference.
+   - **Result.** Two consecutive runs of `tools/compare-ref --all` with
+     the in-tree reference build give `IDENTICAL` for all 17 cases, in
+     about 7 minutes each. That build is a different binary from the one
+     the reference was captured with.
+   - **Negative checks.** A run with a different seed is reported at the
+     `seed` line of `run.out`. A run with `SliceSize = 26` lets the
+     `MalMode=5` soup survive, and is reported as exit status 0 instead
+     of 250. An unknown case is reported as having no reference.
 7. **Save and resume.** V6.02 writes `core_out` and `soup_out` every
    `SaveFreq` million instructions and can resume from them
    (`new_soup = 0`).

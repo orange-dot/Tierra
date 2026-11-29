@@ -1,0 +1,115 @@
+#!/bin/bash
+# compare-ref: the G0/G1 gate. Run reference cases and compare them with the
+# recorded reference of a host.
+#
+#   tools/compare-ref [-H HOST] [-t TIERRA] [-a ARG] CASE... | --all
+#
+# Each case runs once with tools/ref-run in runs/compare/<HOST>/<case>
+# (local, replaced on every call), is hashed with tools/ref-hash, and is
+# compared with ref/<HOST>/<case>/expected.sha256. One line per case:
+#
+#   IDENTICAL  CASE
+#   DIFFERS    CASE  first differing artifact, and the first differing
+#                    record where it can be found
+#
+# Artifacts are checked in the order rc, run.out, tierra.log, soup_out, core,
+# genebank. Records are found in the genebank list (one genotype per line);
+# for the text outputs and core they need the local raw reference from
+# tools/ref-capture (runs/ref/<HOST>/<case>/r1/masked). Exit status 0 when
+# every case is identical. Defaults: HOST H1, tierra/tierra, tierra/arg.
+set -eu
+export LC_ALL=C
+root=$(cd "$(dirname "$0")/.." && pwd)
+host=H1
+tierra=$root/tierra/tierra
+arg=$root/tierra/arg
+all=no
+while [ $# -gt 0 ]; do
+    case $1 in
+    -H) host=$2; shift 2 ;;
+    -t) tierra=$2; shift 2 ;;
+    -a) arg=$2; shift 2 ;;
+    --all) all=yes; shift ;;
+    -*) echo "compare-ref: unknown option $1" >&2; exit 2 ;;
+    *) break ;;
+    esac
+done
+[ $all = no ] || set -- $(awk -F'\t' '!/^#/ {print $1}' "$root/ref/cases.tsv")
+[ $# -ge 1 ] || { sed -n '2,19s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+tierra=$(realpath "$tierra")
+arg=$(realpath "$arg")
+
+# first_line A B: describe the first differing line of two text files
+first_line() {
+    awk 'NR == FNR {a[FNR] = $0; n = FNR; next}
+        { if (FNR > n || a[FNR] != $0) {
+              printf "line %d: ref \"%s\", got \"%s\"", FNR,
+                  (FNR > n ? "<end>" : a[FNR]), $0
+              found = 1; exit } }
+        END { if (!found && FNR < n) printf "line %d: ref \"%s\", got <end>", FNR + 1, a[FNR + 1] }' \
+        "$1" "$2" | cut -c1-200
+}
+
+# first_genotype REF GOT: the first genotype that is missing, extra or changed
+first_genotype() {
+    join -a1 -a2 -e - -o 0,1.1,2.1 -1 2 -2 2 \
+        <(sort -k2 "$1") <(sort -k2 "$2") |
+        awk '$2 != $3 {
+            if ($2 == "-") print "genotype " $1 " only in this run"
+            else if ($3 == "-") print "genotype " $1 " missing"
+            else print "genotype " $1 " differs"
+            exit }'
+}
+
+fail=0
+for id in "$@"; do
+    ref=$root/ref/$host/$id
+    [ -f "$ref/expected.sha256" ] ||
+        { echo "DIFFERS    $id  no reference in ref/$host"; fail=1; continue; }
+    work=$root/runs/compare/$host/$id
+    [ ! -d "$work" ] || find "$work" -delete
+    mkdir -p "$(dirname "$work")"
+    if ! "$root/tools/ref-run" -t "$tierra" -a "$arg" "$id" "$work/run" ||
+       ! "$root/tools/ref-hash" -a "$arg" "$work/run" "$work/hash"; then
+        echo "DIFFERS    $id  the case could not be set up or hashed"
+        fail=1
+        continue
+    fi
+    got=$work/hash/expected.sha256
+    name=$(paste -d' ' <(awk '{print $2}' "$ref/expected.sha256") \
+        <(awk '{print $1}' "$ref/expected.sha256") \
+        <(awk '{print $1}' "$got") | awk '$2 != $3 {print $1; exit}')
+    if [ -z "$name" ] && cmp -s "$ref/expected.sha256" "$got"; then
+        echo "IDENTICAL  $id"
+        continue
+    fi
+    fail=1
+    raw=$root/runs/ref/$host/$id/r1/masked
+    case $name in
+    rc) detail="exit status: ref $(sed -n 's/^rc=//p' "$root/runs/ref/$host/$id/r1/rc.txt" 2>/dev/null || echo '?'), got $(sed -n 's/^rc=//p' "$work/run/rc.txt")" ;;
+    genotypes) detail="genotype count: ref $(awk '$2 == "genotypes" {print $1}' "$ref/expected.sha256"), got $(awk '$2 == "genotypes" {print $1}' "$got")" ;;
+    genebank) detail=$(first_genotype "$ref/genebank.sha256" "$work/hash/genebank.sha256") ;;
+    core)
+        if [ -f "$raw/core" ] && [ -f "$work/run/masked/core" ]; then
+            soup=$(sed -n 's/^SoupSize = \([0-9]*\).*/\1/p' "$work/run/gb/soup_out")
+            off=$(cmp "$raw/core" "$work/run/masked/core" 2>/dev/null | awk '{print $5 - 1; exit}')
+            if [ -z "$off" ]; then detail="core: lengths differ"
+            elif [ "$off" -lt "$soup" ]; then detail="core: first difference at soup slot $off"
+            else detail="core: first difference in RNG state, byte $((off - soup))"
+            fi
+        else
+            detail="core differs (no local raw reference)"
+        fi
+        ;;
+    *)
+        if [ -f "$raw/$name" ] && [ -f "$work/run/masked/$name" ]; then
+            detail="$name $(first_line "$raw/$name" "$work/run/masked/$name")"
+        else
+            detail="$name differs (no local raw reference)"
+        fi
+        ;;
+    esac
+    [ -n "$name" ] || detail="genotype count differs"
+    echo "DIFFERS    $id  $detail"
+done
+exit $fail

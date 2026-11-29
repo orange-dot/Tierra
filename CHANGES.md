@@ -32,6 +32,12 @@ files (`*.c`, `*.h`) are unchanged unless an entry below says otherwise.
   inputs of the assembler round trip.
 - `tools/ref-setup` builds a case directory from that file and checks the
   input hashes. It does not change any simulator file.
+- `ref/mask` holds the mask rules for wall-clock fields. `tools/ref-run`,
+  `tools/ref-hash` and `tools/ref-capture` run, hash and record the
+  reference. `ref/H1/` holds the reference of host H1: a manifest and
+  hashes per case.
+- `tools/compare-ref` is the gate. It runs cases with a given binary and
+  reports `IDENTICAL` or the first difference.
 - `.gitattributes` keeps LF line endings for genomes, opcode maps, soup
   files and the reference files, so that their hashes hold on Windows
   checkouts too.
