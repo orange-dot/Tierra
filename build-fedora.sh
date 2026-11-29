@@ -11,10 +11,20 @@
 # Plain `make`, not `make clean`: clean deletes the tracked rpcgen outputs
 # (genebank.h, tiexdrcom.h, ...) and Fedora's rpcgen regenerates them
 # without upstream's #ifdef guards.
+#
+# Also builds the Beagle Explorer X11 client (Bglclnt/bgl-GUI_X11-Linux)
+# from Bglclnt/Makefile.Bgl with the same compiler flags. Same rule: no
+# `make clean` there either, it deletes tracked rpcgen outputs too.
 set -eu
 root=$(cd "$(dirname "$0")" && pwd)
+cc="gcc -std=gnu89 -I$root/compat $(pkg-config --cflags libtirpc)"
+tirpc_libs=$(pkg-config --libs libtirpc)
+
 cd "$root/tierra"
 ac_cv_type_bool_t=yes ac_cv_type_enum_t=yes \
-CC="gcc -std=gnu89 -I$root/compat $(pkg-config --cflags libtirpc) $(pkg-config --libs libtirpc)" \
+CC="$cc $tirpc_libs" \
     ./configure
 make -j"$(nproc)"
+
+cd "$root/Bglclnt"
+make -f Makefile.Bgl -j"$(nproc)" OS_CC="$cc" OS_LIBS="$tirpc_libs"

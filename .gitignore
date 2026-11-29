@@ -13,6 +13,7 @@
 /tierra/reseq
 /tierra/soupupdtrc
 /tierra/threadtree
+/Bglclnt/bgl-*-Linux
 
 # Gene bank files made by the README quick start and by runs
 /tierra/gb0/*.gen

@@ -62,10 +62,12 @@ sudo dnf install -y gcc make ncurses-devel libXt-devel libXaw-devel libtirpc-dev
 ./build-fedora.sh
 ```
 
-The script builds `tierra/` without source changes: it compiles with
+The script builds `tierra/` and the Beagle Explorer X11 client
+(`Bglclnt/bgl-GUI_X11-Linux`) without source changes: it compiles with
 `-std=gnu89`, takes XDR from libtirpc, and adds a `<termio.h>` shim from
-`compat/`. Avoid `make clean`, because it deletes the tracked rpcgen outputs.
-See the comments in `build-fedora.sh`. The Beagle clients are not covered.
+`compat/`. Avoid `make clean` in either directory, because it deletes the
+tracked rpcgen outputs. See the comments in `build-fedora.sh`. Run both
+programs as shown above. On a Wayland desktop the client runs under XWayland.
 
 ## Running Tierra (Video)
 
