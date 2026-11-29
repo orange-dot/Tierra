@@ -1,21 +1,23 @@
 #!/bin/bash
 # cpp-snapshot: preprocess every translation unit of a configured tree.
 #
-#   tools/cpp-snapshot BUILD OUT
+#   tools/cpp-snapshot BUILD OUT [VAR=VALUE...]
 #
 # BUILD is a tree configured by build-fedora.sh (for example the DIR of
 # `./build-fedora.sh DIR`). For every program that tierra/Makefile builds,
 # each source is preprocessed with exactly that program's flags
 # (gcc -E -P, so no line markers) into OUT/<program>/<source>.i.
+# VAR=VALUE arguments go to make, for example FRONTEND=stdio.
 # Two snapshots that are identical show that a change removed only code
 # that no build context compiles. __LINE__ uses would still show up.
 set -eu
-[ $# -eq 2 ] || { sed -n '2,11s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,12s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 build=$(realpath "$1")
 mkdir -p "$2"
 out=$(realpath "$2")
+shift 2
 cd "$build/tierra"
-make -n -B 2>/dev/null | grep -E '^gcc .* -M .* -c .*> Makefile_.*\.d$' |
+make -n -B "$@" 2>/dev/null | grep -E '^gcc .* -M .* -c .*> Makefile_.*\.d$' |
 while read -r line; do
     prog=${line##*> Makefile_}
     prog=${prog%.d}

@@ -416,6 +416,12 @@ Remove in small commits. Run the gate after each one.
      compiled in today. For that step, the gate alone is the check.
 2. The bundled XDR (`xdr.c`, `xdr_mem.c`, `xdr_array.c`, `xdr_float.c`),
    which is used only on Windows and with `MEM_CHECKER`.
+   - **Done 2026-11-29.** The snapshot is identical, and the gate is
+     identical.
+   - A `MEM_CHECKER` build now uses libtirpc.
+   - The `#ifdef _WIN32` includes of `xdr.h` in the rpcgen outputs stay
+     until Phase 2c. Regenerating those files with Fedora's rpcgen
+     changes them (see `build-fedora.sh`).
 3. Beagle (D1): `Bgl*/` and the `FRONTEND=bgl` paths in `tierra.c` and
    `frontend.c`. This removes the hard-coded Beagle password files.
 4. Network Tierra (D2): `NET` code, `tiecomm*.c`, `netfunc.c`,

@@ -90,6 +90,19 @@ reports `IDENTICAL` for all reference cases after each commit.
     with each program's own flags: 57 units in 9 programs. The output
     before and after is identical.
 
+- **Step 2, the bundled XDR.**
+  - Removed `xdr.c`, `xdr_mem.c`, `xdr_array.c`, `xdr_float.c` and
+    `xdr.h`, Sun's XDR routines, which V6.02 shipped for Windows.
+  - Removed the `#ifdef MEM_CHECKER` blocks that included them in the six
+    `*_inc.c` files. A `MEM_CHECKER` build now takes XDR from libtirpc,
+    like every other build.
+  - **Left in place:**
+    - the `#ifdef _WIN32` includes of `xdr.h` in the rpcgen outputs and
+      their `.x` sources, which are replaced in Phase 2c;
+    - the include in Beagle, which goes in step 3.
+  - **Check.** The `tools/cpp-snapshot` output is identical before and
+    after.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's
