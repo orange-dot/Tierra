@@ -56,6 +56,24 @@ documented and marked.
   `gb0`-`gb3`, `gb7`, `gb8`, each with its own `opcode.map`. `gb0` has 21
   `.tie` genomes.
 
+## Hosts (decided 2026-11-29)
+
+| Host | Hardware | OS and tools | Role |
+| --- | --- | --- | --- |
+| H1 | i7-4600U (Haswell, 2C/4T), 8 GB, single channel | Fedora 44, GCC 16 | Reference host: all gates and reference artifacts |
+| H2 | Core 7 240H (Raptor Lake, 6P+4E, 16 threads), 32 GB DDR5-5600, AVX2 without AVX-512 | Windows 11, with Tierra under **WSL2 Linux** (GCC); GUI through WSLg | Long runs, multiple soups (Phase 7), P/E core measurements |
+
+- Code stays Linux-only. Windows is reached through WSL2.
+- **References are per host.** Determinism is required on each host,
+  between repeated runs. Bit-identity *between* hosts is not a gate.
+- Every manifest and measurement records the host. On H2 it also records
+  the core type (P or E).
+- WSL2 has no hardware perf counters, so profiling stays on H1.
+- Add `.gitattributes` with `eol=lf` for data files (`*.tie`, `si*`,
+  `*.map`) before H2 clones the repository.
+- H2 profile source: the `hostprobe-c23` snapshot of 2026-11-29 (local,
+  not tracked).
+
 ## Decisions
 
 These are proposed defaults. They need confirmation before Phase 1.
