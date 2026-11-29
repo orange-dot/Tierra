@@ -482,6 +482,122 @@ reports `IDENTICAL` for all reference cases after each commit.
     - Phase 2a needs the object flags anyway, to compare the Meson build
       with this one. The tool is fixed there.
 
+## Build system (Phase 2)
+
+- **2a, Meson.** Meson builds the current sources unchanged, next to
+  autoconf. No `.c`, `.h` or `.x` file changed.
+  - **Files:** `meson.build` (the project, its flags and the configure
+    checks) and `tierra/meson.build` (rpcgen, the XDR library and the
+    eight programs). `CC=gcc meson setup build/meson-debug`, then
+    `ninja -C build/meson-debug`. The programs are in
+    `build/meson-debug/tierra/`.
+  - **Decisions** (user, 2026-11-29):
+    - **rpcgen runs in the build directory.** `custom_target`s generate
+      `genebank.h`, `genebank_xdr.c`, `tiexdrcom.h` and `tiexdrcom_xdr.c`
+      from the `.x` files, with `-DHAVE_TDT_FST_LST_OFSTTYP` as
+      `RPCGENFLAGS` in `Makefile.in`. Meson never writes into `tierra/`.
+      The tracked rpcgen outputs stay for autoconf until 2c (D7).
+    - **`-U_FILE_OFFSET_BITS`, temporary.** Meson always adds
+      `-D_FILE_OFFSET_BITS=64`, which changes 114 lines of the
+      preprocessed `tie_inc.c` (`off_t`, `fpos_t`, `fopen` -> `fopen64`,
+      ...). `-U_FILE_OFFSET_BITS` comes after it in every command and
+      restores the autoconf preprocessing. Phase 3 removes it as its own
+      gated change.
+    - **No `PLOIDY` option.** `-DPLOIDY=1` is always passed, because the
+      guard in `tierra.h` needs the macro. `Makefile.in` keeps its
+      `PLOIDY=1` until 2c. Phase 9 brings its own configuration.
+    - **Layout.** `project()` in the root `meson.build`, `subdir('tierra')`
+      for the targets. The GUI gets its own subdir (Phase 5). Build
+      directories go under `build/`.
+  - **Configurations.** Debug is the default: `buildtype=debug`, so
+    `-O0 -g`. `-O0` is GCC's default, so the code is that of the autoconf
+    `-g` build. Release is `--buildtype=release -Doptimization=2`, so
+    `-O2`, not Meson's `-O3`.
+  - **Flags that differ from autoconf:**
+    - Meson's own: `-I` for the target's private directory, `-Itierra`
+      (the build directory) and `-I../../tierra` (the source directory,
+      `-I.` in `Makefile.in`), `-fdiagnostics-color=always`,
+      `-D_FILE_OFFSET_BITS=64`, `-Winvalid-pch`, `-O0`. `-Wall` comes from
+      `warning_level=1`, as in `COMCFLAGS`;
+    - **`-ffp-contract=off`**, new in every configuration (plan, Risks).
+      At `-O0` it changes nothing (see the checks);
+    - **`-U_FILE_OFFSET_BITS`**, see above;
+    - **`-I/usr/include/bsd` is gone.** The directory does not exist on
+      H1;
+    - **Only the configure macros that a source tests.** `cc.has_header()`
+      checks `crypt.h`, `dirent.h`, `fcntl.h`, `limits.h`, `stdarg.h`,
+      `sys/file.h`, `sys/time.h`, `sys/wait.h` and `unistd.h`, defines
+      `HAVE_<NAME>_H=1` for each, and stops the setup if one is missing.
+      `TIME_WITH_SYS_TIME=1` is a constant. The `HAVE_LIB*`,
+      `HAVE_SGTTY_H`, `HAVE_SYS_IOCTL_H` and `STDC_HEADERS` macros that
+      `configure` also defines are tested by no compiled source (counted
+      again at `e46c439`), so they are not defined;
+    - `-ltirpc` is not on the compile line, as it was through `CC` in
+      `build-fedora.sh`. The libtirpc, Xaw, Xt, X11 and Xmu flags come
+      from `dependency()`. `xaw7`, `xt` and `xmu` add
+      `-I/usr/include/uuid` to `threadtree`;
+    - the XDR library has `pic: false`, so it gets no `-fPIC` and keeps
+      GCC's default (PIE), as in the autoconf build.
+  - **Linking.** The three XDR objects are one static library, `tiexdr`,
+    compiled once without a program macro and linked into every program
+    except `diffscan` and `reseq`. Every program defines the same symbols
+    as its autoconf counterpart. Meson links with `-Wl,--as-needed
+    -Wl,--no-undefined`, so the binaries no longer need:
+    - `libcrypt` in `tierra` (nothing calls `crypt()` any more);
+    - `libXmu` in `threadtree`;
+    - `libtirpc` in `diffscan` and `reseq`, which use no XDR.
+  - **rpcgen and the header search.**
+    - Fedora's rpcgen writes `#include "<input path>.h"` into the `.c`
+      file, so it must be given the bare `.x` name. The `custom_target`
+      runs it in `tierra/` and writes to an absolute path in the build
+      directory, as the rule in `Makefile.in` does. It also removes the
+      old output first, because rpcgen refuses to replace a file.
+    - The generated files are byte-identical to the tracked ones. **The
+      tracked ones are already Fedora rpcgen output:** commit `bef07d7`
+      (Phase 1, step 3) replaced the V6.02 files with it. That removed
+      the `#ifndef _WIN32` guards, the `#ifdef NET` fields of
+      `genebank.h` (rpcgen runs without `-DNET`) and the execute bits,
+      and it added rpcgen's header comment and `register int32_t *buf;`
+      lines. The step 3 entry above does not record this. The
+      preprocessed output did not change, because the Linux build
+      defines no `_WIN32`, and `NET` was off by default then and is gone
+      now (step 4).
+    - `tierra.h` includes `"genebank.h"`, and GCC searches the including
+      file's directory first. So all units in `tierra/` read the tracked
+      `genebank.h` and `tiexdrcom.h` (26 units, from `ninja -t deps`),
+      and only the generated `genebank_xdr.c` and `tiexdrcom_xdr.c` read
+      the generated headers next to them.
+  - **Checks:**
+    - **Source.** `tools/cpp-snapshot --meson build/meson-debug` is
+      identical to `tools/cpp-snapshot` of the autoconf build: 33 units,
+      `diff -rq` prints nothing.
+    - **Objects.** The `.text`, `.data` and `.rodata` sections of all 33
+      objects are byte-identical between the two debug builds.
+    - **Warnings.** 23, the same warnings at the same lines as the
+      autoconf build: `-Wpointer-sign` 8, `-Wsequence-point` 6,
+      `-Wformat-overflow=` 4, `-Wpointer-to-int-cast` 2,
+      `-Wint-in-bool-context`, `-Wmisleading-indentation` and
+      `-Wtautological-compare` 1 each. No new kind.
+    - **Gate.** With the Meson debug binaries (`-t
+      build/meson-debug/tierra/tierra -a build/meson-debug/tierra/arg`,
+      checked with `ps` during the run), `tools/compare-ref --all`
+      reports `IDENTICAL` for all 17 cases.
+    - **Resume.** `tools/compare-resume --all` with the same binaries
+      gives the recorded V6.02 results: K1 for `RS-si0`, K2 for `RS-si8`,
+      exit status 1.
+    - **Release, for information.** With the `-O2` binaries of
+      `build/meson-release`, `tools/compare-ref --all` also reports
+      `IDENTICAL` for all 17 cases. That build has 52 warnings, among
+      them 6 `-Wmaybe-uninitialized` (see the plan, Phase 2a).
+    - **Autoconf.** `./build-fedora.sh` still builds, and the tracked
+      rpcgen outputs are unchanged. Its sources and build files are those
+      of `fb4803c`, whose binaries passed both gates, so the gates were
+      not run again for it.
+  - **Left in place:** autoconf (`configure.in`, `configure`,
+    `Makefile.in`) and `build-fedora.sh`, as the fallback until 2c; the
+    tracked rpcgen outputs in `tierra/`. A `tieaudio` option is still
+    missing; Meson needs one before 2c removes autoconf (D3).
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

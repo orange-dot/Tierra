@@ -19,7 +19,10 @@ Status: draft, 2026-11-29.
   platforms, the bundled XDR, Beagle, network Tierra, the curses frontend
   and the diploid branches. Every commit passed G1, and the resume gate
   gives the V6.02 results (K1, K2). The details are in `CHANGES.md`.
-- Phases 2-9 have not started.
+- **Phase 2a is done** (2026-11-29): a Meson build of the unchanged
+  sources, next to autoconf. The snapshot is identical, and the gates
+  pass with the Meson binaries. 2b and 2c have not started.
+- Phases 3-9 have not started.
 
 This is an altered version of Tierra V6.02 (Copyright (c) 1990-2004
 Thomas S. Ray). See [Licensing](#licensing) for how the changes are
@@ -539,6 +542,71 @@ regression apart from a format regression.
   [Risks](#risks)).
 - Gate: G1 is identical with the Meson binaries. Autoconf stays as a
   fallback until 2c passes.
+- **Done 2026-11-29**, in two commits: first the snapshot tool, then the
+  Meson build. The details are in `CHANGES.md` ("Reference tooling" and
+  "Build system (Phase 2)").
+  - **Decisions taken by the user (2026-11-29):**
+    1. **rpcgen runs in the build directory.** `custom_target`s generate
+       `genebank.h`, `genebank_xdr.c`, `tiexdrcom.h` and
+       `tiexdrcom_xdr.c`, with `-DHAVE_TDT_FST_LST_OFSTTYP`. Meson never
+       writes into `tierra/`. The tracked rpcgen outputs stay for autoconf
+       until 2c (D7).
+    2. **`-U_FILE_OFFSET_BITS` in 2a.** Meson always adds
+       `-D_FILE_OFFSET_BITS=64`, which changes 114 lines of the
+       preprocessed `tie_inc.c`. The `-U` after it, in the project
+       arguments, restores the identity. Phase 3 removes it as its own
+       gated change.
+    3. **No `PLOIDY` option.** `meson.build` always passes `-DPLOIDY=1`.
+       Phase 9 brings its own configuration.
+    4. **Layout.** `project()` in the root `meson.build`, the targets in
+       `tierra/meson.build`, the GUI in its own subdir later (Phase 5),
+       build directories under `build/`.
+  - **The snapshot tool first.** `tools/cpp-snapshot` took each program's
+    flags from its `gcc -M` line, which missed `-DANSI` on `diffscan.c`
+    and `reseq.c`. It now reads every object's own command, from
+    `make -n -B` or from Meson's `compile_commands.json` (`--meson`), and
+    writes 33 units, one per object, instead of 48.
+  - **Check: the snapshot.** The Meson debug build and the autoconf build
+    preprocess to the same bytes in all 33 units. Beyond that, the
+    `.text`, `.data` and `.rodata` sections of every object are
+    identical, so `-ffp-contract=off` changes nothing at `-O0`.
+  - **Gate.** With the Meson debug binaries, G1 is `IDENTICAL` in all 17
+    cases, and GR gives the V6.02 results (K1, K2).
+    For information, the release build (`-O2`) is also `IDENTICAL` in
+    all 17 G1 cases. So if `-O0` hides an uninitialized read (Risks),
+    `-O2` on H1 does not expose it in these cases.
+  - **Surprises:**
+    - **rpcgen writes the input path into the `#include`.** Given
+      `../../tierra/genebank.x`, the generated `.c` would include the
+      tracked header by that path, and the generated headers would go
+      unused. So the `custom_target` runs rpcgen in `tierra/` on the bare
+      name and writes to the build directory, as `Makefile.in` does.
+      rpcgen also refuses to replace an existing output, so the command
+      removes it first.
+    - **The generated rpcgen files are byte-identical to the tracked
+      ones,** because the tracked ones are Fedora rpcgen output since
+      `bef07d7` (step 3 above). That commit replaced the V6.02 files:
+      the `#ifndef _WIN32` guards and the `#ifdef NET` fields went, and
+      rpcgen's comment came in. Neither this plan nor `CHANGES.md`
+      recorded it, and step 2 above still says that the `_WIN32`
+      includes stay. The preprocessed output is the same either way.
+    - **`--as-needed` drops three libraries:** `libcrypt` from `tierra`,
+      `libXmu` from `threadtree` and `libtirpc` from `diffscan` and
+      `reseq`. Each program still defines the same symbols.
+    - **`CC=gcc` does not avoid ccache on H1.** `gcc` in `PATH` is
+      `/usr/lib64/ccache/gcc`, for autoconf too. `CC=gcc` only keeps
+      Meson from adding its own `ccache` in front, so
+      `compile_commands.json` shows the plain command. The Meson
+      builds of the evidence ran with `CCACHE_DISABLE=1`.
+    - **Release `-O2` has 52 warnings instead of 23.** The new ones are
+      `-Wstringop-truncation` 18, `-Wstringop-overflow=` 5 and
+      `-Wmaybe-uninitialized` 6. All six `-Wmaybe-uninitialized` concern
+      `mtis` (a `CellInd`), in `SystemWork` (`tierra.c:540`),
+      `bookeep.c:892` and `instruct.c:2098`. These are candidates for the
+      uninitialized reads in [Risks](#risks); Phase 3 (G4) looks at them.
+  - **Open for 2c:** a `tieaudio` option. 2a builds only the default
+    configuration, with `TIEAUDIO` off. Before 2c removes autoconf, Meson
+    must build `tieaudcl` and `tie2pd` and add `-DTIEAUDIO` (D3).
 
 ### 2b. Separate translation units
 

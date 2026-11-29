@@ -50,16 +50,27 @@ Newer toolchains (GCC 14+, glibc without SunRPC or `<termio.h>`) break the
 plain `./configure && make` above. On Fedora 44 (GCC 16):
 
 ```sh
-sudo dnf install -y gcc make libXt-devel libXaw-devel libtirpc-devel rpcgen
-./build-fedora.sh
+sudo dnf install -y gcc make meson ninja-build libXt-devel libXaw-devel \
+    libtirpc-devel rpcgen
+CC=gcc meson setup build/meson-debug
+ninja -C build/meson-debug
 ```
 
-The script builds `tierra/`. It compiles with `-std=gnu89` and `-DSHADOW`
+The programs are then in `build/meson-debug/tierra/`. The default is the
+debug configuration (`-O0 -g`), the one the reference gates use. For an
+optimized build use `--buildtype=release -Doptimization=2` (`-O2`) and
+another build directory. Meson never writes into `tierra/`.
+
+`./build-fedora.sh` is the older autoconf build and stays as the fallback
+until Phase 2c of `docs/modernization-plan.md`. It does not need `meson`
+or `ninja-build`.
+
+The script builds in `tierra/` itself. It compiles with `-std=gnu89` and `-DSHADOW`
 (needed by instruction set 1) and takes XDR from libtirpc. `libXt` and
 `libXaw` are for `threadtree`, the X11 thread-tree viewer. All changes
 against V6.02 are listed in `CHANGES.md`. Avoid `make clean`, because it
 deletes the tracked rpcgen outputs. See the comments in `build-fedora.sh`.
-Run Tierra as shown above.
+Run Tierra as shown above, with the binaries from the build you chose.
 
 ## Running Tierra (Video)
 
