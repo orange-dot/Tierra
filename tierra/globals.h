@@ -131,10 +131,6 @@ EXTERN I32s NetWriteSoupFlg;
 extern I32s BklogProcFreq;
 EXTERN I32s LastBklogProc;
 
-#ifdef __MWERKS__
-extern I8s MacHost[80];
-extern I8s MacSite[80];
-#endif /* __MWERKS__ */
 
 #endif /* NET */
 
@@ -149,21 +145,6 @@ EXTERN I32s histostrtidx;
 EXTERN I32s histoentcnt;
 EXTERN I32s histodsplnct;
 
-#ifdef __GUI__
-#ifdef WEXTERN_H
-#undef WEXTERN_H
-EXTERN HANDLE hInst;
-EXTERN HWND hwnd;
-EXTERN UINT message;
-EXTERN UINT wParam;
-EXTERN LONG lParam;
-EXTERN HDC hdcnew;
-EXTERN PAINTSTRUCT ps;
-EXTERN FARPROC lpfnGetStrDlgProc;
-EXTERN short cxChar, cyChar, nVscrollPos, nHscrollPos, nPaintBeg, nPaintEnd;
-EXTERN wScreen *FEw;
-#endif /* WEXTERN_H */
-#endif /* __GUI__ */
 
 #ifdef MEM_PROF
 EXTERN MemProfStat MemStat; /* structure for memory profile statistics */
@@ -434,10 +415,10 @@ EXTERN I32s Speed;       /* difference in TierraClock time between plans() */
 EXTERN double FecundityAvg; /* average cr->d.fecundity per million */
 EXTERN I32s fe_lines;    /* approx hight in chars of screen */
 EXTERN I32s fe_width;    /* approx width in chars of screen */
-#if (FRONTEND!=BASIC) || defined(_WIN32)
+#if FRONTEND!=BASIC
 EXTERN int LINES;
 EXTERN int COLS;
-#endif /* (FRONTEND!=BASIC) || defined(_WIN32) */
+#endif /* FRONTEND!=BASIC */
 EXTERN I8s FGSbuf[90];      /* buff for FEGetStr() */
 EXTERN I8s TC_Menu;     /* flag unix sigint, to do a menu */
 EXTERN I32s SoupSize;    /* size of soup memory, measured in instructions */

@@ -8,9 +8,6 @@
    #endif
  */
 
-#ifdef DJGPP
-#undef unix
-#endif /* DJGPP */
 
 #include "license.h"
 
@@ -32,11 +29,11 @@
 /* #define DYNIPADR */  /* define for dynamically assigned ip address */
 #endif
 
-#if (defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR))&&defined(unix)
+#if defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR)
 #ifndef MEM_CHECKER
 #define SIGBLOCK
 #endif /* MEM_CHECKER */
-#endif /* (defined(TIERRA)||defined(BGL_CLNT))&&defined(unix) */
+#endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
 
 #define STACK_SIZE 10
 #ifdef SHADOW
@@ -66,55 +63,16 @@
 #define AMIGADOS  5
 #define DECVMS    6
 
-#ifdef __MWERKS__
-#ifdef FRONTEND
-#undef FRONTEND
-#endif
-#define FRONTEND  BASIC
-#define NET
-#define OPSYS     MACTIE
-#define TIESHELL "noshell"
-#endif /* __MWERKS__ */
 
-#ifdef __TURBOC__  /* applies to GUI Windows */
-#define OPSYS     BCDOS
-#define TIESHELL "command"
-#endif /* __TURBOC__ */
 
-#ifdef __WATCOMC__
-#define OPSYS     WATDOS
-#define TIESHELL "command"
-#endif /* __WATCOMC__ */
 
-#ifdef DJGPP
-#define OPSYS     DJGPPDOS
-#define TIESHELL "command"
-#endif /* DJGPP */
 
-#ifdef _WIN32
-#define OPSYS WIN32TIE
-#define TIESHELL "COMMAND"
-#endif /* _WIN32 */
 
-#ifdef unix
 #define OPSYS     UNIX
 #define TIESHELL "csh"  /* DAN #define TIESHELL "xterm" */
-#endif /* unix */
 
-#ifdef AMIGA
-#define OPSYS     AMIGADOS
-#define TIESHELL "newshell"
-#endif /* AMIGA */
 
-#ifdef DECVAX
-#define OPSYS     DECVMS
-#define TIESHELL "spawn"
-#endif /* DECVAX */
 
-#ifdef __GUI__  /* Windows 3.1 with WIN32s installed */
-#undef FRONTEND
-#define FRONTEND BASIC
-#endif /* __GUI__ */
 
 /* INTERFACE types: */
 

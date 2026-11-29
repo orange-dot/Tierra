@@ -367,13 +367,8 @@ void extract(si, virtextr, gi, tadatrdy)
         tsprintf((char *)(&(Buff[0])),"%s.smp", &(SmplNam[0]));
     }
     else
-#ifdef IBM3090
-        tsprintf((char *)(&(Buff[0])),
-            "%.4d.gen.d", si);
-#else
         tsprintf((char *)(&(Buff[0])),
             "%s%.4d.gen", GenebankPath, si);
-#endif
     
     if (!(fp = open_ar(&(Buff[0]), si, -1)))
     {   tsprintf((char *)(&(Fbuf[0])),

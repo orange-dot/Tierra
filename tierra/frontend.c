@@ -15,9 +15,6 @@
 #include "license.h"
 #include "tierra.h"
 
-#ifdef __GUI__
-#define WEXTERN_H
-#endif /* __GUI__ */
 
 #include "globals.h"
 
@@ -25,10 +22,6 @@
 #include <gppconio.h>
 #endif /* INTERFACE == BASICD */
 
-#ifdef __GUI__
-#include "wntierra.h"
-static char ENDBLANK[80];
-#endif /* __GUI__ */
 
 #ifdef BGL
 #include "tbgl.h"
@@ -57,19 +50,7 @@ void FEClear()
 #endif /* FRONTEND == STDIO */
 
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-#ifndef __GUI__
     clrscr();
-#else /* __GUI__ */
-    int i;
-    for (i = 0; i < 25; i++)
-    {   tsprintf((char *)(&(Fbuf[0]))," ");
-        FEPrintf(0, i, 0, 0, &(Fbuf[0]));
-    }
-    EndPaint(hwnd, &ps);
-    InvalidateRect(hwnd, NULL, TRUE);
-    hdcnew = BeginPaint(hwnd, &ps);
-    SelectObject(hdcnew, GetStockObject(SYSTEM_FIXED_FONT));
-#endif /* __GUI__ */
 
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
@@ -119,12 +100,10 @@ void FEExit(ENO)
 #endif /* CLSTRSRVR */
 
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-#ifndef __GUI__
     textmode(C80);
     textbackground(0);
     textcolor(15);
     clrscr();
-#endif /* __GUI__ */
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
 #if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
@@ -148,12 +127,7 @@ void FEExit(ENO)
 #endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
           (INTERFACE == BASICA)||(INTERFACE == BASICV) */
 
-#ifndef __GUI__
     TierraExit(ENO);
-#else /* __GUI__ */
-    MessageBox(hwnd, "Tierra quits, and Windows too!", "Tierra Info", MB_OK);
-    ExitWindows(0, 0);  /* This was the only way to exit cleanly... */
-#endif  /* __GUI__ */ /* with non-preemptive multitasking...  */
 }
 
 /*
@@ -248,25 +222,6 @@ char getchrtn;
           (INTERFACE == BASICV)||(INTERFACE == BASICW)||
           (INTERFACE == BASICD)||(INTERFACE == BASICB) */
 
-#ifdef __GUI__
-    int i = ' '; /*initialize to 'space bar' -the return value if no key
-                pressed GUI FEGetch is used only by Micro_Spy() in ttools.c */
-    MSG msg; /* to clear the Windows Message Queue */
-    PeekMessage(&msg, (HWND) NULL, 0, 0, PM_REMOVE);
-    if (GetAsyncKeyState(VK_LBUTTON) < 0)
-        getchrtn='z';
-    else if (GetAsyncKeyState(0x1b) < 0)
-        getchrtn=0x1b;
-    else if (GetAsyncKeyState(84) < 0)
-        getchrtn = 't';
-    else if (GetAsyncKeyState(85) < 0)
-        getchrtn = 'u';
-    else if (GetAsyncKeyState(78) < 0)
-        getchrtn = 'n';
-    else if (GetAsyncKeyState(VK_SHIFT) < 0)
-        getchrtn = toupper(i);
-
-#endif /* __GUI__ */
 #else /* FRONTEND == BASIC */
     tfgets(&(Fbuf[0]), 84, stdin);
     getchrtn=Fbuf[0];
@@ -289,22 +244,15 @@ void FEBanner()
     tstandout();
     for (tt = 0; tt < (COLS - 1); tt++)
     {   dummy = tt;
-#ifndef __linux__
-        tmvaddch(0, dummy, ' ');
-        tmvaddch(1, dummy, ' ');
-        tmvaddch(LINES-1, dummy, ' ');
-#else /* __linux__ */
         tmvprintw(0, dummy, " ");
         tmvprintw(1, dummy, " ");
         tmvprintw(LINES-1, dummy, " ");
-#endif /* __linux__ */
     }
     tstandend();
 #endif /* (INTERFACE == BASICA)||(INTERFACE == BASICV)||
           (INTERFACE == BASICC)||(INTERFACE == BASICW) */
 
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-#ifndef __GUI__
     textbackground(InfoBack);
     textcolor(InfoText);
     gotoxy(1, 1);
@@ -315,10 +263,6 @@ void FEBanner()
     clreol();
     textbackground(DispBack);
     textcolor(DispText);
-#else /* __GUI__ */
-    FEPrintf( 0, 0, 1, 0, ENDBLANK);
-    FEPrintf( 0, 1, 1, 0, ENDBLANK);
-#endif /* __GUI__ */
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 }
 
@@ -332,18 +276,14 @@ void FEStartup()
 {
 #ifdef SIGBLOCK
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-#ifndef __GUI__
     sigset_t SigSaveSet;
-#endif /* __GUI__ */
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 #endif /* SIGBLOCK */
 
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-#ifndef __GUI__
     FILE *inf;
     I8s first[12], second[12];
     I32s gmode, color;
-#endif /* __GUI__ */
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
     SetDispVars();
@@ -353,17 +293,7 @@ void FEStartup()
     }
 
 #if FRONTEND == STDIO
-#ifdef __TURBOC__
-#ifndef __GUI__
-    clrscr();
-#else /* __GUI__ */
-    FEClear();
-#endif /* __GUI__ */
-#else /* __TURBOC__ */
-#ifndef _WIN32
     system("clear");
-#endif /* _WIN32 */
-#endif /* __TURBOC__ */
 #endif /* FRONTEND == STDIO */
 
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
@@ -371,14 +301,7 @@ void FEStartup()
     gppconio_init();
 #endif /* INTERFACE == BASICD */
 
-#ifndef __GUI__
 
-#if (INTERFACE == BASICB) && (__TURBOC__ >= 0x200) && (__TURBOC__ < 0x400)
-    /* deal with old and (stupid) new compilers */
-    FE_DV_Mode = DETECT;
-    detectgraph(&FE_DV_Mode, &gmode);
-#endif /* (INTERFACE == BASICB) && (__TURBOC__ >= 0x200) &&
-          (__TURBOC__ < 0x400) */
 
     if (inf = tfopen("tcolors.cfg", "r"))
     {   tfgets(Buff, 84, inf);
@@ -415,11 +338,6 @@ void FEStartup()
     textcolor(DispText);
     clrscr();
 
-#else /* __GUI__ */
-    strcpy(ENDBLANK,
-        "                                                                ");
-    FEClear();
-#endif /* __GUI__ */
 
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
@@ -440,7 +358,6 @@ void FEStartup()
 IMode = PLN_STATS;
 #endif /* CLSTRSRVR */
 
-#ifndef __GUI__ /* Windows title screen in wntierra.c */
 
 #ifndef CLSTRSRVR
 #if INTERFACE != BASICM
@@ -471,7 +388,6 @@ IMode = PLN_STATS;
 
     FEClear();
 
-#endif /* __GUI__ */
 
     FEBanner();
 
@@ -498,13 +414,6 @@ void SetDispVars()
           (INTERFACE == BASICA)||(INTERFACE == BASICV) */
 
 #if INTERFACE == BASICB
-#if (__TURBOC__ >= 0x200) && (__TURBOC__ < 0x400)
-    if (mode == EGA)
-        LINES = 43;
-    else if (mode == VGA)
-        LINES = 50;
-    else
-#endif /* (__TURBOC__ >= 0x200) && (__TURBOC__ < 0x400) */
         LINES = 25;
     COLS = 80;
 #endif /* INTERFACE == BASICB */
@@ -589,9 +498,7 @@ I32s i;
         }
     }
     tfprintf(stdout,str);
-#ifndef DECVAX
     tfflush(stdout);
-#endif /* DECVAX */
     if (str[len - 1] == '\n')
     {   spos.x = 0;
     }
@@ -601,7 +508,6 @@ I32s i;
 #endif /* FRONTEND == STDIO */
 
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-#ifndef __GUI__
 /* the upper left character is 1,1; the lower right is 80,25 */
 
     scr_x++;
@@ -613,12 +519,10 @@ I32s i;
         nosound();
         return;
     }
-#endif /* __GUI__ */
     if (str[len - 1] == '\n')
     {   str[len - 1] = '\0';
         CF = 1;
     }
-#ifndef __GUI__
     if (scr_a)
     {   textbackground(InfoBack);
         textcolor(InfoText);
@@ -631,24 +535,6 @@ I32s i;
     {   textbackground(DispBack);
         textcolor(DispText);
     }
-#else /* __GUI__ */
-    if (scr_a)
-        SetBkColor(hdcnew, RGB(255, 255, 0));  /* yellow */
-    else
-        SetBkColor(hdcnew, RGB(255, 255, 255));  /* white  */
-
-    if (CF)
-    {   (FEw + scr_y)->szMarg = 0L;
-        strcpy((FEw + scr_y)->szDesc, ENDBLANK);
-        FEwTextOut(FEw, scr_y);
-        (FEw + scr_y)->szMarg = 20L;
-        FEwTextOut(FEw, scr_y);
-    }
-    (FEw + scr_y)->szMarg = scr_x;
-    strcpy((FEw + scr_y)->szDesc, str);
-    FEwTextOut(FEw, scr_y);
-
-#endif /* __GUI__ */
 
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
@@ -857,20 +743,9 @@ void FEGetStr(x, y)
 #endif /* INTERFACE == BASICM */
 
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-#ifndef __GUI__
     gotoxy(x+1, y+1);
     tgets(FGSbuf,  sizeof(FGSbuf));
     tiestrtme=tietime(NULL);
-#else /* __GUI__ */
-    int return_code;
-    return_code = DialogBox(hInst,
-        MAKEINTRESOURCE(GETSTRBOX), hwnd, lpfnGetStrDlgProc);
-    /* gets text into FGSbuf thru GetStrDlgProc */
-    if (return_code == -1)
-    {   MessageBox(hwnd, "Unable to display dialog", "System Error",
-            MB_ICONHAND);
-    }
-#endif /* __GUI__ */
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
 #if FRONTEND == STDIO
@@ -938,46 +813,24 @@ void FEStats()
  */
 #ifdef SIGBLOCK
 
-#ifdef __TURBOC__
-int T_sig_int(void)
-#endif /* __TURBOC__ */
 
-#ifdef __MWERKS__
-void T_sig_int(sig)
-I32s sig;
-#endif /* __MWERKS__ */
 
-#ifdef unix
 void T_sig_int(sig)
 int sig;
-#endif /* unix */
 
-#ifdef DECVAX
-void T_sig_int(int sig)
-#endif /* DECVAX */
 
 {   sigset_t SigSaveSet;
 
     if(tisatty(0))
     {   SigSaveSet=TSigBlock(SigSet);
 
-#ifdef DECVAX
-        TieSignal(SIGINT, SIG_DFL);
-        TieSignal(SIGINT, T_sig_int);
-#endif /* DECVAX */
         TC_Menu = 1;
 
-#ifdef __linux__
         TieSignal(SIGINT, T_sig_int);
-#endif /* __linux__ */
 
         TSigRelease(SigSaveSet);
     }
-#ifdef __TURBOC__
-    return TC_Menu;
-#else
     return;
-#endif /* __TURBOC__ */
 }
 #endif /* SIGBLOCK */
 
@@ -1008,7 +861,6 @@ void FEPrVQ(data)
         FEPrintf(MSG_X, MSG_Y + 5, 0, 0, (char *)(&(Fbuf[0])));
 }
 
-#ifndef __GUI__
 /*
  * FEMenu - Tierra main menu
  */
@@ -1033,9 +885,6 @@ void FEMenu()
 #endif /* SIGBLOCK */
 #endif /* INTERFACE == BASICV */
 
-#ifndef __linux__
-    ttouchwin();
-#endif /* __linux__ */
     trefresh();
 #endif /* (INTERFACE == BASICC)||(INTERFACE == BASICA)||
           (INTERFACE == BASICV) */
@@ -1090,10 +939,6 @@ void FEMenu()
             NumGenotypes, NumSizes);
         FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
     }
-#ifdef __TURBOC__
-    tsprintf((char *)(&(Fbuf[0])), "CoreLeft     =  %d", coreleft());
-    FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-#endif /* __TURBOC__ */
 
     tsprintf((char *)(&(Fbuf[0])),
         "---------------------------------------------------------\n");
@@ -1174,7 +1019,6 @@ void FEMenu()
         ));
     TC_Menu = 0;
 }   /* end of FEMenu */
-#endif /* __GUI__ */
 
 #ifndef CLSTRSRVR
 /*
@@ -1194,7 +1038,6 @@ void GoSave()
         WriteSoup(0);
     }
 }
-#ifndef __GUI__
 
 /*
  * GoShell - invoke system shell
@@ -1232,7 +1075,6 @@ void GoShell()
 
     system(TIESHELL);
 }
-#endif /* __GUI__ */
 
 /*
  * GoSaveQuit - save soup and quit on confirmation
@@ -1264,7 +1106,6 @@ void GoSaveQuit()
 }
 #endif /* CLSTRSRVR */
 
-#ifndef __GUI__
 
 /*
  * GoQuit - quit without soup save on confirmation
@@ -1299,7 +1140,6 @@ void GoVariable()
         GoExamine();
     answer = ' ';
 }
-#endif /* __GUI__ */
 
 /*
  * GoAlter - Tierra parameter alteration
@@ -1475,7 +1315,6 @@ void GoInfo()
 #endif /* MEM_PROF */
 
     tsprintf((char *)(&(Fbuf[0])), "%s\n", (char *)(&(Buf85[0])));
-#ifndef __GUI__
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
     tsprintf((char *)(&(Fbuf[0])),
         "INFO | p-plan s-size g-gen m-mem z-size_query e-reprod_eff >");
@@ -1510,9 +1349,6 @@ void GoInfo()
             break;
     }
     answer = ' ';
-#else /* __GUI__ */
-    MessageBox(hwnd, (char *)(&(Fbuf[0])), "Tierra Info", MB_OK);
-#endif /* __GUI__ */
 }
 
 /*
@@ -1645,12 +1481,6 @@ void GoMisc()
 #endif /* BGL */
         );
 
-#ifdef __GUI__
-
-    MessageBox(hwnd, (char *)(&(Fbuf[0])),
-        "Tierra Simulation Status", MB_OK);
-
-#else /*__GUI__ */
 
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
     tsprintf((char *)(&(Fbuf[0])),
@@ -1708,7 +1538,6 @@ void GoMisc()
            break;
     }
     answer = ' ';
-#endif /*__GUI__ */
 }
 
 /*
@@ -1719,12 +1548,7 @@ void GoHistoLog()
     tsprintf((char *)(&(Fbuf[0])),
         "%s \n", (TierraLog) ? (HistPrint) ? "Logging Histograms \n" :
         "NOT Logging Histograms \n" : "Log NOT on ! \n");
-#ifdef __GUI__
-    MessageBox(hwnd, (char *)(&(Fbuf[0])),
-        "Tierra Simulation Status", MB_OK);
-#else /* __GUI */
     FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-#endif /*__GUI__ */
 }
 
 /*
@@ -1860,13 +1684,8 @@ void FEClrmsg(n, buf)
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
     for (t = n + 1; t <= fe_lines; t++)
     {
-#ifndef __GUI__
         gotoxy(1, t);
         clreol();
-#else /* _GUI__ */
-        FEPrintf(20, t - 1, 0, 0, ENDBLANK);
-        FEPrintf(0, t - 1, 0, 0, ENDBLANK);
-#endif /* __GUI__ */
     }
     FEPrintf(HLP_X, HLP_Y, 1, 0, buf);
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
@@ -1927,18 +1746,8 @@ void FEVidInit(mode)
           (INTERFACE == BASICA)||(INTERFACE == BASICV) */
 
 #if INTERFACE == BASICB
-#if (__TURBOC__ >= 0x200) && (__TURBOC__ < 0x400)
-    /* deal with old and (stupid) new compilers */
-    if (mode == EGA)
-        textmode(C4350);  /* use C4350 for ega/vga */
-    else if (mode == VGA)
-        textmode(C4350);
-    else
-#endif /* (__TURBOC__ >= 0x200) && (__TURBOC__ < 0x400) */
     {
-#ifndef __GUI__
         textmode(C80);
-#endif /* __GUI__ */
     }
 #endif /* INTERFACE == BASICB */
 
@@ -1973,15 +1782,10 @@ void FEVidInit(mode)
 I8s KeyHit()
 {   if(!TC_Menu)
     {
-#ifndef __GUI__
         if(kbhit())
         {   getch();
             TC_Menu=1;
         }
-#else /* __GUI__ */
-        if(GetKeyState(VK_SPACE)<0)
-            TC_Menu=1;
-#endif /* __GUI__ */
     }
     return (I8s)TC_Menu;
 }
@@ -2018,17 +1822,12 @@ void FEError(errno1, exit, write, buff)
     }
 
 #ifndef BGL
-#ifndef __GUI__
     if (strlen(buff) > 1)
     {   tsprintf((char *)(&(Fbuf[0])),
 "                     Press any key to continue               ");
         FEPrintf(HLP_X, HLP_Y, 1, 0,&(Fbuf[0]));
 
-#ifdef DECVAX
-        ch = FEGetch(HLP_X + 74, HLP_Y);
-#else /* DECVAX */
         ch = (I8s)FEGetch(-1, -1);
-#endif /* DECVAX */
 
 #if FRONTEND == BASIC
         FEClrmsg(ERR_Y, "");
@@ -2036,7 +1835,6 @@ void FEError(errno1, exit, write, buff)
         FEStats();
 #endif /* FRONTEND == BASIC */
     }
-#endif /* __GUI__ */
 #endif /* BGL */
 
 #ifndef CLSTRSRVR
@@ -2052,11 +1850,6 @@ void FEError(errno1, exit, write, buff)
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
 
         tsprintf((char *)(&(Fbuf[0])),
-#ifdef __GUI__
-            "Tierra exiting");
-        MessageBox(hwnd, (char *)(&(Fbuf[0])),
-            "Tierra Error", MB_ICONEXCLAMATION | MB_OK);
-#else /* __GUI__ */
 "                      Tierra exiting  (PRESS ANY KEY)                   \n");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
 
@@ -2065,22 +1858,13 @@ void FEError(errno1, exit, write, buff)
             FEMenu();
 #endif /* CLSTRSRVR */
 
-#ifdef DECVAX
-        ch = FEGetch(HLP_X + 72, HLP_Y);
-#else /* DECVAX */
         ch = (I8s)FEGetch(-1, -1);
-#endif /* DECVAX */
 
-#endif /* __GUI__ */
         FEExit(errno1);
     }
     if (TierraLog && tfp_log)
     {
-#ifndef AMIGA
-#ifndef DECVAX
         tfflush(tfp_log);
-#endif /* DECVAX */
-#endif /* AMIGA */
     }
 }
 
@@ -2220,15 +2004,9 @@ void FEPlan(tielog)
 #endif /* NET */
 
 #ifdef MEM_PROF
-#if (defined __TURBOC__) && (!defined __GUI__)
-    tsprintf((char *)(&(Fbuf[0])),
-        "DynMemUse %8d  TotNumAlo %8d  Coreleft  %8u\n",
-        MemStat.DynMemUse, MemStat.TotNumAloc, (I32u) coreleft());
-#else /* (defined __TURBOC__) && (!defined __GUI__) */
     tsprintf((char *)(&(Fbuf[0])),
         "DynMemUse %8d  TotNumAlo %8d\n",
         MemStat.DynMemUse, MemStat.TotNumAloc);
-#endif /* (defined __TURBOC__) && (!defined __GUI__) */
     FEPrintf(PLN_X, PLN_Y+6+
 #ifdef NET
         7
@@ -2314,26 +2092,13 @@ void FEPlan(tielog)
         if (TierraLog && InstExe.m)
         {   tfprintf(tfp_log, "du%d ta%d",
                 MemStat.DynMemUse, MemStat.TotNumAloc);
-#if (defined __TURBOC__) && (!defined __GUI__)
-            tfprintf(tfp_log, " co%u", coreleft());
-#endif /* (defined __TURBOC__) && (!defined __GUI__) */
             tfprintf(tfp_log, "\n");
             tfprintf(tfp_log, "\n");
             MemStatReport();
         }
 #endif /* MEM_PROF */
 
-#ifndef AMIGA
-#ifndef DECVAX
-#ifndef _WIN32
         tfflush(tfp_log);
-#endif /* _WIN32 */
-#endif /* DECVAX */
-#endif /* AMIGA */
-#ifdef _WIN32
-        ToggleLog(0, &tfp_log, TIERRALOGNAME, &tielogpos);
-        ToggleLog(1, &tfp_log, TIERRALOGNAME, &tielogpos);
-#endif /* _WIN32 */
 
     }
 #ifdef BGL
@@ -2875,13 +2640,6 @@ I32s HistoInEffect()
  *
  * Returns:
  */
-#ifdef AMIGA
-#if FRONTEND == BASIC
-int kbhit()
-{   return ((getch() == ERR) ? FALSE : TRUE);
-}
-#endif /* FRONTEND == BASIC */
-#endif /* AMIGA */
 
 /*
  * SetPlanMSG_Y - set message area starting line
@@ -2920,13 +2678,8 @@ I32s n;
     Rect destRect;
 #endif /* INTERFACE == BASICM */
 #if (INTERFACE == BASICB) || (INTERFACE == BASICD)
-#ifndef __GUI__
         gotoxy(1, n+1);
         clreol();
-#else /* _GUI__ */
-        FEPrintf(20, n - 1, 0, 0, ENDBLANK);
-        FEPrintf(0, n - 1, 0, 0, ENDBLANK);
-#endif /* __GUI__ */
 #endif /* (INTERFACE == BASICB) || (INTERFACE == BASICD) */
 
 #if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\

@@ -8,19 +8,11 @@
 #ifndef PROBE
 #define PROBE
 #endif /* PROBE */
-#ifdef _WIN32
-#define SLASH '\\'
-#else
 #define SLASH '/'
-#endif /* else of _WIN32 */
 
 #include <stdio.h>
 #include <sys/types.h>
 
-#ifdef _WIN32
-//#include <dir.h>
-#include <dos.h>
-#endif /* else of _WIN32 */
 
 #ifdef HAVE_DIRENT_H
 #include <dirent.h>
@@ -42,15 +34,9 @@ I32s usize = 80L , uLbl = 1L , umpp = 50 , umpi = 50, umpo = 2;
 Event uOeventB,uOeventE,uMeventB,uMeventE;
 I8s file_type[4]="gen",
 
-#ifdef _WIN32
-    gb_in[255] = "gb0",
-    gb_out[255] = "td",
-    viewer[255] = "more < ",
-#else
     gb_in[255] = "gb0",
     gb_out[255] = "td",
     viewer[255] = "vi",
-#endif
 
     imap[255] = "opcode.map",
     data[600],
@@ -110,25 +96,17 @@ static I32s FEGetch P_((I32s x, I32s y));
 /*-----------------------------------------------------------------------*/
 static void FEClrscr()
 {
-#ifdef _WIN32
-    system("cls");
-#else
     system("clear");
-#endif
 }
 
 /*-----------------------------------------------------------------------*/
 static I32s FEGetch(x, y)
 I32s x,y;
 {
-#ifdef _WIN32
-    return printf("\n"),getch();
-#else
     char data[84],c;
     fgets(data,84,stdin);
     sscanf(data,"%c",&c);
     return c;
-#endif
 }
 
 /*-----------------------------------------------------------------------*/
@@ -250,37 +228,15 @@ Pgl Gen;
 
 static void Probe()
 {   I32s i;
-#ifdef _WIN32
-    I32s done=0L, handle;
-#endif /* _WIN32 */
     I8s c, file[255];
     head_t head;
     indx_t *indx, *tindx;
     GList *g = NULL;
-#ifdef _WIN32
-    struct /* ffblk */ _finddata_t ffblk;
-#else /* unix ... */
     DIR *dirp;
     struct dirent *dep;
-#endif /* unix ... */
 
     printf("\nBEGIN Probing Genebank\n\n");
 
-#ifdef _WIN32
-
-    sprintf(file,"%s%c*.%3s",gb_in,SLASH,file_type);
-
-    if (!(handle = _findfirst(file,&ffblk)))
-    {   perror("PROBE :");
-        exit(-666);
-    }
-
-    while(!done)
-    {   if (kbhit() && ( FEGetch(0,0) == 0x1b))
-            return;
-        sprintf(file,"%s%c%s",gb_in,SLASH, ffblk.name);
-
-#else /* unix ... */
 
         if ((dirp = opendir((const char *)(&(gb_in[0])))) == NULL)
         {   perror("PROBE :");
@@ -293,7 +249,6 @@ static void Probe()
                 (const char *)(&(file_type[0])))))
                 continue;
             sprintf((char *)file,"%s%c%s",gb_in,SLASH,dep->d_name);
-#endif /* unix ... */
 
             printf(" scanning archive  |%s|\r",file);
             fflush(stdout);
@@ -340,10 +295,6 @@ static void Probe()
                         gb_out, SLASH, head.size, g->gen.label);
                         WritAscFile(g, file, 0, 0, 0,
                         0, 0, 0, 0, 0, NULL, 0, NULL,NULL,0);
-#ifdef _WIN32
-                    sprintf(file, "%s  %s%c%.4d%s", 
-                        viewer,gb_out,SLASH,head.size, g->gen.label);
-#else
 #ifdef X
                     sprintf(file, "xterm -title \"%.4d%s\" -e %s  %s%c%.4d%s &",
                         head.size, g->gen.label, viewer,
@@ -352,7 +303,6 @@ static void Probe()
                     sprintf((char *)file, "%s  %s%c%.4d%s ",
                         viewer,gb_out,SLASH,head.size, g->gen.label);
 #endif /* X */
-#endif
                     system((char *)file);
                 }
                 if (g)
@@ -369,9 +319,6 @@ static void Probe()
                 }
             }
             fclose(afp);
-#ifdef _WIN32
-            done = _findnext(handle, &ffblk);
-#endif
         }
         printf("\n\nEND   Probing Genebank\n\n");
         printf("Enter to continue \n");

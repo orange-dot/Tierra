@@ -31,14 +31,8 @@ extern void BglError P_((I32s, I32s, I32s, I8s*));
 #endif /* TIERRA */
 #endif /* BGL */
 
-#ifdef AMIGA
-void Delay(long tmeout);
-#endif /* AMIGA */
 
 #ifdef NET
-#ifdef _WIN32
-static void revbufbytes P_((void *buf, void *revbuf, unsigned int buflen));
-#endif /* _WIN32 */
 #endif /* NET */
 
 #if INTERFACE == BASICW
@@ -236,282 +230,6 @@ void MemStatCleanUp()
 
 #endif /* MEM_PROF */
 
-#ifdef _WIN32
-#if INTERFACE == BASICW
-/*********************************/
-/* Win32 curses static functions */
-/*********************************/
-
-/*
- * initscr_con - static function for implementation of initscr()
- *               curses function
- */
-static HANDLE initscr_con(wndwcon, nStdHandle)
-wndw_con *wndwcon;
-DWORD  nStdHandle;
-{   I32s errflag=0;
-
-    if(((wndwcon->hConsole)=GetStdHandle(
-        nStdHandle))!=INVALID_HANDLE_VALUE)
-    {   if(GetConsoleMode(wndwcon->hConsole,
-            &(wndwcon->fdwOldMode))!=TRUE)
-            errflag=1;
-        if(errflag)
-            wndwcon->hConsole=INVALID_HANDLE_VALUE;
-    }
-    return wndwcon->hConsole;
-}
-
-/*********************************/
-/* Win32 curses global functions */
-/*********************************/
-
-/* 
- * initscr - curses implementation for Win32 - see man ncurses(3X)
- *           called via tinitscr()
- */
-WINDOW *initscr()
-{   I32s errflag=0;
-
-    if(stdscr=calloc(1, sizeof(WINDOW)))
-    {   if(initscr_con(&(stdscr->incon),
-            STD_INPUT_HANDLE)!=INVALID_HANDLE_VALUE)
-            if(initscr_con(&(stdscr->outcon),
-                STD_OUTPUT_HANDLE)!=INVALID_HANDLE_VALUE)
-            {   if(GetConsoleScreenBufferInfo(
-                    stdscr->outcon.hConsole,
-                    &(stdscr->ConsoleScreenBufferInfo))==TRUE)
-                {   if(clear()==OK)
-                    {   LINES=(stdscr->ConsoleScreenBufferInfo.
-                            srWindow.Bottom)-(stdscr->
-                            ConsoleScreenBufferInfo.
-                            srWindow.Top);
-                        COLS=((stdscr->ConsoleScreenBufferInfo.
-                            srWindow.Right)-(stdscr->
-                            ConsoleScreenBufferInfo.
-                            srWindow.Left))+1;
-                    }
-                    else
-                        errflag=1;
-                }
-                else
-                    errflag=1;
-            }
-            else
-                errflag=1;
-        else
-            errflag=1;
-        if(errflag)
-        {   free(stdscr);
-            stdscr=NULL;
-        }
-    }
-    return stdscr;
-}
-
-/* 
- * clrtoeol - curses implementation for Win32 - see man ncurses(3X)
- *           called via tclrtoeol()
- */
-I32s clrtoeol()
-{   I32s rtncode=ERR;
-    CONSOLE_SCREEN_BUFFER_INFO ConsoleScreenBufferInfo;
-
-    if(GetConsoleScreenBufferInfo(
-        stdscr->outcon.hConsole,
-        &ConsoleScreenBufferInfo)==TRUE)
-        if(clr_to_end((COLS-
-            (ConsoleScreenBufferInfo.dwCursorPosition.X))-
-            (((ConsoleScreenBufferInfo.dwCursorPosition.Y)<
-            (LINES-1))?0:1))==OK)
-            if(move(ConsoleScreenBufferInfo.
-                dwCursorPosition.Y, ConsoleScreenBufferInfo.
-                dwCursorPosition.X)==OK)
-                rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * clear - curses implementation for Win32 - see man ncurses(3X)
- *           called via tclear()
- */
-I32s clear()
-{   I32s rtncode=ERR;
-
-    if(move(0,0)==OK)
-        if(clrtobot()==OK)
-            rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * move - curses implementation for Win32 - see man ncurses(3X)
- *        called via tmove()
- */
-I32s move(y, x)
-I32s y,x;
-{   I32s rtncode=ERR;
-    COORD dwCursorPosition;
-
-    dwCursorPosition.X=(SHORT)x;
-    dwCursorPosition.Y=(SHORT)y;
-    if(SetConsoleCursorPosition(
-        stdscr->outcon.hConsole,
-        dwCursorPosition)==TRUE)
-        rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * clrtobot - curses implementation for Win32 - see man ncurses(3X)
- *            called via tclrtobot()
- */
-I32s clrtobot()
-{   I32s rtncode=ERR;
-    CONSOLE_SCREEN_BUFFER_INFO ConsoleScreenBufferInfo;
-
-    if(GetConsoleScreenBufferInfo(
-        stdscr->outcon.hConsole,
-        &ConsoleScreenBufferInfo)==TRUE)
-        if(clr_to_end(((COLS-
-            (ConsoleScreenBufferInfo.dwCursorPosition.X))+
-            ((LINES-((ConsoleScreenBufferInfo.
-            dwCursorPosition.Y)+1))*COLS))-1)==OK)
-            if(move(ConsoleScreenBufferInfo.dwCursorPosition.Y,
-                ConsoleScreenBufferInfo.dwCursorPosition.X)==OK)
-                rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * clr_to_end - curses implementation for Win32 - see man ncurses(3X)
- *              called via tclr_to_end()
- */
-static I32s clr_to_end(clrlen)
-I32s clrlen;
-{   I8s *clrbuf;
-    I32s rtncode=ERR;
-    DWORD NumberOfCharsWritten;
-
-    if(clrlen>0)
-    {   if(clrbuf=malloc(clrlen))
-        {   memset(clrbuf, ' ', clrlen);
-            if(WriteConsole(stdscr->
-                outcon.hConsole, clrbuf, clrlen,
-                &NumberOfCharsWritten, NULL)==TRUE)
-                rtncode=OK;
-            free(clrbuf);
-        }
-    }
-    else
-        rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * standout - curses implementation for Win32 - see man ncurses(3X)
- *            called via tstandout()
- */
-I32s standout()
-{   I32s rtncode=ERR;
-
-    if(SetConsoleTextAttribute(
-        stdscr->outcon.hConsole,
-        (WORD)(BACKGROUND_RED |
-        BACKGROUND_GREEN | BACKGROUND_BLUE))==TRUE)
-        rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * standend - curses implementation for Win32 - see man ncurses(3X)
- *            called via tstandend()
- */
-I32s standend()
-{   I32s rtncode=ERR;
-
-    if(SetConsoleTextAttribute(
-        stdscr->outcon.hConsole,
-        (WORD)(FOREGROUND_RED |
-        FOREGROUND_GREEN | FOREGROUND_BLUE))==TRUE)
-        rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * mvaddch - curses implementation for Win32 - see man ncurses(3X)
- *           called via mvaddch()
- */
-I32s mvaddch(y, x, ch)
-I32s y,x;
-I8s ch;
-{   I32s rtncode=ERR;
-    DWORD NumberOfCharsWritten;
-
-    if(move(y,x)==OK)
-        if(WriteConsole(stdscr->
-            outcon.hConsole, &ch, sizeof(I8s),
-            &NumberOfCharsWritten, NULL)==TRUE)
-            rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * mvprintw - curses implementation for Win32 - see man ncurses(3X)
- *            called via mvprintw()
- */
-I32s mvprintw(y,x, strbuf)
-I32s y,x;
-I8s *strbuf;
-{   I32s rtncode=ERR;
-    DWORD NumberOfCharsWritten;
-
-    if(move(y,x)==OK)
-        if(WriteConsole(stdscr->
-            outcon.hConsole, strbuf, strlen(strbuf),
-            &NumberOfCharsWritten, NULL)==TRUE)
-            rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * printw - curses implementation for Win32 - see man ncurses(3X)
- *          called via printw()
- */
-I32s printw(strbuf)
-I8s *strbuf;
-{   I32s rtncode=ERR;
-    DWORD NumberOfCharsWritten;
-
-    if(WriteConsole(stdscr->
-        outcon.hConsole, strbuf, strlen(strbuf),
-        &NumberOfCharsWritten, NULL)==TRUE)
-        rtncode=OK;
-    return rtncode;
-}
-
-/* 
- * endwin - curses implementation for Win32 - see man ncurses(3X)
- *          called via tendwin()
- */
-I32s endwin()
-{   if(stdscr)
-    {
-        /* Restore the original console mode and text colors. */
-        SetConsoleMode(stdscr->incon.hConsole,
-            stdscr->incon.fdwOldMode);
-        SetConsoleMode(stdscr->outcon.hConsole,
-            stdscr->outcon.fdwOldMode);
-        SetConsoleTextAttribute(stdscr->outcon.hConsole,
-            stdscr->ConsoleScreenBufferInfo.wAttributes);
-        clear();
-        free(stdscr);
-        stdscr=NULL;
-    }
-    return OK;
-}
-#endif /* INTERFACE == BASICW */
-#endif /* _WIN32 */
 
 #if (INTERFACE == BASICC)||(INTERFACE == BASICW)||\
     (INTERFACE == BASICA)||(INTERFACE == BASICV)
@@ -643,7 +361,6 @@ I8s *str;
 
 }
 
-#ifndef _WIN32
 /*****************************************************************************
  * trefresh - signal protected interface to curses refresh()
  *****************************************************************************/
@@ -665,7 +382,6 @@ void trefresh()
 #endif /* SIGBLOCK */
 
 }
-#endif /* _WIN32 */
 
 /*****************************************************************************
  * tmvgetch - position cursor and get character from curses window
@@ -826,11 +542,7 @@ int ch;
     SigSaveSet=TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-#ifdef _WIN32
-    mvaddch(y, x, (I8s)ch);
-#else /* _WIN32 */
     mvaddch(y, x, ch);
-#endif /* _WIN32 */
 
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
@@ -929,7 +641,6 @@ void tclear()
 
 }
 
-#ifndef _WIN32
 /*****************************************************************************
  * tcbreak - signal protected interface to curses cbreak()
  *****************************************************************************/
@@ -1089,82 +800,11 @@ void tnonl()
     TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
 }
-#endif /* _WIN32 */
 
 #endif /* (INTERFACE == BASICC)||(INTERFACE == BASICW)||
           (INTERFACE == BASICA)||(INTERFACE == BASICV) */
 
-#ifdef AMIGA
-/*
- * sleep - sleep() function for Amiga
- *
- * delay - sleep time in seconds
- *
- * Returns:
- */
-void sleep(unsigned int delay)
-{   Delay((long) (delay * 50));
-}
 
-/*
- * _CXBRK - redefinition of ctrl-c handler for Amiga
- *
- * Returns:
- */
-void __regargs _CXBRK(void)
-{
-#ifndef ARGTIE
-    TC_Menu = 1;
-#endif /* ARGTIE */
-}
-
-int __stat(file, statbuf)
-const char *file;
-struct stat *statbuf;
-{   return stat(file, statbuf);
-}
-#endif /* AMIGA */
-
-#ifdef __MWERKS__
-
-#ifdef NET
-/*
- * n a m e
- *
- * description
- *
- * Returns:
- */
-int getdomainname(char *name, int maxLength)
-{   if (strlen(MacSite) > maxLength)
-        return (-1);
-    else
-        strcpy(name, MacSite);
-    return 0;
-}
-
-/*
- * n a m e
- *
- * description
- *
- * Returns:
- */
-char *getenv(const char *variable)
-{   char *envValue;
-
-    if (!strcmp(variable, "HOST"))
-    {   strcpy(envValue, MacHost);
-        return envValue;
-    }
-    else
-    {   return NULL;
-    }
-}
-
-#endif /* NET */
-
-#endif /* __MWERKS__ */
 
 #ifdef POSIX
 /* GDJ1: gethostname and getdomainname don't seem to be POSIX although
@@ -1300,13 +940,7 @@ int status;
 #ifdef NET
     TieCommOnOffLine(0, 0);
 #ifndef CLSTRSRVR
-#ifdef _WIN32
-    HookUnInstall();
-#endif /* _WIN32 */
 #endif /* CLSTRSRVR */
-#ifdef _WIN32
-    WSACleanup();
-#endif /* _WIN32 */
 #endif /* NET */
 
 #ifndef CLSTRSRVR
@@ -1362,15 +996,7 @@ int status;
  * sleepintrvl - length of sleep time in seconds
  */
 void TieSleep(starttime, sleepintrvl)
-#ifdef _WIN32
 time_t (*starttime) P_((void));
-#else /* _WIN32 */
-#ifdef AMIGA
-time_t (*starttime) P_((void));
-#else /* AMIGA */
-time_t (*starttime) P_((void));
-#endif /* AMIGA */
-#endif /* _WIN32 */
 I32s sleepintrvl;
 {   time_t strttme=0;
     I32s sleptflag;
@@ -1405,11 +1031,7 @@ I32s sleepintrvl;
 #endif /* BGL */
 #endif /* NET */
 
-#ifdef _WIN32
-                Sleep(1000);
-#else /* _WIN32 */
                 sleep(1);
-#endif /* _WIN32 */
 
                 sleptflag=1;
 
@@ -1570,25 +1192,12 @@ unsigned long sec;
 #ifdef SIGBLOCK
     SigSaveSet = TSigBlock(SigSet);
 #endif /* SIGBLOCK */
-#ifdef _WIN32
-                Sleep(sec*1000);
-#else /* _WIN32 */
                 sleep(sec);
-#endif /* _WIN32 */
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
 }
 
-#ifdef _WIN32
-void usleep(usec)
-unsigned long usec;
-{   struct timeval tv;
-    tv.tv_sec=0;
-    tv.tv_usec=usec;
-    select(0, 0, 0, 0, &tv);
-}
-#endif /* _WIN32 */
 
 #ifdef NET
 int tgetsockopt(s, level, optname, optval, optlen)
@@ -1605,11 +1214,7 @@ int *optlen;
     SigSaveSet=TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-#ifdef AMIGA
-    rtnval=getsockopt(s, level, optname, optval, (long *)optlen);
-#else /* AMIGA */
     rtnval=getsockopt(s, level, optname, optval, optlen);
-#endif /* AMIGA */
 
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
@@ -2236,33 +1841,18 @@ int sock;
  */
 void TieSignal(sigval, sighndl)
 I32s sigval;
-#ifdef unix
 #ifndef TSysV
 void (*sighndl)();
 #else /* TSysV */
 void (*sighndl)(int);
 #endif /* TSysV */
-#else /* unix */
-#if (OPSYS == DECVMS)
-void(*sighndl)(int);
-#endif /* (OPSYS == DECVMS) */
-#endif /* unix */
 {
-#ifdef unix
     struct sigaction act;
-#endif
 
-#ifdef unix
     memset(&act, 0, sizeof(struct sigaction));
     act.sa_handler=sighndl;
     sigaction(sigval, &act, NULL);
-#else /* unix */
-#if (OPSYS == DECVMS)
-    signal(sigval, sighndl);
-#endif /* (OPSYS == DECVMS) */
-#endif /* unix */
 }
-#ifdef unix
 #ifdef QRYSIGNALHNDLR
 __sighandler_t QrySignalHndlr(sigval)
 I32s sigval;
@@ -2271,7 +1861,6 @@ I32s sigval;
     return oldact.sa_handler;
 }
 #endif /* QRYSIGNALHNDLR */
-#endif /* unix */
 #endif /* SIGBLOCK */
 #endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
 
@@ -2329,9 +1918,6 @@ struct sockaddr *to;
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
 
-#ifdef _WIN32
-   int wsaerrtn;
-#endif /* _WIN32 */
 
 #ifdef SIGBLOCK
     SigSaveSet=TSigBlock(SigSet);
@@ -2340,12 +1926,7 @@ struct sockaddr *to;
     for(;;)
     {   if((rtnval=sendto(s, msg, len, flags, to, tolen))<0)
         {
-#ifdef _WIN32
-            wsaerrtn=WSAGetLastError();
-            if(!((wsaerrtn==WSAECONNREFUSED)||(wsaerrtn==WSAENOBUFS)))
-#else /* _WIN32 */
             if(!((errno==ECONNREFUSED)||(errno==ENOBUFS)))
-#endif /* _WIN32 */
                break;
         }
         else
@@ -2462,11 +2043,7 @@ struct sockaddr *name;
 
     if(rtnval>=0)
     {   cnctrtn=connect(s, name, namelen);
-#ifdef _WIN32
-        cncterrno=WSAGetLastError();
-#else /* _WIN32 */
         cncterrno=errno;
-#endif /* _WIN32 */
 
 #if (defined(NET)&&(NETTYPE == TCP))||defined(BGL_CLNT)
 #ifndef BGL_CLNT
@@ -2474,11 +2051,7 @@ struct sockaddr *name;
         {
 #endif /* BGL_CLNT */
             if(cnctrtn<0)
-#ifdef _WIN32
-                if(cncterrno==WSAEINPROGRESS)
-#else /* _WIN32 */
                 if(cncterrno==EINPROGRESS)
-#endif /* WIN32 */
                 {
 #ifndef BGL_CLNT
                     FD_ZERO(&rdfds);
@@ -2706,27 +2279,8 @@ I32s tclosesocket(fd)
 I32s fd;
 {   I32s rtnval;
 
-#ifdef _WIN32
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-#endif /* _WIN32 */
 
-#ifdef _WIN32
-
-#ifdef SIGBLOCK
-    SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-
-      rtnval=closesocket(fd);
-
-#ifdef SIGBLOCK
-    TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-#else /* _WIN32 */
       rtnval=tclose(fd);
-#endif /* _WIN32 */
 
    return rtnval;
 }
@@ -2748,9 +2302,6 @@ I8s *msg;
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
 
-#ifdef _WIN32
-   int wsaerrtn;
-#endif /* _WIN32 */
 
 #ifdef SIGBLOCK
     SigSaveSet=TSigBlock(SigSet);
@@ -2759,12 +2310,7 @@ I8s *msg;
     for(;;)
     {   if((rtnval=send(s, msg, len, flags))<0)
         {
-#ifdef _WIN32
-            wsaerrtn=WSAGetLastError();
-            if(!((wsaerrtn==WSAECONNREFUSED)||(wsaerrtn==WSAENOBUFS)))
-#else /* _WIN32 */
             if(!((errno==ECONNREFUSED)||(errno==ENOBUFS)))
-#endif /* _WIN32 */
                break;
         }
         else
@@ -2885,9 +2431,7 @@ I32s namelen;
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
 
-#if defined(AMIGA) || defined (__linux__)||defined(__mips__)
     I8s *hostnamenv;
-#endif /* defined(AMIGA) || defined (__linux__)||defined(__mips__) */
 
 #ifdef POSIX
     struct utsname buf;
@@ -2906,22 +2450,10 @@ I32s namelen;
         strncpy(name, buf.nodename, namelen);
 #else /* POSIX */
 
-#if defined(AMIGA)||defined(__linux__)||defined(__mips__)
     if((hostnamenv=getenv("HOSTNAME")))
         strcpy(name,hostnamenv);
     else
         rtnval=-1;
-#else /* defined(AMIGA) || defined (__linux__)||defined(__mips__) */
-    if(!(rtnval=gethostname((char *)name, namelen)))
-    {   if(!gethostbyname((const char *)name))
-            if(gethostbyname((const char *)"localhost"))
-                tsprintf((char *)name,"%s","localhost");
-            else
-                rtnval=-1;
-    }
-    else
-        rtnval=-1;
-#endif /* defined(AMIGA) || defined (__linux__)||defined(__mips__) */
 #endif /* POSIX */
 
 #ifdef SIGBLOCK
@@ -2932,116 +2464,10 @@ I32s namelen;
 }
 #endif /* defined(NET)||defined(BGL)||defined(TIEAUDIO) */
 
-#ifdef AMIGA
-/*
- * tgettimeofday - set current universal time (GMT) in timeval structure
- *               - Amiga
- *
- * time     - pointer to timeval structure to contain current universal time
- * timezone - not used
- *
- * Returns: 0
- */
-I32s tgettimeofday(struct timeval *time, struct timezone *zone)
-{   unsigned int clock[2];
-    int local2gmt, gmtofst, tgmtofst, scanfrtn;
-    char *tzone;
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
 
-    gmtofst=0;
-    if(tzone=getenv("TZ"))
-    {
 
-#ifdef SIGBLOCK
-        SigSaveSet=TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-        scanfrtn=sscanf(tzone,"%*c%*c%*c%d", &tgmtofst);
-#ifdef SIGBLOCK
-        TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
 
-        if(scanfrtn==1)
-            gmtofst=tgmtofst;
-    }
-    local2gmt=((((8*365)+8/4)*24)+gmtofst)*60*60;
 
-    timer(&clock[0]);
-    clock[0]+=local2gmt;
-
-    time->tv_sec = (long)clock[0];
-    time->tv_usec = (long)clock[1];
-
-    if(tzone){
-        free(tzone);
-    }
-    return 0;
-}
-#endif /* AMIGA */
-
-#ifdef __MWERKS__
-/*
- * n a m e
- *
- * description
- *
- * Returns:
- */
-I32s tgettimeofday(struct timeval *time, struct timezone *zone)
-{   unsigned long *seconds;
-#ifdef SIGBLOCK
-    sigset_t SigSaveSet;
-#endif /* SIGBLOCK */
-
-#ifdef SIGBLOCK
-    SigSaveSet = TSigBlock(SigSet);
-#endif /* SIGBLOCK */
-    GetDateTime(seconds);
-#ifdef SIGBLOCK
-        TSigRelease(SigSaveSet);
-#endif /* SIGBLOCK */
-
-    time->tv_sec = (long) seconds;
-    time->tv_usec = 0L;
-}
-#endif /* __MWERKS__ */
-
-#ifdef _WIN32
-/*
- * tgettimeofday - set current universal time (GMT) in timeval structure
- *                 (currently returns local time instead)
- *
- * time     - pointer to timeval structure to contain current universal time
- * timezone - not used
- *
- * Returns: 0
- */
-I32s tgettimeofday(struct timeval *timearg, struct timezone *zone)
-{   timearg->tv_sec=(long)tietime((time_t *)0);
-    timearg->tv_usec=0L;
-    return 1;
-}
-#endif /* _WIN32 */
-
-#ifdef DJGPP
-/*
- * tgettimeofday - set current universal time (GMT) in timeval structure
- *                 (currently returns local time instead)
- *
- * time     - pointer to timeval structure to contain current universal time
- * timezone - not used
- *
- * Returns: 0
- */
-I32s tgettimeofday(struct timeval *timearg, struct timezone *zone)
-{   timearg->tv_sec=(long)tietime((time_t *)0);
-    timearg->tv_usec=0L;
-    return 1;
-}
-#endif /* DJGPP */
-
-#ifdef unix
 I32s tgettimeofday(tp, tzp)
 struct timeval *tp;
 struct timezone *tzp;
@@ -3092,7 +2518,6 @@ I32s fd, cmd, arg;
 
    return rtnval;
 }
-#endif /* unix */
 #endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
@@ -3103,25 +2528,13 @@ I32s fd, cmd, arg;
 #ifdef HAVE_STDARG_H
 I32s tsprintf(char *buf,char *fmt, ...)
 #else /* HAVE_STDARG_H */
-#ifdef _WIN32
-I32s tsprintf(char *buf,char *fmt,...)
-#else /* _WIN32 */
-#ifdef AMIGA
-I32s tsprintf(char *buf,char *fmt, ...)
-#else /* AMIGA */
 I32s tsprintf(va_alist)
 va_dcl
-#endif /* AMIGA */
-#endif /* _WIN32 */
 #endif /* HAVE_STDARG_H */
 {   va_list args;
     I32s rtnval;
 #ifndef HAVE_STDARG_H
-#ifndef _WIN32
-#ifndef AMIGA
     I8s *fmt, *buf;
-#endif /* AMIGA */
-#endif /* WIN32 */
 #endif /* HAVE_STDARG_H */
 
 #ifdef SIGBLOCK
@@ -3135,25 +2548,13 @@ va_dcl
 #ifdef HAVE_STDARG_H
     va_start(args, fmt);
 #else /* HAVE_STDARG_H */
-#ifdef _WIN32
-    va_start(args, fmt);
-#else /* _WIN32 */
-#ifdef AMIGA
-    va_start(args, fmt);
-#else /* AMIGA */
     va_start(args);
-#endif /* AMIGA */
-#endif /* _WIN32 */
 #endif /* HAVE_STDARG_H */
 
-#ifndef _WIN32
-#ifndef AMIGA
 #ifndef HAVE_STDARG_H
     buf=va_arg(args, char *);
     fmt=va_arg(args, char *);
 #endif /* HAVE_STDARG_H */
-#endif /* AMIGA */
-#endif /* _WIN32 */
 
     rtnval=vsprintf((char *)buf, (const char *)fmt, args);
     rtnval=strlen((const char *)buf);
@@ -3325,11 +2726,7 @@ I8s Hp thcalloc(num, siz, label)
     SigSaveSet = TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-#ifdef __TURBOC__
-    hp = (I8s Hp) farcalloc(num, siz);
-#else /* __TURBOC__ */
     hp = (I8s *) calloc(num, siz);
-#endif /* __TURBOC__ */
 
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
@@ -3368,30 +2765,12 @@ I32s tfread(ptr, size, n, stream)
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
 
-#ifdef __TURBOC__
-    I32s segs, rem, i = 0;
-#endif /* __TURBOC__ */
 
 #ifdef SIGBLOCK
     SigSaveSet = TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-#ifdef __TURBOC__
-    segs = (I32s) ((unsigned int) n / MaxSizeT);
-    rem = (I32s) ((unsigned int) n % MaxSizeT);
-    if (segs)
-        for (i = 0; i < segs; i++)
-            r_size += fread((I8s *) ((I8s Hp) ptr + ((unsigned int) i *
-                (unsigned int) size * MaxSizeT)), (size_t) size,
-                (size_t) MaxSizeT,
-                stream);
-    if (rem)
-        r_size += fread((I8s *) ((I8s Hp) ptr + ((unsigned int) segs *
-            (unsigned int) size * MaxSizeT)), (size_t) size, (size_t) rem,
-            stream);
-#else  /* __TURBOC__ */
     r_size = fread(ptr, size, n, stream);
-#endif /* __TURBOC__ */
 
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
@@ -3426,29 +2805,12 @@ I32s tfwrite(ptr, size, n, stream)
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
-#ifdef __TURBOC__
-    I32s segs, rem, i = 0;
-#endif /* __TURBOC__ */
 
 #ifdef SIGBLOCK
     SigSaveSet = TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-#ifdef __TURBOC__
-    segs = (I32s) ((unsigned int) n / MaxSizeT);
-    rem = (I32s) ((unsigned int) n % MaxSizeT);
-    if (segs)
-        for (i = 0; i < segs; i++)
-            r_size += fwrite((const I8s *) ((I8s Hp) ptr + ((unsigned int) i *
-                (unsigned int) size * MaxSizeT)), (size_t) size,
-                (size_t) MaxSizeT, stream);
-    if (rem)
-        r_size += fwrite((const I8s *) ((I8s Hp) ptr + ((unsigned int) segs *
-            (unsigned int) size * MaxSizeT)), (size_t) size, (size_t) rem,
-            stream);
-#else  /*  __TURBOC__ */
     r_size = fwrite(ptr, size, n, stream);
-#endif /*  __TURBOC__ */
 
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
@@ -3477,10 +2839,6 @@ FILE * fp;
 long rpos;
 int mode;
 {   int error;
-#ifdef AMIGA
-    long filsiz, extlen;
-    char *extbuf;
-#endif /* AMIGA */
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
@@ -3489,33 +2847,7 @@ int mode;
     SigSaveSet = TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-#ifdef AMIGA
-    error = fseek(fp, (long) 0, SEEK_END);
-    if(error>=0)
-    {   if (!((filsiz = tftell(fp)) < 0))
-        {   if (rpos <= filsiz)
-                error = fseek(fp, rpos, SEEK_SET);
-            else
-            {   extlen = rpos - filsiz;
-                if (extbuf = calloc((size_t) extlen,
-                        (size_t) sizeof(char)))
-                {   if (tfwrite(extbuf, (size_t) extlen,
-                            (size_t) sizeof(char), fp))
-                        error = fseek(fp, rpos, SEEK_SET);
-                    else
-                        error = -1;
-                    free(extbuf);
-                }
-                else
-                    error = -1;
-            }
-        }
-        else
-            error = -1;
-    }
-#else /* AMIGA */
     error = fseek(fp, rpos, SEEK_SET);
-#endif /* AMIGA */
 
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
@@ -3535,28 +2867,16 @@ int mode;
 #ifdef HAVE_STDARG_H
 I32s tfprintf(FILE *filhndl, const char *fmt, ...)
 #else /* HAVE_STDARG_H */
-#ifdef _WIN32
-I32s tfprintf(FILE *filhndl, const char *fmt,...)
-#else /* _WIN32 */
-#ifdef AMIGA
-I32s tfprintf(FILE *filhndl, const char *fmt, ...)
-#else /* AMIGA */
 I32s tfprintf(va_alist)
 va_dcl
-#endif /* AMIGA */
-#endif /* _WIN32 */
 #endif /* HAVE_STDARG_H */
 {   va_list args;
     I32s rtnval;
 
-#ifndef _WIN32
-#ifndef AMIGA
 #ifndef HAVE_STDARG_H
 FILE *filhndl;
 I8s *fmt;
 #endif /* HAVE_STDARG_H */
-#endif /* AMIGA */
-#endif /* _WIN32 */
 
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -3569,25 +2889,13 @@ I8s *fmt;
 #ifdef HAVE_STDARG_H
     va_start(args, fmt);
 #else /* HAVE_STDARG_H */
-#ifdef _WIN32
-    va_start(args, fmt);
-#else /* _WIN32 */
-#ifdef AMIGA
-    va_start(args, fmt);
-#else /* AMIGA */
     va_start(args);
-#endif /* AMIGA */
-#endif /* _WIN32 */
 #endif /* HAVE_STDARG_H */
 
-#ifndef _WIN32
-#ifndef AMIGA
 #ifndef HAVE_STDARG_H
     filhndl=va_arg(args, FILE *);
     fmt=va_arg(args, char *);
 #endif /* HAVE_STDARG_H */
-#endif /* AMIGA */
-#endif /* _WIN32 */
 
     rtnval=vfprintf(filhndl, (const char *)fmt, args);
     va_end(args);
@@ -3668,7 +2976,6 @@ I32s size;
 I32s tfflush(filhndl)
 FILE *filhndl;
 {   I32s rtnval=0;
-#ifndef AMIGA
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
@@ -3682,7 +2989,6 @@ FILE *filhndl;
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
-#endif /* AMIGA */
    return rtnval;
 }
 
@@ -3954,11 +3260,7 @@ I8s *path;
     SigSaveSet=TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-#ifdef DECVAX
-    rtnval=delete(path);
-#else
     rtnval=unlink((const char *)path);
-#endif
 
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
@@ -4208,11 +3510,7 @@ void thfree(ptr, siz, label)
     SigSaveSet = TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-#ifdef __TURBOC__
-    farfree(ptr);
-#else  /* __TURBOC__ */
     free(ptr);
-#endif /* __TURBOC__ */
 
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
@@ -4242,25 +3540,6 @@ void *threcalloc(ptr, nsiz, osiz, label)
 {
     I8s Hp hp;
 
-#ifdef __TURBOC__
-    hp = (void *) thcalloc(nsiz, 1, label);
-    if (ptr)
-    {   segs = (I32s) (swapsiz / (I32u) MaxSizeT);
-        rem = (I32s) (swapsiz % (I32u) MaxSizeT);
-        dp = hp;
-        sp = ptr;
-        if (segs)
-            for (i = 0; i < segs; i++)
-            {   memcpy(dp, sp, MaxSizeT);
-                dp += MaxSizeT;
-                sp += MaxSizeT;
-            }
-        if (rem)
-            memcpy(dp, sp, rem);
-        thfree(ptr, osiz, label);
-        ptr = NULL;
-    }
-#else /* __TURBOC__ */
     if((hp=realloc(ptr, nsiz)))
     {   if(nsiz>osiz)
             memset(&(hp[osiz]), 0, nsiz-osiz);
@@ -4271,7 +3550,6 @@ void *threcalloc(ptr, nsiz, osiz, label)
             nsiz, 1, label);
         porterrmsg(1202,(char *)(&(Fbuf[0])),1);
     }
-#endif /* __TURBOC__ */
     return (void *) hp;
 }
 

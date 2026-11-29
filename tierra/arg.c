@@ -14,9 +14,6 @@
 
 #include <errno.h>
 
-#ifdef __TRS6000__
-void *malloc();
-#endif
 
 InstDef *id;
 
@@ -59,9 +56,6 @@ int main(argc, argv)
     I32s t;                     /* added by kurt for e (entropy) option */
     double h, p;                /* added by kurt for e (entropy) option */
 #endif
-#ifdef __TURBOC__
-    float z = sin(0);           /* fix silly Turbo bug */
-#endif /* __TURBOC__ */
 
     GList *g = 0;
     head_t head;
@@ -70,13 +64,6 @@ int main(argc, argv)
     I32s expttsarr[EXPTARRSIZ], expttsarrcnt=0;
     I32s argvidx=0;
 
-#ifdef __MWERKS__  /* get command line and parse it if on Mac */
-    /* Choose to use my command line or the MWERKS dialog box */
-    I8s *p1 = "\nPlease input arguments for arg separated by spaces:\n\narg ";
-    fprintf(stdout, u);
-    fprintf(stdout, p1);
-    argc = cmdline("arg ", &argv);
-#endif /* __MWERKS__ */
 
     tarpt=0;
     dtlrpt=0;

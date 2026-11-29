@@ -16,19 +16,14 @@
 
 #include <stdlib.h>
 #include <string.h>
-#ifdef unix
 #include <sys/stat.h>
-#endif /* unix */
 
 #include "portable.h"
 
-#ifdef unix
 #ifdef HAVE_CRYPT_H
 #include <crypt.h>
 #else /* HAVE_CRYPT_H */
-#ifdef __linux__
 #define _XOPEN_SOURCE
-#endif /* __linux__ */
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif /* HAVE_UNISTD_H */
@@ -36,7 +31,6 @@
 #if defined(NEED_CRYPT_PROTO)
 extern char *crypt P_((const char *key, const char *salt));
 #endif /* defined(NEED_CRYPT_PROTO) */
-#endif /* unix */
 
 struct Id
 {   I8s name[MAXNAMLEN+1];      /* E-mail address is preferable */
@@ -119,9 +113,7 @@ I32s pos, max_id;
 I8s *name;
 Id *id;
 {   I8s input_passwd1[MAXLINLEN+1], input_passwd2[MAXLINLEN+1];
-#ifdef unix
     I8s salt[SALTSIZE];
-#endif
 
     tty_raw(0);
     printf("Changing Tierra Monitor password.\n");
@@ -130,16 +122,11 @@ Id *id;
     input_passwd1[strlen((const char *)(&(input_passwd1[0])))-1]='\0';
 
     printf("\n");
-#ifdef unix
     salt[0]=id[pos].passwd[0];
     salt[1]=id[pos].passwd[1];
     salt[2]='\0';
     passwd_encode(&(input_passwd1[0]), &(salt[0]),
         &((input_passwd2)[0]));
-#else
-    passwd_encode(&(input_passwd1[0]), &(name[0]),
-        &((input_passwd2)[0]));
-#endif
     if(strcmp((const char *)(&(input_passwd2[0])),
         (const char *)(&((id[pos].passwd)[0]))))
         printf("Mismatch - password unchanged.\n");
@@ -162,13 +149,8 @@ Id *id;
             if(!(strcmp((const char *)(&(input_passwd1[0])),
                 (const char *)(&(input_passwd2[0])))))
             {   strcpy((char *)(&((id[pos].name)[0])), (const char *)(&(name[0])));
-#ifdef unix
                 passwd_encode(&(input_passwd2[0]), NULL,
                     &((id[pos].passwd)[0]));
-#else
-                passwd_encode(&(input_passwd2[0]), &(name[0]),
-                    &((id[pos].passwd)[0]));
-#endif
                 printf("    Tierra Monitor password changed.\n");
             }
             else
@@ -205,13 +187,8 @@ Id *id;
             printf("Mismatch - password unadded.\n");
         else
         {   strcpy((char *)(&((id[*usercnt].name)[0])), (const char *)(&(name[0])));
-#ifdef unix
             passwd_encode(&(input_passwd2[0]), NULL,
                 &((id[(*usercnt)++].passwd)[0]));
-#else
-            passwd_encode(&(input_passwd2[0]), &(name[0]),
-                &((id[(*usercnt)++].passwd)[0]));
-#endif /* unix */
             printf("    Tierra Monitor password entered.\n");
         }
     }
@@ -225,9 +202,7 @@ Id *id;
         fprintf(fd_tmp, "%s:%s:\n", id[i].name, id[i].passwd);
     fclose(fd_tmp);
     fclose(fd_passwd);
-#ifdef unix
     chmod("etc/tmp", S_IRUSR|S_IWUSR|S_IRGRP|S_IROTH);
-#endif /* unix */
     remove("etc/passwd");
     rename("etc/tmp", "etc/passwd");
 }
@@ -282,15 +257,10 @@ I32s fd;
 static void passwd_encode(input, insalt, output)
 I8s *input, *insalt, *output;
 {
-#ifdef unix
     I8s salt[SALTSIZE];
     static I8s saltset[]=
         "./0123456789ABCDEFGHIJKLMNOPQRTSUVWXYZabcdefghijklmnopqrstuvwxyz";
-#else
-    I32s i;
-#endif /* unix */
 
-#ifdef unix
     if(!insalt)
     {   srand(time(NULL));
         salt[0]=saltset[rand()%(sizeof(saltset)-1)];
@@ -300,9 +270,4 @@ I8s *input, *insalt, *output;
     else
         strcpy((char *)(&(salt[0])), (const char *)insalt);
     strcpy((char *)output, crypt((const char *)input, (const char *)&(salt[0])));
-#else
-    for(i=0;i<(int)(strlen((const char *)(&(input[0]))));i++)
-        output[i]=(I8s)(((I32s)input[i])+((I32s)(insalt[i]%10)));
-    output[i]='\0';
-#endif
 }

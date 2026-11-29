@@ -18,10 +18,6 @@
 #include "tbgl.h"
 #endif /* BGL */
 
-#ifdef LUNA
-#define SEEK_SET   0
-#define SEEK_END   2
-#endif
 
 I8s corefile[120];
 
@@ -975,37 +971,6 @@ I32s alterflag, MonReq, buflen;
 #endif /* NET */
         break;
     case 'H':
-#ifdef __MWERKS__
-#ifdef NET
-        fldnam="MacHost";
-        if (!strncmp((const char *)data,
-            (const char *)fldnam, strlen(fldnam)))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)fldnam);
-                tsprintf((char *)(&((vqu.value)[0])), "%s", MacHost);
-            }
-            else if (alterflag)
-            {   if (alterflag == 2)
-                {   fldwdth=(sizeof(MacHost)<buflen)?
-                        sizeof(MacHost):buflen;
-                    tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
-                        fldnam, "%", fldwdth, "s");
-                    sscanf((const char *)data,
-                        (const char *)(&(fmtbuf[0])), MacHost);
-                }
-                else
-                {   rtncode=0;
-                    break;
-                }
-            }
-            vqu.type = 's';
-            vqu.s = MacHost;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
-#endif /* __MWERKS__ */
         break;
     case 'L':
         if (!strncmp((const char *)data, (const char *)"LazyTol", 7))
@@ -2271,30 +2236,6 @@ I32s alterflag, MonReq, buflen;
             break;
         }
 #endif /* NET */
-#ifdef __MWERKS__
-#ifdef NET
-        fldnam="MacSite";
-        if (!strncmp((char *)data, fldna(char *)m, strlen(fldnam)))
-        {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)fldnam);
-                tsprintf((char *)(&((vqu.value)[0])), "%s", MacSite);
-            }
-            else if (alterflag)
-            {   fldwdth=(sizeof(MacSite)<buflen)?
-                    sizeof(MacSite):buflen;
-                tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
-                    fldnam, "%", fldwdth, "s");
-                sscanf((const char *)data,
-                    (const char *)(&(fmtbuf[0])), MacSite);
-            }
-            vqu.type = 's';
-            vqu.s = MacSite;
-            rtncode=1;
-            break;
-        }
-#endif /* NET */
-#endif /* __MWERKS__ */
         break;
     case 'T':
         if (!strncmp((char *)data, (char *)"ThreadAnalysis", 14))
@@ -2714,9 +2655,6 @@ void tieinitvar()
     HistSortOrder=0;
     BrkupCou=1;
 
-#ifdef __TURBOC__
-    _stklen = 32767;
-#endif /* __TURBOC__ */
 
 #ifdef MICRO
     MC_step = -1L;
@@ -2769,32 +2707,16 @@ void GetSoup(argc, argv)
 {   FILE *inf;
     I32s AlocGenInList=0, AlocGenInBuf=0, feofrtn, lrandval, svNumCells;
     I32u i;
-#ifdef _WIN32
-#ifdef NET
-    int gethostnameSTAT, gethostnameERRORTIE;
-#endif /* NET */
-#if defined(NET)||defined(BGL)||defined(TIEAUDIO)
-    WORD wVersionRequested;
-    WSADATA WSAData;
-#endif /* defined(NET)||defined(BGL) */
-#endif /* _WIN32 */
 
 #ifdef NET
     FILE *fp;
     struct hostent *LocalHost;
     struct in_addr LocalHostAddr;
-#ifdef __MWERKS__
-    char tmpbuf1[64], tmpbuf2[48];
-    char addrstr[100];
-    struct hostent *thisHost;
-    struct in_addr addr;
-#else /* __MWERKS__ */
     I8s tmpbuf1[39], tmpbuf2[39];
 #ifndef BGL
     I32s QLEN = 5;
     I8s MonPortStr[7];
 #endif /* BGL */
-#endif /* __MWERKS__ */
     I8s LocalPortStr[7];
 #endif /* NET */
 #ifdef SIGBLOCK       
@@ -2808,20 +2730,12 @@ void GetSoup(argc, argv)
     TieSignal(SIGALRM, SIG_IGN);
 #endif /* SIGBLOCK */
 
-#ifdef __TURBOC__
-    timezone = (I32s) 5L *60L * 60L;
-#endif /* __TURBOC__ */
 
 #ifdef SIGBLOCK
-#ifdef unix
     TieSignal(SIGINT, T_sig_int);
     TieSignal(SIGUSR1, SIG_IGN);
     TieSignal(SIGUSR2, SIG_IGN);
     TieSignal(SIGHUP, SIG_IGN);
-#endif /* unix */
-#ifdef DECVAX
-    TieSignal(SIGINT, T_sig_int);
-#endif /* DECVAX */
 #endif /* SIGBLOCK */
 
     if (argc > 1)
@@ -2829,11 +2743,7 @@ void GetSoup(argc, argv)
     }
     else
     {
-#ifdef IBM3090
-        tsprintf((char *)(&(soup_fn[0])), "soup_in.io.d");
-#else /* IBM3090 */
         tsprintf((char *)(&(soup_fn[0])), "soup_in");
-#endif /* IBM3090 */
     }
     inf = tfopen((I8s *)(&(soup_fn[0])), (I8s *)"r");
     if (inf == NULL)
@@ -2870,9 +2780,6 @@ void GetSoup(argc, argv)
             break;
     }
 
-#ifdef _WIN32
-    Win32Startup();
-#endif /* _WIN32 */
 
     Speed=(MinSpeed<ARBLRGSPEED)?ARBLRGSPEED:MinSpeed;
     tsprintf((char *)(&(Fbuf[0])), "%s%s", GenebankPath, "instrec");
@@ -2967,10 +2874,6 @@ void GetSoup(argc, argv)
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
     tsprintf((char *)(&(Fbuf[0])), "sizeof(MemFr) = %d\n", sizeof(MemFr));
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-#if (defined __TURBOC__) && (!defined __GUI__)
-    tsprintf((char *)(&(Fbuf[0])), "coreleft = %lu\n",  coreleft());
-    FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* (defined __TURBOC__) && (!defined __GUI__) */
     if (new_soup)
     {   if (!SoupSize)
             SoupSize=MinSoupSize+((I32s)                  
@@ -3003,12 +2906,6 @@ void GetSoup(argc, argv)
             MaxFreeBlocks * sizeof(MemFr));
         FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
 
-#if (defined __TURBOC__) && (!defined __GUI__)
-        tsprintf((char *)(&(Fbuf[0])),
-            "coreleft = %u  tsetup (soup, cells, FreeMemry)\n",
-            coreleft());
-        FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* (defined __TURBOC__) && (!defined __GUI__) */
         if (!soup || !cells || !FreeMemry)
             FEError(-1910, EXIT, WRITE,
                 "Tierra GetSoup() setup malloc error, exiting\n");
@@ -3027,13 +2924,6 @@ void GetSoup(argc, argv)
         DivSameSiz = 1;
 
 #if defined(NET)||defined(BGL)||defined(TIEAUDIO)
-#ifdef _WIN32
-    wVersionRequested=0x0101;
-    if(WSAStartup(wVersionRequested, &WSAData))
-    {   tsprintf((char *)(&(Fbuf[0])), "Winsock initialization failure\n");
-        FEError(-1917, EXIT, WRITE, (char *)(&(Fbuf[0])));
-    }
-#endif /* _WIN32 */
 #endif /* defined(NET)||defined(BGL) */
 
 #ifdef TIEAUDIO
@@ -3076,50 +2966,10 @@ void GetSoup(argc, argv)
     /* get a LocalHostName */
     memset(tmpbuf1, 0, sizeof(tmpbuf1));
     memset(tmpbuf2, 0, sizeof(tmpbuf2));
-#ifdef _WIN32
-    gethostnameSTAT = tgethostname(tmpbuf1, sizeof(tmpbuf1));
-    if (gethostnameSTAT)
-    {   switch (gethostnameERRORTIE = WSAGetLastError())
-        {   case WSAEFAULT:
-            tfprintf(stderr,
-            "gethostname: WSAEFAULT  The namelen parameter is too small\n");
-            break;
-        case WSANOTINITIALISED:
-            tfprintf(stderr,
-"gethostname: WSANOTINITIALISED A successful WSAStartup() must occur before using this API.\n");
-            break;
-        case WSAENETDOWN:
-            tfprintf(stderr,
-"gethostname: WSAENETDOWN The Windows Sockets implementation has detected that the network subsystem has failed.\n");
-            break;
-        case WSAEINPROGRESS:
-            tfprintf(stderr,
-"gethostname: WSAEINPROGRESS    A blocking Windows Sockets operation is in progress.\n");
-            break;
-        default:
-            tfprintf(stderr, "gethostname: Mystery Error.\n");
-        }
-    }
-#else /* _WIN32 */
     tgethostname(tmpbuf1, sizeof(tmpbuf1));
-#endif /* _WIN32 */
-#ifndef AMIGA
-#ifndef _WIN32
-#ifndef DECVAX
     getdomainname((char *)(&(tmpbuf2[0])), sizeof(tmpbuf2));
-#endif /* DECVAX */
-#endif /* _WIN32 */
-#endif /* AMIGA */
-#ifdef __MWERKS__
-    tsprintf(LocalHostName, "%s", tmpbuf1);
-#else /* __MWERKS__ */
-#ifdef _WIN32
-    tsprintf(LocalHostName, "%s", tmpbuf1);
-#else /* _WIN32 */
     memset((char *)(&(LocalHostName[0])), 0, sizeof(LocalHostName));
     tsprintf((char *)(&(LocalHostName[0])), "%s.%s", tmpbuf1, tmpbuf2);
-#endif /* _WIN32 */
-#endif /* __MWERKS__ */
 
     tsprintf((char *)(&(Fbuf[0])), "LocalHostName = %s\n", LocalHostName);
     FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
@@ -3134,22 +2984,13 @@ void GetSoup(argc, argv)
         (LocalHost->h_addr_list), (I32s)(LocalHost->h_length));
     LocalNetAddr.node = LocalHostAddr.s_addr;
     LocalNetAddr.portnb = htons(LocalPort);
-#ifndef __MWERKS__
-#ifndef _WIN32
-#ifdef AMIGA
-    Nfds = getdtablesize();
-#else /* AMIGA */
     Nfds = open_max();
-#endif /* AMIGA */
-#endif /* _WIN32  */
-#endif /* __MWERKS__ */
     TieCommOnOffLine(OnLineStat, 1);
     TieCommChgSubNet(0, 1, new_soup, 0);
     tsprintf((char *)(&(LocalPortStr[0])), "%hu", LocalPort);
     tsprintf((char *)(&(Fbuf[0])), "LocalPort=%hu\n", LocalPort);
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
 #ifndef BGL
-#ifndef __MWERKS__
     tsprintf(MonPortStr, "%hu", MonPort);
     MonSockUDP = (I32s)passiveUDP(MonPortStr);
     tsprintf((char *)(&(Fbuf[0])), "MonSockUDP = %d\n", MonSockUDP);
@@ -3157,20 +2998,12 @@ void GetSoup(argc, argv)
     MonSockTCP = (I32s)passiveTCP(MonPortStr, QLEN);
     tsprintf((char *)(&(Fbuf[0])), "MonSockTCP = %d\n", MonSockTCP);
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* __MWERKS__ */
 #endif /* BGL */
     FD_ZERO(&Afds);
     FD_ZERO(&Wfds);
     FD_ZERO(&Efds);
-#ifndef __MWERKS__
     FD_SET(MonSockUDP, &Afds);
     FD_SET(MonSockTCP, &Afds);
-#ifndef _WIN32  /* the Nfds parameter of the select() function
-                   is igonored in the Winsock implementation, and
-                   is only included in the arg list for compatiblity.
-                   This is a good thing since Win doesn't have the
-                   <sysent.h> library containing getdtablesize() */
-#endif /* _WIN32  */
     {   I32s ifd;
         for (ifd = 0; ifd < MAX_MONS; ifd++)
         {   MonSockTCP_ID[ifd].fd = -1;
@@ -3178,7 +3011,6 @@ void GetSoup(argc, argv)
         }
     }
     MonTCPNid = 0;
-#endif /* __MWERKS__ */
 
 #endif /* NET */
 
@@ -3192,21 +3024,9 @@ void GetSoup(argc, argv)
 #endif /* NET */
 #endif /* SIGBLOCK */
 
-#ifndef __MWERKS__
-#ifndef AMIGA
-#ifdef _WIN32
-    if(!SetPriorityClass(GetCurrentProcess(),
-        (TierraNice)?IDLE_PRIORITY_CLASS:NORMAL_PRIORITY_CLASS))
-    {   tsprintf((char *)(&(Fbuf[0])), "SetPriorityClass failed");
-        FEError(-1923, EXIT, WRITE, (char *)(&(Fbuf[0])));
-    }
-#else /* _WIN32 */
     nice(TierraNice);
-#endif /* _WIN32 */
-#endif /* AMIGA */
     tsprintf((char *)(&(Fbuf[0])), "TierraNice = %d\n", TierraNice);
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-#endif /* __MWERKS__ */
 
     tsprintf((char *)(&(Fbuf[0])),"tsetup: soup gotten\n");
     FEPrintf(MSG_X, PLN_Y, 0, 0, &(Fbuf[0]));
@@ -3235,32 +3055,9 @@ void GetSoup(argc, argv)
     TBglTierraSet();
 #endif /* BGL */
 
-#ifndef __GUI__
 
 /* added to GetSoup from old tierra.c */
-#ifdef __TURBOC__
-#if FRONTEND == STDIO
-    ctrlbrk(T_sig_int);
-#endif /* FRONTEND == STDIO */
-#if FRONTEND == BASIC
-    CtrBufStr(&(Fbuf[0]),COLS,"Press Any Key for menu ...");
-    FEPrintf(HLP_X, HLP_Y, 1, 0, &(Fbuf[0]));
-#endif /* FRONTEND == BASIC */
-#endif /* __TURBOC__ */
 
-#else /* __GUI__ */
-}               /* end GetSoup for __GUI__ */
-
-/*
- * n a m e
- *
- * description
- *
- * Returns:
- */
-void EndGetSoup()
-{
-#endif /* __GUI__ */
 
     if (GeneBnker)
         VerifyGB(1,1);
@@ -3269,7 +3066,6 @@ void EndGetSoup()
         MemStatReport();
 #endif /* MEM_PROF */
 
-#ifndef __GUI__
     FEClrmsg(MSG_Y,
         ((OPSYS == BCDOS) || (OPSYS == DJGPPDOS) ||
             ((OPSYS == AMIGADOS) && (FRONTEND == BASIC))
@@ -3278,11 +3074,6 @@ void EndGetSoup()
             :(I8s *)
 "                    Press Interrupt Key for Menu ...                          "
         ));
-#else /* __GUI__ */
-    FEClrmsg(MSG_Y,
-"                     Use Menu for Mode Selection ...                          "
-        );
-#endif /* __GUI__ */
 
 #if ((INTERFACE == BASICC)&&(defined(TSysV)))||(INTERFACE == BASICA)
     tnodelay(FALSE);
@@ -3709,11 +3500,7 @@ void GetOldSoup(inf)
 #ifdef NETMON
     strcpy(Buff, "outfile_core");
 #endif /* NETMON */
-#ifdef IBM3090
-    strcpy(Buff, "core_out.io.d");
-#else
     strcpy((char *)(&(Buff[0])), (const char *)"core_out");
-#endif
 #ifdef NETMON
     strcpy(Buff, "core_out_net");
 #endif /* NETMON */
@@ -3727,18 +3514,11 @@ void GetOldSoup(inf)
 
     if (DiskOut)
     {
-#ifdef IBM3090
-        if (BrkupSiz)
-            tsprintf(Buff, "break.%d.d", BrkupCou);
-        else
-            tsprintf(Buff, "tierra.run");
-#else
         if (BrkupSiz)
             tsprintf((char *)(&(Buff[0])),
                 "%sbreak.%d", GenebankPath, BrkupCou);
         else
             tsprintf((char *)(&(Buff[0])), "%stierra.run", GenebankPath);
-#endif
         if ((oufr = tfopen(Buff, (I8s *)"r+"))== NULL)
         {   oufr = tfopen(Buff, (I8s *)"w");
             if (oufr == NULL)
@@ -3799,11 +3579,7 @@ void WriteSoup(close_disk)
         SavGeneBank();
     new_soup = 0;
 
-#ifdef IBM3090
-    tsprintf((char *)(&(soupoutf[0])), "soup_out.io.d");
-#else
     tsprintf((char *)(&(soupoutf[0])), "%ssoup_out", GenebankPath);
-#endif /* IBM3090 */
 
     tp = (I32s) tietime(NULL);
     ouf = tfopen(soupoutf, (I8s *)"w");
@@ -3825,11 +3601,6 @@ void WriteSoup(close_disk)
     tfprintf(ouf, "GeneBnker = %d\n", GeneBnker);
     tfprintf(ouf, "DeconstructOn = %d\n", DeconstructOn);
     tfprintf(ouf, "GenebankPath = %s\n", GenebankPath);
-#ifdef __MWERKS__
-#ifdef NET
-    tfprintf(ouf, "MacHost = %s\n", MacHost);
-#endif /* NET */
-#endif /* __MWERKS__ */
     tfprintf(ouf, "hangup = %d\n", hangup);
     tfprintf(ouf, "MaxFreeBlocks = %d\n", MaxFreeBlocks);
     tfprintf(ouf, "SaveFreq = %d\n", SaveFreq);
@@ -4122,11 +3893,7 @@ void SavDynMem()
     CellInd cind[3];
     Pcells cw;                  /* cell to be written */
 
-#ifdef IBM3090
-    strcpy((char *)(&(corefile[0])), "core_out.io.d");
-#else /* IBM3090 */
     tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
-#endif /* IBM3090 */
 
     ouf = tfopen((I8s *)(&(corefile[0])), (I8s *)"wb");
     if (ouf == NULL)
@@ -4202,11 +3969,7 @@ void ReadDynMem()
     Pcells cr;                  /* cell to be read */
     CalLvlIntByIDArr calvlintrvlkupid;
 
-#ifdef IBM3090
-    strcpy((char *)(&(corefile[0])), "core_out.io.d");
-#else /* IBM3090 */
     tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
-#endif /* IBM3090 */
 
     inf = tfopen((I8s *)(&(corefile[0])), (I8s *)"rb");
     if (inf == NULL)
@@ -4690,13 +4453,5 @@ void FreeDynMem()
     }
 }
 
-#ifdef _WIN32
-void Win32Startup()
-{   if(HookInstall())
-    {   tsprintf((char *)(&(Fbuf[0])), "hook install failed");
-        FEError(-1913, EXIT, WRITE, (char *)(&(Fbuf[0])));
-    }
-}
-#endif /* _WIN32 */
 
 #endif /* CLSTRSRVR */

@@ -13,10 +13,6 @@
 
 #include "license.h"
 
-#ifdef DECVAX
-#include <unixio.h>
-#include <stat.h>
-#endif /* DECVAX */
 
 extern int main P_((int argc, char *argv[]));
 
@@ -381,10 +377,6 @@ extern void MigrDeathMesg          P_((Pcells  cr));
 extern void MigrToolTerminateMesg P_((Pcells cr, MigrStatus status));
 #endif /* BGL */
 
-#ifdef __MWERKS__
-extern int getdomainname P_((char *domainName, int maxLength));
-extern int gettimeofday P_((struct timeval * time, struct timezone * zone));
-#endif /* __MWERKS__ */
 
 #endif /* NET */
 
@@ -392,42 +384,13 @@ extern int gettimeofday P_((struct timeval * time, struct timezone * zone));
 extern void GoBglComm P_((void));
 #endif /* defined(NET)||defined(BGL) */
 
-#ifdef AMIGA
-int __stat(const char *, struct stat *);
-#if FRONTEND == BASIC
-int kbhit P_((void));
-#endif /* FRONTEND == BASIC */
-#if FRONTEND == STDIO
-void chkabort P_((void));
-#endif /* FRONTEND == STDIO */
-void sleep P_((unsigned int delay));
-#ifdef NET
-int gettimeofday P_((struct timeval *time, struct timezone *zone));
-#endif /* NET */
-#endif /* AMIGA */
 
 #if FRONTEND != STDIO || defined(BGL)
 extern void query_spec_d P_((I32s size, I32s lbl));
 #endif /* FRONTEND != STDIO || defined(BGL) */
 
-#ifdef __MWERKS__
-extern int cmdline P_((char *app, char ***));
-#endif /* __MWERKS__ */
 
-#ifdef __TURBOC__
-extern I8s KeyHit P_((void));
-#ifdef SIGBLOCK
-#if FRONTEND == STDIO
-extern int T_sig_int P_((void));
-#endif /* FRONTEND == STDIO */
-#endif /* SIGBLOCK */
-#endif /* __TURBOC__ */
 
-#ifdef DECVAX
-#ifdef SIGBLOCK
-extern void T_sig_int P_((int));
-#endif /* SIGBLOCK */
-#endif /* DECVAX */
 
 #if OPSYS == MACTIE
 extern int FEProcessEvent(void);
@@ -520,12 +483,6 @@ extern void trde P_((void));
 extern void ptrack P_((void));
 #endif /* PLOIDY > 1 */
 
-#ifdef _WIN32
-extern int close P_((int));
-extern __declspec(dllimport) int  HookInstall(void);
-extern __declspec(dllimport) void HookUnInstall(void);
-extern void Win32Startup P_((void));
-#endif /* _WIN32 */
 
 #ifdef MEM_CHECKER
 extern int chkr_stub_getdomainname P_((char *name, size_t len))
@@ -584,26 +541,7 @@ extern int getchksum P_((I8u *buf,I32u buflen));
 extern void setchksum P_((I8u *buf,I32u buflen));
 #endif /* defined(MSGCHKSUM)||(defined(PKTCHKSUM)&&(NETTYPE == UDPASM)) */
 
-#ifdef __TURBOC__
-#if FRONTEND == STDIO
-extern int TieSigIO P_((void));
-#endif /* FRONTEND == STDIO */
-#endif /* __TURBOC__ */
-#ifdef __MWERKS__
-extern void TieSigIO P_((I32s sig));
-#endif /* __MWERKS__ */
-#ifdef unix
 extern void TieSigIO P_((int sig));
-#endif /* unix */
-#ifdef DECVAX
-extern void TieSigIO P_((int));
-#endif /* DECVAX */
-#ifdef _WIN32
-extern void TieSigIO P_((I32s sig));
-#endif /* _WIN32 */
-#ifdef AMIGA
-extern void TieSigIO P_((int sig));
-#endif /* AMIGA */
 
 #endif /* TIERRA */
 
@@ -641,10 +579,6 @@ void TierraExit P_((int status));
 void tusleep P_((unsigned long usec));
 void tsleep P_((unsigned long sec));
 
-#ifdef _WIN32
-extern I8s KeyHit P_((void));
-void usleep P_((unsigned long usec));
-#endif /* _WIN32 */
 
 #ifdef NET
 extern void GetIPMap P_((FILE * fp, I32s  whichmap));
@@ -681,8 +615,6 @@ extern bool_t txdr_datpkt P_((XDR *xdrs, datpkt *objp));
 extern bool_t txdr_pkthdr P_((XDR *xdrs, pkthdr *objp));
 #endif /* NETTYPE == UDPASM */
 
-#ifdef _WIN32
-#endif /* _WIN32 */
 
 #endif /* NET */
 
@@ -831,7 +763,6 @@ extern struct hostent *tgethostbyname P_((I8s *name));
 #endif /* defined(NET)||defined(BGL_CLNT)||
           defined(BGL)||defined(TIEAUDIO) */
 
-#ifdef unix
 #ifdef SIGBLOCK
 extern void T_sig_int P_((int sig));
 extern void T_sig_read P_((int sig));
@@ -851,7 +782,6 @@ extern void TieSignal P_((I32s sigval, void (*sighndl)(int)));
 extern __sighandler_t QrySignalHndlr P_((I32s sigval));
 #endif /* QRYSIGNALHNDLR */
 #endif /* SIGBLOCK */
-#endif /* unix */
 
 #endif /* defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR) */
 

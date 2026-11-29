@@ -12,27 +12,9 @@
 #define GAP1    2
 
 #ifndef P_
-#if defined(DJGPP)||defined(AMIGA)|| \
-    defined(DECVAX)||defined(__MWERKS__)|| \
-    defined(__TURBOC__)||defined(_WIN32)
-#define ANSI
-#else
-#ifdef MSDOS
-#ifndef DJGPP
-#define ANSI
-#endif /* DJGPP */
-#else /* MSDOS */
-#ifdef unix
 #ifdef __GNUC__
 #define ANSI
-#else
-#ifdef __sgi
-#define ANSI
-#endif /* __sgi*/
 #endif /* __GNUC__ */
-#endif /* unix */
-#endif /* MSDOS */
-#endif
 #ifdef ANSI     /* ANSI prototyping */
 #define P_(A) A
 #else /* non-ANSI prototyping */

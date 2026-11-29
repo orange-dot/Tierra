@@ -2910,38 +2910,6 @@ void CheckCells()
     cells[NumCelAr - 1] = (Pcells) tcalloc(CelArSiz, sizeof(TCell), 1901);
 
 #ifdef ERRORTIE
-#ifdef __TURBOC__
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    if(!HistoInEffect())
-    {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-        tsprintf((char *)(&(Fbuf[0])),
-            "%s new CellsSize = %d\n", Buff, CellsSize);
-        FEPrintf(MSG_X, MSG_Y + 1, 0, 0, (char *)(&(Buff[0])));
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-#ifndef __GUI__
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    if(!HistoInEffect())
-    {
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-        tsprintf((char *)(&(Fbuf[0])),
-            "coreleft = %u  divide (cells)\n", coreleft());
-        FEPrintf(MSG_X, MSG_Y + 2, 0, 0, (char *)(&(Fbuf[0])));
-#ifdef TIERRA
-#if FRONTEND == BASIC
-    }
-#endif /* FRONTEND == BASIC */
-#endif /* TIERRA */
-#endif /* __GUI__ */
-#else /* __TURBOC__ */
 #ifdef TIERRA
 #if FRONTEND == BASIC
     if(!HistoInEffect())
@@ -2956,7 +2924,6 @@ void CheckCells()
     }
 #endif /* FRONTEND == BASIC */
 #endif /* TIERRA */
-#endif /* __TURBOC__ */
 #endif /* ERRORTIE */
 
     for (j = 0; j < CelArSiz; j++)

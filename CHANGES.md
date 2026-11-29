@@ -8,6 +8,7 @@ Credits are listed in `Tierra.doc` and `tierra/license.h`.
 
 The Tierra license requires every change to be documented. Simulator source
 files (`*.c`, `*.h`) are unchanged unless an entry below says otherwise.
+Phase 1 entries change them (see "Scope cut").
 
 ## Build (fedora-build branch)
 
@@ -36,6 +37,9 @@ files (`*.c`, `*.h`) are unchanged unless an entry below says otherwise.
   `tools/ref-hash` and `tools/ref-capture` run, hash and record the
   reference. `ref/H1/` holds the reference of host H1: a manifest and
   hashes per case.
+- `tools/cpp-snapshot` preprocesses every translation unit of a
+  configured tree with its program's flags. Two identical snapshots show
+  that a change removed only code that no build compiles.
 - `tools/compare-ref` is the gate. It runs cases with a given binary and
   reports `IDENTICAL` or the first difference.
 - `tools/compare-resume` and `ref/resume.tsv` are the resume gate (GR).
@@ -46,6 +50,45 @@ files (`*.c`, `*.h`) are unchanged unless an entry below says otherwise.
 - `.gitattributes` keeps LF line endings for genomes, opcode maps, soup
   files and the reference files, so that their hashes hold on Windows
   checkouts too.
+
+## Scope cut (Phase 1)
+
+Every step below leaves evolution unchanged: `tools/compare-ref --all`
+reports `IDENTICAL` for all reference cases after each commit.
+
+- **Step 1, other platforms.**
+  - Removed `msvcc/` (Visual C++ 6 project files), `tierra/tiewinlib.c`
+    (Windows library) and the Mac soup files `tierra/si0-mac` and
+    `tierra/si0-mac-net`.
+  - Removed the preprocessor branches for other platforms from the 44
+    source and header files that the Linux build compiles:
+    - Windows: `_WIN32`, `__WIN32__`, `__GUI__`, `__CONSOLE__`,
+      `__FLAT__`;
+    - Mac: `__MWERKS__`, `THINK_C`;
+    - Amiga: `AMIGA`, `amiga`;
+    - VMS: `DECVAX`, `__vax__`;
+    - DOS: `__TURBOC__`, `DJGPP`, `__WATCOMC__`, `MSDOS`;
+    - IBM 3090: `IBM3090`;
+    - other Unix systems: `__TRS6000__`, `__SOLARIS2__`, `__sgi`,
+      `__mips__`, `__sparc__`, `__m68k__`, `LUNA`.
+
+    Branches on `unix` and `__linux__` are now unconditional.
+  - **Method.**
+    - The branches were removed mechanically with `unifdef` 2.12.
+    - By hand: an empty `#ifndef _WIN32` block in `tsetup.c`, and nine
+      mixed conditions. In those, the platform part was dropped, as in
+      `defined(MEM_CHECKER)||defined(_WIN32)`, which became
+      `MEM_CHECKER`.
+  - **Untouched files.**
+    - `license.h` and the rpcgen outputs (`genebank.h`,
+      `genebank_xdr.c`, `tiexdrcom.h`, `tiexdrcom_xdr.c`).
+    - The files that the Linux build does not compile:
+      - the network code and the bundled XDR, which go in steps 2 and 4;
+      - the audio client and Pure Data bridge (`tieaudcl.c`,
+        `tie2pd.c`), which are modernized with D3.
+  - **Check.** `tools/cpp-snapshot` preprocesses every translation unit
+    with each program's own flags: 57 units in 9 programs. The output
+    before and after is identical.
 
 ## Data
 

@@ -5,17 +5,11 @@
 #include "license.h"
 #include "tierra.h"
 
-#ifdef __GUI__
-#define WEXTERN_H
-#endif /* __GUI__ */
 #include "globals.h"
 #if INTERFACE == BASICD
 #include <gppconio.h>
 #endif /* INTERFACE == BASICD */
 
-#ifdef __GUI__
-#include "wntierra.h"
-#endif /* __GUI__ */
 
 #ifdef BGL
 #include "tbgl.h"
@@ -345,11 +339,6 @@ void GoMicroToggle()
     GoBrkClr();
     if (MC_step == -1L)
     {   MC_step = 0L;
-#ifdef __GUI__
-        CtrBufStr(&(Fbuf[0]),COLS,
-            "Click Mouse to Switch Mode");
-        FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-#endif /* __GUI__ */
     }
     else if (MC_step == 0L)
         MC_step = 1L;
@@ -567,9 +556,6 @@ void Micro_Spy(cp)
     I8s cc;
     I32s MicroSpyLoop;
     I32s dbgentry;
-#ifdef __GUI__
-    DWORD tick;
-#endif /* __GUI__ */
 
     tlog = TierraLog;
     TierraLog = 0;    /*note: file not closed, we just wont scream at it */
@@ -614,11 +600,7 @@ void Micro_Spy(cp)
             {   FEBanner();
                 FEStats();
                 tsprintf((char *)(&(Fbuf[0])),
-#ifdef __GUI__
-                    "%s  %s  Click-Mode Switch  n-Next step",
-#else /* __GUI__ */
                     "%s  %s  r-Rpt Brk  q-Main d-displ a-disasm",
-#endif /* __GUI__ */
                     (BrkTrapCondBuf.curbrkdat.MicroSlice) ?
                     "t-Untrk cell" : "T-Trk cell",
                     (BrkTrapCondBuf.curbrkdat.MicroCpuI>=0) ?
@@ -627,23 +609,11 @@ void Micro_Spy(cp)
 #if FRONTEND == STDIO
                 tfprintf(stdout, "\n");
 #endif /* FRONTEND == STDIO */
-#ifdef __GUI__
-                while ((cc = FEGetch(HLP_X + strlen(
-                    (const char *)(&(Fbuf[0]))), HLP_Y)) == ' ')
-                    ;
-                if (cc == 'z')
-                {   GoMicroToggle();  /* turn off microSpy on mouse click */
-                    CtrBufStr(&(Fbuf[0]),COLS,
-                        "Use Menu for Mode Selection");
-                    FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-                }
-#else /* __GUI__ */
                 cc = (I8s)FEGetch(HLP_X + strlen(
                     (char *)(&(Fbuf[0]))), HLP_Y);
                 if (cc == 'q')
                 {   FEMenu();
                 }
-#endif /* __GUI__ */
                 switch (cc)
                 {   case 'T':  /* track cell */
                         GoBrkClr();
@@ -672,14 +642,12 @@ void Micro_Spy(cp)
                         if(BrkTrapCondBuf.savbrkdat.BrkSet)
                             MicroSpyLoop = 0;
                         break;
-#ifndef __GUI__
                     case 'd':  /* debugger display */
                         DbgDisplCtrl(cp);
                         break;
                     case 'a':  /* disassembly menu */
                         DisasmMenu(cp);
                         break;
-#endif /* __GUI__ */
                     default:
                         MicroSpyLoop = 0;
                         break;
@@ -687,29 +655,15 @@ void Micro_Spy(cp)
             }
             else if(MC_step==0)
             {
-#ifndef __GUI__
                 if (KEYHIT()){
                     FEMenu();
                     MicroSpyLoop = 0;
                 }
                 else
                 {
-#ifdef _WIN32
-                    Sleep(1000);
-#else /* _WIN32 */
                     sleep(1);
-#endif /* _WIN32 */
                     MicroSpyLoop = 0;
                 }
-#else /* __GUI__ */
-                if ((cc = FEGetch(HLP_X + strlen(
-                    (char *)(&(Fbuf[0]))), HLP_Y)) != ' ')
-                    GoMicroToggle();  /* go to keypress mode */
-                else
-                {   tick = GetTickCount();
-                    while (GetTickCount() - tick < 1000);
-                }
-#endif /* __GUI__ */
 
             }
         }
@@ -1757,7 +1711,6 @@ double CalcAvgPopSizRng()
  *
  * Returns:
  */
-#ifndef __GUI__
 /*
  * DbgDisplCtrl - debugger display control
  *                scroll up/down 1 line
@@ -1865,7 +1818,6 @@ void DbgDisplCtrl(cp)
         }
     }
 }
-#endif /* __GUI__ */
 
 /*
  * CmpEvents - compare two Event structures

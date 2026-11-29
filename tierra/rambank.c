@@ -702,13 +702,8 @@ I32s IsInGenBank(cd, hash, flags, lsl)
             return -1;
     }
 
-#ifdef IBM3090
-    tsprintf((char *)(&(Buff[0])),
-        (char *)"%.4d.gen.d", si);
-#else
     tsprintf((char *)(&(Buff[0])),
         (char *)"%s%.4d.gen",GenebankPath, si);
-#endif
 
     if((afp=tfopen(Buff, (I8s *)"rb"))!=0)
     {   head=read_head(afp);
@@ -919,11 +914,7 @@ GList *gq_read(si, gi)
     if(!TNULL(p))
         return p;
     tsprintf((char *)(&(Buff[0])),
-#ifdef IBM3090
-        "%.4d.%s.d",
-#else
         "%s%.4d.%s", GenebankPath,
-#endif
         si, (((I32u)((unsigned long)p))==(I32u)1)?"gen":"mem");
     if (!(fp = open_ar(Buff, si, 0)))
     {   tsprintf((char *)(&(Fbuf[0])),

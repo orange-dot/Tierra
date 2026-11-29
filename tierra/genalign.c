@@ -10,10 +10,6 @@
 #include "globals.h"
 #undef   EXTERN
 #include "soup_in.h"
-#ifdef _WIN32
-#include <io.h>
-#include <fcntl.h>
-#endif /* _WIN32 */
 #include "stralign.h"
 
 typedef struct
@@ -125,9 +121,6 @@ char **argv;
     FILE *ofp;
     char ofn[MAXOFNLEN],tmpn[MAXOFNLEN],*gendir;
 
-#ifdef _WIN32
-    srand(time(NULL));
-#endif /* _WIN32 */
 
     XDRBufMaxSize=XDRBUFMAXSIZE;
 
@@ -693,27 +686,13 @@ char *filnam,*prgnam;
 {   FILE *filptr=NULL;
     int fd;
 
-#ifdef _WIN32
-    for(;;)
-    {   sprintf(filnam,"%s.%d\n",rand());
-        if((fd=open(filnam,_O_WRONLY|_O_CREAT|_O_EXCL))>=0)
-#else /* _WIN32 */
         sprintf(filnam,"%s.XXXXXX",prgnam);
         if((fd=mkstemp(filnam))>=0)
-#endif /* _WIN32 */
         {   if(!(filptr=fdopen(fd,"w")))
             {   close(fd);
                 unlink(filnam);
             }
-#ifdef _WIN32
-            break;
-#endif /* _WIN32 */
         }
-#ifdef _WIN32
-        else if(errno!=EEXIST)
-            break;
-    }
-#endif /* _WIN32 */
     return filptr;
 }
 

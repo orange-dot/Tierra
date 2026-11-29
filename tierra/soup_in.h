@@ -120,11 +120,7 @@ Event DistNext = {0,0};   /* time of next disturbance */
 I32s M_tvWait_sec = 25;    /* time out for select in OV mode (sec.) */
 I32s M_OV_threshold = 100; /* Threshold for time out in OV mode */
 
-#ifdef __MWERKS__
-I8s GenebankPath[80] = ":gb:";  /* path for genebanker output */
-#else /* __MWERKS__ */
 I8s GenebankPath[80] = "gb/";   /* path for genebanker output */
-#endif /* __MWERKS__ */
 
 #ifdef NET
 I32s BklogProcFreq=3; /* message backlog processing frequency */
@@ -171,18 +167,9 @@ I32s AutoRemIPMap = 0; /* automatically remove inactive or offline nodes */
                        /* from IPMap array ?  0=no, 1=yes */
 double MinSubNetApoRat = 0.25; /* < MinSubNetApoRat, no subnet contamination */
 
-#ifndef DECVAX
 I8s map_fnC[40] = "MapFileC"; /* mapfile for Internet, local cluster */
 I8s map_fnS[40] = "MapFileS"; /* mapfile for Internet, cluster servers */
-#else /* DECVAX */
-I8s map_fnC[40] = "MapFileC."; /* mapfile for Internet, local cluster */
-I8s map_fnS[40] = "MapFileS."; /* mapfile for Internet, cluster servers */
-#endif /* DECVAX */
 
-#ifdef __MWERKS__
-I8s MacHost[80] = "nohost";  /* word used to define host on macintosh */
-I8s MacSite[80] = "nosite";  /* word used to define site on macintosh */
-#endif /* __MWERKS__ */
 
 #if NETTYPE == UDP || NETTYPE == UDPASM
 I32s TieMTU=1500;      /* default Tierra MTU */

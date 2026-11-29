@@ -28,18 +28,10 @@ static void SendToClient(buf,buflen)
 void *buf;
 int buflen;
 {
-#ifdef _WIN32
-   int wsaerrtn;
-#endif /* _WIN32 */
 
     if(tsend(audcnctskt,buf,buflen,0)<0)
     {
-#ifdef _WIN32
-        wsaerrtn=WSAGetLastError();
-	    if((wsaerrtn==WSAECONNRESET)||(wsaerrtn==WSAECONNABORTED))
-#else /* _WIN32 */
 	    if((errno==ECONNRESET)||(errno==EPIPE))
-#endif /* _WIN32 */
         {   tclosesocket(audcnctskt);
             audcnctskt=-1;
         }

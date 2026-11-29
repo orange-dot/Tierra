@@ -41,14 +41,7 @@ I32s itime, mtime;
 
 int t = 432432423;
 
-#ifdef _WIN32
-#pragma data_seg(".tierra")
-extern __declspec(dllimport) time_t tmlstact;
-#pragma data_seg()
-#pragma comment(linker, "-section:.tierra,rws")
-#endif /* _WIN32 */
 
-#ifndef __GUI__
 
 /*
  * main - Tierra main program
@@ -62,12 +55,6 @@ int main(argc, argv)
     char *argv[];
 {   int errflag;
 
-#ifdef __MWERKS__
-#if FRONTEND == STDIO  /* get command line and parse it if on Mac */
-    I8s *p1 =
-    "\nPlease input arguments for tierra separated by spaces:\n\ntierra ";
-#endif /* FRONTEND == STDIO */
-#endif /* __MWERKS__ */
 
     errflag=0;
     errno=0;
@@ -79,33 +66,6 @@ int main(argc, argv)
     tiestrtme=tietime(NULL);
     CpuLoadLimitLstSlp=tiestrtme;
 
-#ifdef __MWERKS__
-#if FRONTEND == STDIO  /* get command line and parse it if on Mac */
-    I8s *p1 =
-    "\nPlease input arguments for tierra separated by spaces:\n\ntierra ";
-    tfprintf(stdout, p1);
-    argc = cmdline("tierra ", &argv);
-#else /* FRONTEND == STDIO */
-    SIOUXSettings.standalone = FALSE;
-    SIOUXSettings.setupmenus = FALSE;
-    SIOUXSettings.initializeTB = FALSE;
-    SIOUXSettings.showstatusline = FALSE;
-    SIOUXSettings.autocloseonquit = FALSE;
-    SIOUXSettings.asktosaveonclose = FALSE;
-    SIOUXSettings.rows = 10;
-    SIOUXSettings.columns = 80;
-    SIOUXSettings.toppixel = windowHeight + 64;
-    SIOUXSettings.leftpixel = 5;
-    FEInitToolbox();
-    Alert(128, nil);
-    argc = ccommand(&argv);
-#ifdef NET
-    GUSISetup(GUSIwithSIOUXSockets);
-    GUSISetup(GUSIwithInternetSockets);
-#endif /* NET */
-    wp = FECreateNewWindow();
-#endif /* FRONTEND == STDIO */
-#endif /* __MWERKS__ */
 
     initvar();
     GoBrkClr();
@@ -124,14 +84,7 @@ int main(argc, argv)
     else
     {
 #if INTERFACE != BASICW
-#ifndef __linux__
-#ifndef DJGPP
-        ttouchwin();
-#endif /* DJGPP */
-#endif /* __linux__ */
-#ifndef DJGPP
         trefresh();
-#endif /* DJGPP */
 #endif /* INTERFACE != BASICW */
 
         FEVidInit((I32s)0);
@@ -167,11 +120,6 @@ void life()
     while((!alive)||(((AliveGen)&&(Generations<alive))||
         ((!AliveGen)&&(InstExe.m<alive))))
     {
-#ifdef AMIGA
-#if FRONTEND == STDIO
-        chkabort();
-#endif /* FRONTEND == STDIO */
-#endif /* AMIGA */
         if (KEYHIT())
             FEMenu();
         else
@@ -218,7 +166,6 @@ void life()
     }
 }
 
-#endif /* __GUI__ */
 
 /*
  * TimeSlice - execute a given number of instructions for each cpu
@@ -1017,28 +964,11 @@ void NetRecvFunc()
     I32s nselect;
     struct timeval *pWait;
     struct sockaddr_in fsin;
-#ifdef AMIGA
-    LONG alen = sizeof(fsin);
-#else
     int alen = sizeof(fsin);
-#endif
 
     pWait = &tvWait;
     memcpy((char *) &Rfds, (char *) &Afds, sizeof(Rfds));
-#ifdef __MWERKS__
     if ((nselect = tselect(FD_SETSIZE, &Afds, &Rfds, (fd_set *) 0, pWait)) > 0)
-#else /* __MWERKS__ */
-#ifdef __linux__
-    if ((nselect = tselect(FD_SETSIZE, &Afds, &Rfds, (fd_set *) 0, pWait)) > 0)
-#else /* __linux__ */
-#ifdef DECVAX
-    if ((nselect = tselect(Nfds, &Rfds, &Wfds, &Efds, pWait)) > 0)
-#else
-    if((nselect = (I32s)tselect(Nfds, &Rfds, (fd_set *)0,
-        (fd_set *) 0, pWait)) > 0)
-#endif /* DECVAX */
-#endif /* __linux__ */
-#endif /* __MWERKS__ */
     {
         if (FD_ISSET(MonSockTCP, &Rfds))
         {   if (SuMonFlg == 0)
@@ -1068,14 +998,9 @@ void NetRecvFunc()
  */
 static time_t KbdMseSlpStrt()
 {
-#ifdef unix
     struct stat devacc;
     tstat("/dev/kbd", &devacc);
     return devacc.st_atime;
-#endif /* unix */
-#ifdef _WIN32
-    return tmlstact;
-#endif /* _WIN32 */
 }
 
 #ifdef NET
@@ -1262,26 +1187,8 @@ static I16s GetCurGene()
 /**********************************************************************
  * TieSigIO - SIGIO interrupt signal handler
  **********************************************************************/
-#ifdef __TURBOC__
-int TieSigIO(void)
-#endif /* __TURBOC__ */
-#ifdef __MWERKS__
-void TieSigIO(sig)
-I32s sig;
-#endif /* __MWERKS__ */
-#ifdef unix
 void TieSigIO(sig)
 int sig;
-#endif /* unix */
-#ifdef DECVAX
-void TieSigIO(int sig)
-#endif /* DECVAX */
-#ifdef _WIN32
-void TieSigIO(I32s sig)
-#endif /* _WIN32 */
-#ifdef AMIGA
-void TieSigIO(int sig)
-#endif /* AMIGA */
 {
 #ifdef NET
     TieRcvIncMsg();

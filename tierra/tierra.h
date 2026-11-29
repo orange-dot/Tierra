@@ -14,11 +14,6 @@
 #include "configur.h"
 #include "portable.h"
 
-#ifdef _WIN32
-#include <windows.h>
-#include <conio.h>
-#define uint32_t unsigned int
-#endif /* _WIN32 */
 
 #include <stdio.h>
 #ifndef SEEK_SET
@@ -99,44 +94,22 @@
 #endif /* HAVE_SYS_FILE_H */
 
 #ifndef BGL_CLNT
-#ifndef __MWERKS__
-#ifdef _WIN32
-#include <io.h>
-#endif /* _WIN32 */
-#endif /* __MWERKS__ */
 #endif /* BGL_CLNT */
 
-#ifdef unix
 #include <signal.h>
-#endif
 
 #ifdef TSysV
 #ifndef sigmask
 #define sigmask(n) ((unsigned int)1 << (((n) - 1) & (32 - 1)))
 #endif /* sigmask */
 
-#ifdef DECVAX
-#define sigmask(m)      (1 << ((m)-1))
-#endif /* DECVAX */
 #endif /* BGL_CLNT */
 
-#ifdef __MWERKS__
-#include <types.h>
-#include <SIOUX.h>
-#include <unistd.h>
-#ifndef NET
-#include <sys/types.h>
-#include <sys/stat.h>
-#endif /* NET */
-#else /* __MWERKS__ */
 #include <sys/types.h>
 #include <sys/stat.h>
 
-#ifdef unix
 #ifndef HAVE_CRYPT_H
-#ifdef __linux__
 #define _XOPEN_SOURCE
-#endif /* __linux__ */
 #endif /* HAVE_CRYPT_H */
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
@@ -149,11 +122,8 @@ extern char *crypt P_((const char *key, const char *salt));
 #endif /* defined(NEED_CRYPT_PROTO) */
 #endif /* HAVE_CRYPT_H */
 
-#ifdef __linux__
 extern int getdomainname __P((char *__name, size_t __len));
 extern int nice __P((int __val));
-#endif /* __linux__ */
-#endif /* unix */
 
 #if HAVE_SYS_WAIT_H
 #include <sys/wait.h>
@@ -163,73 +133,30 @@ extern int nice __P((int __val));
 #include <dirent.h>
 #endif /* HAVE_DIRENT_H */
 
-#endif /* __MWERKS__ */
 
-#ifdef DJGPP
-#undef unix
-#endif /* DJGPP */
 
-#ifdef __TURBOC__
-#include <conio.h>
-#include <dir.h>
-#include <dos.h>
-#endif /* __TURBOC__ */
 
 #ifdef HAVE_STDARG_H
 #include <stdarg.h>
 #else /* HAVE_STDARG_H */
-#ifdef _WIN32
-#include <stdarg.h>
-#else /* _WIN32 */
-#ifdef AMIGA
-#ifndef _STDARG_H
-#include <stdarg.h>
-#endif /* _STDARG_H */
-#else /* AMIGA */
 #ifndef __VARARGS_H__
 #include <varargs.h>
 #endif /* __VARARGS_H__ */
-#endif /* AMIGA */
-#endif /* _WIN32 */
 #endif /* HAVE_STDARG_H */
 
 #if defined(NET)||defined(BGL)||defined(TIEAUDIO)
-#ifdef DECVAX
-#include "multinet_root:[multinet.include.sys]types.h"
-#include "multinet_root:[multinet.include.sys]socket.h"
-#else /* if not DECVAX */
-#ifdef _WIN32   /* use WINSOCK */
-#include <winsock.h>
-typedef int socklen_t;
-#else /* if not _WIN32 */
 #include <sys/socket.h>
-#endif /* not _WIN32 */
-#endif /* not DECVAX */
 #endif /* defined(NET)||defined(BGL)||defined(TIEAUDIO) */
 
 #if defined(NET)||defined(BGL)
-#ifdef __MWERKS__
-#include <GUSI.h>
-#endif /* __MWERKS__ */
-#ifdef DECVAX
-#include "multinet_root:[multinet.include.netinet]in.h"
-#include "multinet_root:[multinet.include.arpa]inet.h"
-#else /* if not DECVAX */
-#ifndef _WIN32   /* use WINSOCK */
 #include <netinet/in.h>
-#ifndef __MWERKS__
 #include <arpa/inet.h>
-#endif /* __MWERKS__ */
-#endif /* not _WIN32 */
-#endif /* not DECVAX */
 #endif /* defined(NET)||defined(BGL) */
 
 #if defined(TIERRA)||defined(BGL)||defined(CLSTRSRVR)
-#ifndef _WIN32
 #if defined(NET)||defined(BGL)||defined(TIEAUDIO)
 #include <netdb.h>
 #endif /* defined(NET)||defined(BGL)||defined(TIEAUDIO) */
-#endif /* not _WIN32 */
 #endif /* defined(TIERRA)||defined(BGL)||defined(CLSTRSRVR) */
 
 #if defined(TIERRA)||defined(CLSTRSRVR)||defined(LOG2IPMAP)
@@ -239,37 +166,17 @@ typedef int socklen_t;
 #endif /* defined(TIERRA)||defined(CLSTRSRVR)||defined(LOG2IPMAP) */
 
 #ifndef BGL_CLNT
-#ifdef unix
 #if FRONTEND == BASIC
 #include <curses.h>
 #endif /* FRONTEND == BASIC */
 #define KEYHIT() ( TC_Menu )
-#endif /* unix */
 
-#ifdef AMIGA
-#include <exec/types.h>
-#if FRONTEND==BASIC
-#include <curses.h>
-#define KEYHIT() (kbhit())
-#else /* FRONTEND == BASIC */
-#define KEYHIT() (TC_Menu)
-#endif /* FRONTEND == BASIC */
-#endif /* AMIGA */
 
-#ifdef DECVAX
-#if FRONTEND == BASIC
-#include <curses.h>
-#endif /* FRONTEND == BASIC */
-#define KEYHIT() ( TC_Menu )
-#endif /* DECVAX */
 
 #if (OPSYS == BCDOS) || (OPSYS == DJGPPDOS) || (OPSYS == WIN32TIE)
 #define KEYHIT() ( KeyHit() )
 #endif /* (OPSYS == BCDOS) || (OPSYS == DJGPPDOS) || (OPSYS == WIN32TIE) */
 
-#ifdef __MWERKS__
-#define KEYHIT() ( FEProcessEvent() )
-#endif /* __MWERKS__ */
 #endif /* BGL_CLNT */
 
 #if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
@@ -338,12 +245,10 @@ typedef int socklen_t;
 
 
 #if defined(TIERRA)||defined(CLSTRSRVR)
-#ifndef _WIN32
 #ifdef NET
 #define OPEN_MAX_GUESS 256  /* if OPEN_MAX is indeterminate */
                             /* we're not guaranteed this is adequate */
 #endif /* NET */
-#endif /* _WIN32 */
 #endif /* defined(TIERRA)||defined(CLSTRSRVR) */
 
 #if defined(TIERRA)||defined(BGL_CLNT)||defined(CLSTRSRVR)
@@ -357,24 +262,13 @@ typedef int socklen_t;
     defined(GENALIGN)||defined(THREADTREE)||\
     defined(PROBE)||defined(BGL_CLNT)||\
     defined(CLSTRSRVR)||defined(SOUPUPDTRC)
-#if defined(unix)||defined(AMIGA)
 #include <rpc/xdr.h>
-#else /* defined(unix)||defined(AMIGA) */
-#include "xdr.h"
-#endif /* defined(unix)||defined(AMIGA) */
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||
           defined(PROBE)||defined(BGL_CLNT)||
           defined(CLSTRSRVR)||defined(SOUPUPDTRC) */
 
 #ifdef TIERRA
-#ifdef __GUI__
-typedef struct
-{   short szMarg;
-    char szDesc[80];
-}
-wScreen;
-#endif /* __GUI__ */
 #endif /* TIERRA */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
@@ -913,12 +807,6 @@ typedef struct
 } MemProfStat;
 #endif /* MEM_PROF */
 
-#if defined(AMIGA)||defined(DECVAX)
-struct timeval
-{   long tv_sec;
-    long tv_usec;
-};
-#endif /* defined(AMIGA)||defined(DECVAX) */
 
 #ifndef MON
 
@@ -929,15 +817,8 @@ typedef struct /* Multiple Monitor Socket */
 
 #endif /* MON */
 
-#ifdef DECVAX
-#define bzero(a,b) memset(a,0,b)
-#endif /* DECVAX */
 
 
-#ifdef _WIN32
-#define bcopy(a,b,c) memmove(b,a,c)
-#define bzero(a,b) memset(a,0,b)
-#endif /* _WIN32 */
 
 typedef struct
 {   Pcells MicroSlice;   /* cell that is selected */

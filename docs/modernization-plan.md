@@ -395,6 +395,25 @@ Remove in small commits. Run the gate after each one.
 
 1. The non-Linux branches of `#if`/`#ifdef` in all kept files, `msvcc/`,
    `tiewinlib.c` and `si0-mac*`.
+   - **Done 2026-11-29**, in two commits, each through the gate. The
+     details are in `CHANGES.md`.
+   - **The branches were removed with `unifdef`,** only in the 44 files
+     that the Linux build compiles.
+     - Files that no build compiles cannot be checked this way. The ones
+       that go in steps 2 and 4 are left as they are.
+     - The audio client and `tie2pd.c` are cleaned when D3 modernizes
+       them.
+   - **Check: `tools/cpp-snapshot`.**
+     - It preprocesses every translation unit with its program's flags
+       (57 units in 9 programs).
+     - The snapshots before and after are identical.
+     - The check catches a real change: one changed `#define` alters 24
+       units.
+   - **The same check applies to steps 2, 4, 5 and 6.** The reference
+     build compiles neither the bundled XDR nor `NET`, the curses paths
+     (`FRONTEND=bgl`) or `PLOIDY > 1`.
+   - **Step 3 changes the preprocessed output by design.** Beagle is
+     compiled in today. For that step, the gate alone is the check.
 2. The bundled XDR (`xdr.c`, `xdr_mem.c`, `xdr_array.c`, `xdr_float.c`),
    which is used only on Windows and with `MEM_CHECKER`.
 3. Beagle (D1): `Bgl*/` and the `FRONTEND=bgl` paths in `tierra.c` and

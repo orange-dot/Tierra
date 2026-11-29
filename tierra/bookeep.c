@@ -324,13 +324,6 @@ I8s label[4];
         {   FirstOutDisk = 0;
             BrkupCum = 0;
             BrkupCou = 1;
-#ifdef IBM3090
-            if (BrkupSiz)
-                tsprintf(Buff, "break.1.d");
-            else
-                tsprintf(Buff, "tierra.run.d");
-            oufr = tfopen(Buff, "w");
-#else /* IBM3090 */
             if (BrkupSiz)
                 tsprintf((char *)(&(Buff[0])),
                     "%sbreak.1", GenebankPath);
@@ -338,15 +331,11 @@ I8s label[4];
                 tsprintf((char *)(&(Buff[0])),
                     "%stierra.run", GenebankPath);
             oufr = tfopen(&(Buff[0]), (I8s *)"w");
-#endif /* IBM3090 */
             if (oufr == NULL)
             {   tsprintf((char *)(&(Fbuf[0])),
                     "Tierra OutDisk() 1: file %s not opened, exiting\n", Buff);
                 FEError(-100, EXIT, WRITE, (char *)(&(Fbuf[0])));
             }
-#ifdef IBM3090
-            Ascii2Ebcdic(label);
-#endif /* IBM3090 */
             BrkupCum += tfprintf(oufr, "%d %c %d", InstExe.i,
                 (I8s) bd, size);
             if (GeneBnker)
@@ -367,9 +356,6 @@ I8s label[4];
             if (GeneBnker && strcmp((const char *)(&(lo.label[0])),
                 (const char *)(&(label[0]))))
             {
-#ifdef IBM3090
-                Ascii2Ebcdic(label);
-#endif /* IBM3090 */
                 BrkupCum += tfprintf(oufr, " %s", label);
             }
             BrkupCum += 1 + tfprintf(oufr, "\n");
@@ -377,14 +363,9 @@ I8s label[4];
             {   tfclose(oufr);
                 BrkupCum = 0;
                 BrkupCou++;
-#ifdef IBM3090
-                tsprintf(Buff, "break.%d.d", BrkupCou);
-                oufr = tfopen(Buff, "w");
-#else /* IBM3090 */
                 tsprintf((char *)(&(Buff[0])),
                     "%sbreak.%d", GenebankPath, BrkupCou);
                 oufr = tfopen(&(Buff[0]), (I8s *)"w");
-#endif /* IBM3090 */
                 if (oufr == NULL)
                 {   tsprintf((char *)(&(Fbuf[0])),
                 "Tierra OutDisk() 2: file %s not opened, exiting\n", Buff);
@@ -483,17 +464,7 @@ void plan()
     {   WriteTPingDat(0);
         WriteTPingDat(1);
 
-#ifndef AMIGA
-#ifndef DECVAX
-#ifndef _WIN32
         tfflush(ping_fp);
-#endif /* _WIN32 */
-#endif /* DECVAX */
-#endif /* AMIGA */
-#ifdef _WIN32
-        ToggleLog(0, &ping_fp, TPINGLOGNAME, &tpinglogpos);
-        ToggleLog(1, &ping_fp, TPINGLOGNAME, &tpinglogpos);
-#endif /* _WIN32 */
 
     }
 #endif /* NET */
