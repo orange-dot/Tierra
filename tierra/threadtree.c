@@ -163,7 +163,7 @@ int main(int argc, char **argv)
     indx_t *indx;
     int errflag=0,skipgen,i;
     ClientData client;
-    Widget root,form,viewport,next,zoom_in,zoom_out,reset,save,palette,quit,
+    Widget root,form,viewport,next,reset,save,palette,quit,
         horiz_title,zoom_in_h,zoom_out_h,gene_title,vert_title,
         zoom_in_v,zoom_out_v,thread_title,hv_title,zoom_in_hv,
         zoom_out_hv,instp_title;
@@ -1130,13 +1130,16 @@ static void FindThrdLim(int *endinstp, ClientData *client)
     ThrdAnaEvent **taea_event=client->cldt_g->
         glst_thrdanadat.mtad_event.taea_event;
 #endif /* HAVE_TDT_FST_LST_OFSTTYP */
-    int i,thrdid,strtipoffset;
-    ThrdAnaEvent *pThrdAnaEvent;
-    ThreadTree *pThreadTree,*parent;
+    int i;
+    [[maybe_unused]] int strtipoffset;
+    [[maybe_unused]] int thrdid;
+    [[maybe_unused]] ThrdAnaEvent *pThrdAnaEvent;
+    ThreadTree *pThreadTree;
+    [[maybe_unused]] ThreadTree *parent;
 #ifdef HAVE_TDT_FST_LST_OFSTTYP
     MemThreadDat *mtda_thdatara;
 #endif /* HAVE_TDT_FST_LST_OFSTTYP */
-    int32_t lstinstp;
+    [[maybe_unused]] int32_t lstinstp;
 
     (*endinstp)=0;
 #ifdef HAVE_TDT_FST_LST_OFSTTYP
@@ -1469,10 +1472,6 @@ static void GeneNameAtPoint(ClientData *client, int x, int y)
                 genetrn=pThrdAnaEvent->taev_genetrn;
             if(genetrn)
             {
-                client->cldt_gendef.gdf_array[
-                    (client->cldt_genelkup)[
-                    pThreadTree->thtr_ipoffset]].gdf_name;
-
                 xlolim=XMARGIN+(client->cldt_maxckeywdth)+
                     ((int)((pThreadTree->thtr_position)*xinc));
 

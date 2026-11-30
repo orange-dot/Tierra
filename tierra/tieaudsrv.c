@@ -7,19 +7,19 @@
 #include "globals.h"
 #include "tieaudsrv.h"
 
-static int32_t tmevaldifms (struct timeval *tm1,struct timeval *tm2);
+[[maybe_unused]] static int32_t tmevaldifms (struct timeval *tm1,struct timeval *tm2);
 static void SendToClient (void *buf,int buflen);
 
 void SndTieAudDat(int32_t sizcls)
 {   if(GeneBnker&&(audcnctskt>=0))
-    {   tsprintf(&(Fbuf[0]),"size %d;pop %d;\n",
+    {   tsprintf((char *)(&(Fbuf[0])),"size %d;pop %d;\n",
             sizcls,((sl[sizcls]->num_c)>
             AudioPopThresh)?(sl[sizcls]->num_c):0);
 #ifdef TIEAUDMP
         tfprintf(audmptr,"%s",&(Fbuf[0]));
 #endif /* TIEAUDMP */
 
-        SendToClient(&(Fbuf[0]),strlen(&(Fbuf[0])));
+        SendToClient(&(Fbuf[0]),strlen((const char *)(&(Fbuf[0]))));
     }
 }
 
@@ -53,7 +53,7 @@ void OpnTieAud(void)
 #ifdef TIEAUDMP
     OpnTieAudDmp();
 #endif /* TIEAUDMP */
-    if((protoent=tgetprotobyname("tcp")))
+    if((protoent=tgetprotobyname((int8_t *)"tcp")))
         if((audlstnskt=tsocket(PF_INET,SOCK_STREAM,
             protoent->p_proto))>=0)
         {   if(!tsetsockopt(audlstnskt,
@@ -62,7 +62,7 @@ void OpnTieAud(void)
             {   lstnaddr.sin_family=AF_INET;
                 lstnaddr.sin_port=htons((int16_t)AudioPort);
                 if(!tgethostname((int8_t *)(&(hostname[0])),sizeof(hostname)))
-                    if((hostentbuf=tgethostbyname(&(hostname[0]))))
+                    if((hostentbuf=tgethostbyname((int8_t *)(&(hostname[0])))))
                     {   lstnaddr.sin_addr.s_addr=((struct in_addr *)
                             &(hostentbuf->h_addr_list[0][0]))->s_addr;
                         if(!tbind(audlstnskt,(struct sockaddr *)(&lstnaddr),

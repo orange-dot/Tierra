@@ -45,10 +45,10 @@ int main(int argc, char *argv[])
     if(!exitflg)
     {   if((infilptr=fopen(infilnam, "r")))
         {   rdlintrmrtn=rdlintrm(infilptr, &(inlinend[0]));
-            while(rdlintrmrtn!=((int)NULL))
+            while(rdlintrmrtn!=0)
             {   strcpy(&(inlinstrt[0]), &(inlinend[0]));
                 if((rdlintrmrtn=rdlintrm(infilptr,
-                    &(inlinend[0])))!=(int)NULL)
+                    &(inlinend[0])))!=0)
                 {   if(patrnfnd(&(inlinstrt[0]), "if")==0)
                         if((patrnfnd(&(inlinend[0]), "jmp")==0)||
                            (patrnfnd(&(inlinend[0]), "call")==0)||

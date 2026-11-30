@@ -295,7 +295,7 @@ void TierraExit(int status)
  */
 void TieSleep(time_t (*starttime) (void), int32_t sleepintrvl)
 {   time_t strttme=0;
-    int32_t sleptflag;
+    [[maybe_unused]] int32_t sleptflag;
 
 
     sleptflag=0;
@@ -1087,7 +1087,7 @@ int32_t tlisten(int32_t s, int32_t bklog)
  * addrlen - length of addr buffer
  * Returns: return from accept()
  */
-int32_t taccept(int32_t s, struct sockaddr *addr, int32_t *addrlen)
+int32_t taccept(int32_t s, struct sockaddr *addr, socklen_t *addrlen)
 {   int32_t rtnval;
 
 #ifdef SIGBLOCK
@@ -1258,7 +1258,7 @@ int32_t tgethostname(int8_t *name, int32_t namelen)
     sigset_t SigSaveSet;
 #endif /* SIGBLOCK */
 
-    int8_t *hostnamenv;
+    char *hostnamenv;
 
 #ifdef POSIX
     struct utsname buf;
@@ -1277,8 +1277,8 @@ int32_t tgethostname(int8_t *name, int32_t namelen)
         strncpy(name, buf.nodename, namelen);
 #else /* POSIX */
 
-    if((hostnamenv=getenv("HOSTNAME")))
-        strcpy(name,hostnamenv);
+    if((hostnamenv=getenv("HOSTNAME")))    /* bounded (Phase 3) */
+        snprintf((char *)name, (size_t)namelen, "%s", hostnamenv);
     else
         rtnval=-1;
 #endif /* POSIX */

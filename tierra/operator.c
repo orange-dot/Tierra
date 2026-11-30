@@ -412,7 +412,7 @@ int32_t SharedGenOps(int32_t NumFrag, int32_t Adr1, int32_t Siz1, int32_t Adr2, 
  */
 void InsertionInst(void)
 {   int32_t  ODaughtGenStart, ODaughtGenSize, Siz1, Siz2, Adr1, Adr2;
-    int32_t  Siz3, Adr3, MateGenStart, MateGenSize, InsOff;
+    int32_t  Siz3, Adr3, MateGenSize, InsOff;
     int32_t  MateChunkStart, MateChunkSize;
     Pcells  mp;  /* pointer to mate cell */
 
@@ -429,7 +429,6 @@ void InsertionInst(void)
         InsOff = tlrand() % (ODaughtGenSize + 1);
 
         mp = RandomCell(ce);
-        MateGenStart = mp->mm.p + mp->d.mg.p;
         MateGenSize  = mp->d.mg.s;
         MateChunkSize = 1 + tlrand() % MateGenSize;
         MateChunkStart = 1 + tlrand() % (MateGenSize - MateChunkSize + 1);

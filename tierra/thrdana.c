@@ -1022,7 +1022,7 @@ void AllocThrdAnaCod(MemThrdAnaDat *memthrdanadat, int32_t addr)
  * cp - pointer to given cell
  */
 static void ChkThrdAnaDatRdy(Pcells cp)
-{   GList *tgl;
+{   [[maybe_unused]] GList *tgl;
     int32_t cpsize=cp->d.gen.size;
     int32_t cpgi=cp->d.gi;
 
@@ -1780,7 +1780,7 @@ static void AddCalLvlIntByIDArr(MemInstThrd *mita_el,
  */
 static void AddMemInstThrdArr(MemInstThrdArr *thrdara, int32_t thrdid,
     int32_t memprof1, int32_t memprof2)
-{   int32_t oldsize;
+{   [[maybe_unused]] int32_t oldsize;
 
     oldsize=thrdara->mita_ctrl.dync_elmaloc;
     if(AddDynArrEl((DynArr *)thrdara, thrdid,

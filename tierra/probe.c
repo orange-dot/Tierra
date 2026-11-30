@@ -217,6 +217,15 @@ static int8_t MatchesProfile(int32_t usize, int32_t uLbl, int32_t umpp, int32_t 
 
 /*-----------------------------------------------------------------------*/
 
+/* stop when a file name or command did not fit into its buffer
+ * (snprintf returns the length it needed; Phase 3, step 8) */
+static void probe_fit(int needed, size_t size)
+{   if (needed < 0 || (size_t)needed >= size)
+    {   fprintf(stderr, "probe: file name or command too long\n");
+        exit(1);
+    }
+}
+
 static void Probe(void)
 {   int32_t i;
     int8_t c, file[255];
@@ -239,7 +248,7 @@ static void Probe(void)
                 d_name)[_D_EXACT_NAMLEN(dep)-3]),
                 (const char *)(&(file_type[0])))))
                 continue;
-            sprintf((char *)file,"%s%c%s",gb_in,SLASH,dep->d_name);
+            probe_fit(snprintf((char *)file, sizeof(file), "%s%c%s",gb_in,SLASH,dep->d_name), sizeof(file));
 
             printf(" scanning archive  |%s|\r",file);
             fflush(stdout);
@@ -276,23 +285,23 @@ static void Probe(void)
                     return;
                 }
                 if (c == 's')
-                {   sprintf((char *)file, "%s%c%.4d%3s",
-                        gb_out, SLASH, head.size, g->gen.label);
+                {   probe_fit(snprintf((char *)file, sizeof(file), "%s%c%.4d%3s",
+                        gb_out, SLASH, head.size, g->gen.label), sizeof(file));
                     WritAscFile(g, file, 0, 0, 0,
                         0, 0, 0, 0, 0, NULL, 0, NULL,NULL,0);
                 }
                 if (c == 'y')
-                {   sprintf((char *)file,"%s%c%.4d%3s",
-                        gb_out, SLASH, head.size, g->gen.label);
+                {   probe_fit(snprintf((char *)file, sizeof(file), "%s%c%.4d%3s",
+                        gb_out, SLASH, head.size, g->gen.label), sizeof(file));
                         WritAscFile(g, file, 0, 0, 0,
                         0, 0, 0, 0, 0, NULL, 0, NULL,NULL,0);
 #ifdef X
-                    sprintf(file, "xterm -title \"%.4d%s\" -e %s  %s%c%.4d%s &",
+                    probe_fit(snprintf((char *)file, sizeof(file), "xterm -title \"%.4d%s\" -e %s  %s%c%.4d%s &",
                         head.size, g->gen.label, viewer,
-                        gb_out,SLASH,head.size, g->gen.label);
+                        gb_out,SLASH,head.size, g->gen.label), sizeof(file));
 #else
-                    sprintf((char *)file, "%s  %s%c%.4d%s ",
-                        viewer,gb_out,SLASH,head.size, g->gen.label);
+                    probe_fit(snprintf((char *)file, sizeof(file), "%s  %s%c%.4d%s ",
+                        viewer,gb_out,SLASH,head.size, g->gen.label), sizeof(file));
 #endif /* X */
                     system((char *)file);
                 }
@@ -338,7 +347,7 @@ static void GetBits(void)
 
 static void Probe_ascii_io(void)
 {   int8_t  answer = ' ', bbuf[4], data[120];
-    int ll;
+    [[maybe_unused]] int ll;
 
     while(1)
     {   FEClrscr();
@@ -414,10 +423,15 @@ static void Probe_ascii_io(void)
             {   printf("Enter text viewer -> ");
                 fgets((char *)(&(data[0])),84,stdin);
                 /* sscanf(data,"%s",viewer); */
-                for(ll=0;ll < 80;viewer[ll++] = '\0');
-                strncpy((char *)(&(viewer[0])),
-                    (const char *)(&(data[0])),
-                    (strlen((const char *)(&(data[0])))-1));
+                memset(&(viewer[0]), 0, 80);
+                /* the line without its newline; V6.02 dropped the last
+                 * character with strlen() - 1, which underflowed on an
+                 * empty line (Phase 3) */
+                {   size_t n = strcspn((const char *)(&(data[0])), "\n");
+                    if (n > 79)
+                        n = 79;
+                    memcpy(&(viewer[0]), &(data[0]), n);
+                }
                 break;
             }
             case '0' :

@@ -1346,7 +1346,8 @@ void GenExTemp(int32_t adrt, int32_t tsize, int32_t tmpcall, int32_t tmpcmplflg)
     uint32_t who;   /* 0 same cell; 1 daughter cell; 2 other cell; */
     /* 3 daughter of other cell; 4 free memory */
     int32_t dist, thrdanacolflg, watchflg, hoffset, tmplbytadr;
-    Pgl tgl, ogl, anatgl;
+    Pgl tgl, ogl;
+    [[maybe_unused]] Pgl anatgl;
     Pcells ct;
 
     tgl = sl[ce->d.gen.size]->g[ce->d.gi];
@@ -1490,7 +1491,8 @@ void GenExTemp(int32_t adrt, int32_t tsize, int32_t tmpcall, int32_t tmpcmplflg)
 void GenExMov(int32_t to, int32_t from, int32_t srccpysegofst, int32_t dstcpysegofst)
 {   Pcells ct;
     Pgl tgl, ogl;
-    uint32_t thrdanacolflg, watchflg, dist;
+    uint32_t thrdanacolflg, watchflg;
+    [[maybe_unused]] uint32_t dist;
     uint32_t who;     /* 0 same cell; 1 daughter cell; 2 other cell; */
     /* 3 daughter of other cell; 4 free memory */
     int32_t hoffset;
@@ -1593,7 +1595,8 @@ void GenExMov(int32_t to, int32_t from, int32_t srccpysegofst, int32_t dstcpyseg
  */
 void GenExExe(int32_t adrt)
 {   Pcells ct;
-    Pgl tgl, ogl, anatgl;
+    Pgl tgl, ogl;
+    [[maybe_unused]] Pgl anatgl;
     int32_t watchflg, dist, thrdanacolflg, hoffset;
     uint32_t who;  /* 0 same cell; 1 daughter cell; 2 other cell; */
     /* 3 daughter of other cell; 4 free memory */

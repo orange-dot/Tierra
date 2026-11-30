@@ -51,15 +51,18 @@ add_project_arguments(
   # True on every system this build supports, so not checked.
   '-DTIME_WITH_SYS_TIME=1',
   # Phase 3, step 1: no old-style definition or declaration comes back.
+  # (-Wold-style-declaration is GCC's; it is added below where supported.)
+  # -Wno-unused is gone (step 4): unused names are removed or marked
+  # [[maybe_unused]].
   '-Wstrict-prototypes',
   '-Wold-style-definition',
-  '-Wold-style-declaration',
   '-Wmissing-prototypes',
-  '-Wno-unused',
   # No FMA contraction in any configuration (plan, Risks: floating point).
   '-ffp-contract=off',
   language: 'c',
 )
+add_project_arguments(cc.get_supported_arguments('-Wold-style-declaration'),
+  language: 'c')
 
 # The audio server (D3). As TIEAUDIO=yes in the former Makefile.in, the macro
 # applies to every unit; tierra/meson.build adds the two audio clients.

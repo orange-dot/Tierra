@@ -46,7 +46,7 @@ int t = 432432423;
  *
  */
 int main(int argc, char *argv[])
-{   int errflag;
+{   [[maybe_unused]] int errflag;
 
 
     errflag=0;
@@ -483,7 +483,7 @@ void IncrNPrIp(void)
  *
  */
 void SystemWork(void)
-{   CellInd htis, mtis;
+{   CellInd htis, mtis = { 0 };  /* mtis: set and used only with MicroSlice */
 
     ce->d.inst += is.dib;
     ce->d.repinst += is.dib;

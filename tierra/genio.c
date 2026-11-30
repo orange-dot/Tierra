@@ -12,6 +12,21 @@
 
 #define WritEcoS(bits) WritEcoB(bits, Buff)
 
+/*
+ * copy_label3 - strncpy(dst, src, 3) for a 3-letter genotype label,
+ *               written out: copies up to a NUL and pads with NULs. The
+ *               4th byte is not touched. (GCC -O2 warns about strncpy into
+ *               a field without room for the NUL; Phase 3.)
+ */
+static void copy_label3(int8_t *dst, const int8_t *src)
+{   int i;
+
+    for (i = 0; i < 3 && src[i]; i++)
+        dst[i] = src[i];
+    for (; i < 3; i++)
+        dst[i] = 0;
+}
+
 #if defined(TIERRA)||defined(ARGTIE)
 static void WriteGBGenome (head_t *head, Pgl gen, XDR *xdrhndl);
 static void WriteGBGenBits (head_t *head, Pgl gen, XDR *xdrhndl);
@@ -21,10 +36,10 @@ static void write_genome_genbits (head_t *head, Pgl gen, FILE *fp);
 #if defined(TIERRA)||defined(PROBE)||defined(ARGTIE)
 static void ExePtrnHead (FILE *fp, int32_t exeptrn,
     int32_t *expttsarr, int32_t expttsarrcnt);
-static int8_t IncLineChk (Pgl g, int32_t t, int32_t trkidx,
+[[maybe_unused]] static int8_t IncLineChk (Pgl g, int32_t t, int32_t trkidx,
     int32_t *lstmrk, int32_t exeptrn, int32_t *expttsarr,
     int32_t expttsarrcnt, ThdTsTyArr *codthdtstyarr);
-static void ExePtrnMrkLine (FILE *fp, Pgl g, int32_t t,
+[[maybe_unused]] static void ExePtrnMrkLine (FILE *fp, Pgl g, int32_t t,
     int32_t trkidx, int32_t exeptrn, int32_t *expttsarr,
     int32_t expttsarrcnt, ThdTsTyArr *codthdtstyarr);
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
@@ -548,11 +563,9 @@ int32_t add_gen(FILE *fp, head_t *head, indx_t **indx, Pgl gen)
     hiofstused=tftell(fp);
 
     tp_indx=&((*indx)[n]);
-    strncpy((char *)(&((tp_indx->gen)[0])), (const char *)
-        (&((gen->gen.label)[0])), 3);
+    copy_label3(&((tp_indx->gen)[0]), &((gen->gen.label)[0]));
     tp_indx->psize = gen->parent.size;
-    strncpy((char *)(&((tp_indx->pgen)[0])), (const char *)
-        (&((gen->parent.label)[0])), 3);
+    copy_label3(&((tp_indx->pgen)[0]), &((gen->parent.label)[0]));
     (tp_indx)->MaxPop  = gen->MaxPop;
     tp_indx->mg = gen->mg;
     tp_indx->bits = gen->bits;
@@ -945,7 +958,7 @@ void GetAMap(int8_t *file)
                         "Tierra GetAMap() mnemonic \"%s\" not recognized", mn);
                         porterrmsg(619,(char *)(&(Fbuf[0])),1);
                     }
-                    id[opc] = idt[i];
+                id[opc] = idt[i];
 #endif /* defined(ARGTIE)||defined(PROBE)||
           defined(THREADTREE)||defined(GENALIGN)||
           defined(SOUPUPDTRC) */
@@ -1061,7 +1074,7 @@ void FreeAMap(void)
  * returns : archive header in "head_t" structure
  */
 head_t read_head(FILE *fp)
-{   head_t t;
+{   head_t t = { 0 };    /* returned as is after a fatal error */
     uint8_t *decbuf;
     XDR xdrhndl;
 
@@ -1150,10 +1163,8 @@ Pgl get_gen(FILE *fp, head_t *head, indx_t *indxn, int32_t n)
     tseek(fp, indxn->g_off, 0);
     read_genome_genbits(head, t, fp);
     t->gen.size = head->size;
-    strncpy((char *)(&((t->gen.label)[0])),
-        (const char *)(&((indxn->gen)[0])), 3);
-    strncpy((char *)(&(t->parent.label[0])),
-        (const char *)(&(indxn->pgen[0])), 3);
+    copy_label3(&((t->gen.label)[0]), &((indxn->gen)[0]));
+    copy_label3(&(t->parent.label[0]), &(indxn->pgen[0]));
     t->parent.size = indxn->psize;
     t->mg = indxn->mg;
     t->hash = indxn->hash;
@@ -1574,7 +1585,7 @@ void WritAscFile(Pgl g, int8_t *file, int32_t tarpt, double sucsiznslrat,
     int32_t sucsiznsl, int32_t siznsl, int32_t detailrpt, int32_t clstrfmt,
     int32_t symclstranafmt, int32_t exeptrn, int32_t *expttsarr, int32_t expttsarrcnt,
     int16_t *genelkup, GeneDefArr *gendef, int32_t spltisana)
-{   int8_t bit[4], chm[4];
+{   int8_t bit[4];
     uint32_t di, t;
 #if defined(TIERRA)||defined(ARGTIE)
     int32_t i;
@@ -1644,7 +1655,7 @@ void WritAscFile(Pgl g, int8_t *file, int32_t tarpt, double sucsiznslrat,
         tfprintf(fp, "MaxCpus: %d\n", g->max_cpus);
         tfprintf(fp, "ploidy: %d\n", g->ploidy);
         tfprintf(fp, "\nCODE\n\n");
-        chm[3] = bit[3] = 0;
+        bit[3] = 0;
     
         for (j = 0; j < PLOIDY; j++)
         {   if (j)

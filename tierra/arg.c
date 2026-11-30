@@ -74,7 +74,7 @@ int main(int argc, char *argv[])
     enc_size_precomp();
     
     if (argc < 3)
-    {   fprintf(stderr, u);
+    {   fputs(u, stderr);
         exit(1);
     }
     GetAMap((int8_t *)"opcode.map");
@@ -83,7 +83,7 @@ int main(int argc, char *argv[])
     {   case 'c':
         case 'r':
             if (argc < 4)
-            {   fprintf(stderr, u);
+            {   fputs(u, stderr);
                 exit(2);
             }
         case 'k':
@@ -92,7 +92,7 @@ int main(int argc, char *argv[])
         case 'e':
             break;
         default:
-            fprintf(stderr, u);
+            fputs(u, stderr);
             exit(4);
     }
     for (mod=(int8_t *)(++(argv[argvidx])); *mod; mod++)
@@ -130,7 +130,7 @@ int main(int argc, char *argv[])
                 clstrfmt=1;
                 break;
             default:
-                fprintf(stderr, u);
+                fputs(u, stderr);
                 exit(5);
                 break;
         }
@@ -138,7 +138,7 @@ int main(int argc, char *argv[])
     {   argvidx++;
         if(expttsarrarg(argv[argvidx], &(expttsarr[0]),
             &expttsarrcnt, NEXEPTRNCOLS, &bufpsn))
-        {   fprintf(stderr, u);
+        {   fputs(u, stderr);
             exit(5);
         }
     }

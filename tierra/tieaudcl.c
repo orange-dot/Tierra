@@ -70,7 +70,7 @@ sigset_t SigSet;
 #endif /* SIGBLOCK */
 
 int main(int argc, char **argv)
-{   int dspdes,bitamp,i,j,nsmpl,samplerate,
+{   int dspdes,bitamp,i,nsmpl,samplerate,
         siz_audsl=0,totpop=0,lofreq,hifreq,losize,
         hisize,autofrqscale,cnsmpl,logfscl,
         rptwrtcnt,inirptwrtcnt;
@@ -311,7 +311,7 @@ static FILE *opntieaudcl(char *host, int port, int reqsmplrate, double rsptme,
 }
 
 static FILE *opntieaudcn(char *host, int port)
-{   FILE *rtnval=NULL,*fptr;
+{   FILE *rtnval=NULL,*fptr=NULL;  /* fptr: V6.02 read it uninitialized */
     int s;
     struct protoent *protoent;
     struct sockaddr_in cnctaddr;

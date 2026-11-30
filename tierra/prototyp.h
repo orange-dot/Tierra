@@ -594,7 +594,7 @@ extern struct protoent *tgetprotobyname (int8_t *name);
 extern int32_t tsocket (int32_t domain, int32_t type, int32_t protocol);
 extern int32_t tbind (int32_t s, struct sockaddr *name, int32_t namelen);
 extern int32_t tlisten (int32_t s, int32_t bklog);
-extern int32_t taccept (int32_t s, struct sockaddr *addr, int32_t *addrlen);
+extern int32_t taccept (int32_t s, struct sockaddr *addr, socklen_t *addrlen);
 extern int32_t tclosesocket (int32_t fd);
 extern int32_t tsend (int32_t s, int8_t *msg, int32_t len, int32_t flags);
 extern int32_t tselect (int32_t width, fd_set *readfds,

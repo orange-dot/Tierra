@@ -696,13 +696,11 @@ void Write2Get(Pcells cp, int32_t value)
  */
 
 void Broad2Get(int32_t value)
-{   Pcells tce = ce;
-
-    do
-    {   Write2Get(tce, value);
-        tce = &cells[tce->q.n_time.a][tce->q.n_time.i];
-    }
-    while (tce != tce);
+{   /* V6.02 looped over the slicer queue with `while (tce != tce)`, which
+     * is always false, so only the current cell received the value. The
+     * loop was probably meant to stop at ce again. Kept as it behaves;
+     * a broadcast would be a separate, recorded decision (Phase 3). */
+    Write2Get(ce, value);
 }
 
 #endif /* IO */
@@ -1841,7 +1839,7 @@ void malchm(void) /* allocate space and protect it */
  */
 void divide(void) /* cell division */
 {   Pcells nc;                  /* pointer to the new cell */
-    int32_t i, DGenMemSiz, Thresh, index = -1, divclnup=0, cpu;
+    int32_t i, DGenMemSiz, Thresh, index = -1, cpu;
 
     DGenMemSiz = ce->d.MovOffMax - ce->d.MovOffMin + 1;
     Thresh = (int32_t) (ce->md.s * MovPropThrDiv * PLOIDY);
@@ -1949,7 +1947,6 @@ void divide(void) /* cell division */
                 (ce->d.ne.i == ce->q.htis.i))
                 /* if there is no cpu, div 2 before div 0 */
             {   nc = GetFreeCell();
-                divclnup=1;
                 nc->ld = 1;
                 nc->mm = ce->md;
                 nc->d.mg.p = ce->d.MovOffMin;
@@ -2036,7 +2033,7 @@ Pcells GetFreeCell(void)
  */
 void CheckCells(void)
 {   int32_t j;
-    CellInd htis, mtis;
+    CellInd htis, mtis = { 0 };  /* mtis: set and used only with MicroSlice */
 
 
 #ifdef ERRORTIE

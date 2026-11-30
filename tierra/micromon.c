@@ -373,7 +373,8 @@ void GoBrkMenu(void)
 /* GoBrkSet - Break Set Menu         */
 /*************************************/
 void GoBrkSet(void)
-{   int menuopt, abortflag, menuline, scanfrtn;
+{   int menuopt, menuline, scanfrtn;
+    [[maybe_unused]] int abortflag;
     char *menutitles[15];
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -1284,7 +1285,7 @@ Event Str2Event(char *eventbuf)
     if (numlen)
     {   mlen = (numlen > 6) ? (numlen - 6) : 0;
         if (mlen)
-        {   strncpy(&(mbuf[0]), eventbuf, mlen);
+        {   memcpy(&(mbuf[0]), eventbuf, mlen);    /* mlen < strlen */
             mbuf[mlen] = '\0';
 
 #ifdef SIGBLOCK
@@ -1313,7 +1314,7 @@ Event Str2Event(char *eventbuf)
  * RclBrkDat - restore previous break trap data for break trap repeat
  */
 void RclBrkDat(void)
-{   int32_t result1, svBrkSet;
+{   int32_t svBrkSet;
     Event result;
 
     svBrkSet=BrkTrapCondBuf.curbrkdat.BrkSet;
@@ -1335,7 +1336,7 @@ void RclBrkDat(void)
             break;
 
         case BRKTYP_INTRVLTIMEINST:  /* relative Time (Instr Exec) */
-            result1=AddEvent(&InstExe, &(BrkTrapCondBuf.
+            (void)AddEvent(&InstExe, &(BrkTrapCondBuf.
                 curbrkdat.IntervalTime), &result);
             break;
 
@@ -1714,7 +1715,8 @@ int CmpEvents(Event event1, Event event2)
  * cp - pointer to cell to be disassembled
  */
 void DisasmMenu(Pcells cp)
-{   int menuline, menuopt, abortflag;
+{   int menuline, menuopt;
+    [[maybe_unused]] int abortflag;
     char *menutitles[5];
     int scanfrtn;
     int32_t loopflag;
@@ -2897,7 +2899,7 @@ void Brk_GivenParaAnyHost(void)
 void Brk_AnyParaGivenHost(void)
 {   GlIndex host_gen;
     int32_t abortflag;
-    char permtemp;
+    [[maybe_unused]] char permtemp;
 
     abortflag = 0;
     GoBrkClr();
@@ -2911,7 +2913,7 @@ void Brk_AnyParaGivenHost(void)
         &abortflag, 1);
 
     if (!abortflag)
-        permtemp = PermTempBothSpec(1, "parasite", &abortflag);
+        (void)PermTempBothSpec(1, "parasite", &abortflag);
 
     if (!abortflag)
     {

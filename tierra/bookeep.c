@@ -815,7 +815,7 @@ void CellsGarbageCollect(void)
 {   int32_t ar, ci;
     int8_t LInUse = 0, PInUse = 0;
     Pcells tc;                  /* temporary cell pointer */
-    CellInd htis, mtis;
+    CellInd htis, mtis = { 0 };  /* mtis: set and used only with MicroSlice */
 
     htis.a = ce->q.htis.a;
     htis.i = ce->q.htis.i;

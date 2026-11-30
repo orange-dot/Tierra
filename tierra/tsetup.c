@@ -1914,7 +1914,7 @@ void tieinitvar(void)
  */
 void GetSoup(int argc, char *argv[])
 {   FILE *inf;
-    int32_t AlocGenInList=0, AlocGenInBuf=0, feofrtn, lrandval, svNumCells;
+    int32_t AlocGenInList=0, AlocGenInBuf=0, feofrtn, svNumCells;
     uint32_t i;
 
 #ifdef SIGBLOCK       
@@ -2027,12 +2027,12 @@ void GetSoup(int argc, char *argv[])
         seed = tlrand();
         if (!new_soup)
         {   tsrand(seed);
-            lrandval=tlrand();
+            (void)tlrand();    /* draws a number, as V6.02 did */
         }
     }
     if (new_soup)
     {   tsrand(seed);
-        lrandval=tlrand();
+        (void)tlrand();    /* draws a number, as V6.02 did */
         tsprintf((char *)(&(Fbuf[0])), "seed = %d\n", seed);
         FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
         if (NumCells)
@@ -2107,7 +2107,7 @@ void GetSoup(int argc, char *argv[])
         else
         {   tsprintf((char *)(&(Fbuf[0])),
                 "tsetup: arrays allocated without error\n");
-            FEPrintf(MSG_X, PLN_Y, 0, 0, &(Fbuf[0]));
+            FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
         }
     }
     TotFlaw = TotMovMut = TotMut = TotDivMut = TotCroInsSamSiz =
@@ -2140,7 +2140,7 @@ void GetSoup(int argc, char *argv[])
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
 
     tsprintf((char *)(&(Fbuf[0])),"tsetup: soup gotten\n");
-    FEPrintf(MSG_X, PLN_Y, 0, 0, &(Fbuf[0]));
+    FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
     if (SliceStyle == 1)
     {   PhotonSize = (int32_t) strlen((const char *)(&(PhotonWord[0])));
         PhotonTranslate(PhotonInst, PhotonWord);

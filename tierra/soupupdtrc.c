@@ -89,7 +89,8 @@ static void argdefaults(char **argv, argst *argbuf)
 }
 
 static int getargs(int argc, char **argv, argst *argbuf)
-{   int i,exitflag=0,errflag=0;
+{   int i, exitflag=0;
+    [[maybe_unused]] int errflag=0;
     argdefaults(argv,argbuf);
     if(argc>1)
     {   for(i=1;i<argc;i++)

@@ -1029,6 +1029,48 @@ gives the recorded V6.02 results until the checkpoint step.
     `tfcntl`, the checkpoint and the tools' `main` functions change.
     `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
     `tools/compare-resume --all`: `IDENTICAL` for both.
+- **Steps 4 and 8a, no warnings on GCC and Clang.** Eight configurations
+  build with `-Dwerror=true` and no warning: GCC 16 and Clang 22, debug and
+  release (`-O2`), each with and without `-Dtieaudio=true`. `werror` stays
+  off by default, so that a newer compiler does not break a build.
+  - **`-Wno-unused` is gone** (step 4). Variables that were only assigned
+    are removed, keeping every call with side effects (`(void)tlrand()`
+    in `GetSoup` still draws its number). Names that are used only under
+    some macros (`threadtree.c`, two static functions in `genio.c`,
+    `tmevaldifms`) or whose assignments are the only statement of an `if`
+    are marked `[[maybe_unused]]`.
+  - `-Wold-style-declaration` is passed only where the compiler has it
+    (GCC).
+  - **Two V6.02 oddities, kept as they behave:**
+    - `Broad2Get` (`instruct.c`) looped over the slicer queue with
+      `while (tce != tce)`, always false, so the "broadcast" reaches only
+      the current cell. It is now a single `Write2Get(ce, value)` with a
+      comment; a real broadcast would be a recorded decision.
+    - `ttools.c` computed a size as `cpb * (tmd == 'm') ? mm.s : md.s`,
+      which groups as `(cpb * (tmd == 'm')) ? ...`. It is written as the
+      equivalent `(cpb != 0 && tmd == 'm') ? ...`, with a comment. Only the
+      soup display uses it.
+  - **Real defects fixed on the way** (none on a path that a reference
+    case takes):
+    - `tieaudcl.c` read `fptr` uninitialized when the connection failed
+      early, and then left the socket open.
+    - `probe.c` copied an input line with `strlen(data) - 1`, which
+      underflows on an empty line, into a fixed buffer. It now copies up
+      to the newline, bounded. Its file-name and command buffers are
+      written with `snprintf`, and a name that does not fit stops the
+      tool (`probe_fit`).
+    - `tgethostname` (`portable.c`) copied `$HOSTNAME` with an unbounded
+      `strcpy`; it is `snprintf` with the given length now.
+  - **The rest changes no behaviour:** `int8_t *` and `char *` casts where
+    `Fbuf` is passed as text, `socklen_t` for `taccept`, `fputs` for the
+    usage text of `arg`, `0` instead of `(int)NULL` in `diffscan.c`, the
+    three-letter label copies of `genio.c` as `copy_label3` (written-out
+    `strncpy`), `memcpy` for a copy of known length in `micromon.c`, and
+    initial values for variables that GCC or Clang could not see set
+    (`mtis`, `read_head`).
+  - **Checks.** `tools/func-hash` shows changes only in the functions
+    named above. `tools/compare-ref --all`: `IDENTICAL` for all 17
+    cases. `tools/compare-resume --all`: `IDENTICAL` for both.
 
 ## Data
 

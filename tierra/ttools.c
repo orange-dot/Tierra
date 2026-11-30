@@ -542,7 +542,11 @@ void FESoupImage(FILE *fp, int32_t x, int32_t y, int32_t n)
         }
         else
         {   WhichCell(addr, &cp, &tmd);  /*chars for this size */
-            sz = cpb * (tmd == 'm') ? cp->mm.s : cp->md.s;
+            /* V6.02 wrote cpb * (tmd == 'm') ? mm.s : md.s, which groups as
+             * (cpb * (tmd == 'm')) ? mm.s : md.s, the same as below
+             * (probably not the intent: cpb * (mm.s or md.s)). It only
+             * affects the soup display; kept as it behaves (Phase 3). */
+            sz = (cpb != 0 && tmd == 'm') ? cp->mm.s : cp->md.s;
             FEPrintSI(fp, addr, x, n, sz, tmd);
             addr += cp->mm.s + 1;
         }

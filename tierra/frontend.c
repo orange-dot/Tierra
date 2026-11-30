@@ -333,7 +333,7 @@ void FEMenu(void)
         "\n==========================================================\n");
     FEPrintf(0, 0, 1, 0, (char *)(&(Fbuf[0])));
     tsprintf((char *)(&(Fbuf[0])),"TIERRA: Main Menu");
-    FEPrintf(0, 0, 1, 0, &(Fbuf[0]));
+    FEPrintf(0, 0, 1, 0, (char *)(&(Fbuf[0])));
     tsprintf((char *)(&(Fbuf[0])),
         "VER=%5.2f PLOIDY=%d  %s %s %s %s %s \n", VER, PLOIDY
 
@@ -457,7 +457,7 @@ void GoSave(void)
         (const char *)(&(Fbuf[0]))), HLP_Y);
     if ((answer == 'y') || (answer == 'Y'))
     {   tsprintf((char *)(&(Fbuf[0])),"Writing soup ...\n");
-        FEPrintf(MSG_X, MSG_Y, 0, 0, &(Fbuf[0]));
+        FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
         WriteSoup(0);
     }
 }
@@ -536,7 +536,7 @@ void GoVariable(void)
  * GoAlter - Tierra parameter alteration
  */
 void GoAlter(void)
-{   int8_t answer;
+{
     int32_t TThreadAnalysis;
     int getavarrtn;
 
@@ -578,9 +578,9 @@ void GoAlter(void)
         FEPrintf(PLN_X, PLN_Y + 8, 0, 0, (char *)(&(Fbuf[0])));
         FEBanner();
         FEStats();
-        CtrBufStr(&(Fbuf[0]),COLS, "hit any key to continue");
+        CtrBufStr((char *)(&(Fbuf[0])),COLS, "hit any key to continue");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-        answer=(int8_t)FEGetch(HLP_X+strlen(
+        (void)FEGetch(HLP_X+strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
     }
 
@@ -622,7 +622,7 @@ void GoAlter(void)
  * GoExamine - Tierra parameter inquiry
  */
 void GoExamine(void)
-{   int8_t answer;
+{
 
 
     tsprintf((char *)(&(Fbuf[0])),
@@ -643,9 +643,9 @@ void GoExamine(void)
     {   FEPrVQ(FGSbuf);
         FEBanner();
         FEStats();
-        CtrBufStr(&(Fbuf[0]),COLS, "hit any key to continue");
+        CtrBufStr((char *)(&(Fbuf[0])),COLS, "hit any key to continue");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-        answer=(int8_t)FEGetch(HLP_X+strlen(
+        (void)FEGetch(HLP_X+strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
     }
 }
@@ -1042,7 +1042,7 @@ int8_t KeyHit()
  *
  */
 void FEError(int32_t errno1, int32_t exit, int32_t write, char *buff)
-{   int8_t ch;
+{
 
     if (buff[0] != 0)
     {   FEPrintf(ERR_X, ERR_Y, 1, 0, buff);
@@ -1071,7 +1071,7 @@ void FEError(int32_t errno1, int32_t exit, int32_t write, char *buff)
         if (hangup)
             FEMenu();
 
-        ch = (int8_t)FEGetch(-1, -1);
+        (void)FEGetch(-1, -1);
 
         FEExit(errno1);
     }
@@ -1352,9 +1352,9 @@ void DisplayMenu(int ncols, char *menutitles[], int displaywidth,
         FEPrintf(PLN_X, PLN_Y + rowidx, 0, 0, linebuf);
     }
     tsprintf((char *)(&(Fbuf[0])),"q - Quit");
-    FEPrintf(PLN_X, PLN_Y + (rowidx++), 0, 0, &(Fbuf[0]));
+    FEPrintf(PLN_X, PLN_Y + (rowidx++), 0, 0, (char *)(&(Fbuf[0])));
     tsprintf((char *)(&(Fbuf[0]))," ");
-    FEPrintf(PLN_X, PLN_Y + (rowidx++), 0, 0, &(Fbuf[0]));
+    FEPrintf(PLN_X, PLN_Y + (rowidx++), 0, 0, (char *)(&(Fbuf[0])));
     tsprintf((char *)(&(Fbuf[0])), "Menu Option->");
     FEPrintf(PLN_X, PLN_Y + rowidx, 0, 0, (char *)(&(Fbuf[0])));
     (*promptofst) = rowidx;
