@@ -1202,7 +1202,7 @@ instructions per second of CPU time.
 | 1. Last-host cache | `9ba9a2a` | 1147 | 2.108 | 2.3 |
 | 2. Owner map | `b21ccec` | 654 | 3.123 | 3.4 |
 | 4. Mnemonics as numbers | `f5553a6` | 509 | 3.652 | 3.9 |
-| 5. `ctemplate` without division | this step | 433 | 4.012 | 4.3 |
+| 5. `ctemplate` without division | see below | 433 | 4.012 | 4.3 |
 
 The cycle counts of five runs of the same build lie within about 2 %; the
 1 s clock lines vary up to 15 % on H1 and no longer separate steps of a
@@ -1286,6 +1286,25 @@ audio server and stand as recorded. The per-instruction clock check of
     baseline. The profile after it: `ctemplate`
     35 %, `FetchDecode` 11 %, `TimeSlice` 11 %, `WhoIs` 4 %, `dec1d1s` 3 %,
     `decjmp` 3 %, `AllocThrdAnaEvent` 3 %. `strcmp` no longer shows.
+- **Step 5, `ctemplate` without division** (`instruct.c`). The template
+  search wrapped every address step with `ad()`, a `%` by the run-time
+  `SoupSize`, and the template comparison did two more per instruction
+  compared. No vector code was needed.
+  - `ad_inc` and `ad_dec` step an address that is inside the soup without
+    a division and fall back to `ad()` anywhere else, so each returns
+    exactly `ad(x + 1)` or `ad(x - 1)`. `tmatch` compares the template
+    with direct indexes when neither range wraps, and with `ad()` as
+    before when one does.
+  - The read-protection path (`READPROT`, off in `configur.h`) keeps the
+    old loop.
+  - **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17,
+    `tools/compare-resume --all` `IDENTICAL` for both, ASan+UBSan (Clang)
+    `IDENTICAL` for R0-a, R1-si1..3 and R3 with no report, zero warnings
+    with GCC and Clang.
+  - **Measured: 433 cycles per instruction** (from 509), 4.3 times the
+    baseline. The profile after it: `ctemplate` 22 %, `TimeSlice` 14 %,
+    `FetchDecode` 14 %, `WhoIs` 5 %, `dec1d1s` 4 %, `decjmp` 4 %,
+    `AllocThrdAnaEvent` 3 %.
 
 ## Data
 

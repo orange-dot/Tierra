@@ -2107,6 +2107,37 @@ static inline Instruction tsoup_probe(int32_t a)
 {   return (a >= 0 && a < SoupSize) ? soup[a] : 0;
 }
 
+/*
+ * The address steps of ctemplate without a division (Phase 3b, step 5).
+ * ad() divides by SoupSize; inside the soup a step needs no wrapping, and
+ * anywhere else these fall back to ad(), so each returns exactly ad(x+1),
+ * ad(x-1) or soup[ad(x+i)].
+ */
+static inline int32_t ad_inc(int32_t x)
+{   return (x >= 0 && x < SoupSize - 1) ? x + 1 : ad(x + 1);
+}
+
+static inline int32_t ad_dec(int32_t x)
+{   return (x > 0 && x < SoupSize) ? x - 1 : ad(x - 1);
+}
+
+/* the tz instructions from x on match the template from o on, as nop0 and
+ * nop1 complements (o + i and x + i wrapped with ad) */
+static inline bool tmatch(int32_t o, int32_t x, int32_t tz)
+{   int32_t i;
+
+    if (o >= 0 && x >= 0 && o <= SoupSize - tz && x <= SoupSize - tz)
+    {   for (i = 0; i < tz; i++)
+            if (soup[o + i] + soup[x + i] - NopS)
+                return false;
+        return true;
+    }
+    for (i = 0; i < tz; i++)
+        if (soup[ad(o + i)] + soup[ad(x + i)] - NopS)
+            return false;
+    return true;
+}
+
 /* ctemplate - search in specified direction for nop template return 
  *             address, 
  *
@@ -2139,7 +2170,8 @@ int32_t ctemplate(
     int32_t dir,
     int32_t tmpcall)
 {   int32_t o, l = 1, adrt;
-    int32_t i = 0, fmatch = 0, bmatch = 0;
+    [[maybe_unused]] int32_t i = 0;  /* only with READPROT */
+    int32_t fmatch = 0, bmatch = 0;
     int8_t df=0, db=0;
 
     if ((tz < MinTemplSize) || (tz > SoupSize))
@@ -2175,13 +2207,9 @@ int32_t ctemplate(
                 ))
                 break;
             if (df)
-            {   (*f)++;
-                *f = ad(*f);
-            }
+                *f = ad_inc(*f);
             if (db)
-            {   (*b)--;
-                *b = ad(*b);
-            }
+                *b = ad_dec(*b);
             l++;
             if (l > *slim)  /* if we exceed the search limit abort */
             {   adrt = -1;
@@ -2193,7 +2221,9 @@ int32_t ctemplate(
         /* forward */
         if (df && (tsoup_probe(*f) == Nop0  /* if NOPs */
                 || tsoup_probe(*f) == Nop1))
-        {   fmatch = 1;
+        {
+#ifdef READPROT
+            fmatch = 1;
             for (i = 0; i < tz; i++)  /* over the full template size */
             {
                 if (soup[ad(o + i)] +
@@ -2206,6 +2236,9 @@ int32_t ctemplate(
                     break;
                 }
             }
+#else /* READPROT */
+            fmatch = tmatch(o, *f, tz);
+#endif /* READPROT */
         }
         else
             fmatch = 0;
@@ -2213,7 +2246,9 @@ int32_t ctemplate(
         /* backward */
         if (db && (tsoup_probe(*b) == Nop0  /* if NOPs */
                 || tsoup_probe(*b) == Nop1))
-        {   bmatch = 1;
+        {
+#ifdef READPROT
+            bmatch = 1;
             for (i = 0; i < tz; i++)  /* over the full template size */
             {
                 if (soup[ad(o + i)] +
@@ -2226,6 +2261,9 @@ int32_t ctemplate(
                     break;
                 }
             }
+#else /* READPROT */
+            bmatch = tmatch(o, *b, tz);
+#endif /* READPROT */
         }
         else
             bmatch = 0;
@@ -2257,13 +2295,9 @@ int32_t ctemplate(
             goto finish;
         }
         if (db) /* increment search pointers, backward and forward */
-        {   (*b)--;
-            *b = ad(*b);
-        }
+            *b = ad_dec(*b);
         if (df)
-        {   (*f)++;
-            *f = ad(*f);
-        }
+            *f = ad_inc(*f);
         l++;
         if (l > *slim)  /* if we exceed the search limit abort */
         {   adrt = -1;
