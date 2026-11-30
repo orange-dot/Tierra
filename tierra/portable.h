@@ -53,6 +53,12 @@
 #define INTS_MAX  ((int)(INTU_MAX>>1))
 
 
+/* TARRAYSIZE(a) is sizeof(a) for an array, and does not compile for a
+ * pointer, whose sizeof would be wrong as a buffer size (Phase 3, step 7). */
+#define TARRAYSIZE(a) (sizeof(a) + 0 * sizeof(struct { \
+    static_assert(!__builtin_types_compatible_p(typeof(a), \
+        typeof(&(a)[0])), "TARRAYSIZE needs an array"); int tarray_; }))
+
 typedef uint32_t             xdrwrd;
 /* The genebank stores genomes and GenBits in 4-byte XDR words. */
 static_assert(sizeof(xdrwrd) == 4, "xdrwrd must be 4 bytes");

@@ -46,7 +46,7 @@ int main(int argc, char *argv[])
     {   if((infilptr=fopen(infilnam, "r")))
         {   rdlintrmrtn=rdlintrm(infilptr, &(inlinend[0]));
             while(rdlintrmrtn!=0)
-            {   strcpy(&(inlinstrt[0]), &(inlinend[0]));
+            {   snprintf(&(inlinstrt[0]), sizeof(inlinstrt), "%s", &(inlinend[0]));
                 if((rdlintrmrtn=rdlintrm(infilptr,
                     &(inlinend[0])))!=0)
                 {   if(patrnfnd(&(inlinstrt[0]), "if")==0)

@@ -1087,10 +1087,10 @@ static void ColorKey(ClientData *client)
         DefaultScreen(XtDisplay(client->cldt_draw))));
 
     if(strlen((client->cldt_argbuf.arg_treetitle)))
-        sprintf(&(gennam[0]),"Thread Tree for %s",
+        snprintf(&(gennam[0]), TARRAYSIZE(gennam),"Thread Tree for %s",
             client->cldt_argbuf.arg_treetitle);
     else
-        sprintf(&(gennam[0]),"Thread Tree for %.4d%s",
+        snprintf(&(gennam[0]), TARRAYSIZE(gennam),"Thread Tree for %.4d%s",
             client->cldt_g->gen.size,&(client->
             cldt_g->gen.label[0]));
 
@@ -1334,12 +1334,12 @@ static void save_fun(Widget w, XtPointer client_data, XtPointer call_data)
 static void save_win(ClientData *client)
 {   char savecmd[MAXSAVCMDLEN+1];
     if(client->cldt_imgseq)
-        sprintf(&(savecmd[0]),"%s%s%.4d%s_%d.%s",WNDWSAVECMD,
+        snprintf(&(savecmd[0]), TARRAYSIZE(savecmd),"%s%s%.4d%s_%d.%s",WNDWSAVECMD,
             client->cldt_gendir,client->cldt_g->gen.size,
             &(client->cldt_g->gen.label[0]),client->cldt_imgseq,
             client->cldt_argbuf.arg_imgfmt);
     else
-        sprintf(&(savecmd[0]),"%s%s%.4d%s.%s",WNDWSAVECMD,
+        snprintf(&(savecmd[0]), TARRAYSIZE(savecmd),"%s%s%.4d%s.%s",WNDWSAVECMD,
             client->cldt_gendir,client->cldt_g->gen.size,
             &(client->cldt_g->gen.label[0]),
             client->cldt_argbuf.arg_imgfmt);
@@ -1542,7 +1542,7 @@ static int WidgetGeneName(ClientData *client, ThreadTree *pThreadTree,
     if((genefnd=((x>=xlolim)&&(x<=xhilim)&&
         (y>=ylolim)&&(y<=yhilim))?1:0))
     {
-        sprintf(&(cordbuf[0]),"%s",
+        snprintf(&(cordbuf[0]), TARRAYSIZE(cordbuf),"%s",
             client->cldt_gendef.gdf_array[
             (client->cldt_genelkup)[pThreadTree->
             thtr_ipoffset]].gdf_name);
@@ -1551,13 +1551,13 @@ static int WidgetGeneName(ClientData *client, ThreadTree *pThreadTree,
         XtSetValues(((ClientData *)client)->
             cldt_gene_dsp,&(args[0]),i);
 
-        sprintf(&(cordbuf[0]),"%d",thrdid);
+        snprintf(&(cordbuf[0]), TARRAYSIZE(cordbuf),"%d",thrdid);
         i=0;
         XtSetArg(args[i],XtNlabel,&(cordbuf[0]));i++;
         XtSetValues(((ClientData *)client)->
             cldt_thread_dsp,&(args[0]),i);
 
-        sprintf(&(cordbuf[0]),"%d",instP);
+        snprintf(&(cordbuf[0]), TARRAYSIZE(cordbuf),"%d",instP);
         i=0;
         XtSetArg(args[i],XtNlabel,&(cordbuf[0]));i++;
         XtSetValues(((ClientData *)client)->

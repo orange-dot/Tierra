@@ -58,7 +58,7 @@ static int32_t ckstatn;
     {   fclose(ckf);
         ckf = nullptr;
     }
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Tierra checkpoint %s: %s", ckname, what);
     FEError(-1927, EXIT, NOWRITE, (char *)(&(Fbuf[0])));
     exit(1);    /* FEError does not return with EXIT */

@@ -45,8 +45,8 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     {   case 'a':
         if (!strncmp((const char *)data, (const char *)"alive", 5))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])), (const char *)"alive");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", alive);
+            {   tstrcpy(((char *)&(vqu.name[0])), (const char *)"alive", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", alive);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -61,9 +61,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         if(!strncmp((const char *)data,
            (const char *)"AbsSearchLimit", 14))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"AbsSearchLimit");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", AbsSearchLimit);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"AbsSearchLimit", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", AbsSearchLimit);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -75,8 +75,8 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"AliveGen", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])), (const char *)"AliveGen");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", AliveGen);
+            {   tstrcpy(((char *)&(vqu.name[0])), (const char *)"AliveGen", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", AliveGen);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -91,9 +91,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         if (!strncmp((const char *)data,
             (const char *)"AudConnProcFreq", 15))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"AudConnProcFreq");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", AudConnProcFreq);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"AudConnProcFreq", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", AudConnProcFreq);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -105,9 +105,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"AudioPopThresh", 14))
         {   if (MonReq)                                       
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"AudioPopThresh");                 
-                tsprintf((char *)(&((vqu.value)[0])), "%d", AudioPopThresh);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"AudioPopThresh", TARRAYSIZE(vqu.name));                 
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", AudioPopThresh);
             }                                                 
             else if (alterflag)                               
             {   sscanf((const char *)data,
@@ -120,9 +120,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"AudioPort", 9))
         {   if (MonReq)                                       
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"AudioPort");                 
-                tsprintf((char *)(&((vqu.value)[0])), "%d", AudioPort);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"AudioPort", TARRAYSIZE(vqu.name));                 
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", AudioPort);
             }                                                 
             else if (alterflag)                               
             {   sscanf((const char *)data,
@@ -140,9 +140,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         if (!strncmp((const char *)data,
             (const char *)"debug", 5))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"debug");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", debug);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"debug", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", debug);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -162,9 +162,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'h':
         if (!strncmp((const char *)data, (const char *)"hangup", 6))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"hangup");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", hangup);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"hangup", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", hangup);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -184,9 +184,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'n':
         if (!strncmp((const char *)data, (const char *)"new_soup", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"new_soup");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", new_soup);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"new_soup", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", new_soup);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -206,9 +206,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 's':
         if (!strncmp((const char *)data, (const char *)"seed", 4))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"seed");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", seed);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"seed", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", seed);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -228,9 +228,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'B':
         if (!strncmp((const char *)data, (const char *)"BrkupSiz", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"BrkupSiz");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", BrkupSiz);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"BrkupSiz", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", BrkupSiz);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -251,9 +251,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         if (!strncmp((const char *)data,
             (const char *)"CpuLoadLimitPeriod", 18))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"CpuLoadLimitPeriod");
-                tsprintf((char *)(&((vqu.value)[0])),
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"CpuLoadLimitPeriod", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value),
                     "%d", CpuLoadLimitPeriod);
             }
             else if (alterflag)
@@ -273,9 +273,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"CpuLoadLimitProp", 16))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"CpuLoadLimitProp");
-                tsprintf((char *)(&((vqu.value)[0])),
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"CpuLoadLimitProp", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value),
                     "%f", CpuLoadLimitProp);
             }
             else if (alterflag)
@@ -290,9 +290,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         if (!strncmp((const char *)data,
             (const char *)"CumGeneBnk", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"CumGeneBnk");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", CumGeneBnk);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"CumGeneBnk", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", CumGeneBnk);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -314,9 +314,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         if (!strncmp((const char *)data,
             (const char *)"DeconstructOn", 13))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DeconstructOn");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", DeconstructOn);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DeconstructOn", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", DeconstructOn);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -329,9 +329,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DiskBank", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DiskBank");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", DiskBank);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DiskBank", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", DiskBank);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -343,9 +343,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DiskOut", 7))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DiskOut");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", DiskOut);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DiskOut", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", DiskOut);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -357,9 +357,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DistFreq", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DistFreq");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", DistFreq);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DistFreq", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", DistFreq);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -371,9 +371,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DistProp", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DistProp");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", DistProp);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DistProp", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", DistProp);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -385,9 +385,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DivSameSiz", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DivSameSiz");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", DivSameSiz);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DivSameSiz", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", DivSameSiz);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -399,9 +399,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DivSameGen", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DivSameGen");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", DivSameGen);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DivSameGen", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", DivSameGen);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -413,9 +413,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DropDead", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DropDead");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", DropDead);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DropDead", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", DropDead);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -433,9 +433,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DistNext.m", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DistNext.m");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", DistNext.m);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DistNext.m", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", DistNext.m);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -447,9 +447,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DistNext.i", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DistNext.i");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", DistNext.i);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DistNext.i", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", DistNext.i);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -461,9 +461,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"DeadMemInit", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"DeadMemInit");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", DeadMemInit);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"DeadMemInit", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", DeadMemInit);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -478,9 +478,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'E':
         if (!strncmp((const char *)data, (const char *)"EjectRate", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"EjectRate");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", EjectRate);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"EjectRate", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", EjectRate);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -494,9 +494,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'F':
         if (!strncmp((const char *)data, (const char *)"FindTimeM", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"FindTimeM");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", FindTimeM);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"FindTimeM", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", FindTimeM);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -508,9 +508,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"FindTimeI", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"FindTimeI");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", FindTimeI);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"FindTimeI", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", FindTimeI);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -524,9 +524,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'G':
         if (!strncmp((const char *)data, (const char *)"GeneBnker", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GeneBnker");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GeneBnker);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GeneBnker", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GeneBnker);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -539,9 +539,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         fldnam="GenebankPath";
         if (!strncmp((const char *)data, (const char *)fldnam, strlen(fldnam)))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)fldnam);
-                tsprintf((char *)(&((vqu.value)[0])), "%s", GenebankPath);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)fldnam, TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%s", GenebankPath);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -549,7 +549,7 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
                         (int32_t)sizeof(GenebankPath):buflen;
                     /* %Ns stores up to N characters and a NUL (Phase 3) */
                     fldwdth--;
-                    tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
+                    tsnprintf(&(fmtbuf[0]), TARRAYSIZE(fmtbuf),"%s = %s%d%s",
                         fldnam, "%", fldwdth, "s");
                     sscanf((const char *)data,
                         (const char *)(&(fmtbuf[0])), GenebankPath);
@@ -566,9 +566,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerBkgMut", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerBkgMut");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerBkgMut);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerBkgMut", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerBkgMut);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -580,9 +580,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerFlaw", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerFlaw");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerFlaw);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerFlaw", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerFlaw);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -594,9 +594,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerMovMut", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerMovMut");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerMovMut);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerMovMut", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerMovMut);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -608,9 +608,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerDivMut", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerDivMut");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerDivMut);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerDivMut", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerDivMut);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -623,9 +623,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         if (!strncmp((const char *)data,
             (const char *)"GenPerCroInsSamSiz", 18))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerCroInsSamSiz");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerCroInsSamSiz);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerCroInsSamSiz", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerCroInsSamSiz);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -638,9 +638,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerInsIns", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerInsIns");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerInsIns);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerInsIns", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerInsIns);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -652,9 +652,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerDelIns", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerDelIns");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerDelIns);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerDelIns", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerDelIns);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -666,9 +666,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerCroIns", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerCroIns");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerCroIns);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerCroIns", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerCroIns);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -680,9 +680,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerDelSeg", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerDelSeg");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerDelSeg);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerDelSeg", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerDelSeg);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -694,9 +694,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerInsSeg", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerInsSeg");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerInsSeg);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerInsSeg", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerInsSeg);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -708,9 +708,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"GenPerCroSeg", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"GenPerCroSeg");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", GenPerCroSeg);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"GenPerCroSeg", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", GenPerCroSeg);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -726,9 +726,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'L':
         if (!strncmp((const char *)data, (const char *)"LazyTol", 7))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"LazyTol");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", LazyTol);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"LazyTol", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", LazyTol);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -740,9 +740,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"LifeCycFrct", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"LifeCycFrct");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", LifeCycFrct);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"LifeCycFrct", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", LifeCycFrct);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -758,9 +758,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         if (!strncmp((const char *)data,
             (const char *)fldnam, strlen(fldnam)))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)fldnam);
-                tsprintf((char *)(&((vqu.value)[0])), "%s", IMapFile);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)fldnam, TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%s", IMapFile);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -768,7 +768,7 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
                         (int32_t)sizeof(IMapFile):buflen;
                     /* %Ns stores up to N characters and a NUL (Phase 3) */
                     fldwdth--;
-                    tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
+                    tsnprintf(&(fmtbuf[0]), TARRAYSIZE(fmtbuf),"%s = %s%d%s",
                         fldnam, "%", fldwdth, "s");
                     sscanf((const char *)data,
                         (const char *)(&(fmtbuf[0])), IMapFile);
@@ -787,9 +787,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'J':
         if (!strncmp((const char *)data, (const char *)"JmpSouTra", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"JmpSouTra");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", JmpSouTra);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"JmpSouTra", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", JmpSouTra);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -801,9 +801,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"JumpTrackProb", 13))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"JumpTrackProb");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", JumpTrackProb);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"JumpTrackProb", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", JumpTrackProb);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -817,9 +817,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'M':
         if (!strncmp((const char *)data, (const char *)"MalMode", 7))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MalMode");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MalMode);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MalMode", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MalMode);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -831,9 +831,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MalReapTol", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MalReapTol");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MalReapTol);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MalReapTol", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MalReapTol);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -845,9 +845,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MalSamSiz", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MalSamSiz");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MalSamSiz);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MalSamSiz", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MalSamSiz);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -859,9 +859,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MalTol", 6))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MalTol");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MalTol);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MalTol", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MalTol);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -873,9 +873,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MateSizeEp", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MateSizeEp");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MateSizeEp);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MateSizeEp", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MateSizeEp);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -887,9 +887,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MaxCpuPerCell", 13))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MaxCpuPerCell");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MaxCpuPerCell);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MaxCpuPerCell", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MaxCpuPerCell);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -901,9 +901,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MaxIOBufSiz", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MaxIOBufSiz");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MaxIOBufSiz);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MaxIOBufSiz", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MaxIOBufSiz);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -924,9 +924,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MaxGetBufSiz", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MaxGetBufSiz");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MaxGetBufSiz);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MaxGetBufSiz", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MaxGetBufSiz);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -944,9 +944,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MaxPutBufSiz", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MaxPutBufSiz");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MaxPutBufSiz);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MaxPutBufSiz", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MaxPutBufSiz);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -964,9 +964,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MaxSigBufSiz", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MaxSigBufSiz");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MaxSigBufSiz);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MaxSigBufSiz", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MaxSigBufSiz);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -984,9 +984,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MaxFreeBlocks", 13))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MaxFreeBlocks");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MaxFreeBlocks);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MaxFreeBlocks", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MaxFreeBlocks);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -1004,9 +1004,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MemModeFree", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MemModeFree");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MemModeFree);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MemModeFree", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MemModeFree);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1018,9 +1018,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MemModeMine", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MemModeMine");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MemModeMine);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MemModeMine", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MemModeMine);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1032,9 +1032,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MemModeProt", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MemModeProt");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MemModeProt);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MemModeProt", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MemModeProt);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1046,9 +1046,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MaxMalMult", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MaxMalMult");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", MaxMalMult);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MaxMalMult", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", MaxMalMult);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1060,9 +1060,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MinCellSize", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MinCellSize");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MinCellSize);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MinCellSize", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MinCellSize);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1074,9 +1074,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MinComSizRat", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MinComSizRat");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", MinComSizRat);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MinComSizRat", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", MinComSizRat);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1088,9 +1088,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MinGenMemSiz", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MinGenMemSiz");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MinGenMemSiz);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MinGenMemSiz", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MinGenMemSiz);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1102,9 +1102,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MinSpeed", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MinSpeed");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MinSpeed);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MinSpeed", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MinSpeed);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -1122,9 +1122,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MinTemplSize ", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MinTemplSize");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MinTemplSize);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MinTemplSize", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MinTemplSize);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1136,9 +1136,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MovPropThrDiv", 13))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MovPropThrDiv");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", MovPropThrDiv);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MovPropThrDiv", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", MovPropThrDiv);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1150,9 +1150,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MutBitProp", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MutBitProp");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", MutBitProp);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MutBitProp", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", MutBitProp);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1165,9 +1165,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
 
         if (!strncmp((const char *)data, (const char *)"MinSoupSize", 11))
         {   if (MonReq)                                       
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MinSoupSize");                 
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MinSoupSize);          
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MinSoupSize", TARRAYSIZE(vqu.name));                 
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MinSoupSize);          
             }                                                 
             else if (alterflag)                               
             {   if (alterflag == 2)                           
@@ -1186,9 +1186,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
 
         if (!strncmp((const char *)data, (const char *)"MaxSoupSize", 11))
         {   if (MonReq)                                       
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MaxSoupSize");                 
-                tsprintf((char *)(&((vqu.value)[0])), "%d", MaxSoupSize);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MaxSoupSize", TARRAYSIZE(vqu.name));                 
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", MaxSoupSize);
             }                                                 
             else if (alterflag)                               
             {   if (alterflag == 2)                           
@@ -1206,9 +1206,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MonPort", 7))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MonPort");
-                tsprintf((char *)(&((vqu.value)[0])), "%hu", MonPort);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MonPort", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%hu", MonPort);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -1226,9 +1226,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"MigrCtrlPort", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"MigrCtrlPort");
-                tsprintf((char *)(&((vqu.value)[0])), "%hu", MigrCtrlPort);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"MigrCtrlPort", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%hu", MigrCtrlPort);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -1246,9 +1246,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"M_tvWait_sec", 12))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"M_tvWait_sec");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", M_tvWait_sec);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"M_tvWait_sec", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", M_tvWait_sec);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1260,9 +1260,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"M_OV_threshold", 14))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"M_OV_threshold");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", M_OV_threshold);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"M_OV_threshold", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", M_OV_threshold);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1278,9 +1278,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'N':
         if (!strncmp((const char *)data, (const char *)"NumCellsMin", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"NumCellsMin");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", NumCellsMin);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"NumCellsMin", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", NumCellsMin);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1292,9 +1292,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"NumCells", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"NumCells");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", NumCells);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"NumCells", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", NumCells);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -1316,9 +1316,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'P':
         if (!strncmp((const char *)data, (const char *)"PhotonPow", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"PhotonPow");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", PhotonPow);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"PhotonPow", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", PhotonPow);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1330,9 +1330,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"PhotonWidth", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"PhotonWidth");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", PhotonWidth);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"PhotonWidth", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", PhotonWidth);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1345,16 +1345,16 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         fldnam="PhotonWord";
         if (!strncmp((const char *)data, (const char *)fldnam, strlen(fldnam)))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)fldnam);
-                tsprintf((char *)(&((vqu.value)[0])), "%s", PhotonWord);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)fldnam, TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%s", PhotonWord);
             }
             else if (alterflag)
             {   fldwdth=(sizeof(PhotonWord)<buflen)?
                     (int32_t)sizeof(PhotonWord):buflen;
                 /* %Ns stores up to N characters and a NUL (Phase 3) */
                 fldwdth--;
-                tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
+                tsnprintf(&(fmtbuf[0]), TARRAYSIZE(fmtbuf),"%s = %s%d%s",
                     fldnam, "%", fldwdth, "s");
                 sscanf((const char *)data,
                     (const char *)(&(fmtbuf[0])), PhotonWord);
@@ -1366,9 +1366,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"PutLimit", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"PutLimit");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", PutLimit);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"PutLimit", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", PutLimit);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1382,9 +1382,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'R':
         if (!strncmp((const char *)data, (const char *)"ReapRndProp", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ReapRndProp");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", ReapRndProp);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"ReapRndProp", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", ReapRndProp);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1398,9 +1398,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'S':
         if (!strncmp((const char *)data, (const char *)"SaveFreq", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SaveFreq");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SaveFreq);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SaveFreq", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SaveFreq);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1412,9 +1412,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"SavRenewMem", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SavRenewMem");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SavRenewMem);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SavRenewMem", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SavRenewMem);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1426,9 +1426,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"SavMinNum", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SavMinNum");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SavMinNum);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SavMinNum", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SavMinNum);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1440,9 +1440,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"SavThrMem", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SavThrMem");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", SavThrMem);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SavThrMem", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", SavThrMem);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1454,9 +1454,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"SavThrPop", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SavThrPop");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", SavThrPop);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SavThrPop", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", SavThrPop);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1468,9 +1468,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"SearchLimit", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SearchLimit");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", SearchLimit);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SearchLimit", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", SearchLimit);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1482,9 +1482,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((const char *)data, (const char *)"SizDepSlice", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SizDepSlice");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SizDepSlice);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SizDepSlice", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SizDepSlice);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1496,9 +1496,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"SlicePow", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SlicePow");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", SlicePow);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SlicePow", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", SlicePow);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1510,9 +1510,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"SliceSize", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SliceSize");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SliceSize);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SliceSize", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SliceSize);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1524,9 +1524,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"SliceStyle", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SliceStyle");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SliceStyle);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SliceStyle", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SliceStyle);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1538,9 +1538,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"SlicFixFrac", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SlicFixFrac");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", SlicFixFrac);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SlicFixFrac", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", SlicFixFrac);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1552,9 +1552,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"SlicRanFrac", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SlicRanFrac");
-                tsprintf((char *)(&((vqu.value)[0])), "%f", SlicRanFrac);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SlicRanFrac", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%f", SlicRanFrac);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1566,9 +1566,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"SoupSize", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SoupSize");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SoupSize);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SoupSize", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SoupSize);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -1586,9 +1586,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"SpeedUpdate", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SpeedUpdate");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SpeedUpdate);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SpeedUpdate", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SpeedUpdate);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1600,9 +1600,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"SplitTissueAna", 14))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SplitTissueAna");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SplitTissueAna);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SplitTissueAna", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SplitTissueAna);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1614,9 +1614,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"SouUpdTrk", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"SouUpdTrk");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", SouUpdTrk);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"SouUpdTrk", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", SouUpdTrk);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1628,9 +1628,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"StrictIP", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"StrictIP");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", StrictIP);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"StrictIP", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", StrictIP);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1644,9 +1644,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'T':
         if (!strncmp((char *)data, (char *)"ThreadAnalysis", 14))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ThreadAnalysis");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", ThreadAnalysis);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"ThreadAnalysis", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", ThreadAnalysis);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1660,9 +1660,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
 
         if (!strncmp((char *)data, (char *)"ThrdAnaMaxFec", 13))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ThrdAnaMaxFec");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", ThrdAnaMaxFec);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"ThrdAnaMaxFec", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", ThrdAnaMaxFec);
             }
             else if (alterflag)
                 if(sscanf((const char *)data,
@@ -1678,9 +1678,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
 
         if (!strncmp((char *)data, (char *)"ThrdAnaPartSave", 15))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ThrdAnaPartSave");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", ThrdAnaPartSave);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"ThrdAnaPartSave", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", ThrdAnaPartSave);
             }
             else if (alterflag)
                 if(sscanf((const char *)data,
@@ -1696,9 +1696,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
 
         if (!strncmp((char *)data, (char *)"ThrdAnaStop", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ThrdAnaStop");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", ThrdAnaStop);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"ThrdAnaStop", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", ThrdAnaStop);
             }
             else if (alterflag)
                 if(sscanf((const char *)data,
@@ -1714,9 +1714,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
 
         if (!strncmp((char *)data, (char *)"ThrdAnaTrmCode", 14))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"ThrdAnaTrmCode");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", ThrdAnaTrmCode);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"ThrdAnaTrmCode", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", ThrdAnaTrmCode);
             }
             else if (alterflag)
                 if(sscanf((const char *)data,
@@ -1732,9 +1732,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
 
         if (!strncmp((char *)data, (char *)"TierraLog", 9))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TierraLog");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TierraLog);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"TierraLog", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", TierraLog);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1746,9 +1746,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"TierraSleep", 11))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TierraSleep");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TierraSleep);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"TierraSleep", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", TierraSleep);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1760,9 +1760,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"TierraNice", 10))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"TierraNice");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", TierraNice);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"TierraNice", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", TierraNice);
             }
             else if (alterflag)
             {   if (alterflag == 2)
@@ -1782,9 +1782,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'W':
         if (!strncmp((char *)data, (char *)"WatchExe", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"WatchExe");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", WatchExe);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"WatchExe", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", WatchExe);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1796,9 +1796,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"WatchMov", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"WatchMov");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", WatchMov);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"WatchMov", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", WatchMov);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1810,9 +1810,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         if (!strncmp((char *)data, (char *)"WatchTem", 8))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"WatchTem");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", WatchTem);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"WatchTem", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", WatchTem);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1826,9 +1826,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'X':
         if (!strncmp((char *)data, (char *)"XDRBufMaxSize", 13))
         {   if (MonReq)
-            {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"XDRBufMaxSize");
-                tsprintf((char *)(&((vqu.value)[0])), "%d", XDRBufMaxSize);
+            {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"XDRBufMaxSize", TARRAYSIZE(vqu.name));
+                tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "%d", XDRBufMaxSize);
             }
             else if (alterflag)
                 sscanf((const char *)data,
@@ -1841,9 +1841,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         break;
     default:
         if (MonReq)
-        {   strcpy(((char *)&(vqu.name[0])),
-                    (const char *)"----");
-            tsprintf((char *)(&((vqu.value)[0])), "0");
+        {   tstrcpy(((char *)&(vqu.name[0])),
+                    (const char *)"----", TARRAYSIZE(vqu.name));
+            tsnprintf((char *)(&((vqu.value)[0])), TARRAYSIZE(vqu.value), "0");
         }
         vqu.type = '0';
         rtncode=0;
@@ -1943,15 +1943,15 @@ void GetSoup(int argc, char *argv[])
 #endif /* SIGBLOCK */
 
     if (argc > 1)
-    {   tsprintf((char *)(&(soup_fn[0])), "%s", argv[1]);
+    {   tsnprintf((char *)(&(soup_fn[0])), TARRAYSIZE(soup_fn), "%s", argv[1]);
     }
     else
     {
-        tsprintf((char *)(&(soup_fn[0])), "soup_in");
+        tsnprintf((char *)(&(soup_fn[0])), TARRAYSIZE(soup_fn), "soup_in");
     }
     inf = tfopen((int8_t *)(&(soup_fn[0])), (int8_t *)"r");
     if (inf == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra GetSoup() file %s not opened, exiting\n", soup_fn);
         FEError(-1908, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -1960,7 +1960,7 @@ void GetSoup(int argc, char *argv[])
     {   if (*Buff != '#' && strlen((const char *)(&(Buff[0]))) > 3 &&
             !GetAVar(Buff, 2, 0, sizeof(Buff)))
         {   *(Buff + 40) = 0;
-            tsprintf((char *)(&(Fbuf[0])),
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra GetSoup() bad soup_in line: %s\n", Buff);
             FEError(-1909, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
         }
@@ -1986,10 +1986,10 @@ void GetSoup(int argc, char *argv[])
 
 
     Speed=(MinSpeed<ARBLRGSPEED)?ARBLRGSPEED:MinSpeed;
-    tsprintf((char *)(&(Fbuf[0])), "%s%s", GenebankPath, "instrec");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%s%s", GenebankPath, "instrec");
     sgfile=tfopen(&(Fbuf[0]), (int8_t *)"w");
     if (sgfile == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "instrec file %s not opened, exiting\n", soup_fn);
         FEError(-1916, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -2024,7 +2024,7 @@ void GetSoup(int argc, char *argv[])
 
     if (strncmp((const char *)(&(IMapFile[0])),
         (const char *)"-.map", 5))  /* not the default inst map */
-    {   tsprintf((char *)(&(Buf85b[0])), "%s%s", GenebankPath, IMapFile);
+    {   tsnprintf((char *)(&(Buf85b[0])), TARRAYSIZE(Buf85b), "%s%s", GenebankPath, IMapFile);
         GetAMap((int8_t *)(&(Buf85b[0])));
     }
     if (!seed)
@@ -2039,7 +2039,7 @@ void GetSoup(int argc, char *argv[])
     if (new_soup)
     {   tsrand(seed);
         (void)tlrand();    /* draws a number, as V6.02 did */
-        tsprintf((char *)(&(Fbuf[0])), "seed = %d\n", seed);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "seed = %d\n", seed);
         FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
         if (NumCells)
         {   GenInList = (int8_t **) tcalloc((uint32_t)
@@ -2056,7 +2056,7 @@ void GetSoup(int argc, char *argv[])
 #endif /* SIGBLOCK */
                 /* at most 29 characters and the NUL in a 30-byte slot;
                  * V6.02 allowed 30 (Phase 3) */
-                tsprintf(&(fmtbuf[0]),"%s%d%s", "%",
+                tsnprintf(&(fmtbuf[0]), TARRAYSIZE(fmtbuf),"%s%d%s", "%",
                     (30<sizeof(Buff))?29: (int)sizeof(Buff) - 1, "[^\n]");
                 sscanf((const char *)(&(Buff[0])),
                     (const char *)(&(fmtbuf[0])), GenInList[i]);
@@ -2070,12 +2070,12 @@ void GetSoup(int argc, char *argv[])
     }
 
     /* allocate arrays */
-    tsprintf((char *)(&(Fbuf[0])),
-        "sizeof(Instruction)   = %d\n", sizeof(Instruction));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
+        "sizeof(Instruction)   = %d\n", (int)sizeof(Instruction));
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "sizeof(TCell)   = %d\n", sizeof(TCell));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "sizeof(TCell)   = %d\n", (int)sizeof(TCell));
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "sizeof(MemFr) = %d\n", sizeof(MemFr));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "sizeof(MemFr) = %d\n", (int)sizeof(MemFr));
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
     if (new_soup)
     {   if (!SoupSize)
@@ -2083,8 +2083,8 @@ void GetSoup(int argc, char *argv[])
                 (((MaxSoupSize-MinSoupSize)+1)*tdrand()));
         soup = (HpInst) thcalloc((uint32_t) InstrXdrWrdSize(SoupSize),     
             sizeof(xdrwrd), 1906);
-        tsprintf((char *)(&(Fbuf[0])), "%d bytes allocated for soup\n",
-            SoupSize * sizeof(Instruction));
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%d bytes allocated for soup\n",
+            (int)(SoupSize * sizeof(Instruction)));
         FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
         CelArSiz = CellsSize = (int32_t) 16384 / (int32_t) sizeof(TCell);
         NumCelAr = 1;
@@ -2099,21 +2099,21 @@ void GetSoup(int argc, char *argv[])
         {   cells[i] = (Pcells) tcalloc(CelArSiz, sizeof(TCell), 1901);
             InitThrdAnaDat(&(cells[i]->cell_thrdanadat));
         }
-        tsprintf((char *)(&(Fbuf[0])), "%d bytes allocated for cells\n",
-            (CellsSize * sizeof(TCell)) + (NumCelAr * sizeof(TCell)));
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%d bytes allocated for cells\n",
+            (int)((CellsSize * sizeof(TCell)) + (NumCelAr * sizeof(TCell))));
         FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
         TopDummy = &cells[0][0];
         BottomDummy = &cells[0][1];
         FreeMemry = (MemFr Fp) tcalloc(MaxFreeBlocks, sizeof(MemFr), 1907);
-        tsprintf((char *)(&(Fbuf[0])), "%d bytes allocated for MemFr\n",
-            MaxFreeBlocks * sizeof(MemFr));
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%d bytes allocated for MemFr\n",
+            (int)(MaxFreeBlocks * sizeof(MemFr)));
         FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
 
         if (!soup || !cells || !FreeMemry)
             FEError(-1910, EXIT, WRITE,
                 "Tierra GetSoup() setup malloc error, exiting\n");
         else
-        {   tsprintf((char *)(&(Fbuf[0])),
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "tsetup: arrays allocated without error\n");
             FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
         }
@@ -2144,10 +2144,10 @@ void GetSoup(int argc, char *argv[])
 #endif /* SIGBLOCK */
 
     nice(TierraNice);
-    tsprintf((char *)(&(Fbuf[0])), "TierraNice = %d\n", TierraNice);
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "TierraNice = %d\n", TierraNice);
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
 
-    tsprintf((char *)(&(Fbuf[0])),"tsetup: soup gotten\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"tsetup: soup gotten\n");
     FEPrintf(MSG_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
     if (SliceStyle == 1)
     {   PhotonSize = (int32_t) strlen((const char *)(&(PhotonWord[0])));
@@ -2230,14 +2230,14 @@ void GetNewSoup(void)
             TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
 
-            tsprintf((char *)(&(Fbuf[0])),
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "skipping %d instructions\n", cs);
             FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
         }
         else if (!strncmp((const char *)"center",
             (const char *)(GenInList[i]), 6))      
         {   cs=SoupSize/2;                                 
-            tsprintf((char *)(&(Fbuf[0])), "skipping %d instructions\n", cs);
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "skipping %d instructions\n", cs);
             FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));       
         }
         else
@@ -2251,12 +2251,12 @@ void GetNewSoup(void)
             TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
 
-            tsprintf((char *)(&(Fbuf[0])),
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "GetNewSoup: loading %s into cell %d,%d\n",
                 GenInList[i], ar, ci);
             FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
             if (!InjectFromBank(GenInList[i], sad, 0, 1))
-            {   tsprintf((char *)(&(Fbuf[0])), "injection failure\n");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "injection failure\n");
                 FEError(-1912, EXIT, WRITE, (char *)(&(Fbuf[0])));
             }
             ci++;
@@ -2579,7 +2579,7 @@ void GetOldSoup(FILE *inf)
         (const char *)"CpuLoadLimitSleepNow = %d",
         &CpuLoadLimitSleepNow);
 
-    strcpy((char *)(&(Buff[0])), (const char *)"core_out");
+    tstrcpy((char *)(&(Buff[0])), (const char *)"core_out", TARRAYSIZE(Buff));
 
     ReadDynMem();
     ReadGeneBank();
@@ -2588,14 +2588,14 @@ void GetOldSoup(FILE *inf)
     if (DiskOut)
     {
         if (BrkupSiz)
-            tsprintf((char *)(&(Buff[0])),
+            tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),
                 "%sbreak.%d", GenebankPath, BrkupCou);
         else
-            tsprintf((char *)(&(Buff[0])), "%stierra.run", GenebankPath);
+            tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff), "%stierra.run", GenebankPath);
         if ((oufr = tfopen(Buff, (int8_t *)"r+"))== NULL)
         {   oufr = tfopen(Buff, (int8_t *)"w");
             if (oufr == NULL)
-            {   tsprintf((char *)(&(Fbuf[0])),
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "Tierra GetOldSoup() 1 file %s not opened, exiting", Buff);
 #ifdef SIGBLOCK
                 TSigRelease(SigSaveSet);
@@ -2606,7 +2606,7 @@ void GetOldSoup(FILE *inf)
             {   tfclose(oufr);
                 oufr = tfopen(&(Buff[0]), (int8_t *)"r+");
                 if (oufr == NULL)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "Tierra GetOldSoup() 1 file %s not opened, exiting",
                         Buff);
 #ifdef SIGBLOCK
@@ -2649,12 +2649,12 @@ void WriteSoup(int32_t close_disk)
         SavGeneBank();
     new_soup = 0;
 
-    tsprintf((char *)(&(soupoutf[0])), "%ssoup_out", GenebankPath);
+    tsnprintf((char *)(&(soupoutf[0])), TARRAYSIZE(soupoutf), "%ssoup_out", GenebankPath);
 
     tp = (int32_t) tietime(NULL);
     ouf = tfopen(soupoutf, (int8_t *)"w");
     if (ouf == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra WriteSoup() 0 file %s not opened, exiting", soupoutf);
         FEError(-1921, EXIT, NOWRITE, (char *)(&(Fbuf[0])));
     }
@@ -2878,7 +2878,7 @@ void WriteSoup(int32_t close_disk)
  *             (the format is in checkpoint.c)
  */
 void SavDynMem(void)
-{   tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
+{   tsnprintf((char *)(&(corefile[0])), TARRAYSIZE(corefile), "%score_out", GenebankPath);
     CheckpointWrite((const char *)(&(corefile[0])));
 }
 
@@ -2887,7 +2887,7 @@ void SavDynMem(void)
  *              and after every save (the format is in checkpoint.c)
  */
 void ReadDynMem(void)
-{   tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
+{   tsnprintf((char *)(&(corefile[0])), TARRAYSIZE(corefile), "%score_out", GenebankPath);
     CheckpointRead((const char *)(&(corefile[0])));
 }
 
@@ -2943,19 +2943,19 @@ void ReadGeneBank(void)
 
 #ifdef ERRORTIE    /* and preserve bit 1 */
             if (cr->d.hash != old_hash)
-            {   tsprintf((char *)(&(Fbuf[0])),
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "ReadGeneBank: (hash on disk = %d) != (computed hash = %d)\n",
                     old_hash, cr->d.hash);
                 FEError(-1927, EXIT, WRITE, (char *)(&(Fbuf[0])));
             }
             if (DiskBank && (cr->d.gi != (tgi = Lbl2Int(cr->d.gen.label))))
-            {   tsprintf((char *)(&(Fbuf[0])),
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "ReadGeneBank(): cr->d.gen.label = %s = %d, cr->d.gi = %hd\n",
                     cr->d.gen.label, tgi, cr->d.gi);
                 FEError(-1928, EXIT, WRITE, (char *)(&(Fbuf[0])));
             }
             if (DiskBank && (old_gi != cr->d.gi))
-            {   tsprintf((char *)(&(Fbuf[0])),
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "ReadGeneBank(): cr->d.gi = %hd, gi from disk = %hd\n",
                     cr->d.gi, old_gi);
                 FEError(-1929, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -2963,8 +2963,8 @@ void ReadGeneBank(void)
 #endif /* ERRORTIE */
             gi = cr->d.gi;
             si = cr->d.gen.size;
-            strcpy((char *)(&(cr->d.gen.label[0])),
-                (const char *)Int2Lbl(gi));
+            tstrcpy((char *)(&(cr->d.gen.label[0])),
+                (const char *)Int2Lbl(gi), TARRAYSIZE(cr->d.gen.label));
             if (!sl[si]->g[gi]->pop)
             {   NumGenotypes++;
                 sl[si]->num_g++;
@@ -3004,13 +3004,13 @@ void ReadGeneBank(void)
         return;
 #ifdef ERRORTIE
     if (oNumGenotypes && oNumGenotypes != NumGenotypes)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "Tierra ReadGeneBank() error: oNumGenotypes = %d  NumGenotypes = %d\n",
             oNumGenotypes, NumGenotypes);
         FEError(-1930, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
     if (oNumSizes && oNumSizes != NumSizes)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra ReadGeneBank() error: oNumSizes = %d  NumSizes = %d\n",
             oNumSizes, NumSizes);
         FEError(-1931, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -3049,8 +3049,8 @@ void SavGeneBank(void)
     for (si = 0; si < siz_sl; si++)
     {   if (!sl[si] || !sl[si]->num_c)
             continue;
-        tsprintf((char *)(&(tpath[0])), "%s%.4d.tmp", GenebankPath, si);
-        tsprintf((char *)(&(path[0])), "%s%.4d.gen", GenebankPath, si);
+        tsnprintf((char *)(&(tpath[0])), TARRAYSIZE(tpath), "%s%.4d.tmp", GenebankPath, si);
+        tsnprintf((char *)(&(path[0])), TARRAYSIZE(path), "%s%.4d.gen", GenebankPath, si);
         if (tmpl.n)
             TmplRem(si, &tmpl);
         if (tmpt.n)
@@ -3090,7 +3090,7 @@ void SavGeneBank(void)
     if(!DiskBank)
         if (tmpt.n)
         {   for (si = 0; si < tmpt.n; si++)
-            {   tsprintf((char *)(&(tpath[0])), "%s%.4d.tmp",
+            {   tsnprintf((char *)(&(tpath[0])), TARRAYSIZE(tpath), "%s%.4d.tmp",
                     GenebankPath, tmpt.l[si]);
                 tunlink(tpath);
             }
@@ -3133,8 +3133,8 @@ void InitCell(int32_t ar, int32_t ci, Pcells cp)
 #endif /* IO */
     memset(cp, 0, sizeof(TCell));
     InitThrdAnaDat(&(cp->cell_thrdanadat));
-    strcpy((char *)(&(cp->d.gen.label[0])),(const char *)"---");
-    strcpy((char *)(&(cp->d.parent.label[0])),(const char *)"---");
+    tstrcpy((char *)(&(cp->d.gen.label[0])),(const char *)"---", TARRAYSIZE(cp->d.gen.label));
+    tstrcpy((char *)(&(cp->d.parent.label[0])),(const char *)"---", TARRAYSIZE(cp->d.parent.label));
     cp->d.RanID = tintrand();
     cp->d.origgi = cp->d.gi = (int32_t) -1L;  /* index to genome in bank */
     cp->d.ploidy = (int8_t) PLOIDY;  /* how many tracks */

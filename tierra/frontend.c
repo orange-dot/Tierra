@@ -37,7 +37,7 @@ static void CalcEntropy (double *gtypentrp, double *szclsentrp);
  */
 void FEClear(void)
 {
-    tsprintf((char *)(&(Fbuf[0])), "\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "\n");
     FEPrintf(0, 0, 0, 0, (char *)(&(Fbuf[0])));
     spos.x = spos.y = 0;
 
@@ -120,26 +120,26 @@ void FEStartup(void)
 IMode = PLN_STATS;
 
 
-    tsprintf((char *)(&(Fbuf[0])), "\n\n");  /* Title screen */
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "\n\n");  /* Title screen */
     FEPrintf(0, 3, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "Tierra\n\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Tierra\n\n");
     FEPrintf(37, 5, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "April 2003  VER %5.2f\n\n", VER);
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "April 2003  VER %5.2f\n\n", VER);
     FEPrintf(32, 7, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "Information Wants To Be Alive!\n\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Information Wants To Be Alive!\n\n");
     FEPrintf(25, 9, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "By\n\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "By\n\n");
     FEPrintf(39, 11, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "Thomas S. Ray\n\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Thomas S. Ray\n\n");
     FEPrintf(31, 13, 0, 0, (char *)(&(Fbuf[0])));
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Matt Jones, Walter Tackett, Tooru Yoshikawa, Joseph Hart\n\n");
     FEPrintf(14, 15, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Kurt Thearling, Tsukasa Kimezawa, Agnes Charrel\n\n");
     FEPrintf(16, 17, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Daniel Pirone, Tom Uffner, Marc Cygnus\n\n");
     FEPrintf(20, 19, 0, 0, (char *)(&(Fbuf[0])));
 
@@ -210,8 +210,8 @@ void FEPrintf(int32_t scr_x, int32_t scr_y, int32_t scr_a, int32_t slee, char *s
  * buflen - string buffer length
  * bufstr   - string to be centered
  */
-void CtrBufStr(char *buf, int buflen, char *bufstr)
-{   tsprintf((char *)buf,"%*s%s\n",
+void CtrBufStr(char *buf, size_t bufsiz, int buflen, char *bufstr)
+{   tsnprintf((char *)buf, bufsiz,"%*s%s\n",
         (int)((buflen-strlen((const char *)
         bufstr))/2)," ",bufstr);
 }
@@ -242,29 +242,29 @@ void FEStats(void)
 
     bfpsn=0;
     if (InstExe.m)
-        bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),
+        bfpsn+=tsnprintf((char *)(&(Fbuf[bfpsn])), TARRAYSIZE(Fbuf) - (size_t)(bfpsn),
             "InstExec  = %d,%.6d",
             InstExe.m, InstExe.i);
     else
-        bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),
+        bfpsn+=tsnprintf((char *)(&(Fbuf[bfpsn])), TARRAYSIZE(Fbuf) - (size_t)(bfpsn),
             "InstExec  = %6d", InstExe.i);
 
-    bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),
+    bfpsn+=tsnprintf((char *)(&(Fbuf[bfpsn])), TARRAYSIZE(Fbuf) - (size_t)(bfpsn),
         "  Cells = %4d", NumCells);
 
     if(GeneBnker)
-        bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),
+        bfpsn+=tsnprintf((char *)(&(Fbuf[bfpsn])), TARRAYSIZE(Fbuf) - (size_t)(bfpsn),
             "  Genotypes = %4d  Sizes =%4d",
             NumGenotypes, NumSizes);
 
-    bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),"\n");
+    bfpsn+=tsnprintf((char *)(&(Fbuf[bfpsn])), TARRAYSIZE(Fbuf) - (size_t)(bfpsn),"\n");
     FEPrintf(0, 0, 1, 0, (char *)(&(Fbuf[0])));
 
     bfpsn=0;
     if (GeneBnker)
-        bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])),
+        bfpsn+=tsnprintf((char *)(&(Fbuf[bfpsn])), TARRAYSIZE(Fbuf) - (size_t)(bfpsn),
             "Extracted = %-20.20s  ", ExtrG);
-    bfpsn+=tsprintf((char *)(&(Fbuf[bfpsn])), "%s\n",
+    bfpsn+=tsnprintf((char *)(&(Fbuf[bfpsn])), TARRAYSIZE(Fbuf) - (size_t)(bfpsn), "%s\n",
         (MC_step == (-1)) ? "normal" :
         (MC_step == 1) ? "step" : "delay");
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
@@ -305,15 +305,15 @@ void FEPrVQ(int8_t *data)
 {   int8_t found = 1;
 
     if (vqu.type == 's')
-        tsprintf((char *)(&(Fbuf[0])), "%s = %s\n", data, vqu.s);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%s = %s\n", data, vqu.s);
     else if (vqu.type == 'h')
-        tsprintf((char *)(&(Fbuf[0])), "%s = %hu\n", data, vqu.h);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%s = %hu\n", data, vqu.h);
     else if (vqu.type == 'i')
-        tsprintf((char *)(&(Fbuf[0])), "%s = %d\n", data, vqu.i);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%s = %d\n", data, vqu.i);
     else if (vqu.type == 'f')
-        tsprintf((char *)(&(Fbuf[0])), "%s = %f\n", data, vqu.f);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%s = %f\n", data, vqu.f);
     else if (vqu.type == 'd')
-        tsprintf((char *)(&(Fbuf[0])), "%s = %f\n", data, vqu.d);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%s = %f\n", data, vqu.d);
     else
         found = 0;
     if (found)
@@ -329,12 +329,12 @@ void FEMenu(void)
 
 
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "\n==========================================================\n");
     FEPrintf(0, 0, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),"TIERRA: Main Menu");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"TIERRA: Main Menu");
     FEPrintf(0, 0, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "VER=%5.2f PLOIDY=%d  %s %s %s %s %s \n", VER, PLOIDY
 
 #ifdef ERRORTIE
@@ -360,52 +360,52 @@ void FEMenu(void)
         ,""
         );
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "---------------------------------------------------------\n");
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "InstExe.m    = %6d  InstExec.i = %6d  NumCells = %4d ",
         InstExe.m, InstExe.i, NumCells);
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
     if (GeneBnker)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "NumGenotypes =   %4d  NumSizes   =   %4d",
             NumGenotypes, NumSizes);
         FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
     }
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "---------------------------------------------------------\n");
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "        Key      Function\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "        Key      Function\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "        i        Information on simulation\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "        v        Change or examine a soup_in variable\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "        m        Misc. commands\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "        m        Misc. commands\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "        S        Execute a system Shell\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "        s        Save the soup\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "        s        Save the soup\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "        q        Save the soup & quit\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "        q        Save the soup & quit\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "        Q        Quit/Abort simulation\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "        Q        Quit/Abort simulation\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "        c        To Continue simulation\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "---------------------------------------------------------\n");
     FEPrintf(1, 1, 1, 0, (char *)(&(Fbuf[0])));
 
     while (1)
     {   FEVidInit((int32_t)0);
-        tsprintf((char *)(&(Fbuf[0])),"%s%s",
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"%s%s",
             "i-info  v-var  s-save  S-shell  q-save&quit",
             "  Q-quit  m-misc  c-continue |->");
 
@@ -451,12 +451,12 @@ void GoSave(void)
 {   int8_t answer;
 
     FEVidInit((int32_t)0);
-    tsprintf((char *)(&(Fbuf[0])), "Are you sure ? (y/n)->");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Are you sure ? (y/n)->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     if ((answer == 'y') || (answer == 'Y'))
-    {   tsprintf((char *)(&(Fbuf[0])),"Writing soup ...\n");
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"Writing soup ...\n");
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
         WriteSoup(0);
     }
@@ -466,7 +466,7 @@ void GoSave(void)
  * GoShell - invoke system shell
  */
 void GoShell(void)
-{   tsprintf((char *)(&(Fbuf[0])),
+{   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "TIERRA: shell (%s), type exit to return ... \n", TIESHELL);
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
 
@@ -481,15 +481,15 @@ void GoSaveQuit(void)
 {   int8_t answer;
 
     FEVidInit((int32_t)0);
-    tsprintf((char *)(&(Fbuf[0])), "Are you sure ? (y/n)->");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Are you sure ? (y/n)->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer=(int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
     if ((answer == 'y') || (answer == 'Y'))
-    {   tsprintf((char *)(&(Fbuf[0])), "Writing soup ...\n");
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Writing soup ...\n");
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
         WriteSoup(1);
-        tsprintf((char *)(&(Fbuf[0])), "Tierra going down ...\n");
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Tierra going down ...\n");
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
 
 
@@ -505,7 +505,7 @@ void GoQuit(void)
 {   int8_t answer;
 
     FEVidInit((int32_t)0);
-    tsprintf((char *)(&(Fbuf[0])), "Are you sure ? (y/n)->");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Are you sure ? (y/n)->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer = (int8_t)FEGetch(HLP_X+strlen(
         (const char *)(&(Fbuf[0]))), HLP_Y);
@@ -520,7 +520,7 @@ void GoVariable(void)
 {   int8_t answer;
 
     FEVidInit((int32_t)0);
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "VAR |  a-alter variable  e-examine variable->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer=(int8_t)FEGetch(HLP_X+strlen(
@@ -544,27 +544,27 @@ void GoAlter(void)
     TGeneBnker = GeneBnker;
     TThreadAnalysis=ThreadAnalysis;
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "To alter any global variable from soup_in, type\n");
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "the variable name (using proper case), a space,\n");
     FEPrintf(PLN_X, PLN_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "an equal sign, a space, and the new value.\n");
     FEPrintf(PLN_X, PLN_Y + 2, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Use no space at start of line.  Some examples:\n");
     FEPrintf(PLN_X, PLN_Y + 3, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "alive = 0\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "alive = 0\n");
     FEPrintf(PLN_X, PLN_Y + 4, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "DistProp = .6\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "DistProp = .6\n");
     FEPrintf(PLN_X, PLN_Y + 5, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "GenebankPath = newpath/\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "GenebankPath = newpath/\n");
     FEPrintf(PLN_X, PLN_Y + 6, 0, 0, (char *)(&(Fbuf[0])));
     FEGetStr(HLP_X, HLP_Y - 3);
     if (!(getavarrtn=GetAVar(FGSbuf, 1, 0, sizeof(FGSbuf))))
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra T_sig_int() Not a valid soup_in variable: %s\n",
             FGSbuf);
         FEError(-500, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -572,13 +572,13 @@ void GoAlter(void)
     else
     {   ToggleLog(TierraLog, &tfp_log,
             (int8_t *)TIERRALOGNAME, &tielogpos);
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "FE: Var change @ %d,%.5d - %.30s\n",
             InstExe.m, InstExe.i, FGSbuf);
         FEPrintf(PLN_X, PLN_Y + 8, 0, 0, (char *)(&(Fbuf[0])));
         FEBanner();
         FEStats();
-        CtrBufStr((char *)(&(Fbuf[0])),COLS, "hit any key to continue");
+        CtrBufStr((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), COLS, "hit any key to continue");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
         (void)FEGetch(HLP_X+strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
@@ -625,14 +625,14 @@ void GoExamine(void)
 {
 
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "To examine any global variable from soup_in,\n");
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "the name of the variable:\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "the name of the variable:\n");
     FEPrintf(PLN_X, PLN_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
     FEGetStr(HLP_X, HLP_Y - 3);
     if (!GetAVar(FGSbuf, 0, 0, sizeof(FGSbuf)))
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra T_sig_int() Not a valid soup_in variable: %s\n",
             FGSbuf);
         FEError(-501, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -643,7 +643,7 @@ void GoExamine(void)
     {   FEPrVQ(FGSbuf);
         FEBanner();
         FEStats();
-        CtrBufStr((char *)(&(Fbuf[0])),COLS, "hit any key to continue");
+        CtrBufStr((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), COLS, "hit any key to continue");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
         (void)FEGetch(HLP_X+strlen(
             (const char *)(&(Fbuf[0]))), HLP_Y);
@@ -658,16 +658,16 @@ void GoInfo(void)
 
     FEVidInit((int32_t)0);
 #ifdef MEM_PROF
-    tsprintf((char *)(&(Buf85[0])),
+    tsnprintf((char *)(&(Buf85[0])), TARRAYSIZE(Buf85),
         "TotNumAloc: %8d DynMemUse: %8d seed: %d",
         MemStat.TotNumAloc, MemStat.DynMemUse, seed);
 #else /* MEM_PROF */
-    tsprintf((char *)(&(Buf85[0])), "seed: %d", seed);
+    tsnprintf((char *)(&(Buf85[0])), TARRAYSIZE(Buf85), "seed: %d", seed);
 #endif /* MEM_PROF */
 
-    tsprintf((char *)(&(Fbuf[0])), "%s\n", (char *)(&(Buf85[0])));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%s\n", (char *)(&(Buf85[0])));
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "INFO | p-plan s-size g-gen m-mem z-size_query e-reprod_eff >");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer=(int8_t)FEGetch(HLP_X+strlen(
@@ -802,7 +802,7 @@ void GoMisc(void)
 {   int8_t  answer;
 
     FEVidInit((int32_t)0);
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "VER=%5.2f PLOIDY=%d  %s %s %s %s %s\n", VER,PLOIDY,
 #ifdef ERRORTIE
         "ERROR",
@@ -825,7 +825,7 @@ void GoMisc(void)
 
 
     FEPrintf(0, 1, 1, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "H-Histo Log  I-Inj Gene  %s  %s  %s  %s  %s->\n",
 
 #ifdef MICRO
@@ -878,7 +878,7 @@ void GoMisc(void)
  */
 void GoHistoLog(void)
 {   HistPrint = (TierraLog && !HistPrint) ? 1 : 0;
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "%s \n", (TierraLog) ? (HistPrint) ? "Logging Histograms \n" :
         "NOT Logging Histograms \n" : "Log NOT on ! \n");
     FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
@@ -911,7 +911,7 @@ void GoInject(void)
             "Enter genome to be injected (eg 0080aaa) (enter to abort)->",
             &abortflag, 0);
         if (!abortflag)
-        {   tsprintf(&(injgennam[0]), "%.4d%-3s",
+        {   tsnprintf(&(injgennam[0]), TARRAYSIZE(injgennam), "%.4d%-3s",
                 injgen.si, Int2Lbl(injgen.gi));
             if((g=GetAGen((int8_t *)(&(injgennam[0])))) != 0 )
             {   FreeGen(g);
@@ -929,7 +929,7 @@ void GoInject(void)
                 &abortflag);
             if (!abortflag)
             {   if (injectnum < 1)
-                {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                     FEError(-502, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
                 }
                 else
@@ -940,7 +940,7 @@ void GoInject(void)
         }
         if (!abortflag)
         {   /* display soup limits */
-            tsprintf((char *)(&(Fbuf[0])),
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "soup address limits = 0 - %d\n", SoupSize-1);
             FEPrintf(PLN_X, PLN_Y + 2, 0, 0, (char *)(&(Fbuf[0])));
 
@@ -956,7 +956,7 @@ void GoInject(void)
                     {   if (prefinjaddr == (-1))
                             break;
                         else
-                        {   tsprintf((char *)(&(Fbuf[0])),
+                        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                                 "invalid soup address");
                             FEError(-503, NOEXIT, NOWRITE,
                                 (char *)(&(Fbuf[0])));
@@ -971,7 +971,7 @@ void GoInject(void)
                     (int8_t *)(&(injgennam[0])),
                     prefinjaddr,0,injectnum);
                 if (actnuminject != injectnum)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "only %d actually injected",actnuminject);
                     FEError(-505, NOEXIT, NOWRITE,
                         (char *)(&(Fbuf[0])));
@@ -1055,16 +1055,16 @@ void FEError(int32_t errno1, int32_t exit, int32_t write, char *buff)
     }
 
     if (write == WRITE)
-    {   tsprintf((char *)(&(Fbuf[0])), "Writing soup ...");
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Writing soup ...");
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
         WriteSoup(exit);
     }
 
     if (exit == EXIT)
-    {   tsprintf((char *)(&(Fbuf[0])), "going down ... ");
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "going down ... ");
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
 
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 "                      Tierra exiting  (PRESS ANY KEY)                   \n");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
 
@@ -1091,50 +1091,50 @@ void FEPlan(int32_t tielog)
     double gtypentrp, szclsentrp;
 
     tp = tietime(NULL);
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "InstExeC  %8d  Generation%8.0f  %11d   %s",
-        InstExe.m, Generations, tp, ctime(&tp));
+        InstExe.m, Generations, (int)tp, ctime(&tp));    /* %d: V6.02 printed the low 32 bits */
 
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
     if (GeneBnker)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "NumCells  %8d  NumGen    %8d  NumSizes  %8d  Speed     %8d\n",
             NumCells, NumGenotypes,
             NumSizes, Speed);
         FEPrintf(PLN_X,PLN_Y+1,0,0,(char *)(&(Fbuf[0])));
     }
     else /* (GeneBnker) */
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "NumCells  %8d  Speed     %8d\n",
             NumCells, Speed);
         FEPrintf(PLN_X,PLN_Y+1,0,0,(char *)(&(Fbuf[0])));
     }
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "RateMut   %8d  RatMovMut %8d  RateFlaw  %8d  AgeAvg    %8d\n",
         RateMut, RateMovMut, RateFlaw, AgeAvg);
     FEPrintf(PLN_X, PLN_Y + 2, 0, 0, (char *)(&(Fbuf[0])));
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 "AvgSize   %8d  AvgPop    %8.0f  FecundAvg %8.1f  RepInstEf %8.1f\n",
         AverageSize, AvgPop, FecundityAvg, RepInstEff);
     FEPrintf(PLN_X, PLN_Y + 3, 0, 0, (char *)(&(Fbuf[0])));
 
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Births    %8d\n"
 
         , FEBirthNum
     );
     FEPrintf(PLN_X, PLN_Y + 4, 0, 0, (char *)(&(Fbuf[0])));
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Deaths    %8d\n"
         , FEDeathNum
     );
     FEPrintf(PLN_X, PLN_Y + 5, 0, 0, (char *)(&(Fbuf[0])));
 
     if (GeneBnker)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 "MaxGenPop %8d  (%.4d%3.3s) MaxGenMem %8d (%.4d%3.3s)  NumGenDG  %8d\n",
             MaxPop, MaxGenPop.size, MaxGenPop.label,
             MaxMemry, MaxGenMem.size, MaxGenMem.label,
@@ -1144,7 +1144,7 @@ void FEPlan(int32_t tielog)
 
 
 #ifdef MEM_PROF
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "DynMemUse %8d  TotNumAlo %8d\n",
         MemStat.DynMemUse, MemStat.TotNumAloc);
     FEPrintf(PLN_X, PLN_Y+6+
@@ -1153,7 +1153,7 @@ void FEPlan(int32_t tielog)
 
     if (TierraLog && tielog)
     {   tfprintf(tfp_log, "\nie%d gn%.0f ti%d %s",
-            InstExe.m, Generations, tp, ctime(&tp));
+            InstExe.m, Generations, (int)tp, ctime(&tp));    /* %d: V6.02 printed the low 32 bits */
         if (GeneBnker)
             tfprintf(tfp_log, "nc%d ng%d ns%d sp%d\n",
                 NumCells, NumGenotypes,
@@ -1283,7 +1283,7 @@ void ChangeGeneBnker(int32_t gb)
     if (gb)
     {   flag=(DiskBank)?25:0;
             flag = 0;
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Please wait while I create a Genebank ...\n");
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
         sl = MkGBFromSoup(&siz_sl, &sl, flag);
@@ -1300,10 +1300,10 @@ void ChangeGeneBnker(int32_t gb)
                 cp = &cells[ar][ci];
                 if (cp->ld)
                 {   FreeThrdAnaDatCell(cp);
-                    tsprintf((char *)(&((cp->d.
-                        gen.label)[0])), "---");
-                    tsprintf((char *)(&((cp->d.
-                        parent.label)[0])), "---");
+                    tsnprintf((char *)(&((cp->d.
+                        gen.label)[0])), TARRAYSIZE(cp->d.gen.label), "---");
+                    tsnprintf((char *)(&((cp->d.
+                        parent.label)[0])), TARRAYSIZE(cp->d.parent.label), "---");
                     cp->d.gi = -1;
                     cp->d.origgi=-1;
                 }
@@ -1342,7 +1342,7 @@ void DisplayMenu(int ncols, char *menutitles[], int displaywidth,
         for (colidx = 0; colidx < ncols; colidx++)
         {   if (titleidx < titlecnt)
             {   optno = titleidx + 1;
-                tsprintf(&(linebuf[linebufsub]),
+                tsnprintf(&(linebuf[linebufsub]), (size_t)(displaywidth + 1 - linebufsub),
                     "%*d - %-*s", optnowidth, optno,
                     labelwidth, menutitles[titleidx]);
                 titleidx += nrows;
@@ -1351,11 +1351,11 @@ void DisplayMenu(int ncols, char *menutitles[], int displaywidth,
         }
         FEPrintf(PLN_X, PLN_Y + rowidx, 0, 0, linebuf);
     }
-    tsprintf((char *)(&(Fbuf[0])),"q - Quit");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"q - Quit");
     FEPrintf(PLN_X, PLN_Y + (rowidx++), 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0]))," ");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf)," ");
     FEPrintf(PLN_X, PLN_Y + (rowidx++), 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])), "Menu Option->");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Menu Option->");
     FEPrintf(PLN_X, PLN_Y + rowidx, 0, 0, (char *)(&(Fbuf[0])));
     (*promptofst) = rowidx;
     tfree(linebuf, (displaywidth+1)*sizeof(char), 2190);
@@ -1369,7 +1369,7 @@ void GoHistoCtrl(void)
 {   if(HistoInEffect())
         PageHist();
     else
-    {   tsprintf((char *)(&(Fbuf[0])), "no histogram active");
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "no histogram active");
         FEError(-504, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
     }
 }
@@ -1386,7 +1386,7 @@ void PageHist(void)
     loopflag=1;
     while(loopflag)
     {   FEVidInit((int32_t)0);
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "U-pg up  D-pg dwn  u-scroll up  d-scroll dwn  q-quit->");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
         answer=(int8_t)FEGetch(HLP_X+strlen(
@@ -1424,7 +1424,7 @@ void PageHist(void)
 void GoReprodEff(void)
 {   int8_t answer;
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Reprod Effic | s-size_avg  g-genome->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer=(int8_t)FEGetch(HLP_X+strlen(
@@ -1481,7 +1481,7 @@ void GoRprdEffDaught(int *abortflag)
 {   int8_t answer;
 
     (*abortflag) = 0;
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Reprod Effic | 1-1st_daught  2-2nd_daught->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer=(int8_t)FEGetch(HLP_X+strlen(
@@ -1539,10 +1539,10 @@ void SizeSortOrder(int *abortflag, int mode)
 
     (*abortflag) = 0;
     if (mode == SIZ_EFF)
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "sort order | f-effic/size  s-size/effic ->");
     else
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "sort order | f-freq/size  s-size/freq ->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer=(int8_t)FEGetch(HLP_X+strlen(
@@ -1576,10 +1576,10 @@ void GenSortOrder(int *abortflag, int mode)
 
     (*abortflag) = 0;
     if (mode == GEN_EFF)
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "sort order | f-effic/gen  g-gen/effic ->");
     else
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "sort order | f-freq/gen  g-gen/freq ->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer=(int8_t)FEGetch(HLP_X+strlen(
@@ -1606,7 +1606,7 @@ void GenSortOrder(int *abortflag, int mode)
 void GoMiscMore(void)
 {   int8_t  answer;
 
-    tsprintf((char *)(&(Fbuf[0])), "O-Histo Ctrl %s %s %s->",
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "O-Histo Ctrl %s %s %s->",
    "", ""
 #ifdef MEM_PROF
     ,"m-mem prof"

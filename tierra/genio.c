@@ -97,22 +97,22 @@ int32_t GetAscGen(Pgl g, int8_t ifile[])
     int32_t sscanfrtn;
 
     if ((inf = tfopen((int8_t *)ifile, (int8_t *)"r"))== NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra GetAscGen() file %s not opened, exiting", ifile);
         porterrmsg(608,(char *)(&(Fbuf[0])),1);
     }
     gdat = (int8_t *) tcalloc(85, sizeof(int8_t), 605);
     g->ploidy = (int8_t) 1;  /* default ploidy */
     g->gen.size = 80;
-    tsprintf((char *)(&((g->gen.label)[0])), "aaa");
+    tsnprintf((char *)(&((g->gen.label)[0])), TARRAYSIZE(g->gen.label), "aaa");
     g->parent.size = 666;
-    tsprintf((char *)(&((g->parent.label)[0])), "god");
+    tsnprintf((char *)(&((g->parent.label)[0])), TARRAYSIZE(g->parent.label), "god");
 
 /* BEGIN PRESCAN */
 
     while (1)
     {   if (tfgets(gdat, 84, inf) == NULL)  /* exit on end of file */
-        {   tsprintf((char *)(&(Fbuf[0])),
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "GetAscGen(): CODE directive missing from %s\n",
                 ifile);
             porterrmsg(609,(char *)(&(Fbuf[0])),1);
@@ -342,27 +342,27 @@ int32_t GetAscGen(Pgl g, int8_t ifile[])
      * became a haploid one of twice the size, and the simulator crashed
      * later (Phase 0; fixed in Phase 3, step 6). */
     if (tracks > PLOIDY)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "GetAscGen(): %s has %d tracks, but this build has PLOIDY = %d\n",
             ifile, tracks, PLOIDY);
         porterrmsg(615,(char *)(&(Fbuf[0])),1);
     }
     if (j != g->gen.size)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "GetAscGen(): different number of inst, %d, than stated in header %d\n",
         j, g->gen.size);
         porterrmsg(610,(char *)(&(Fbuf[0])),0);
         g->gen.size = j;
     }
     if (GenStart != g->mg.p)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "GetAscGen(): different genetic start, %d, than stated in header %d\n",
         GenStart, g->mg.p);
         porterrmsg(611,(char *)(&(Fbuf[0])),0);
         g->mg.p = GenStart;
     }
     if (GenSiz != g->mg.s)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "GetAscGen(): different genetic size, %d, than stated in header %d\n",
         GenSiz, g->mg.s);
         porterrmsg(612,(char *)(&(Fbuf[0])),0);
@@ -374,7 +374,7 @@ int32_t GetAscGen(Pgl g, int8_t ifile[])
     tfclose(inf);
     inf = tfopen(ifile, (int8_t *)"r");
     if (inf == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra GetAscGen() file %s not opened, exiting", ifile);
         porterrmsg(613,(char *)(&(Fbuf[0])),1);
     }
@@ -450,7 +450,7 @@ int32_t GetAscGen(Pgl g, int8_t ifile[])
             }
         }
         if (k == InstNum)
-        {   tsprintf((char *)(&(Fbuf[0])),
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra GetAscGen() mnemonic %s not recognized\n", inst);
             porterrmsg(614,(char *)(&(Fbuf[0])),0);
             ti = 0;
@@ -459,7 +459,7 @@ int32_t GetAscGen(Pgl g, int8_t ifile[])
     }
     tfclose(inf);
     if (j + 1 != g->gen.size)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "GetAscGen(): j = %d, g->gen.size = %d\n",
             j + 1, g->gen.size);
         porterrmsg(616,(char *)(&(Fbuf[0])),0);
@@ -541,10 +541,14 @@ int32_t add_gen(FILE *fp, head_t *head, indx_t **indx, Pgl gen)
         for(i=ixupdstrt; i<head->n; i++)
             (*indx)[i].g_off+=bytincr;
         if(ret&&(head->n==head->n_alloc))
-        {   *indx=(indx_t *)threcalloc((void *)*indx,
-                (prcencsize.pec_indx_t)*((head->
-                    n_alloc)+indxincr),
-                (prcencsize.pec_indx_t)*(head->n_alloc), 600);
+        {   /* V6.02 gave the encoded entry size (pec_indx_t, 136 bytes)
+             * instead of sizeof(indx_t) (112), so threcalloc zeroed only
+             * from 136 * n_alloc on, and part of the new entries stayed
+             * uninitialized; they were written to the unused slots of the
+             * .gen index (found by MSan, Phase 3). */
+            *indx=(indx_t *)threcalloc((void *)*indx,
+                sizeof(indx_t)*((head->n_alloc)+indxincr),
+                sizeof(indx_t)*(head->n_alloc), 600);
             head->n_alloc+=indxincr;
         }
         head->g_off+=bytincr;
@@ -864,7 +868,7 @@ void GetAMap(int8_t *file)
     IDregs.Se.n = IDregs.De.n = IDregs.So.n = 0;
     IDregs.Se.r = IDregs.De.r = IDregs.So.r = NULL;
     if ((afp = tfopen(file, (int8_t *)"r")) == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "unable to open IMapFile  - %s", file);
         porterrmsg(618,(char *)(&(Fbuf[0])),1);
     }
@@ -918,7 +922,7 @@ void GetAMap(int8_t *file)
             SigSaveSet=TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-            sprintf((char *)(&(fmtbuf[0])),
+            snprintf((char *)(&(fmtbuf[0])), TARRAYSIZE(fmtbuf),
                 (const char *)"%s%s%s%d%s%s%d%s%s%d%s",
                 "%*[^,],",
                 "%d%*[^\"]\"",                                      /* cyc   */
@@ -945,8 +949,8 @@ void GetAMap(int8_t *file)
                 }
 #if defined(ARGTIE)||defined(PROBE)||defined(THREADTREE)||\
     defined(GENALIGN)||defined(SOUPUPDTRC)
-                strcpy((char *)(&(id[opc].mn[0])),
-                    (const char *)(&(mn[0])));
+                tstrcpy((char *)(&(id[opc].mn[0])),
+                    (const char *)(&(mn[0])), TARRAYSIZE(id[opc].mn));
 #else /* defined(ARGTIE)||defined(PROBE)||
          defined(THREADTREE)||defined(GENALIGN)||
          defined(SOUPUPDTRC) */
@@ -954,7 +958,7 @@ void GetAMap(int8_t *file)
                     (const char *)(&(idt[i].mn[0]))); i++)
                     if (!strcmp((const char *)"END",
                        (const char *)(&(idt[i].mn[0]))))
-                    {   tsprintf((char *)(&(Fbuf[0])),
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "Tierra GetAMap() mnemonic \"%s\" not recognized", mn);
                         porterrmsg(619,(char *)(&(Fbuf[0])),1);
                     }
@@ -974,7 +978,7 @@ void GetAMap(int8_t *file)
 #if !(defined(ARGTIE)||defined(PROBE)||defined(THREADTREE)||\
     defined(GENALIGN)||defined(SOUPUPDTRC))
                     else
-                    {   tsprintf((char *)(&(Fbuf[0])),
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "Tierra GetAMap() regs argument '%c' not recognized",
                             regs[j]);
                         porterrmsg(620,(char *)(&(Fbuf[0])),1);
@@ -1022,7 +1026,7 @@ void GetAMap(int8_t *file)
 #if !(defined(ARGTIE)||defined(PROBE)||defined(THREADTREE)||\
     defined(GENALIGN)||defined(SOUPUPDTRC))
                         default:
-                        {   tsprintf((char *)(&(Fbuf[0])),
+                        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "Tierra GetAMap() flags argument '%c' not recognized",
                                 flags[j]);
                             porterrmsg(621,(char *)(&(Fbuf[0])),1);
@@ -1337,7 +1341,7 @@ void ReadGenDef(GeneDefArr *gendef, int16_t **genelkup, int32_t size, int8_t *la
 
     InitDynArr((DynArr *)gendef, sizeof(GenDef), 0);
     (*genelkup)=NULL;
-    tsprintf((char *)(&(gendefnam[0])),
+    tsnprintf((char *)(&(gendefnam[0])), TARRAYSIZE(gendefnam),
         "%s%.4d%s.gdf", defdir, size, label);
     if((gendefptr=tfopen(&(gendefnam[0]), (int8_t *)"r")))
     {   while(tfgets(&(gendefline[0]), MAXGENDEFLINLEN, gendefptr))
@@ -1409,8 +1413,8 @@ void AddGenDef(GeneDefArr *gendef, int8_t *genname, int8_t *gdfcmnt, int32_t gdf
     if(genname)
     {   gdfelm->gdf_name=tcalloc(strlen(
             (const char *)genname)+1, sizeof(int8_t), 602);
-        strcpy((char *)(gdfelm->gdf_name),
-            (const char *)(&(genname[0])));
+        tstrcpy((char *)(gdfelm->gdf_name),
+            (const char *)(&(genname[0])), strlen((const char *)genname)+1);
     }
     gdfelm->gdf_start=gdfstart;
     gdfelm->gdf_end=gdfend;
@@ -1420,7 +1424,8 @@ void AddGenDef(GeneDefArr *gendef, int8_t *genname, int8_t *gdfcmnt, int32_t gdf
 #ifdef GENALIGN
     gdfelm->gdf_cnt=0;
 #endif
-    strcpy((char *)(gdfelm->gdf_cmnt),(const char *)gdfcmnt);
+    tstrcpy((char *)(gdfelm->gdf_cmnt),(const char *)gdfcmnt,
+        strlen((const char *)gdfcmnt)+1);
 }
 
 void BldGenLkup(GeneDefArr *gendef, int16_t **genelkup, int32_t size)
@@ -1605,7 +1610,7 @@ void WritAscFile(Pgl g, int8_t *file, int32_t tarpt, double sucsiznslrat,
     if (!strcmp((const char *)file, (const char *)"-"))
         fp = stdout;
     else if(!(fp=tfopen(file, (int8_t *)"w")))
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
            "Tierra WritAscFile() unable to open WritAscFile file %s", file);
         porterrmsg(617,(char *)(&(Fbuf[0])),1);
     }
@@ -1900,7 +1905,7 @@ void WritEcoB(
 
     if (!buf)
         return;
-    tsprintf((char *)buf,
+    tsnprintf((char *)buf, 49,    /* the 48-character pattern and NUL */
         "EX      TC      TP      MF      MT      MB      ");
     for (i = 0, j = 0; i < 6; i++, j = 0)
     {   if (IsBit(bits, 5 * i + 2))

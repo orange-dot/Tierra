@@ -135,7 +135,7 @@ void DispSizeQuery(size_buf *buf, int num_spec, int32_t size_class)
         DispQueryPage(&querypgidx, buf, displinecnt, num_spec, size_class);
 
         /* menu bar - page up, page down, quit */
-        tsprintf((char *)(&(Fbuf[0])), "U/D-page up/down  q-quit->");
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "U/D-page up/down  q-quit->");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
         cc = (int8_t)FEGetch(HLP_X+strlen((
             const char *)(&(Fbuf[0]))), HLP_Y);
@@ -175,7 +175,7 @@ void DispQueryPage(int *querypgidx, size_buf *buf, int displinecnt,
     /* clear display area */
 
     /* display query heading */
-    tsprintf((char *)(&(Fbuf[0])), "Gene:    #  Mem Errs   Move  Bits\n");
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "Gene:    #  Mem Errs   Move  Bits\n");
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
     if (TierraLog && HistPrint)
         tfprintf(tfp_log, (char *)(&(Fbuf[0])));
@@ -188,7 +188,7 @@ void DispQueryPage(int *querypgidx, size_buf *buf, int displinecnt,
         if (qbufidx < num_spec)
         {   if (displine < displinecnt)
             {   WritEcoB(buf[qbufidx].bits, Buff);
-                tsprintf((char *)(&(Fbuf[0])),
+                tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "%-3s %6d  %3d  %3d    %3d  %s\n",
                     Int2Lbl(buf[qbufidx].lbl), buf[qbufidx].count,
                     (100*buf[qbufidx].count*size_class)/SoupSize,
@@ -346,11 +346,11 @@ void query_species(int32_t num)
         if ((IMode == GEN_HIST) || (IMode == GEN_EFF))
         {   if ((t > 0) && (Hist[t].size == Hist[t - 1].size))
             {   if (IMode == GEN_HIST)
-                {   tsprintf((char *)(&(Fbuf[0])), "      %3s %6d | ",
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "      %3s %6d | ",
                         Int2Lbl(Hist[t].lbl), Hist[t].count);
                 }
                 else
-                {   tsprintf((char *)(&(Fbuf[0])), "      %3s %6.3f | ",
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "      %3s %6.3f | ",
                         Int2Lbl(Hist[t].lbl), Hist[t].dblcount);
                 }
                 FEPrintf(PLN_X, PLN_Y + i, 0, 0, (char *)(&(Fbuf[0])));
@@ -359,12 +359,12 @@ void query_species(int32_t num)
             }
             else
             {   if (IMode == GEN_HIST)
-                {   tsprintf((char *)(&(Fbuf[0])), " %5hd%3s %6d | ",
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), " %5hd%3s %6d | ",
                         Hist[t].size, Int2Lbl(Hist[t].lbl),
                         Hist[t].count);
                 }
                 else
-                {   tsprintf((char *)(&(Fbuf[0])), " %5hd%3s %6.3f | ",
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), " %5hd%3s %6.3f | ",
                         Hist[t].size, Int2Lbl(Hist[t].lbl),
                         Hist[t].dblcount);
                 }
@@ -375,12 +375,12 @@ void query_species(int32_t num)
         }
         else
         {   if ((IMode == SIZ_HIST) || (IMode == SIZM_HIST))
-            {   tsprintf((char *)(&(Fbuf[0])), "%5hd %3hd %6d | ",
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%5hd %3hd %6d | ",
                     Hist[t].size, sl[Hist[t].size]->num_g,
                     Hist[t].count);
             }
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "%5hd %3hd %6.3f | ",
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%5hd %3hd %6.3f | ",
                     Hist[t].size, sl[Hist[t].size]->num_g,
                     Hist[t].dblcount);
             }
@@ -390,8 +390,10 @@ void query_species(int32_t num)
         }
 
         for(ci=0;ci<n_star;ci++)
-            strcat((char *)(&(Buff[0])),"*");
-        tsprintf((char *)(&(Fbuf[0])), "%s\n", Buff);
+            {   size_t l = strlen((const char *)(&(Buff[0])));    /* bounded */
+                tsnprintf((char *)(&(Buff[l])), TARRAYSIZE(Buff) - l, "*");
+            }
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "%s\n", Buff);
         FEPrintf((PLN_X + 19), PLN_Y + i, 0, 0, (char *)(&(Fbuf[0])));
         if (TierraLog && HistPrint)
             tfprintf(tfp_log, (char *)(&(Fbuf[0])));
@@ -428,12 +430,12 @@ void T_sig_read(int sig)
 
     FEError(-2102, NOEXIT, NOWRITE,
         "==========================================================");
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "TIERRA: re-read soup_in (%s) ...", soup_fn);
     FEError(-2103, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
     inf = tfopen(soup_fn, (int8_t *)"r");
     if (inf == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra T_sig_read() GetSoupIn: file %s not opened, exiting",
             soup_fn);
         FEError(-2104, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -448,7 +450,7 @@ void T_sig_read(int sig)
     tfgets(data, 84, inf);
     while (strlen((const char *)data) > 3)
     {   if (!GetAVar(data, 2, 0, sizeof(data)))
-        {   tsprintf((char *)(&(Fbuf[0])),
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra T_sig_read() bad soup_in line: %s", data);
             FEError(-2105, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
         }
@@ -501,12 +503,12 @@ void T_sig_info(int sig)
 
     if (!HistPrint)
         HistPrint = 1L;
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "InstExe.m    = %6d  InstExec.i = %6d  NumCells = %4d\n",
         InstExe.m, InstExe.i, NumCells);
     FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
     if (GeneBnker)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "NumGenotypes =   %4d  NumSizes   =   %4d\n",
             NumGenotypes, NumSizes);
         FEPrintf(MSG_X, MSG_Y + 1, 0, 0, (char *)(&(Fbuf[0])));

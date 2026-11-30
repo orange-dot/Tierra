@@ -20,7 +20,7 @@ int8_t IsPriv(Pcells cp, int32_t a)
 {
 #ifdef ERRORTIE
     if (a >= SoupSize || a < 0)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra IsPriv() error: address %d not in soup", a);
         FEError(-800, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -188,7 +188,7 @@ int8_t IsInsideCell(Pcells cp, int32_t a)
 {
 #ifdef ERRORTIE
     if (a >= SoupSize || a < 0)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra IsInsideCell() error: address %d not in soup", a);
         FEError(-801, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -237,7 +237,7 @@ void WhichCell(
                 }
             }
         }
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Tierra WhichCell() error: address %d not found in a cell", a);
     FEError(-802, EXIT, WRITE, (char *)(&(Fbuf[0])));
 }

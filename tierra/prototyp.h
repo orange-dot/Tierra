@@ -453,7 +453,7 @@ extern void ToggleLog (int32_t logflag, FILE **loghandle,
 extern double tdrand (void);
 extern void FEPrintf (int32_t scr_x, int32_t scr_y, int32_t scr_a,
     int32_t slee, char * buff);
-void CtrBufStr (char *buf,int buflen,char *bufstr);
+void CtrBufStr (char *buf, size_t bufsiz, int buflen, char *bufstr);
 extern void initvar (void);
 extern void FEStartup (void);
 extern void SetDispVars (void);
@@ -642,7 +642,9 @@ extern int32_t tfread (int8_t *ptr, int32_t size, int32_t n, FILE *stream);
 extern int32_t tfwrite (int8_t *ptr, int32_t size, int32_t n, FILE *stream);
 extern int32_t tclose (int32_t fd);
 extern int32_t tfcntl (int32_t fd, int32_t cmd, int32_t arg);
-extern int32_t tsprintf (char *buf, char *fmt, ...);
+[[gnu::format(printf, 3, 4)]]
+extern int32_t tsnprintf (void *buf, size_t size, const char *fmt, ...);
+extern char *tstrcpy (void *dst, const void *src, size_t size);
 extern int32_t tfprintf (FILE *buf, const char *fmt, ...);
 extern int32_t tunlink (int8_t *path);
 extern int32_t tstat (char *path, struct stat *buf);

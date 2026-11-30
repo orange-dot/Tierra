@@ -60,7 +60,7 @@ void MemStats(label, af, size)
             break;
     if (i == MemStat.AlocSiz)
     {   if (!af)
-        {   tsprintf((char *)(&(Fbuf[0])),
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra MemStats(): af zero for new label %d (free before alloc)",
                 label);
             porterrmsg(1205,(char *)(&(Fbuf[0])),1);
@@ -215,7 +215,7 @@ void ToggleLog(int32_t logflag, FILE **loghandle, int8_t *logname, int32_t *logf
 
     if(logflag)
     {   if(!(*loghandle))
-        {   tsprintf((char *)(&(TierraLogFile[0])),
+        {   tsnprintf((char *)(&(TierraLogFile[0])), TARRAYSIZE(TierraLogFile),
                 "%s%s", GenebankPath, logname);
             if(new_soup)
             {   if(((*loghandle)=tfopen(&(
@@ -233,7 +233,7 @@ void ToggleLog(int32_t logflag, FILE **loghandle, int8_t *logname, int32_t *logf
                 }
             }
             if(!(*loghandle))
-            {   tsprintf((char *)(&(Fbuf[0])),
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "Tierra ToggleLog() Problem opening - %s",
                     logname);
                 porterrmsg(1206,(char *)(&(Fbuf[0])),1);
@@ -830,7 +830,7 @@ int8_t *Int2Lbl(int32_t i)
     int32_t index;
 
     if (i < 0)
-    {   strcpy(s, "---");
+    {   tstrcpy(s, "---", TARRAYSIZE(s));
         return s;
     }
     index = i / (52 * 52);
@@ -853,7 +853,7 @@ int8_t *Int2Lbl(int32_t i)
     s[3] = 0;
 #else /* BIGNAMES */
     if(i<0)
-        strcpy((char *)s, (const char *)"---");
+        tstrcpy((char *)s, (const char *)"---", TARRAYSIZE(s));
     else
     {   s[0]='a'+((int32_t)(i/676));
         i%=676;
@@ -1349,17 +1349,16 @@ int32_t tfcntl(int32_t fd, int32_t cmd, int32_t arg)
     defined(PROBE)||\
     defined(SOUPUPDTRC)
 
-#ifdef HAVE_STDARG_H
-int32_t tsprintf(char *buf,char *fmt, ...)
-#else /* HAVE_STDARG_H */
-int32_t tsprintf(va_alist)
-va_dcl
-#endif /* HAVE_STDARG_H */
+/*
+ * tsnprintf - sprintf into a buffer of the given size, with the signals
+ *             blocked (Phase 3, step 7; it replaces tsprintf)
+ *
+ * Writes at most size - 1 characters and a NUL, like vsnprintf. Returns
+ * the length of the text in buf, as tsprintf did. A text that does not
+ * fit is cut off; V6.02 wrote past the end of the buffer.
+ */
+int32_t tsnprintf(void *buf, size_t size, const char *fmt, ...)
 {   va_list args;
-    int32_t rtnval;
-#ifndef HAVE_STDARG_H
-    int8_t *fmt, *buf;
-#endif /* HAVE_STDARG_H */
 
 #ifdef SIGBLOCK
     sigset_t SigSaveSet;
@@ -1369,26 +1368,26 @@ va_dcl
     SigSaveSet = TSigBlock(SigSet);
 #endif /* SIGBLOCK */
 
-#ifdef HAVE_STDARG_H
     va_start(args, fmt);
-#else /* HAVE_STDARG_H */
-    va_start(args);
-#endif /* HAVE_STDARG_H */
-
-#ifndef HAVE_STDARG_H
-    buf=va_arg(args, char *);
-    fmt=va_arg(args, char *);
-#endif /* HAVE_STDARG_H */
-
-    rtnval=vsprintf((char *)buf, (const char *)fmt, args);
-    rtnval=strlen((const char *)buf);
+    vsnprintf((char *)buf, size, fmt, args);
     va_end(args);
 
 #ifdef SIGBLOCK
     TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
 
-    return rtnval;
+    return (int32_t)strlen((const char *)buf);
+}
+
+/*
+ * tstrcpy - strcpy into a buffer of the given size (Phase 3, step 7)
+ *
+ * Copies at most size - 1 characters and a NUL. Returns dst.
+ */
+char *tstrcpy(void *dst, const void *src, size_t size)
+{   if (size)
+        snprintf((char *)dst, size, "%s", (const char *)src);
+    return (char *)dst;
 }
 
 /*
@@ -1418,7 +1417,7 @@ int8_t Fp tcalloc(uint32_t num, uint32_t siz, int32_t label)
 #endif /* SIGBLOCK */
 
     if (!tp)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "tcalloc() error: calloc failed, num: %d siz: %d label: %d ",
             num, siz, label);
         porterrmsg(1201,(char *)(&(Fbuf[0])),1);
@@ -1544,7 +1543,7 @@ int8_t Hp thcalloc(uint32_t num, uint32_t siz, int32_t label)
 #endif /* SIGBLOCK */
 
     if (!hp)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "thcalloc() error: calloc failed, num: %d siz: %d label: %d ",
             num, siz, label);
         porterrmsg(1202,(char *)(&(Fbuf[0])),1);
@@ -1585,7 +1584,7 @@ int32_t tfread(int8_t *ptr, int32_t size, int32_t n, FILE *stream)
 #endif /* SIGBLOCK */
 
     if (r_size != n)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra tfread() inconsistency: n = %d  r_size = %d",
             n, r_size);
         porterrmsg(1203,(char *)(&(Fbuf[0])),1);
@@ -1622,7 +1621,7 @@ int32_t tfwrite(int8_t *ptr, int32_t size, int32_t n, FILE *stream)
 #endif /* SIGBLOCK */
 
     if (r_size != n)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra tfwrite() inconsistency: n = %d  r_size = %d",
             n, r_size);
         porterrmsg(1204,(char *)(&(Fbuf[0])),1);
@@ -2285,7 +2284,7 @@ void *threcalloc(
             memset(&(hp[osiz]), 0, nsiz-osiz);
     }
     else
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "threcalloc() error: realloc failed, num: %d siz: %d label: %d ",
             nsiz, 1, label);
         porterrmsg(1202,(char *)(&(Fbuf[0])),1);

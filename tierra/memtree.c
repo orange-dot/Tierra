@@ -448,7 +448,7 @@ int8_t IsFree(int32_t x)
 
 #ifdef ERRORTIE
     if (x < 0 || x >= SoupSize)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Tierra IsFree() error: addr %d not in soup", x);
         FEError(-902, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -586,17 +586,17 @@ int32_t MemAlloc(int32_t size, int32_t pref, int32_t tol)
 #ifdef ERRORTIE
 
     if (size <= 0 || size > SoupSize)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra MemAlloc error: invalid size %d", size);
         FEError(-903, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
     if (pref >= SoupSize)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra MemAlloc error: invalid preference %d", pref);
         FEError(-904, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
     if (pref >= 0 && (tol < 0 || tol >= SoupSize))
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra MemAlloc error: invalid tolerance %d", tol);
         FEError(-905, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -938,12 +938,12 @@ void MemDealloc(int32_t addr, int32_t size)
 #ifdef ERRORTIE
 
     if (addr < 0 || addr >= SoupSize)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra MemDealloc error: invalid soup addr %d", addr);
         FEError(-907, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
     if (size <= 0 || size > SoupSize)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra MemDealloc error: invalid size %d", size);
         FEError(-908, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }

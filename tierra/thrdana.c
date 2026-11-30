@@ -2855,7 +2855,7 @@ static void Rpt_event(FILE *fp, Pgl g, int32_t i, int16_t *genelkup,
         if( (!strncmp((const char *)mn, (const char *)"getipp",6))||
             (!strcmp((const char *)mn, (const char *)"movdi4"))||
             (!strncmp((const char *)mn, (const char *)"surf",4)))
-        {   tsprintf((char *)(&(Fbuf[0])),"%d.%d.%d.%d",
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"%d.%d.%d.%d",
                 nodebyte[0], nodebyte[1],
                 nodebyte[2], nodebyte[3]);
             tfprintf(fp, " %15s", &(Fbuf[0]));
@@ -3079,7 +3079,7 @@ static void Rpt_Tissue_Similarity(FILE *fp, BodyDef *body,
             {   if(body->bdy_tisdefar.tsda_tisdef[
                     colstrtis].tsdf_tsdfcnt[coldevidx])
                 {   if(clstrfmt)
-                    {   tsprintf((char *)(&(Fbuf[0])), "T%d%s", colstrtis,
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "T%d%s", colstrtis,
                             (coldevidx)?"''":" ");
                         tfprintf(fp," %-5s", &(Fbuf[0]));
                     }
@@ -3130,7 +3130,7 @@ static void Rpt_Tissue_Similarity(FILE *fp, BodyDef *body,
                     {
                         /* print row tissue type */
                         if(clstrfmt)
-                        {   tsprintf((char *)(&(Fbuf[0])),"T%d%s",
+                        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"T%d%s",
                                 rowstrtis, (rowdevidx)?"'":" ");
                             tfprintf(fp,"%-6s", &(Fbuf[0]));
                         }

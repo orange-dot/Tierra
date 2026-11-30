@@ -124,13 +124,13 @@ static void init_uparams(int32_t mode)
         uMeventB.i = -1L;
         uMeventE.m = -1L;
         uMeventE.i = -1L;
-        strcpy((char *)(&(ubits[0])), 
-            (const char *)"????????????????????????????????");
-        strcpy((char *)(&(file_type[0])),(const char *)"gen");
+        tstrcpy((char *)(&(ubits[0])), 
+            (const char *)"????????????????????????????????", TARRAYSIZE(ubits));
+        tstrcpy((char *)(&(file_type[0])),(const char *)"gen", TARRAYSIZE(file_type));
 #if 0
-        strcpy(gb_in,"gb/");
-        strcpy(gb_out,"td/");
-        strcpy(viewer,"vi");
+        tstrcpy(gb_in,"gb/", TARRAYSIZE(gb_in));
+        tstrcpy(gb_out,"td/", TARRAYSIZE(gb_out));
+        tstrcpy(viewer,"vi", TARRAYSIZE(viewer));
 #endif
     }
 }
@@ -143,7 +143,7 @@ static void set_imap(void)
     int32_t i;
 #endif
 
-    sprintf((char *)(&(data[0])),"%s/%s",gb_in,imap);
+    snprintf((char *)(&(data[0])), TARRAYSIZE(data),"%s/%s",gb_in,imap);
 #ifdef _DBG_
     printf("SET_IMAP: file is %s\n",data);
 #endif
@@ -175,7 +175,8 @@ static void WritEcoFuzzyB(int8_t bits[33], int8_t *buf)
     int32_t b,i, j;
 
     if(!buf) return;
-    sprintf((char *)buf,"EX      TC      TP      MF      MT      MB      ");
+    snprintf((char *)buf, 49,    /* the 48-character pattern and NUL */
+        "EX      TC      TP      MF      MT      MB      ");
     for (b=0,i = 0, j = 0; i < 6; i++, j = 0)
     {   if (bits[b++]!='0')
             buf[2+(i*8)+j++] = 's';
@@ -394,9 +395,9 @@ static void Probe_ascii_io(void)
         }
         switch (answer)
         {   case 'f' :
-            {   (file_type[0] == 'g') ?strcpy(
-                    (char *)(&(file_type[0])),"tmp"):
-                    strcpy((char *)(&(file_type[0])),"gen");
+            {   (file_type[0] == 'g') ?tstrcpy(
+                    (char *)(&(file_type[0])),"tmp", TARRAYSIZE(file_type)):
+                    tstrcpy((char *)(&(file_type[0])),"gen", TARRAYSIZE(file_type));
                 break;
             }
             case 'i' :

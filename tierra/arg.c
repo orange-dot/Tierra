@@ -159,7 +159,7 @@ int main(int argc, char *argv[])
             {   tindx = &indx[i];
                 g = get_gen(afp, &head, tindx, i);
                 if (tindx->d1.BreedTrue)
-                {   sprintf((char *)(&(m[0])), "%3s", tindx->gen);
+                {   snprintf((char *)(&(m[0])), TARRAYSIZE(m), "%3s", tindx->gen);
                     fprintf(stdout, "%.4d %.3s %6d ",
                         head.size, m, tindx->mppT.m);
                     if (tindx->d1.mov_daught == head.size)
@@ -251,7 +251,7 @@ int main(int argc, char *argv[])
         {   tindx = &indx[i];
             if (v)
             {   g = get_gen(afp, &head, tindx, i);
-                sprintf((char *)(&(m[0])), "%3s", tindx->gen);
+                snprintf((char *)(&(m[0])), TARRAYSIZE(m), "%3s", tindx->gen);
                 fprintf(stdout, "%.4d%.3s %.3f %.3f", head.size, m,
                     tindx->mpp / 10000., tindx->mpi / 10000.);
                 if (IsBit(tindx->bits, 0))
@@ -292,7 +292,7 @@ int main(int argc, char *argv[])
                     head.size, (int8_t *)"", (int8_t *)"");
 
                 file = (int8_t *) malloc(8);
-                sprintf((char *)file, "%.4d%3s", head.size, g->gen.label);
+                snprintf((char *)file, 8, "%.4d%3s", head.size, g->gen.label);
     
                 WritAscFile(g, file, tarpt, 0.0, 0, 0,
                     dtlrpt, clstrfmt, symclstranafmt,
@@ -339,7 +339,7 @@ int main(int argc, char *argv[])
                     head.size, (int8_t *)"", (int8_t *)"");
 
                 file = (int8_t *) malloc(12);
-                sprintf((char *)file, "%.4d%3s", head.size, g->gen.label);
+                snprintf((char *)file, 12, "%.4d%3s", head.size, g->gen.label);
                 WritAscFile(g, file, tarpt, 0.0, 0, 0,
                     dtlrpt, clstrfmt, symclstranafmt, exeptrn,
                     &(expttsarr[0]), expttsarrcnt, genelkup,
@@ -403,7 +403,7 @@ int main(int argc, char *argv[])
             {   tindx = &indx[i];
                 g = get_gen(afp, &head, tindx, i);
                 if (tindx->d1.BreedTrue)
-                {   sprintf((char *)m, "%3s", tindx->gen);
+                {   snprintf((char *)m, TARRAYSIZE(m), "%3s", tindx->gen);
                     fprintf(stdout, "%.4d %.3s %6d ",
                         head.size, m, tindx->mppT.m);
                     if (tindx->d1.mov_daught == head.size)

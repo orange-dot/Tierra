@@ -170,7 +170,7 @@ int main(int argc, char **argv)
                         if(!errflag)
                         {   if((gendir=(char *)getdirnam((int8_t *)(argbuf.
                                 arg_files)[UNKNOWNSIDE])))
-                            {   sprintf(&(ofn[0]),"%s%.4d%s.gdf",gendir,
+                            {   snprintf(&(ofn[0]), TARRAYSIZE(ofn),"%s%.4d%s.gdf",gendir,
                                     UnknownSide->gasd_g->gen.size,
                                     UnknownSide->gasd_g->gen.label);
                                 rename(&(tmpn[0]),&(ofn[0]));
@@ -436,7 +436,7 @@ static int NewGeneSizeCat(GeneDefArr *newgensizcat, int size, int trk,
     qsort(newgensizcat->gdf_array,newgensizcat->
         gdf_ctrl.dync_elmused,sizeof(GenDef),newgensizcatcmp);
     for(i=0;i<(newgensizcat->gdf_ctrl.dync_elmused);i++)
-    {   sprintf(&(gdfnam[0]),"%s%d","gene",++gencnt);
+    {   snprintf(&(gdfnam[0]), TARRAYSIZE(gdfnam),"%s%d","gene",++gencnt);
         if(!(newgensizcat->gdf_array[i].gdf_name=
             calloc(strlen(&(gdfnam[0]))+1,sizeof(int8_t))))
         {   perror("NewGeneSizeCat");
@@ -454,7 +454,7 @@ static void AddNewGeneSizeCat(GeneDefArr *newgensizcat, int genstrt,
 {   int genlen;
     char cmnt[MAXGENDEFLINLEN];
     genlen=(genend-genstrt)+1;
-    sprintf(&(cmnt[0]),"; primary is %d instr",genlen);
+    snprintf(&(cmnt[0]), TARRAYSIZE(cmnt),"; primary is %d instr",genlen);
     AddGenDef(newgensizcat,NULL,(int8_t *)(&(cmnt[0])),genstrt,genend,0);
 }
 
@@ -501,11 +501,11 @@ static int GeneSetAlign(GeneDefArr *knwgendef, args *argbuf, int trk,
                 gdf_start,gdfelm->gdf_end)>=0)
                 domatch=0;
             else
-            {   sprintf(&(gdfnam[0]),"%s%d","gene",++gencnt);
+            {   snprintf(&(gdfnam[0]), TARRAYSIZE(gdfnam),"%s%d","gene",++gencnt);
                 if((gdfelm->gdf_name=calloc(
                     strlen(&(gdfnam[0]))+1,1)))
-                    strcpy((char *)(gdfelm->gdf_name),
-                        (const char *)(&(gdfnam[0])));
+                    tstrcpy((char *)(gdfelm->gdf_name),
+                        (const char *)(&(gdfnam[0])), strlen(&(gdfnam[0]))+1);
                 else
                 {   perror("GeneSetAlign");
                     errflag=1;
@@ -644,7 +644,7 @@ static FILE *cretmpfil(char *filnam, char *prgnam)
 {   FILE *filptr=NULL;
     int fd;
 
-        sprintf(filnam,"%s.XXXXXX",prgnam);
+        snprintf(filnam, MAXOFNLEN,"%s.XXXXXX",prgnam);    /* tmpn[MAXOFNLEN] */
         if((fd=mkstemp(filnam))>=0)
         {   if(!(filptr=fdopen(fd,"w")))
             {   close(fd);
@@ -716,11 +716,11 @@ static void prt_align_enteralign(void *userdat, match *F, int *ix, int *dims,
             }
             if(!(((PrtAlignDat *)userdat)->
                 prald_gdfelm->gdf_cnt))
-                sprintf(&(gdfnam[0]),"%s",
+                snprintf(&(gdfnam[0]), TARRAYSIZE(gdfnam),"%s",
                     ((PrtAlignDat *)userdat)->
                     prald_gdfelm->gdf_name);
             else
-                sprintf(&(gdfnam[0]),"%s_%d",
+                snprintf(&(gdfnam[0]), TARRAYSIZE(gdfnam),"%s_%d",
                     ((PrtAlignDat *)userdat)->
                     prald_gdfelm->gdf_name,
                     ((PrtAlignDat *)userdat)->
@@ -747,7 +747,7 @@ static void prt_align_enteralign(void *userdat, match *F, int *ix, int *dims,
                     prald_ofp," %6.2f",matchratio);
         
             if(((PrtAlignDat *)userdat)->prald_nancgenmtch)
-            {   sprintf(&(cmnt[0]),
+            {   snprintf(&(cmnt[0]), TARRAYSIZE(cmnt),
                     "; match=%6.2f  len=%d",
                     matchratio,(genend-genstrt)+1);
                 fprintf(((PrtAlignDat *)userdat)->

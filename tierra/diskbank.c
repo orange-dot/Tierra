@@ -11,7 +11,7 @@
 
 
 static void GetSmpFilNam (int8_t* dirnam,
-    int32_t size, int8_t *label, int8_t *nambuf);
+    int32_t size, int8_t *label, int8_t *nambuf, size_t namsiz);
 
 /*
  * Inject - Injects a genome into the soup
@@ -68,8 +68,8 @@ Pcells Inject(FpInst g, int32_t size, Mem mg, int32_t sad, int32_t tol, int32_t 
                 cp->d.origgi = cp->d.gi;
                 (sl[size]->g[cp->d.origgi]->origpop)++;
                 cp->d.parent = sl[size]->g[cp->d.gi]->parent;
-                strcpy((char *)(&(cp->d.gen.label[0])),
-                    (const char *)Int2Lbl(cp->d.gi));
+                tstrcpy((char *)(&(cp->d.gen.label[0])),
+                    (const char *)Int2Lbl(cp->d.gi), TARRAYSIZE(cp->d.gen.label));
 
 
                 DivGenBook(cp, InstExe, reaped, 0, 0, disk, 0);
@@ -170,7 +170,7 @@ GList *GetAGen(int8_t *crit)
 
     if (!(g = GetAGenExt(crit, (int8_t *)".gen")))
     {   if (!(g = GetAGenExt(crit, (int8_t *)".tmp")))
-        {   tsprintf((char *)(&(Fbuf[0])), "genome not found");
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "genome not found");
             FEError(-400, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
         }
     }
@@ -211,7 +211,7 @@ GList *GetAGenExt(int8_t *crit, int8_t *ext)
     TSigRelease(SigSaveSet);
 #endif /* SIGBLOCK */
 
-    tsprintf(cpath, "%s%.4d%s", GenebankPath, size, ext);
+    tsnprintf(cpath, TARRAYSIZE(cpath), "%s%.4d%s", GenebankPath, size, ext);
     if ( (fp = open_ar((int8_t *)(&(cpath[0])), size, 0)) != 0 )
     {   head = read_head(fp);
         if ( (indx = read_indx(fp, &head)) != 0 )
@@ -257,12 +257,12 @@ void extract(int32_t si, int32_t virtextr, int32_t gi, int32_t tadatrdy)
     g = sl[si]->g[gi];
     if (g->pop)
     {   if (virtextr)
-            tsprintf((char *)(&(ExtrG[0])), "%.4d%s @ %d v",
+            tsnprintf((char *)(&(ExtrG[0])), TARRAYSIZE(ExtrG), "%.4d%s @ %d v",
                 g->gen.size, g->gen.label, (GeneBnker)?g->pop:0);
         else
-            tsprintf((char *)(&(ExtrG[0])), "%.4d%s @ %d",
+            tsnprintf((char *)(&(ExtrG[0])), TARRAYSIZE(ExtrG), "%.4d%s @ %d",
                 g->gen.size, g->gen.label, (GeneBnker)?g->pop:0);
-        tsprintf((char *)(&(Fbuf[0])), "extract: %s\n", ExtrG);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "extract: %s\n", ExtrG);
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
         if (TierraLog)
             tfprintf(tfp_log, "ex = %s\n", ExtrG);
@@ -274,15 +274,15 @@ void extract(int32_t si, int32_t virtextr, int32_t gi, int32_t tadatrdy)
 
     if(tadatrdy)
     {   GetSmpFilNam(&(GenebankPath[0]),si,
-            &(g->gen.label[0]), &(SmplNam[0]));
-        tsprintf((char *)(&(Buff[0])),"%s.smp", &(SmplNam[0]));
+            &(g->gen.label[0]), &(SmplNam[0]), TARRAYSIZE(SmplNam));
+        tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),"%s.smp", &(SmplNam[0]));
     }
     else
-        tsprintf((char *)(&(Buff[0])),
+        tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),
             "%s%.4d.gen", GenebankPath, si);
     
     if (!(fp = open_ar(&(Buff[0]), si, -1)))
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra extract() Unable to open extract file %s", Buff);
         FEError(-401, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -297,7 +297,7 @@ void extract(int32_t si, int32_t virtextr, int32_t gi, int32_t tadatrdy)
     if(!tadatrdy)
        NumGenDG++;
 #ifdef MONKIM
-    tsprintf(MDFEStatsBuf.ExtrG_gen, "%.4d%s", g->gen.size, g->gen.label);
+    tsnprintf(MDFEStatsBuf.ExtrG_gen, TARRAYSIZE(MDFEStatsBuf.ExtrG_gen), "%.4d%s", g->gen.size, g->gen.label);
     MDFEStatsBuf.ExtrG_pop = g->pop;
 #endif /* MONKIM */
 }
@@ -309,20 +309,22 @@ void extract(int32_t si, int32_t virtextr, int32_t gi, int32_t tadatrdy)
  * size   - genotype size
  * label  - pointer to genotype label string
  * nambuf - pointer to sample file name buffer
+ * namsiz - its size (Phase 3, step 7)
  */
-static void GetSmpFilNam(int8_t *dirnam, int32_t size, int8_t *label, int8_t *nambuf)
+static void GetSmpFilNam(int8_t *dirnam, int32_t size, int8_t *label,
+    int8_t *nambuf, size_t namsiz)
 {   int32_t seq, bufpsn, i;
     struct stat statbuf;
     int8_t smpnambuf[81];
     static char *extarr[]={"", ".smp", ".tmp", ".gen", ".tie"};
 
     for(seq=0;;seq++)
-    {   tsprintf((char *)nambuf, "%s%.4d%s", dirnam, size, label);
+    {   tsnprintf((char *)nambuf, namsiz, "%s%.4d%s", dirnam, size, label);
         bufpsn=strlen((const char *)nambuf);
         if(seq)
-            tsprintf((char *)(&(nambuf[bufpsn])), "_%d", seq);
+            tsnprintf((char *)(&(nambuf[bufpsn])), namsiz - (size_t)(bufpsn), "_%d", seq);
         for(i=0;i<(sizeof(extarr)/sizeof(extarr[0]));i++)
-        {   tsprintf((char *)(&(smpnambuf[0])),
+        {   tsnprintf((char *)(&(smpnambuf[0])), TARRAYSIZE(smpnambuf),
                 "%s%s", nambuf, extarr[i]);
             if(!tstat((char *)(&(smpnambuf[0])), &statbuf))
                 break;

@@ -889,7 +889,7 @@ void remsignal(int32_t sig, Pcells cp)
         }
     }
     if (!found)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra remsignal() error, signal %d not in signal buffer", sig);
         FEError(-721, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
     }
@@ -1017,7 +1017,7 @@ void csync(void) /* synchronize cpus within a cell */
      */
     else if (ce->c.c->sy.sync && !(ce->c.sy.sy[group].sync))
     {   ce->c.c->sy.sync = 0;
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra csync(): ce->c.c->sy.sync && !(ce->c.sy.sy[group].sync)");
         FEError(-730, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
     }
@@ -1025,7 +1025,7 @@ void csync(void) /* synchronize cpus within a cell */
        it is ignored.  It should never happen
      */
     else if (ce->c.c->sy.sync && ce->c.sy.sy[group].sync)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra csync(): ce->c.c->sy.sync && ce->c.sy.sy[group].sync");
         FEError(-731, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
     }
@@ -1045,7 +1045,7 @@ void halt(void)
     if (ce->c.c->threadid == BrkTrapCondBuf.curbrkdat.MicroCpuI)
     {   GoBrkClr();
         MC_step=1;
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "cpu being monitored has halted");
         FEError(-719, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
         FEBanner();
@@ -1129,7 +1129,7 @@ void join(void)
     if (ce->c.c->threadid == BrkTrapCondBuf.curbrkdat.MicroCpuI)
     {   GoBrkClr();
         MC_step=1;
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "cpu being monitored has joined");
         FEError(-711, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
         FEBanner();
@@ -1496,25 +1496,25 @@ void movid(void)
                 ce->d.mov_daught++;
 #ifdef ERRORTIE
                 if (ce->d.MovOffMin < 0)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "Tierra movid() error: ce->d.MovOffMin = %d",
                         ce->d.MovOffMin);
                     FEError(-722, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 if (ce->d.MovOffMin >= ce->md.s)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra movid() error: ce->d.MovOffMin = %d  ce->md.s = %d",
                     ce->d.MovOffMin, ce->md.s);
                     FEError(-723, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 if (ce->d.MovOffMax < 0)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra movid() error: ce->d.MovOffMax = %d",
                     ce->d.MovOffMax);
                     FEError(-724, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 if (ce->d.MovOffMax >= ce->md.s)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra movid() error: ce->d.MovOffMax = %d  ce->md.s = %d",
                         ce->d.MovOffMax, ce->md.s);
                     FEError(-725, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -1687,25 +1687,25 @@ void movii(void)
                 ce->d.mov_daught++;
 #ifdef ERRORTIE
                 if (ce->d.MovOffMin < 0)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "Tierra movid() error: ce->d.MovOffMin = %d",
                         ce->d.MovOffMin);
                     FEError(-726, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 if (ce->d.MovOffMin >= ce->md.s)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra movid() error: ce->d.MovOffMin = %d  ce->md.s = %d",
                         ce->d.MovOffMin, ce->md.s);
                     FEError(-727, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 if (ce->d.MovOffMax < 0)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra movid() error: ce->d.MovOffMax = %d",
                         ce->d.MovOffMax);
                     FEError(-728, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 if (ce->d.MovOffMax >= ce->md.s)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra movid() error: ce->d.MovOffMax = %d  ce->md.s = %d",
                         ce->d.MovOffMax, ce->md.s);
                     FEError(-729, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -2037,7 +2037,7 @@ void CheckCells(void)
 
 
 #ifdef ERRORTIE
-        tsprintf((char *)(&(Buff[0])),"%s%d%s%d\n",
+        tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),"%s%d%s%d\n",
             "in_div CheckCells: recalloc, NumCells = ",
             NumCells,"    old CellsSize = ",CellsSize);
         FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Buff[0])));
@@ -2058,7 +2058,7 @@ void CheckCells(void)
     cells[NumCelAr - 1] = (Pcells) tcalloc(CelArSiz, sizeof(TCell), 1901);
 
 #ifdef ERRORTIE
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "%s new CellsSize = %d\n", Buff, CellsSize);
         FEPrintf(MSG_X, MSG_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
 #endif /* ERRORTIE */

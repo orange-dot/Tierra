@@ -257,70 +257,72 @@ void TimeSlice(int32_t size_slice)
  * offset - given cell offset
  * gbuf   - pointer to gene name buffer
  */
+/* size of the gene name buffers that GenName fills (gbuf[8] in callers) */
+#define GENNAMSIZ 8
 static void GenName(int32_t offset, char *gbuf)
 {
 /*  BEGIN: for 8313aaa
     if (0 <= offset && offset <= 31)
-        tsprintf(gbuf,"sel");
+        tsnprintf(gbuf, GENNAMSIZ,"sel");
     else if (32 <= offset && offset <= 66)
-        tsprintf(gbuf,"int");
+        tsnprintf(gbuf, GENNAMSIZ,"int");
     else if (67 <= offset && offset <= 79)
-        tsprintf(gbuf,"repS");
+        tsnprintf(gbuf, GENNAMSIZ,"repS");
     else if (80 <= offset && offset <= 108)
-        tsprintf(gbuf,"repL");
+        tsnprintf(gbuf, GENNAMSIZ,"repL");
     else if (109 <= offset && offset <= 267)
-        tsprintf(gbuf,"int");
+        tsnprintf(gbuf, GENNAMSIZ,"int");
     else if (268 <= offset && offset <= 289)
-        tsprintf(gbuf,"copS");
+        tsnprintf(gbuf, GENNAMSIZ,"copS");
     else if (290 <= offset && offset <= 301)
-        tsprintf(gbuf,"copL");
+        tsnprintf(gbuf, GENNAMSIZ,"copL");
     else if (302 <= offset && offset <= 313)
-        tsprintf(gbuf,"int");
+        tsnprintf(gbuf, GENNAMSIZ,"int");
     else if (314 <= offset && offset <= 326)
-        tsprintf(gbuf,"dev");
+        tsnprintf(gbuf, GENNAMSIZ,"dev");
     else if (327 <= offset && offset <= 747)
-        tsprintf(gbuf,"int");
+        tsnprintf(gbuf, GENNAMSIZ,"int");
     else if (748 <= offset && offset <= 750)
-        tsprintf(gbuf,"mig");
+        tsnprintf(gbuf, GENNAMSIZ,"mig");
     else if (751 <= offset && offset <= 2923)
-        tsprintf(gbuf,"int");
+        tsnprintf(gbuf, GENNAMSIZ,"int");
     else if (2924 <= offset && offset <= 2924)
-        tsprintf(gbuf,"div");
+        tsnprintf(gbuf, GENNAMSIZ,"div");
     END: for 8313aaa  */
 
 /*  BEGIN: for 0960aaa
     if (0 <= offset && offset <= 20)
-        tsprintf(gbuf,"sel");
+        tsnprintf(gbuf, GENNAMSIZ,"sel");
     else if (21 <= offset && offset <= 38)
-        tsprintf(gbuf,"dif");
+        tsnprintf(gbuf, GENNAMSIZ,"dif");
     else if (39 <= offset && offset <= 51)
-        tsprintf(gbuf,"repS");
+        tsnprintf(gbuf, GENNAMSIZ,"repS");
     else if (52 <= offset && offset <= 94)
-        tsprintf(gbuf,"repL");
+        tsnprintf(gbuf, GENNAMSIZ,"repL");
     else if (95 <= offset && offset <= 116)
-        tsprintf(gbuf,"copS");
+        tsnprintf(gbuf, GENNAMSIZ,"copS");
     else if (117 <= offset && offset <= 128)
-        tsprintf(gbuf,"copL");
+        tsnprintf(gbuf, GENNAMSIZ,"copL");
     else if (129 <= offset && offset <= 140)
-        tsprintf(gbuf,"copC");
+        tsnprintf(gbuf, GENNAMSIZ,"copC");
     else if (141 <= offset && offset <= 154)
-        tsprintf(gbuf,"dev");
+        tsnprintf(gbuf, GENNAMSIZ,"dev");
     else if (155 <= offset && offset <= 195)
-        tsprintf(gbuf,"senS");
+        tsnprintf(gbuf, GENNAMSIZ,"senS");
     else if (196 <= offset && offset <= 212)
-        tsprintf(gbuf,"senC");
+        tsnprintf(gbuf, GENNAMSIZ,"senC");
     else if (213 <= offset && offset <= 224)
-        tsprintf(gbuf,"senY");
+        tsnprintf(gbuf, GENNAMSIZ,"senY");
     else if (225 <= offset && offset <= 276)
-        tsprintf(gbuf,"senA");
+        tsnprintf(gbuf, GENNAMSIZ,"senA");
     else if (277 <= offset && offset <= 298)
-        tsprintf(gbuf,"senR");
+        tsnprintf(gbuf, GENNAMSIZ,"senR");
     else if (299 <= offset && offset <= 319)
-        tsprintf(gbuf,"pad");
+        tsnprintf(gbuf, GENNAMSIZ,"pad");
     else if (320 <= offset && offset <= 959)
-        tsprintf(gbuf,"dat");
+        tsnprintf(gbuf, GENNAMSIZ,"dat");
   END: for 0960aaa  */
-    tsprintf(gbuf,"   ");
+    tsnprintf(gbuf, GENNAMSIZ,"   ");
 }
 
 /*
@@ -338,7 +340,7 @@ static void GenName(int32_t offset, char *gbuf)
 static void Deconstruct(int32_t di, int32_t lip, int32_t cellstrt, int32_t threadid,
     Dem *celldem)
 {   int32_t offset, ooffset, loip, logtrace;
-    int8_t  buf[100], gbuf[8], ogbuf[8], tgbuf[20];
+    int8_t  buf[100], gbuf[GENNAMSIZ], ogbuf[GENNAMSIZ], tgbuf[20];
 
     logtrace=0;
     if(DeconstructOn)
@@ -386,11 +388,11 @@ static void Deconstruct(int32_t di, int32_t lip, int32_t cellstrt, int32_t threa
                 strcmp((const char *)gbuf,(const char *)ogbuf))
             {   if (strcmp((const char *)gbuf,(const char *)ogbuf)&&
                     strcmp((const char *)&(id[di].mn[0]),(const char *)"halt"))
-                    tsprintf((char *)(&(tgbuf[0])),
+                    tsnprintf((char *)(&(tgbuf[0])), TARRAYSIZE(tgbuf),
                         " -> %d %s\n", offset, &(gbuf[0]));
                 else
-                    tsprintf((char *)(&(tgbuf[0])),"\n");
-                tsprintf((char *)(&(buf[0])),
+                    tsnprintf((char *)(&(tgbuf[0])), TARRAYSIZE(tgbuf),"\n");
+                tsnprintf((char *)(&(buf[0])), TARRAYSIZE(buf),
                     "%-7s %7d %7d %5hd %5hd %7d %7d %10d %5s %5s",
                     id[di].mn, ooffset, threadid, is.oac,
                     is.oncpu, celldem->inst, celldem->instP,

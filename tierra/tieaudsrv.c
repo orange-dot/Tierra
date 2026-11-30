@@ -12,7 +12,7 @@ static void SendToClient (void *buf,int buflen);
 
 void SndTieAudDat(int32_t sizcls)
 {   if(GeneBnker&&(audcnctskt>=0))
-    {   tsprintf((char *)(&(Fbuf[0])),"size %d;pop %d;\n",
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"size %d;pop %d;\n",
             sizcls,((sl[sizcls]->num_c)>
             AudioPopThresh)?(sl[sizcls]->num_c):0);
 #ifdef TIEAUDMP
@@ -119,7 +119,7 @@ void AcceptClient(void)
 
 void OpnTieAudDmp()
 {   int8_t audmpfiln[MAXAUDMPFILNAMLEN];
-    tsprintf((int8_t *)(&(audmpfiln[0])),
+    tsnprintf((int8_t *)(&(audmpfiln[0])), TARRAYSIZE(audmpfiln),
         "%s%s", GenebankPath, AUDMPFILNAM);
     if(!(audmptr=tfopen(&(audmpfiln[0]),"w")))
         porterrmsg(2600,NULL,1);

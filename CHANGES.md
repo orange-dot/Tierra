@@ -1099,6 +1099,64 @@ gives the recorded V6.02 results until the checkpoint step.
       before the fix found exactly the four probe sites, and nothing else.
     - `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
       `tools/compare-resume --all`: `IDENTICAL` for both.
+- **Step 7, libc hygiene.** Every write of formatted text or a copied string
+  is bounded now, and the formats are checked by the compiler.
+  - **`tsnprintf(buf, size, fmt, ...)`** (`portable.c`) replaces
+    `tsprintf`, which is gone. It has `[[gnu::format(printf, 3, 4)]]`, so
+    GCC and Clang check every format against its arguments. **`tstrcpy(dst,
+    src, size)`** replaces `strcpy`. All 515 `tsprintf`, 23 `sprintf`, 141
+    `strcpy` and the one `strcat` are converted; what does not fit is cut
+    off, where V6.02 wrote past the buffer.
+  - **The sizes cannot be wrong silently.** A script converted the calls
+    whose destination is an array, with `TARRAYSIZE(a)` (`portable.h`),
+    which is `sizeof(a)` and does not compile when `a` is a pointer. That
+    caught 13 destinations that are pointers; each got its real size: the
+    allocation just before (gene names and comments, `arg`'s file names,
+    a display line), the size of the callers' arrays as a named constant
+    (`HOSTBUFSIZ`, `VSH1SIZ`-`VSH3SIZ` in `micromon.c`, `GENNAMSIZ` in
+    `tierra.c`), the fixed 48-character pattern of `WritEcoB`, or a new
+    size parameter (`GetSmpFilNam`, `CtrBufStr`).
+  - **`-Wformat` found** `time_t` and `sizeof` values printed with `%d`.
+    They are cast to `int`, which prints what V6.02 printed (the low 32
+    bits).
+- **Step 8c, uninitialized reads (MSan).** MemorySanitizer (Clang) found
+  that `add_gen` (`genio.c`) grew the index of an archive with the encoded
+  entry size (`pec_indx_t`, 136 bytes) instead of `sizeof(indx_t)` (112
+  bytes). `threcalloc` zeroed only from 136 x `n_alloc` on, so part of the
+  new entries stayed uninitialized, and they were written into the unused
+  slots of the `.gen` index. The genotypes are not affected (the unused
+  slots are not read). The index now grows by `sizeof(indx_t)`, and the
+  unused slots are zeros.
+  - Only the raw bytes of `.gen` files with grown indexes change, in their
+    unused slots. G1 hashes the genotypes, not the raw files.
+  - **Pointers compared in their low 32 bits.** The MSan build then ran
+    differently: `VerifyGB` found genebank counts that did not match, at
+    startup. The cause was `TNULL` (`tierra.h`), which tests whether a
+    genebank slot holds a null pointer or one of the small markers 1-4,
+    and compared only the low 32 bits of the pointer: a real pointer whose
+    low 32 bits are 0-4 counted as null. glibc never hands out such
+    addresses on H1; the MSan allocator does. `TNULL` and four comparisons
+    of the same kind in `rambank.c` and `micromon.c` now compare the whole
+    pointer (`uintptr_t`).
+- **Checks for steps 7 and 8c**, run one after the other:
+  - `tools/compare-ref --all`: `IDENTICAL` for all 17 cases;
+    `tools/compare-resume --all`: `IDENTICAL` for both.
+  - **G4.** The ASan+UBSan build: `IDENTICAL` for R0-a, R1 `si1`-`si3` and
+    R3.
+  - **MSan** (Clang, `-fsanitize=memory`, origins tracked): no report in
+    R0-a and R1 `si1`-`si3`, and `IDENTICAL` through `tools/compare-ref`
+    for those and R3.
+  - **Clang.** A plain Clang 22 debug build gives `IDENTICAL` for all 17
+    cases too, so the reference does not depend on GCC (evaluation order,
+    for one).
+  - All eight warning configurations still build with `-Dwerror=true`.
+  - **`-fanalyzer` (advisory, GCC 16):** 8 findings, none on a reference
+    path that the sanitizers flagged. Probably false: a null `nc` in
+    `divide` (`GetFreeCell` does not return null), a null `tp` in
+    `trecalloc` (`tcalloc` stops on failure), uninitialized `victim->l` in
+    `deletenode` (`memtree.c`). Possibly real, left for later:
+    `coldevidxend` in the thread analysis (`thrdana.c:3152`, set by the
+    callee only on some paths) and two small leaks in `genalign`.
 
 ## Data
 

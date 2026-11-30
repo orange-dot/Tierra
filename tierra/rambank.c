@@ -247,12 +247,12 @@ void ReapGenBook(Pcells cp, int32_t mutflag)
 
 #ifdef ERRORTIE
     if (gi >= sl[si]->a_num)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra ReapBookeep() genotype %hd out of range", gi);
         FEError(-1413, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
     if(TNULL(tgl))
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra ReapBookeep() genotype %hd not in genebank", gi);
         FEError(-1414, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -318,12 +318,12 @@ void ReapGenBook(Pcells cp, int32_t mutflag)
     
 #ifdef ERRORTIE
         if (origgi >= sl[si]->a_num)
-        {   tsprintf((char *)(&(Fbuf[0])),
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra ReapBookeep() genotype %hd out of range", origgi);
             FEError(-1409, EXIT, WRITE, (char *)(&(Fbuf[0])));
         }
         if(TNULL(tgl))
-        {   tsprintf((char *)(&(Fbuf[0])),
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra ReapBookeep() genotype %hd not in genebank", origgi);
             FEError(-1410, EXIT, WRITE, (char *)(&(Fbuf[0])));
         }
@@ -442,7 +442,7 @@ void NewSize(Dem *cd, int32_t flags, int32_t *lsiz_sl, SList Fp Fp Fp lsl)
 
 #ifdef ERRORTIE
 
-            tsprintf((char *)(&(Fbuf[0])), 
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), 
                 "genebank: recalloc, *lsiz_sl = %d\n", (*lsiz_sl - 1) );
             FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
 
@@ -460,7 +460,7 @@ void NewSize(Dem *cd, int32_t flags, int32_t *lsiz_sl, SList Fp Fp Fp lsl)
     if (IsBit(flags, 3))  /* use for old soups, and cumulative genebanks */
         for (exi = 0; exi < 2; exi++)
             if (IsBit(flags, exi))
-            {   tsprintf((char *)(&(Buff[0])), "%s%.4d.%s",
+            {   tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff), "%s%.4d.%s",
                     GenebankPath, si, ext[exi]);
                 if (!(afp = tfopen(Buff, (int8_t *)"rb")))
                     continue;
@@ -536,7 +536,7 @@ void TmplRem(int32_t si, TmpList *tl)
 {   int32_t i, j, *p = NULL;
 
     if (!(tl->n))
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra RemTmpl() error: si = %d, no tmp files in tmpl", si);
         FEError(-1415, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
@@ -617,7 +617,7 @@ int32_t IsInGenQueue(
                     return (int32_t)i;
 #ifdef ERRORTIE
                 else
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "size = %d, index = %hd, label = %s, hash = %d and %d\n",
                         si, i, cd->gen.label, hash, lhash);
                     FEPrintf(MSG_X, MSG_Y, 0, 0, (char *)(&(Fbuf[0])));
@@ -656,7 +656,7 @@ int32_t IsInGenBank(Dem *cd, int32_t hash, int32_t flags, SList Fp Fp lsl)
 
     if (!IsBit(flags, 2))  /* we are not starting up a soup */
     {   for (j = 0; j < lsl[si]->a_num; j++)
-        {   if(!((((uint32_t)((unsigned long)(lsl[si]->g[j])))>(uint32_t)0)&&
+        {   if(!((((uintptr_t)(lsl[si]->g[j]) > (uintptr_t)0))&&
                 (TNULL(lsl[si]->g[j]))))
                 continue;
             if((lsl[si]->hash[j])==hash)
@@ -668,7 +668,7 @@ int32_t IsInGenBank(Dem *cd, int32_t hash, int32_t flags, SList Fp Fp lsl)
             return -1;
     }
 
-    tsprintf((char *)(&(Buff[0])),
+    tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),
         (char *)"%s%.4d.gen",GenebankPath, si);
 
     if((afp=tfopen(Buff, (int8_t *)"rb"))!=0)
@@ -731,7 +731,7 @@ int32_t IsInGenBank(Dem *cd, int32_t hash, int32_t flags, SList Fp Fp lsl)
            * a list of what is on disk. 
          */
         for (j = 0; j < lsl[si]->a_num; j++)
-        {   if(!(((((uint32_t)((unsigned long)(lsl[si]->g[j])))>(uint32_t)0)&&
+        {   if(!(((((uintptr_t)(lsl[si]->g[j]) > (uintptr_t)0))&&
                 (TNULL(lsl[si]->g[j])))
                 ||((!(lsl[si]->g[j]))&&(IsBit(flags, 2)))))
                 continue;
@@ -747,7 +747,7 @@ int32_t IsInGenBank(Dem *cd, int32_t hash, int32_t flags, SList Fp Fp lsl)
 #ifdef ERRORTIE
                 if(((lsl[si]->g[j])||(!(IsBit(flags, 2))))&&
                     ((g->hash)!=(lsl[si]->hash[j])))
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "hash mismatch: g->hash = %d lsl[si]->hash[j] = %d",
                             g->hash, lsl[si]->hash[j]);
                     FEError(-1419, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -829,7 +829,7 @@ int32_t NewGenotype(Dem *cd, int32_t hash, SList Fp Fp lsl, int32_t flags)
     AllocGenBits(tgl,size);
     for (i = 0; i < size; i++)
         tgl->genome[i] = cd->genome[i];
-    strcpy((char *)(&(tgl->gen.label[0])), (const char *)Int2Lbl(gi));
+    tstrcpy((char *)(&(tgl->gen.label[0])), (const char *)Int2Lbl(gi), TARRAYSIZE(tgl->gen.label));
     tgl->originC = tietime(NULL);
     tgl->originI = InstExe;
     tgl->pop = 0;
@@ -867,18 +867,18 @@ GList *gq_read(int si, int gi)
 
     if(!TNULL(p))
         return p;
-    tsprintf((char *)(&(Buff[0])),
+    tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),
         "%s%.4d.%s", GenebankPath,
-        si, (((uint32_t)((unsigned long)p))==(uint32_t)1)?"gen":"mem");
+        si, (((uintptr_t)p)==(uintptr_t)1)?"gen":"mem");
     if (!(fp = open_ar(Buff, si, 0)))
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra gq_read() unable to open genome file %s", Buff);
         FEError(-1420, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
     head = read_head(fp);
     indx = read_indx(fp, &head);
     if ((n = (int32_t)find_gen(indx, Int2Lbl(gi), head.n)) == head.n)
-    {   tsprintf((char *)(&(Fbuf[0])), "genome not found");
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "genome not found");
         FEError(-1444, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
     tindx = &indx[n];
@@ -924,38 +924,38 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
             {   cNumCells++;
                 si = cp->d.gen.size;
                 if (si >= siz_sl)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "Tierra VerifyGB() size %d out of range in genebank", si);
                     FEError(-1421, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 psl = sl[si];
                 if (!psl)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "Tierra VerifyGB() sl[%d] not allocated in genebank", si);
                     FEError(-1422, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 gi = cp->d.gi;
                 if (gi >= psl->a_num)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra VerifyGB() genome %hd out of range in genebank", gi);
                     FEError(-1423, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 origgi = cp->d.origgi;
                 if (origgi >= psl->a_num)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra VerifyGB() genome %hd out of range in genebank", origgi);
                     FEError(-1411, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 maxgi=(origgi>gi)?origgi:gi;
                 pgl = psl->g[gi];
                 if(TNULL(pgl))
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra VerifyGB() gl[%hd] not allocated in genebank", gi);
                     FEError(-1424, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
                 oripgl = psl->g[origgi];
                 if(TNULL(oripgl))
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra VerifyGB() gl[%hd] not allocated in genebank", origgi);
                     FEError(-1412, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
@@ -1025,25 +1025,25 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
 
                 if (ce->d.mov_daught)
                 {   if (ce->d.MovOffMin < 0)
-                    {   tsprintf((char *)(&(Fbuf[0])),
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                             "Tierra movid() error: ce->d.MovOffMin = %d",
                             ce->d.MovOffMin);
                         FEError(-1448, EXIT, WRITE, (char *)(&(Fbuf[0])));
                     }
                     if (ce->d.MovOffMin >= ce->md.s)
-                    {   tsprintf((char *)(&(Fbuf[0])),
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra movid() error: ce->d.MovOffMin = %d  ce->md.s = %d",
                             ce->d.MovOffMin, ce->md.s);
                         FEError(-1449, EXIT, WRITE, (char *)(&(Fbuf[0])));
                     }
                     if (ce->d.MovOffMax < 0)
-                    {   tsprintf((char *)(&(Fbuf[0])),
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                             "Tierra movid() error: ce->d.MovOffMax = %d",
                             ce->d.MovOffMax);
                         FEError(-1450, EXIT, WRITE, (char *)(&(Fbuf[0])));
                     }
                     if (ce->d.MovOffMax >= ce->md.s)
-                    {   tsprintf((char *)(&(Fbuf[0])),
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra movid() error: ce->d.MovOffMax = %d  ce->md.s = %d",
                             ce->d.MovOffMax, ce->md.s);
                         FEError(-1451, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -1055,7 +1055,7 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
                 /* begin check for corruption of CPU memory */
 
                 if (ce->c.ac >= ce->c.n || ce->c.ac < 0)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 "Tierra VerifyGB() active cpu out of range: ce->c.ac = %d, ce->c.n = %d",
                         ce->c.ac, ce->c.n);
                     FEError(-1447, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -1066,7 +1066,7 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
                     {   if (ShadowUsed)
                         {   if (tcpu->re[NUMREG + j] >= NUMREG ||
                                 tcpu->re[NUMREG + j] < 0)
-                            {   tsprintf((char *)(&(Fbuf[0])),
+                            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "Tierra VerifyGB() shadow reg %d out of range: %d",
                                     j, tcpu->re[NUMREG + j]);
                                 FEError(-1416, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -1074,7 +1074,7 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
                         }
 #ifdef SHADOW
                         else if (tcpu->re[NUMREG + j] != j)
-                        {   tsprintf((char *)(&(Fbuf[0])),
+                        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                             "Tierra VerifyGB() shadow reg %d corrupted: %d",
                                 j, tcpu->re[NUMREG + j]);
                             FEError(-1445, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -1082,7 +1082,7 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
 #endif /* SHADOW */
                     }
                     if (tcpu->sp >= STACK_SIZE || tcpu->sp < 0)
-                    {   tsprintf((char *)(&(Fbuf[0])),
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                             "Tierra VerifyGB() stack pointer corrupted: %d",
                             tcpu->sp);
                         FEError(-1446, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -1098,13 +1098,13 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
     for (si = 0; si < tsiz_sl; si++)
     {   if (tsl[si])
         {   if (tsl[si]->num_c != sl[si]->num_c)
-            {   tsprintf((char *)(&(Fbuf[0])),
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "Tierra VerifyGB() tsl[%d]->num_c != sl[%d]->num_c",
                     si, si);
                 FEError(-1427, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
             if (tsl[si]->num_g != sl[si]->num_g)
-            {   tsprintf((char *)(&(Fbuf[0])),
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra VerifyGB() tsl[%d]->num_g = %d != sl[%d]->num_g = %d",
                 si, tsl[si]->num_g, si, sl[si]->num_g);
                 FEError(-1428, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -1116,14 +1116,14 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
                 for (gi = 0; gi < tsl[si]->a_num; gi++)
                 {   if(!TNULL(tsl[si]->g[gi]))
                     {   if (tsl[si]->g[gi]->pop != sl[si]->g[gi]->pop)
-                        {   tsprintf((char *)(&(Fbuf[0])),
+                        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 "Tierra VerifyGB() tsl[%d]->g[%hd]->pop = %d != sl[%d]->g[%hd]->pop = %d",
                                 si, gi, tsl[si]->g[gi]->pop, si, gi,
                                 sl[si]->g[gi]->pop);
                             FEError(-1429, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
                         }
                         if (tsl[si]->g[gi]->origpop != sl[si]->g[gi]->origpop)
-                        {   tsprintf((char *)(&(Fbuf[0])),
+                        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 "Tierra VerifyGB() tsl[%d]->g[%hd]->origpop = %d != sl[%d]->g[%hd]->origpop = %d",
                                 si, gi, tsl[si]->g[gi]->origpop, si, gi,
                                 sl[si]->g[gi]->origpop);
@@ -1155,7 +1155,7 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
         FEError(-1431, NOEXIT, NOWRITE,
             "Tierra VerifyGB() NumGenot cells array inconsistency");
     if (NumSizes != cNumSizes || NumSizes != cgNumSizes)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Tierra VerifyGB() NumSizes cells array inconsistency = %d, %d, %d",
             NumSizes, cNumSizes, cgNumSizes);
         FEError(-1432, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -1183,7 +1183,7 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
             if((TNULL(pgl))||(!pgl->pop))
                 continue;
             if (pgl->hash != psl->hash[gi])
-            {   tsprintf((char *)(&(Fbuf[0])),
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
     "hash values should match: pgl->hash = %d psl->hash[%hd] = %d",
                     pgl->hash, gi, psl->hash[gi]);
                 FEError(-1452, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -1199,7 +1199,7 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
         FEError(-1435, NOEXIT, NOWRITE,
             "Tierra VerifyGB() NumGenot genebank inconsistency");
     if (NumSizes != gNumSizes)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra VerifyGB() NumSizes genebank inconsistency = %d, %d",
             NumSizes, gNumSizes);
         FEError(-1436, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
@@ -1282,7 +1282,7 @@ void GBGarbageCollect(void)
             }
             else
                 /* no creatures of this size, free sl[i] and sl[i]->g */
-            {   tsprintf((char *)(&(path[0])),
+            {   tsnprintf((char *)(&(path[0])), TARRAYSIZE(path),
                     "%s%.4d.gen", GenebankPath, i);
                 fp = open_ar(path, i, -1);
                 head = read_head(fp);

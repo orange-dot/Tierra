@@ -192,7 +192,12 @@ static inline int32_t tshl32(int32_t a, int32_t n)    /* 0 <= n < 32 */
  * mathematical 36352 (docs/semantics.md, section 2). */
 #define ad(A) ((A) >=0 ? ((A)%SoupSize) \
                : ((SoupSize-(tneg32(A)%SoupSize))%SoupSize))
-#define TNULL(pData) (((uint32_t)((unsigned long)(pData)))<((uint32_t)5))
+/* TNULL: a null pointer or one of the small markers (1 = genotype on disk,
+ * ...) that the genebank arrays hold in place of a pointer. V6.02 compared
+ * only the low 32 bits of the pointer, so a real pointer whose low 32 bits
+ * were 0-4 counted as null; this happened with the MSan allocator (Phase 3,
+ * step 8c). The full width is compared now. */
+#define TNULL(pData) (((uintptr_t)(pData))<((uintptr_t)5))
 
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
 

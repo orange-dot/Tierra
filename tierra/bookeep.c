@@ -58,8 +58,8 @@ void DivideBookeep(Pcells mc, Pcells nc, int32_t eject)
                 /* check .gen files */
             nc->d.origgi = nc->d.gi;
             (sl[nc->d.gen.size]->g[nc->d.origgi]->origpop)++;
-            strcpy((char *)(&(nc->d.gen.label[0])),
-                (const char *)Int2Lbl(nc->d.gi));
+            tstrcpy((char *)(&(nc->d.gen.label[0])),
+                (const char *)Int2Lbl(nc->d.gi), TARRAYSIZE(nc->d.gen.label));
         }
         DivGenBook(nc, InstExe, reaped, 0, same, 0, 0);
         DivGenBook(mc, InstExe, reaped, 1, same, 0, 0);
@@ -120,7 +120,7 @@ void ReapBookeep(
         if (cr == BrkTrapCondBuf.curbrkdat.MicroSlice)
         {   GoBrkClr();
             MC_step=1;
-            tsprintf((char *)(&(Fbuf[0])),
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "cell being monitored has died");
             FEError(-107, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             FEBanner();
@@ -206,14 +206,14 @@ void CellMutBookeep(Pcells *clist, int32_t nclist)
             d.gen.size, clist[i]->d.gen.label);
         clist[i]->d.parent = clist[i]->d.gen;
         clist[i]->d.gi = -1;
-        strcpy((char *)(&(clist[i]->
-            d.gen.label[0])), "---");
+        tstrcpy((char *)(&(clist[i]->
+            d.gen.label[0])), "---", TARRAYSIZE(clist[i]->d.gen.label));
         clist[i]->d.hash=Hash(clist[i]->d.mg.s,
             clist[i]->d.genome+clist[i]->d.mg.p); 
         flag=(DiskBank)?25:0;
         CheckGenotype(&(clist[i]->d), flag, &siz_sl, &sl);
-        strcpy((char *)(&(clist[i]->d.gen.label[0])),
-            (const char *)Int2Lbl(clist[i]->d.gi));
+        tstrcpy((char *)(&(clist[i]->d.gen.label[0])),
+            (const char *)Int2Lbl(clist[i]->d.gi), TARRAYSIZE(clist[i]->d.gen.label));
         DivGenBook(clist[i], InstExe, reaped, 0, 0, 0, 1);
         OutDisk((int32_t) 'b', clist[i]->d.gen.size, clist[i]->d.gen.label);
         clist[i]->d.mut++;
@@ -238,14 +238,14 @@ void OutDisk(int32_t bd, int32_t size, int8_t label[4])
             BrkupCum = 0;
             BrkupCou = 1;
             if (BrkupSiz)
-                tsprintf((char *)(&(Buff[0])),
+                tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),
                     "%sbreak.1", GenebankPath);
             else
-                tsprintf((char *)(&(Buff[0])),
+                tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),
                     "%stierra.run", GenebankPath);
             oufr = tfopen(&(Buff[0]), (int8_t *)"w");
             if (oufr == NULL)
-            {   tsprintf((char *)(&(Fbuf[0])),
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "Tierra OutDisk() 1: file %s not opened, exiting\n", Buff);
                 FEError(-100, EXIT, WRITE, (char *)(&(Fbuf[0])));
             }
@@ -276,11 +276,11 @@ void OutDisk(int32_t bd, int32_t size, int8_t label[4])
             {   tfclose(oufr);
                 BrkupCum = 0;
                 BrkupCou++;
-                tsprintf((char *)(&(Buff[0])),
+                tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),
                     "%sbreak.%d", GenebankPath, BrkupCou);
                 oufr = tfopen(&(Buff[0]), (int8_t *)"w");
                 if (oufr == NULL)
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "Tierra OutDisk() 2: file %s not opened, exiting\n", Buff);
                     FEError(-101, EXIT, WRITE, (char *)(&(Fbuf[0])));
                 }
@@ -300,7 +300,7 @@ void OutDisk(int32_t bd, int32_t size, int8_t label[4])
     lo.bd = (int8_t)bd;
     lo.size = size;
     lo.time = InstExe.i;
-    strcpy((char *)(&(lo.label[0])),(const char *)(&(label[0])));
+    tstrcpy((char *)(&(lo.label[0])),(const char *)(&(label[0])), TARRAYSIZE(lo.label));
 }
 
 /*
@@ -459,7 +459,7 @@ void CalcAverages(void) /* call this function only on Tierra nodes */
         }
 #ifdef ERRORTIE
     if (tNumCells != NumCells)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra CalcAverages() NumCells = %d  count of cells = %d\n",
             NumCells, tNumCells);
         FEError(-102, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -510,15 +510,15 @@ void CalcGBStats(SList Fp Fp lsl, int32_t lsiz_sl)
                                 if(pop>MaxPop)
                                 {   MaxPop=pop;
                                     MaxGenPop.size=si;
-                                    strcpy((char *)(&(MaxGenPop.
+                                    tstrcpy((char *)(&(MaxGenPop.
                                         label[0])), (const char *)
-                                        Int2Lbl(gi));
+                                        Int2Lbl(gi), TARRAYSIZE(MaxGenPop.label));
                                 }
                                 if (mem>MaxMemry)
                                 {   MaxMemry=mem;
                                     MaxGenMem.size=si;
-                                    strcpy((char *)(&(MaxGenMem.label[0])),
-                                        (const char *)Int2Lbl(gi));
+                                    tstrcpy((char *)(&(MaxGenMem.label[0])),
+                                        (const char *)Int2Lbl(gi), TARRAYSIZE(MaxGenMem.label));
                                 }
                                 AverageSize+=mem;
                                 tNumCells+=pop;
@@ -534,7 +534,7 @@ void CalcGBStats(SList Fp Fp lsl, int32_t lsiz_sl)
         }
     }
     if(tNumCells!=NumCells)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra CalcGBStats() NumCells = %d  count of cells = %d\n",
             NumCells, tNumCells);
         FEError(-103, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -562,14 +562,14 @@ void CalcGBMaxes(SList Fp Fp lsl, int32_t lsiz_sl)
                     if (pop > MaxPop)
                     {   MaxPop = pop;
                         MaxGenPop.size = si;
-                        strcpy((char *)(&(MaxGenPop.label[0])),
-                            (const char *)Int2Lbl(gi));
+                        tstrcpy((char *)(&(MaxGenPop.label[0])),
+                            (const char *)Int2Lbl(gi), TARRAYSIZE(MaxGenPop.label));
                     }
                     if (mem > MaxMemry)
                     {   MaxMemry = mem;
                         MaxGenMem.size = si;
-                        strcpy((char *)(&(MaxGenMem.label[0])),
-                            (const char *)Int2Lbl(gi));
+                        tstrcpy((char *)(&(MaxGenMem.label[0])),
+                            (const char *)Int2Lbl(gi), TARRAYSIZE(MaxGenMem.label));
                     }
                 }
             }
@@ -634,7 +634,7 @@ void FreeGB(SList Fp Fp Fp lsl, int32_t *lsiz_sl)
     (*lsl)=NULL;
     *lsiz_sl=0;
     if(NumGenotypes||NumSizes)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra FreeGB(): NumGenotypes = %d  NumSizes = %d\n",
             NumGenotypes, NumSizes);
         FEError(-104, EXIT, WRITE, (char *)(&(Fbuf[0])));
@@ -683,8 +683,8 @@ SList Fp Fp MkGBFromSoup(int32_t *lsiz_sl, SList Fp Fp Fp lsl, int32_t flag)
                 if(GeneBnker&&(gi<0))
                 {   tc->d.hash=Hash(tc->d.mg.s, (tc->d.genome)+(tc->d.mg.p));
                     CheckGenotype(&(tc->d), flag, lsiz_sl, lsl);
-                    strcpy((char *)(&(tc->d.gen.label[0])),
-                        (const char *)Int2Lbl(tc->d.gi));
+                    tstrcpy((char *)(&(tc->d.gen.label[0])),
+                        (const char *)Int2Lbl(tc->d.gi), TARRAYSIZE(tc->d.gen.label));
                     gi=tc->d.gi;
                 }
                 tc->d.origgi=tc->d.gi;
@@ -776,8 +776,8 @@ SList Fp Fp MkGBFromSoup(int32_t *lsiz_sl, SList Fp Fp Fp lsl, int32_t flag)
 
                     (tgl->hash)=(*lsl)[si]->hash[gi]=tc->d.hash;
                     (tgl->gen.size)=(tc->d.gen.size);
-                    strcpy((char *)(&(tgl->gen.label[0])),
-                        (const char *)Int2Lbl(gi));
+                    tstrcpy((char *)(&(tgl->gen.label[0])),
+                        (const char *)Int2Lbl(gi), TARRAYSIZE(tgl->gen.label));
                     tgl->originC=tietime(NULL);
                     tgl->originI=InstExe;
                     tgl->parent=tc->d.parent;
@@ -797,7 +797,7 @@ SList Fp Fp MkGBFromSoup(int32_t *lsiz_sl, SList Fp Fp Fp lsl, int32_t flag)
         }
 #ifdef ERRORTIE
     if (tNumCells!=NumCells)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Tierra MkGBFromSoup() NumCells = %d  count of cells = %d\n",
             NumCells, tNumCells);
         FEError(-106, EXIT, WRITE, (char *)(&(Fbuf[0])));

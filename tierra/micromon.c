@@ -132,7 +132,7 @@ int32_t EnterLongVal(int32_t promptline, char *prompttext, int32_t *abortflag)
     (*abortflag) = 0;
     for(;;)
     {
-        tsprintf((char *)(&(Fbuf[0])),"%s", prompttext);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"%s", prompttext);
         FEPrintf(PLN_X, promptline, 0, 0, (char *)(&(Fbuf[0])));
         FEGetStr(PLN_X + strlen(prompttext), promptline);
         if (strlen((const char *)(&(FGSbuf[0]))))
@@ -149,7 +149,7 @@ int32_t EnterLongVal(int32_t promptline, char *prompttext, int32_t *abortflag)
             if (scanfrtn == 1)
                 break;
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                 FEError(-2200, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         }
@@ -182,7 +182,7 @@ double EnterFloatVal(int32_t promptline, char *prompttext, int32_t *abortflag)
     (*abortflag) = 0;
     for(;;)
     {
-        tsprintf((char *)(&(Fbuf[0])),"%s", prompttext);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"%s", prompttext);
         FEPrintf(PLN_X, promptline, 0, 0, (char *)(&(Fbuf[0])));
         FEGetStr(PLN_X + strlen(prompttext), promptline);
         if (strlen((const char *)(&(FGSbuf[0]))))
@@ -199,7 +199,7 @@ double EnterFloatVal(int32_t promptline, char *prompttext, int32_t *abortflag)
             if (scanfrtn == 1)
                 break;
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                 FEError(-2201, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         }
@@ -239,7 +239,7 @@ GlIndex EnterGenotype(int32_t promptline, char *prompttext, int32_t *abortflag,
     /* enter parasite genome name */
     for(;;)
     {
-        tsprintf((char *)(&(Fbuf[0])),"%s", prompttext);
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"%s", prompttext);
         FEPrintf(PLN_X, promptline, 0, 0, (char *)(&(Fbuf[0])));
         FEGetStr(PLN_X + strlen(prompttext), promptline);
         if (strlen((const char *)(&(FGSbuf[0]))))
@@ -261,21 +261,21 @@ GlIndex EnterGenotype(int32_t promptline, char *prompttext, int32_t *abortflag,
                         {   if (sl[size]->g[gidx])
                                 break;
                             else
-                            {   tsprintf((char *)(&(Fbuf[0])),
+                            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                                     "genome not found");
                                 FEError(-2202, NOEXIT, NOWRITE,
                                     (char *)(&(Fbuf[0])));
                             }
                         }
                         else
-                        {   tsprintf((char *)(&(Fbuf[0])),
+                        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                                 "genome not found");
                             FEError(-2203, NOEXIT, NOWRITE,
                                 (char *)(&(Fbuf[0])));
                         }
                     }
                     else
-                    {   tsprintf((char *)(&(Fbuf[0])),
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                             "genome not found");
                         FEError(-2204, NOEXIT, NOWRITE,
                             (char *)(&(Fbuf[0])));
@@ -285,7 +285,7 @@ GlIndex EnterGenotype(int32_t promptline, char *prompttext, int32_t *abortflag,
                     break;
             }
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                 FEError(-2205, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         }
@@ -342,7 +342,7 @@ void GoMicroToggle(void)
 void GoBrkMenu(void)
 {   int8_t answer;
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "b-Set Brk  c-Clr Brk  r-Rpt Brk->");
     FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
     answer = (int8_t)FEGetch(HLP_X + strlen((
@@ -492,7 +492,7 @@ void GoBrkSet(void)
                             break;
 
                         default:
-                            tsprintf((char *)(&(Fbuf[0])),
+                            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                                 "invalid menu option");
                             FEError(-2206, NOEXIT, NOWRITE,
                                 (char *)(&(Fbuf[0])));
@@ -500,7 +500,7 @@ void GoBrkSet(void)
                     }
                 }
                 else
-                {   tsprintf((char *)(&(Fbuf[0])), "invalid menu option");
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid menu option");
                     FEError(-2207, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
                 }
             }
@@ -560,7 +560,7 @@ void Micro_Spy(Pcells cp)
             if (MC_step==1)
             {   FEBanner();
                 FEStats();
-                tsprintf((char *)(&(Fbuf[0])),
+                tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "%s  %s  r-Rpt Brk  q-Main d-displ a-disasm",
                     (BrkTrapCondBuf.curbrkdat.MicroSlice) ?
                     "t-Untrk cell" : "T-Trk cell",
@@ -629,6 +629,14 @@ void Micro_Spy(Pcells cp)
     }
 }
 
+
+/* sizes of the text buffers that DisplayHostCell and ViewSoupHost fill;
+ * their callers declare them with these (Phase 3) */
+#define HOSTBUFSIZ 30
+#define VSH1SIZ 20
+#define VSH2SIZ 10
+#define VSH3SIZ 7
+
 /*
  * DisplayHostCell - fill display buffers for debugger screen from given cell
  *
@@ -644,29 +652,29 @@ void Micro_Spy(Pcells cp)
 void DisplayHostCell(Pcells cp, char *hostbuf1, char *hostbuf2, char *hostbuf3,
     char *hostbuf4, char *hostbuf5, char *hostbuf6)
 {   int hostbuflen;
-    char hostbuf2a[20], hostbuf3a[10], hostbuf4a[7];
+    char hostbuf2a[VSH1SIZ], hostbuf3a[VSH2SIZ], hostbuf4a[VSH3SIZ];
 
     /* initialize title */
-    tsprintf(hostbuf1, "----------- host ------------");
+    tsnprintf(hostbuf1, HOSTBUFSIZ, "----------- host ------------");
 
     ViewSoupHost(cp->c.c->ip, &(hostbuf2a[0]),
         &(hostbuf3a[0]), &(hostbuf4a[0]));
 
-    tsprintf(&(hostbuf2[0]), "    id : ");
+    tsnprintf(&(hostbuf2[0]), HOSTBUFSIZ, "    id : ");
     hostbuflen = strlen(&(hostbuf2[0]));
-    tsprintf(&(hostbuf2[hostbuflen]), "%s", hostbuf2a);
+    tsnprintf(&(hostbuf2[hostbuflen]), HOSTBUFSIZ - (size_t)(hostbuflen), "%s", hostbuf2a);
 
-    tsprintf(&(hostbuf3[0]), "status : ");
+    tsnprintf(&(hostbuf3[0]), HOSTBUFSIZ, "status : ");
     hostbuflen = strlen(&(hostbuf3[0]));
-    tsprintf(&(hostbuf3[hostbuflen]), "%s", hostbuf3a);
+    tsnprintf(&(hostbuf3[hostbuflen]), HOSTBUFSIZ - (size_t)(hostbuflen), "%s", hostbuf3a);
 
-    tsprintf(&(hostbuf4[0]), "offset : ");
+    tsnprintf(&(hostbuf4[0]), HOSTBUFSIZ, "offset : ");
     hostbuflen = strlen(&(hostbuf4[0]));
-    tsprintf(&(hostbuf4[hostbuflen]), "%s", hostbuf4a);
+    tsnprintf(&(hostbuf4[hostbuflen]), HOSTBUFSIZ - (size_t)(hostbuflen), "%s", hostbuf4a);
 
-    tsprintf(&(hostbuf5[0]), "inst   : %d", cp->d.inst);
+    tsnprintf(&(hostbuf5[0]), HOSTBUFSIZ, "inst   : %d", cp->d.inst);
 
-    tsprintf(&(hostbuf6[0]), "instP  : %d", cp->d.instP);
+    tsnprintf(&(hostbuf6[0]), HOSTBUFSIZ, "instP  : %d", cp->d.instP);
 }
 
 /*
@@ -689,43 +697,43 @@ void ViewSoupHost(int32_t soupviewaddr, char *hostbuf1, char *hostbuf2,
     {   case 1:    /* live host */
 
             /* display host identity */
-            tsprintf(hostbuf1, "%.4d%3s",
+            tsnprintf(hostbuf1, VSH1SIZ, "%.4d%3s",
                   scncp->d.gen.size, Int2Lbl(scncp->d.gi));
 
             /* display host status */
-            tsprintf(hostbuf2, "%s", (scncp->ld) ? "alive" : "dead");
+            tsnprintf(hostbuf2, VSH2SIZ, "%s", (scncp->ld) ? "alive" : "dead");
 
             /* display host offset */
             hostoffset = soupviewaddr - (scncp->mm.p);
-            tsprintf(hostbuf3, "%6d", hostoffset);
+            tsnprintf(hostbuf3, VSH3SIZ, "%6d", hostoffset);
 
             break;
 
         case 2:    /* host is daughter */
 
             /* display host identity */
-            tsprintf(hostbuf1, "daughter of %.4d%3s",
+            tsnprintf(hostbuf1, VSH1SIZ, "daughter of %.4d%3s",
                   scncp->d.gen.size, Int2Lbl(scncp->d.gi));
 
             /* display host status */
-            tsprintf(hostbuf2, "%s", "embryonic");
+            tsnprintf(hostbuf2, VSH2SIZ, "%s", "embryonic");
 
             /* display host offset */
             hostoffset = soupviewaddr - (scncp->md.p);
-            tsprintf(hostbuf3, "%6d", hostoffset);
+            tsnprintf(hostbuf3, VSH3SIZ, "%6d", hostoffset);
 
             break;
 
         default:   /* free memory */
 
             /* display host identity */
-            tsprintf(hostbuf1, "free memory");
+            tsnprintf(hostbuf1, VSH1SIZ, "free memory");
 
             /* display host status */
-            tsprintf(hostbuf2, " ");
+            tsnprintf(hostbuf2, VSH2SIZ, " ");
 
             /* display host offset */
-            tsprintf(hostbuf3, " ");
+            tsnprintf(hostbuf3, VSH3SIZ, " ");
 
             break;
     }
@@ -737,12 +745,12 @@ void ViewSoupHost(int32_t soupviewaddr, char *hostbuf1, char *hostbuf2,
  */
 void DebugDisplay(Pcells cp)
 {   int8_t off_char = ' ', d_data[80];
-    char hostbuf1[30];
-    char hostbuf2[30];
-    char hostbuf3[30];
-    char hostbuf4[30];
-    char hostbuf5[30];
-    char hostbuf6[30];
+    char hostbuf1[HOSTBUFSIZ];
+    char hostbuf2[HOSTBUFSIZ];
+    char hostbuf3[HOSTBUFSIZ];
+    char hostbuf4[HOSTBUFSIZ];
+    char hostbuf5[HOSTBUFSIZ];
+    char hostbuf6[HOSTBUFSIZ];
     int32_t off_int;
     char regcol[NUMSPECREG+1];
 
@@ -754,15 +762,15 @@ void DebugDisplay(Pcells cp)
     if (!(off_int < cp->mm.s))
         off_char = '+';
     if (cp->md.s >= MinCellSize)
-        tsprintf((char *)(&(d_data[0])),
+        tsnprintf((char *)(&(d_data[0])), TARRAYSIZE(d_data),
             "Daughter @ %-6d + %-6d",
             cp->md.p, cp->md.s);
     else
-        tsprintf((char *)(&(d_data[0])), "NO Daughter");
+        tsnprintf((char *)(&(d_data[0])), TARRAYSIZE(d_data), "NO Daughter");
 
 
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if STACK_SIZE > 0
         "  Cell %2d:%3d %6.4d%3s @ %7d Slice=%4d Stack [%11d]  "
 #else /* STACK_SIZE > 0 */
@@ -783,7 +791,7 @@ void DebugDisplay(Pcells cp)
 
 
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if STACK_SIZE > 1
         "    IP [%11d] (%c%-7d) = 0x%.2x %9.9s   [%11d]  "
 #else /* STACK_SIZE > 1 */
@@ -807,7 +815,7 @@ void DebugDisplay(Pcells cp)
 #if NUMREG > 0
     MrkSpecRegCol(&(regcol[0]), 0);
 #endif /* NUMREG > 0 */
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if NUMREG > 0
 #if STACK_SIZE > 2
         "%3s AX [%11d] %-29s [%11d]  "
@@ -841,7 +849,7 @@ void DebugDisplay(Pcells cp)
 #if NUMREG > 1
     MrkSpecRegCol(&(regcol[0]), 1);
 #endif /* NUMREG > 1 */
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if NUMREG > 1
 #if STACK_SIZE > 3
         "%3s BX [%11d] %-29s [%11d]  "
@@ -875,7 +883,7 @@ void DebugDisplay(Pcells cp)
 #if NUMREG > 2
     MrkSpecRegCol(&(regcol[0]), 2);
 #endif /* NUMREG > 2 */
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if NUMREG > 2
 #if STACK_SIZE > 4
         "%3s CX [%11d] %-29s [%11d]  "
@@ -909,7 +917,7 @@ void DebugDisplay(Pcells cp)
 #if NUMREG > 3
     MrkSpecRegCol(&(regcol[0]), 3);
 #endif /* NUMREG > 3 */
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if NUMREG > 3
 #if STACK_SIZE > 5
         "%3s DX [%11d] %-29s [%11d]  "
@@ -943,7 +951,7 @@ void DebugDisplay(Pcells cp)
 #if NUMREG > 4
     MrkSpecRegCol(&(regcol[0]), 4);
 #endif /* NUMREG > 4 */
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if NUMREG > 4
 #if STACK_SIZE > 6
         "%3s EX [%11d] %-29s [%11d]  "
@@ -977,7 +985,7 @@ void DebugDisplay(Pcells cp)
 #if NUMREG > 5
     MrkSpecRegCol(&(regcol[0]), 5);
 #endif /* NUMREG > 5 */
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if NUMREG > 5
 #if STACK_SIZE > 7
         "%3s FX [%11d] %-29s [%11d]  "
@@ -1008,7 +1016,7 @@ void DebugDisplay(Pcells cp)
 
 
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if STACK_SIZE > 8
         "    Flag: %2d   Stk: %2d                             [%11d]  "
 #else /* STACK_SIZE > 8 */
@@ -1027,7 +1035,7 @@ void DebugDisplay(Pcells cp)
 
 
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 #if STACK_SIZE > 9
         "    %-30.30s                 [%11d]  "
 #else /* STACK_SIZE > 9 */
@@ -1046,7 +1054,7 @@ void DebugDisplay(Pcells cp)
 
 
 
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "           %3d of %3d Cpus  thread [%6d]                        ",
                cp->c.ac,  cp->c.n, cp->c.c->threadid);
     if (cp->c.c->sp == 10)
@@ -1417,7 +1425,7 @@ void GoRepeatBrk(void)
         RclBrkDat();
     }
     else
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "no previous break settings available");
         FEError(-2208, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
     }
@@ -1440,7 +1448,7 @@ void ViewSoupStartAddr(void)
 
 
         /* display soup limits */
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "soup address limits = 0 - %d\n", SoupSize-1);
         FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
 
@@ -1455,7 +1463,7 @@ void ViewSoupStartAddr(void)
                 break;
             }
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid soup address");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid soup address");
                 FEError(-2209, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         }
@@ -1472,7 +1480,7 @@ void DisplaySoupPage(void)
 
     int32_t soupviewaddr, maxviewstrt;
     int souppglnct,viewsouplines=LINES-(PLN_Y+VIEWSOUPHDRLINES+1);
-    char hostbuf1[20], hostbuf2[10], hostbuf3[7];
+    char hostbuf1[VSH1SIZ], hostbuf2[VSH2SIZ], hostbuf3[VSH3SIZ];
 
     maxviewstrt=(viewsouplines>SoupSize)?0:SoupSize-viewsouplines;
     soupviewstrt=(soupviewstrt<0)?0:((soupviewstrt>
@@ -1480,13 +1488,13 @@ void DisplaySoupPage(void)
     soupviewaddr = ad(soupviewstrt);
 
 
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 "        soup      soup                    current          host      host\n");
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 "       address    byte    opcode         resident         status    offset\n");
     FEPrintf(PLN_X, PLN_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
 "      ---------  ------  ---------  -------------------  ---------  ------\n");
     FEPrintf(PLN_X, PLN_Y + 2, 0, 0, (char *)(&(Fbuf[0])));
 
@@ -1496,7 +1504,7 @@ void DisplaySoupPage(void)
         {   if (soupviewaddr < SoupSize)
             {   ViewSoupHost(soupviewaddr, &(hostbuf1[0]),
                     &(hostbuf2[0]), &(hostbuf3[0]));
-                tsprintf((char *)(&(Fbuf[0])),
+                tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                     "      [%7d]  [0x%.2x]  %-9s  %-19s  %-9s  %-6s\n",
                     soupviewaddr,
                     soup[soupviewaddr],
@@ -1591,10 +1599,10 @@ void DbgDisplCtrl(Pcells cp)
     {   FEBanner();
         FEStats();
         if (dbgdisptype == 0)
-            tsprintf((char *)(&(Fbuf[0])),
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "t-toggle display  q-quit->\n");
         else
-            tsprintf((char *)(&(Fbuf[0])),
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "%s%s", "a-addr  U/D-page  u/d-scroll",
                 "  i-IP  t-toggle display  q-quit->");
         FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
@@ -1773,7 +1781,7 @@ void DisasmMenu(Pcells cp)
                             loopflag = 0;
                             break;
                         default:
-                            tsprintf((char *)(&(Fbuf[0])),
+                            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                                 "invalid menu option");
                             FEError(-2210, NOEXIT, NOWRITE,
                                 (char *)(&(Fbuf[0])));
@@ -1781,7 +1789,7 @@ void DisasmMenu(Pcells cp)
                     }
                 }
                 else
-                {   tsprintf((char *)(&(Fbuf[0])),
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "invalid menu option");
                     FEError(-2211, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
                 }
@@ -1817,7 +1825,7 @@ void Disasm_Creature(Pcells cp, int32_t lineoffset)
         curorig=CurrOrigSpec(curlineoffset++, &abortflag);
     if(!abortflag)
     {   gidx=(curorig=='o')?(cp->d.origgi):(cp->d.gi);
-        tsprintf((char *)(&(file[0])), "%s%.4d%3s",
+        tsnprintf((char *)(&(file[0])), TARRAYSIZE(file), "%s%.4d%3s",
             &(GenebankPath[0]), cp->d.gen.size,
             sl[cp->d.gen.size]->g[gidx]->gen.label);
         if((srcfilptr=tfopen((int8_t *)(&(file[0])), (int8_t *)"rb")))
@@ -1879,7 +1887,7 @@ void Disasm_SpecGenome(int32_t lineoffset)
             "Enter genotype to disassemble (eg 0080aaa) (enter to abort)->",
             &abortflag, 1);
         if(!abortflag)
-        {   tsprintf((char *)(&(file[0])), "%s%.4d%3s",
+        {   tsnprintf((char *)(&(file[0])), TARRAYSIZE(file), "%s%.4d%3s",
                 &(GenebankPath[0]), tmpgen.si, Int2Lbl(tmpgen.gi));
             if((srcfilptr=tfopen((int8_t *)(&(file[0])), (int8_t *)"rb")))
             {   ynspec=YNSpec(MSG_Y+(curlineoffset++), MSG_X,
@@ -1896,9 +1904,8 @@ void Disasm_SpecGenome(int32_t lineoffset)
                         tarpt=(ynspec=='y')?1:0;
                 }
                 if(!abortflag)
-                {   if(((uint32_t)((unsigned long)(
-                        sl[tmpgen.si]->g[tmpgen.gi])))==(uint32_t)1)
-                    {   tsprintf((char *)(&(Buff[0])),
+                {   if(((uintptr_t)(sl[tmpgen.si]->g[tmpgen.gi]) == (uintptr_t)1))
+                    {   tsnprintf((char *)(&(Buff[0])), TARRAYSIZE(Buff),
                             "%s%.4d.gen",
                             GenebankPath, tmpgen.si);
                         if((afp=tfopen(Buff, (int8_t *)"rb")))
@@ -1979,7 +1986,7 @@ void Disasm_Resident(int32_t lineoffset)
         curlineoffset=lineoffset;
 
         /* display soup limits */
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "soup address limits = 0 - %d\n", SoupSize-1);
         FEPrintf(MSG_X, MSG_Y+(curlineoffset++),
             0, 0, (char *)(&(Fbuf[0])));
@@ -2004,7 +2011,7 @@ void Disasm_Resident(int32_t lineoffset)
                             if(!abortflag)
                             {   gidx=(curorig=='o')?
                                     (rescp->d.origgi):(rescp->d.gi);
-                                tsprintf((char *)(&(file[0])), "%s%.4d%3s",
+                                tsnprintf((char *)(&(file[0])), TARRAYSIZE(file), "%s%.4d%3s",
                                     &(GenebankPath[0]), rescp->d.gen.size,
                                     sl[rescp->d.gen.size]->
                                     g[gidx]->gen.label);
@@ -2053,7 +2060,7 @@ void Disasm_Resident(int32_t lineoffset)
                             loopflag=0;
                         }
                         else
-                        {   tsprintf((char *)(&(Fbuf[0])),
+                        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                                 "resident is dead");
                             FEError(-2215, NOEXIT, NOWRITE,
                                 (char *)(&(Fbuf[0])));
@@ -2061,14 +2068,14 @@ void Disasm_Resident(int32_t lineoffset)
                         break;
 
                     case 2:  /* embryonic resident */
-                        tsprintf((char *)(&(Fbuf[0])),
+                        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                             "resident is embryonic");
                         FEError(-2216, NOEXIT, NOWRITE,
                             (char *)(&(Fbuf[0])));
                         break;
 
                     default:  /* free memory */
-                        tsprintf((char *)(&(Fbuf[0])),
+                        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                             "location is in free memory");
                         FEError(-2217, NOEXIT, NOWRITE,
                             (char *)(&(Fbuf[0])));
@@ -2076,7 +2083,7 @@ void Disasm_Resident(int32_t lineoffset)
                 }
             }
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid soup address");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid soup address");
                 FEError(-2218, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         }
@@ -2102,7 +2109,7 @@ void Disasm_ThrdAnaDatRdy(int32_t lineoffset)
     if((rcnttardy.si)>=0)
     {   if((tgl=sl[rcnttardy.si]->g[rcnttardy.gi]=
             gq_read(rcnttardy.si, rcnttardy.gi)))
-        {   tsprintf((char *)(&(Fbuf[0])),
+        {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "genotype %s trapped\n", &(SmplNam[0]));
             FEPrintf(MSG_X, MSG_Y+(curlineoffset++),
                 0, 0, (char *)(&(Fbuf[0])));
@@ -2121,7 +2128,7 @@ void Disasm_ThrdAnaDatRdy(int32_t lineoffset)
         }
     }
     else
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "no thread analysis data trapped");
         FEError(-2213, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
     }
@@ -2150,7 +2157,7 @@ char PermTempBothSpec(int32_t lineoffset, char *speclbl, int32_t *abortflag)
     permtemp = 0;
     loopflag = 1;                   
     while (loopflag)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "%s - p-permanent, t-temporary, b-both->", speclbl);
         FEPrintf(PLN_X,PLN_Y+lineoffset,
             0,0,(char *)(&(Fbuf[0])));
@@ -2174,7 +2181,7 @@ char PermTempBothSpec(int32_t lineoffset, char *speclbl, int32_t *abortflag)
                     permtemp='b';
                     break;
             default:
-                tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+                tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                 FEError(-2219, NOEXIT, NOWRITE,
                     (char *)(&(Fbuf[0])));
             }
@@ -2206,7 +2213,7 @@ char YNSpec(int32_t line, int32_t col, char *prompt, int32_t *abortflag)
     ynspec = 'n';
     loopflag = 1;
     while (loopflag)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "%s - specify (y/n)->", prompt);
         FEPrintf(col, line, 0, 0, (char *)(&(Fbuf[0])));
         FEGetStr(col + strlen((char *)(&(Fbuf[0]))), line);
@@ -2223,7 +2230,7 @@ char YNSpec(int32_t line, int32_t col, char *prompt, int32_t *abortflag)
                     loopflag=0;
                     break;
                 default:
-                    tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+                    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                     FEError(-2230, NOEXIT, NOWRITE,
                         (char *)(&(Fbuf[0])));
             }
@@ -2254,7 +2261,7 @@ char CurrOrigSpec(int32_t lineoffset, int32_t *abortflag)
     cospec = 'o';
     loopflag = 1;
     while (loopflag)
-    {   tsprintf((char *)(&(Fbuf[0])),
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "current/original genotype - specify (c/o)->");
         FEPrintf(MSG_X,MSG_Y+lineoffset,0,0,(char *)(&(Fbuf[0])));
         FEGetStr(MSG_X+strlen((const char *)
@@ -2272,7 +2279,7 @@ char CurrOrigSpec(int32_t lineoffset, int32_t *abortflag)
                     loopflag=0;
                     break;
                 default:
-                    tsprintf((char *)(&(Fbuf[0])),
+                    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "invalid entry");
                     FEError(-2212, NOEXIT, NOWRITE,
                         (char *)(&(Fbuf[0])));
@@ -2302,7 +2309,7 @@ char SummDtlSpec(int32_t lineoffset, int32_t *abortflag)
     sdspec = 's';
     loopflag = 1;
     while (loopflag)
-    {   tsprintf((char *)(&(Fbuf[0])),"summary/detail - specify (s/d)->");
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"summary/detail - specify (s/d)->");
         FEPrintf(MSG_X,MSG_Y+lineoffset,0,0,(char *)(&(Fbuf[0])));
         FEGetStr(MSG_X + strlen((const char *)
             (&(Fbuf[0]))), MSG_Y+lineoffset);
@@ -2319,7 +2326,7 @@ char SummDtlSpec(int32_t lineoffset, int32_t *abortflag)
                     loopflag=0;
                     break;
                 default:
-                    tsprintf((char *)(&(Fbuf[0])),
+                    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "invalid entry");
                     FEError(-2214, NOEXIT, NOWRITE,
                         (char *)(&(Fbuf[0])));
@@ -2389,7 +2396,7 @@ int8_t SzClsGenSpec(int32_t promptline, int32_t *abortflag)
     while(loopflag)
     {
 
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "specify size class or genotype (s/g)->");
         FEPrintf(MSG_X, promptline, 0, 0, (char *)(&(Fbuf[0])));
         FEGetStr(MSG_X+strlen((const char *)
@@ -2407,7 +2414,7 @@ int8_t SzClsGenSpec(int32_t promptline, int32_t *abortflag)
                     loopflag=0;
                     break;
                 default:
-                    tsprintf((char *)(&(Fbuf[0])),
+                    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                         "invalid entry");
                     FEError(-2232, NOEXIT, NOWRITE,
                         (char *)(&(Fbuf[0])));
@@ -2476,7 +2483,7 @@ void Brk_CurCell_Offset(void)
     GoBrkClr();
     thrdtrk='n';
 
-    tsprintf((char *)(&(Fbuf[0])), "current cell is %.4d%3s\n",
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "current cell is %.4d%3s\n",
         ce->d.gen.size, Int2Lbl(ce->d.gi));
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
 
@@ -2528,15 +2535,15 @@ void Brk_AbsTimeInst(void)
     for(;;)
     {
         if (InstExe.m)
-            tsprintf((char *)(&(Fbuf[0])),
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "current time (instructions executed) = %d%.6d\n",
                 InstExe.m, InstExe.i);
         else
-            tsprintf((char *)(&(Fbuf[0])),
+            tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
                 "current time (instructions executed) = %6d\n",
                 InstExe.i);
         FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "Enter break time (enter to abort)->");
         FEPrintf(PLN_X, PLN_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
         FEGetStr(PLN_X + strlen((const char *)
@@ -2546,7 +2553,7 @@ void Brk_AbsTimeInst(void)
             if (CmpEvents(stoptime, InstExe) == 1)
                 break;
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid start time");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid start time");
                 FEError(-2220, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         }
@@ -2581,15 +2588,15 @@ void Brk_IntrvlTimeInst(void)
 
     /* enter interval time in instructions */
     if (InstExe.m)
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "current time (instructions executed) = %d%.6d\n",
             InstExe.m, InstExe.i);
     else
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "current time (instructions executed) = %6d\n",
             InstExe.i);
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Enter interval time (enter to abort)->");
     FEPrintf(PLN_X, PLN_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
     FEGetStr(PLN_X + strlen((const char *)(&(Fbuf[0]))), PLN_Y + 1);
@@ -2687,7 +2694,7 @@ void Brk_PctChgPop(void)
         {   if (pctchg > 0)
                 break;
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                 FEError(-2221, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         }
@@ -2704,7 +2711,7 @@ void Brk_PctChgPop(void)
             {   if (lowlim > 0)
                     break;
                 else
-                {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                     FEError(-2222, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
                 }
             }
@@ -2719,7 +2726,7 @@ void Brk_PctChgPop(void)
                     "Enter upper limit of size range ->", &abortflag);
                 if (!abortflag)
                     if (hilim < lowlim)
-                    {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+                    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                         FEError(-2223, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
                     }
                     else
@@ -2766,15 +2773,15 @@ void Brk_AnyParaAnyHostTime(void)
 
     OpenGeneBanker();
     if (InstExe.m)
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "current time (instructions executed) = %d%.6d\n",
             InstExe.m, InstExe.i);
     else
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "current time (instructions executed) = %6d\n",
             InstExe.i);
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Enter earliest origin time to look for (enter to abort)->");
     FEPrintf(PLN_X, PLN_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
     FEGetStr(PLN_X+strlen((const char *)(&(Fbuf[0]))), PLN_Y+1);
@@ -2821,15 +2828,15 @@ void Brk_AnyGenGivenTime(void)
 
 
     if (InstExe.m)
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "current time (instructions executed) = %d%.6d\n",
             InstExe.m, InstExe.i);
     else
-        tsprintf((char *)(&(Fbuf[0])),
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
             "current time (instructions executed) = %6d\n",
             InstExe.i);
     FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsprintf((char *)(&(Fbuf[0])),
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
         "Enter earliest origin time to look for (enter to abort)->");
     FEPrintf(PLN_X,PLN_Y+1,0,0, (char *)(&(Fbuf[0])));
     FEGetStr(PLN_X+strlen((const char *)(&(Fbuf[0]))), PLN_Y+1);
@@ -2952,7 +2959,7 @@ void Brk_AnyGenSizeRange(void)
             if(lowlim>0)
                 break;
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                 FEError(-2224, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         else
@@ -2966,7 +2973,7 @@ void Brk_AnyGenSizeRange(void)
                 "Enter upper limit of size range ->", &abortflag);
             if(!abortflag)
                 if(hilim<lowlim)
-                {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                     FEError(-2225, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
                 }
                 else
@@ -3041,7 +3048,7 @@ void Brk_AnyPara_HostSizeRange(void)
             if (lowlim > 0)
                 break;
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                 FEError(-2226, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         else
@@ -3055,7 +3062,7 @@ void Brk_AnyPara_HostSizeRange(void)
                 "Enter upper limit of size range ->", &abortflag);
             if (!abortflag)
                 if (hilim < lowlim)
-                {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                     FEError(-2227, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
                 }
                 else
@@ -3107,7 +3114,7 @@ void Brk_AnyHost_ParaSizeRange(void)
             if (lowlim > 0)
                 break;
             else
-            {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                 FEError(-2228, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
             }
         else
@@ -3121,7 +3128,7 @@ void Brk_AnyHost_ParaSizeRange(void)
                 "Enter upper limit of size range ->", &abortflag);
             if (!abortflag)
                 if (hilim < lowlim)
-                {   tsprintf((char *)(&(Fbuf[0])), "invalid entry");
+                {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "invalid entry");
                     FEError(-2229, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
                 }
                 else
@@ -3213,7 +3220,7 @@ void Brk_ThrdAnaDatRdy(void)
     }
     else
     {
-        tsprintf((char *)(&(Fbuf[0])), "thread analysis not in effect");
+        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "thread analysis not in effect");
         FEError(-2231, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
     }
 }
