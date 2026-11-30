@@ -2867,141 +2867,20 @@ void WriteSoup(int32_t close_disk)
 
 /*
  * SavDynMem - build core_out file - called from WriteSoup
+ *             (the format is in checkpoint.c)
  */
 void SavDynMem(void)
-{   int32_t i, j;
-    FILE *ouf;
-    CellInd cind[3];
-    Pcells cw;                  /* cell to be written */
-
-    tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
-
-    ouf = tfopen((int8_t *)(&(corefile[0])), (int8_t *)"wb");
-    if (ouf == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
-            "Tierra SavDynMem() file %s not opened, exiting", corefile);
-        FEError(-1925, EXIT, NOWRITE, (char *)(&(Fbuf[0])));
-    }
-    tfwrite((int8_t Hp) soup, sizeof(Instruction), SoupSize, ouf);
-    if (DiskOut)
-        tfwrite((int8_t *)&lo, sizeof(LastOut), 1, ouf);
-    tfwrite((int8_t *)&is, sizeof(PInst), 1, ouf);
-    tfwrite((int8_t *)&(TrandArray[0]), sizeof(double), 98, ouf);
-    cind[0].a = BottomReap->q.htis.a;
-    cind[0].i = BottomReap->q.htis.i;
-    cind[1].a = TopReap->q.htis.a;
-    cind[1].i = TopReap->q.htis.i;
-    cind[2].a = ce->q.htis.a;
-    cind[2].i = ce->q.htis.i;
-    tfwrite((int8_t *)&(cind[0]), sizeof(CellInd), 3, ouf);
-    for (i = 0; i < NumCelAr; i++)
-    {   tfwrite((int8_t Fp) cells[i], sizeof(TCell), CelArSiz, ouf);
-        for (j = 0; j < CelArSiz; j++)
-        {   cw = &(cells[i][j]);
-
-#ifdef EXEINSTSIZTIMSLC
-            SaveCellGenBits(ouf, cw);
-#endif /* EXEINSTSIZTIMSLC */
-
-            if (cw->c.sy.sy)
-                tfwrite((int8_t Fp) cw->c.sy.sy, sizeof(Sync), cw->c.sy.n, ouf);
-            if (cw->c.ar)
-                tfwrite((int8_t Fp) cw->c.ar, sizeof(Cpu), cw->c.n, ouf);
-            if (cw->c.sig.sig)
-                tfwrite((int8_t Fp) cw->c.sig.sig, sizeof(int8_t), cw->c.sig.siz,
-                    ouf);
-#ifdef IO
-            SavePGbf(&(cw->c.pg.pgb_put), ouf);
-            SavePGbf(&(cw->c.pg.pgb_get), ouf);
-#endif /* IO */
-            WriteThrdAnaDat(&(cw->cell_thrdanadat),ouf);
-        }
-    }
-    tfwrite((int8_t Hp) FreeMemry, sizeof(MemFr), MaxFreeBlocks, ouf);
-    tfwrite((int8_t Fp) & tmpl, sizeof(TmpList), 1, ouf);
-    if (tmpl.n)
-        tfwrite((int8_t Fp) tmpl.l, sizeof(int32_t), tmpl.n, ouf);
-    tfclose(ouf);
+{   tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
+    CheckpointWrite((const char *)(&(corefile[0])));
 }
 
 /*
  * ReadDynMem - read core_out file for run resume - called by GetOldSoup
+ *              and after every save (the format is in checkpoint.c)
  */
 void ReadDynMem(void)
-{   int32_t i, j, l;
-    CellInd cind[3];
-    FILE *inf;
-    Pcells cr;                  /* cell to be read */
-    CalLvlIntByIDArr calvlintrvlkupid;
-
-    tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
-
-    inf = tfopen((int8_t *)(&(corefile[0])), (int8_t *)"rb");
-    if (inf == NULL)
-    {   tsprintf((char *)(&(Fbuf[0])),
-            "Tierra ReadDynMem() file %s not opened, exiting", corefile);
-        FEError(-1926, EXIT, WRITE, (char *)(&(Fbuf[0])));
-    }
-    soup = (HpInst) thcalloc((uint32_t) SoupSize, sizeof(Instruction), 1906);
-    tfread((int8_t Hp) soup, sizeof(Instruction), SoupSize, inf);
-    if (DiskOut)
-        tfread((int8_t *)&lo, sizeof(LastOut), 1, inf);
-    tfread((int8_t *)&is, sizeof(PInst), 1, inf);
-    tfread((int8_t *)&(TrandArray[0]), sizeof(double), 98, inf);
-    tfread((int8_t *)&(cind[0]), sizeof(CellInd), 3, inf);
-    cells = (Pcells *) tcalloc(NumCelAr, sizeof(Pcells), 1900);
-    for (i = 0; i < NumCelAr; i++)
-    {   cells[i] = (Pcells) tcalloc(CelArSiz, sizeof(TCell), 1901);
-        tfread((int8_t Fp) cells[i], sizeof(TCell), CelArSiz, inf);
-        for (j = 0; j < CelArSiz; j++)
-        {   cr = &(cells[i][j]);
-
-#ifdef EXEINSTSIZTIMSLC
-            ReadCellGenBits(inf, cr);
-#endif /* EXEINSTSIZTIMSLC */
-
-            if (cr->c.sy.sy)
-            {   cr->c.sy.sy = (Sync *) tcalloc(cr->c.sy.n, sizeof(Sync), 707);
-                tfread((int8_t Fp) cr->c.sy.sy, sizeof(Sync), cr->c.sy.n, inf);
-            }
-            if (cr->c.ar)
-            {   cr->c.ar = (Cpu *) tcalloc(cr->c.n, sizeof(Cpu), 1902);
-                tfread((int8_t Fp) cr->c.ar, sizeof(Cpu), cr->c.n, inf);
-            }
-            if (cr->c.sig.sig)
-            {   cr->c.sig.sig = (int8_t *) tcalloc(cr->c.sig.siz, sizeof(int8_t),
-                    706);
-                tfread((int8_t Fp) cr->c.sig.sig, sizeof(int8_t), cr->c.sig.siz, inf);
-            }
-#ifdef IO
-            ReadPGbf(&(cr->c.pg.pgb_put), inf);
-            ReadPGbf(&(cr->c.pg.pgb_get), inf);
-#endif /* IO */
-            ReadThrdAnaDat(&(cr->cell_thrdanadat), &calvlintrvlkupid, inf);
-            if(cr->cell_thrdanadat.mtad_rtcalvlint)
-            {   for(l=0;l<(cr->c.n);l++)
-                    cr->c.ar[l].cpu_crcalvlint=
-                        calvlintrvlkupid.clid_array[
-                        cr->c.ar[l].cpu_crcalvlid];
-                FreeDynArr((DynArr *)(&calvlintrvlkupid), 2219, 0);
-            }
-        }
-    }
-    FreeMemry = (MemFr Fp) tcalloc(MaxFreeBlocks, sizeof(MemFr), 1907);
-    tfread((int8_t Hp) FreeMemry, sizeof(MemFr), MaxFreeBlocks, inf);
-    tfread((int8_t Fp) & tmpl, sizeof(TmpList), 1, inf);
-    if (tmpl.n)
-    {   tmpl.l = (int32_t *) tcalloc(tmpl.n, sizeof(int32_t), 1406);
-        tfread((int8_t Fp) tmpl.l, sizeof(int32_t), tmpl.n, inf);
-    }
-
-    tfclose(inf);
-
-    TopDummy = &cells[0][0];
-    BottomDummy = &cells[0][1];
-    BottomReap = &cells[cind[0].a][cind[0].i];
-    TopReap = &cells[cind[1].a][cind[1].i];
-    ce = &cells[cind[2].a][cind[2].i];
+{   tsprintf((char *)(&(corefile[0])), "%score_out", GenebankPath);
+    CheckpointRead((const char *)(&(corefile[0])));
 }
 
 /*
@@ -3129,6 +3008,9 @@ void ReadGeneBank(void)
         FEError(-1931, EXIT, WRITE, (char *)(&(Fbuf[0])));
     }
 #endif /* ERRORTIE */
+    /* the .gen index rounds MaxPropPop and MaxPropInst; the checkpoint
+     * has them in full precision (K2) */
+    CheckpointStats();
 }
 
 /*

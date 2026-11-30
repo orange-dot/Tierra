@@ -52,12 +52,21 @@ void FEClear(void)
  *
  */
 void FEExit(int32_t ENO)
-{
+{   static bool exiting;
+    static int32_t first;
 
-    fclose(sgfile);
-
-
-
+    /* An error during the exit itself (FreeGB in TierraExit, ...) comes
+     * back here. V6.02 then closed sgfile a second time and crashed; this
+     * exits at once, with the status of the first error (Phase 3, step
+     * 6b). */
+    if (exiting)
+        exit(first);
+    exiting = true;
+    first = ENO;
+    if (sgfile)
+    {   fclose(sgfile);
+        sgfile = nullptr;
+    }
     TierraExit(ENO);
 }
 

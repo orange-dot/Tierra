@@ -762,6 +762,11 @@ Work in batches: headers first, then leaf translation units, with
      - It saves the genotype statistics in full precision.
      - From here on GR must pass. Uninterrupted runs do not change, so
        G1 is not affected.
+     - **Done 2026-11-30 (step 6b).** Decided by the user that day: a new
+       portable format now, not a patch of the raw V6.02 dump.
+       `tierra/checkpoint.c` writes every field explicitly, little-endian,
+       with pointers as offsets or indices. GR gives `IDENTICAL` for both
+       cases. The details are in `CHANGES.md`.
 7. **libc hygiene.** Replace `sprintf`/`tsprintf` into fixed buffers with
    `snprintf`, replace unbounded `strcpy`/`strcat`, and fix `-Wformat`.
 8. **Checks.**

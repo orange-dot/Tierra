@@ -972,6 +972,54 @@ gives the recorded V6.02 results until the checkpoint step.
     and exit status 136 instead of a segmentation fault.
   - **Checks.** Both `si7` situations and the `si1` path were run by hand.
     `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
+- **Step 6b, the C23 checkpoint (D11, D13).** `core_out` has a new,
+  portable format, written and read by the new `tierra/checkpoint.c`.
+  This fixes the checkpoint defects K1 and K2 of V6.02: a resumed run is
+  now identical to an uninterrupted one.
+  - **Format.** Every field is written on its own, little-endian, without
+    struct padding. Pointers become offsets into the soup or indices into
+    the arrays they point into, and the buffers they point to (CPUs, sync
+    groups, signal, IO and put/get buffers) follow with their contents.
+    The header (`TIERRACK`, version 1, 48 bytes) records the build sizes
+    that the rest depends on (`SoupSize`, cell arrays, `MaxFreeBlocks`,
+    registers, stack, `PLOIDY`), which are checked on reading. The comment
+    at the top of `checkpoint.c` lists the sections.
+  - **K1: `lo` is always saved,** not only with `DiskOut = 1`.
+  - **K2: the genotype statistics in full precision.** The `.gen` index
+    keeps `MaxPropPop` and `MaxPropInst` as `short` x 10000 (D7 keeps that
+    format). The checkpoint also holds them as doubles, for every
+    genotype in the RAM bank, and `ReadGeneBank` gives them back to the
+    genotypes it loads (`CheckpointStats`).
+  - **The decode state `is`:** its scalar fields are saved. Its pointers
+    refer to the last executed instruction and are set again by the next
+    decode; V6.02 saved them as stale addresses, here they are null.
+  - **A V6.02 `core_out` is refused** with "not a C23 checkpoint" (D11).
+    `soup_out` and the genebank files keep their formats.
+  - `SavDynMem` and `ReadDynMem` (`tsetup.c`) now only call
+    `CheckpointWrite` and `CheckpointRead`. `tools/ref-hash` finds the soup
+    and the RNG state in both formats: the bytes it hashes are the same,
+    so the recorded reference stays valid.
+  - **Checks.**
+    - **Resume.** `tools/compare-resume --all`: `IDENTICAL` for `RS-si0`
+      and `RS-si8`, where V6.02 gave K1 and K2. GR passes from here on.
+    - **Gate.** `tools/compare-ref --all`: `IDENTICAL` for all 17 cases,
+      with the final build of this step (and before the two fixes below).
+    - The uninterrupted run of `RS-si8` (`SavRenewMem = 1`) also reloads
+      its own checkpoint at the save point, and R0-long writes one at
+      100 M.
+    - **Refusal.** Resuming `RS-si0` with a V6.02 `core_out` stops with
+      `Tierra checkpoint gb/core_out: not a C23 checkpoint (a V6.02
+      core_out cannot be resumed, D11)`, exit status 121, and leaves the
+      file unchanged.
+  - **Two exit-path fixes found with that test:**
+    - The refusal led, through `TierraExit` and `FreeGB`, to a second
+      error that saves the soup. That save would have overwritten the
+      refused `core_out` with an empty state. `CheckpointWrite` now writes
+      nothing while no state is loaded.
+    - **`FEExit` was not re-entrant** (`frontend.c`). An error during the
+      exit itself called it again, and it closed `sgfile` a second time
+      (a double free in glibc, so `abort`). It now exits at once with the
+      status of the first error.
 
 ## Data
 
