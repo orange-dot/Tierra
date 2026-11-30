@@ -108,6 +108,10 @@ autoconf build, which were the build until then.
     the decode bound off by one) and an `I32s` decoded off by one are all
     caught. A missing overflow check in the counted arrays is not
     observable here: `calloc` of the overflowing size fails either way.
+- **`tools/fixtime.c`** (Phase 3b): an `LD_PRELOAD` shim that makes
+  `time` and `gettimeofday` return a constant, so that two runs with
+  thread analysis on can be compared byte for byte (their genebanks hold
+  wall-clock times that `tools/ref-hash` does not mask).
 - **`tools/bench [-t TIERRA] [-n RUNS] CASE...`** (Phase 3b) sets a case up
   once and runs a copy of it several times, one at a time, under
   `perf stat`. It reports, with the best and the median: user-space CPU
@@ -1306,6 +1310,21 @@ audio server and stand as recorded. The per-instruction clock check of
     `MN_OTHER`. `InstDef` is not in the checkpoint or any data file.
   - The tools (`genio.c`, `arg.c`, `threadtree.c`) keep their few
     comparisons, which are not on the instruction path.
+  - **Correction (found later in Phase 3b).** The script that rewrote
+    `!(x != MN_y)` as `x == MN_y` also matched across parentheses at one
+    site, the event filter of `AllocThrdAnaEvent` (`thrdana.c`): V6.02's
+    `!((surf || surff) && !oi32a)` became `((!surf || surff) && !oi32a)`.
+    The two differ only for `surf` and `surff`, or when `is.oi32a` is not
+    0, and only with thread analysis on, so no gate could see it. A second
+    conversion of the step's input with a correct rewrite, compared with
+    the committed files, found no other site. The condition is restored.
+    - **Check:** R1-si1 with `ThreadAnalysis = 1` and a gene definition
+      file, 5 million instructions, with the clock fixed by
+      `tools/fixtime.c`: the genebank of the current build is
+      byte-identical to that of `b21ccec` (before step 4) with only the
+      dynamic array fix applied. With the faulty condition it is also
+      identical, since that run has no `surf` or `surff` with
+      `is.oi32a` set.
   - **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17,
     `tools/compare-resume --all` `IDENTICAL` for both, zero warnings with
     GCC and Clang, `admo` test passes.

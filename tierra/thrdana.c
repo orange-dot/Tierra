@@ -612,7 +612,7 @@ void AllocThrdAnaEvent(MemThrdAnaDat *memthrdanadat)
     if(!ce->c.c->fl.E)
         if(ChkInclEvntList(&genetrn))
             if(ThrdAnaCollTst())
-                if(((!(mnid == MN_surf)||
+                if(!(((mnid == MN_surf)||
                     (mnid == MN_surff))&&
                     (!(is.oi32a))))
                 {   int32_t dynidx=AddDynArrEl((DynArr *)(&(memthrdanadat->
