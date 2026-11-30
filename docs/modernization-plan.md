@@ -27,7 +27,9 @@ Status: draft, 2026-11-29.
 - **Phase 2c is done** (2026-11-30): a local XDR codec replaces libtirpc
   and rpcgen, and autoconf is gone. G1 and G2 pass, so the exit criterion
   of Phase 2 is met.
-- Phases 3-9 have not started.
+- **Phase 3 is done** (2026-11-30): C23, no warnings on GCC and Clang,
+  sanitizers clean, and a portable checkpoint with which GR passes.
+- Phases 3b-9 have not started.
 
 This is an altered version of Tierra V6.02 (Copyright (c) 1990-2004
 Thomas S. Ray). See [Licensing](#licensing) for how the changes are
@@ -783,6 +785,39 @@ Work in batches: headers first, then leaf translation units, with
 
 Exit criterion: zero warnings on GCC 16 and on Clang. R0-R3 are
 identical, and the sanitizer run is clean.
+
+- **Done 2026-11-30**, in 13 commits, each through G1. The details are in
+  `CHANGES.md`, "C23 conversion (Phase 3)". The exit criterion is met:
+  - **G3.** No warning with `-Dwerror=true` on GCC 16 and Clang 22, debug
+    and release, with and without `-Dtieaudio=true`.
+  - **G1.** `IDENTICAL` for all 17 cases with the GCC build, and with a
+    plain Clang build too.
+  - **G4.** ASan+UBSan (Clang) and MSan run R0-a, R1 `si1`-`si3` and R3
+    without a report and `IDENTICAL`. `tests/test_admo.c` checks `ad`,
+    `mo` and the register arithmetic, with `ad(INT32_MIN) == 23648`.
+  - **GR passes** since the C23 checkpoint (step 6b): `IDENTICAL` for both
+    cases.
+  - **How the steps were checked.** Steps that should not change code were
+    checked with `tools/func-hash` (every function identical) before G1:
+    the prototypes, `P_()`, the `stdint.h` types, most of step 4. Under C23
+    the only code difference was glibc's `__isoc23_sscanf`.
+  - **Surprises:**
+    - `P_()` gave prototypes all along: `portable.h` defines `ANSI` for
+      GCC. The `#define const` next to it never applied either.
+    - Three accidental V6.02 behaviours, kept by D14 and listed there:
+      `togbf`, `Broad2Get`, and template probes that read the heap just
+      outside the soup (always 0 in the reference).
+    - Bugs found by the sanitizers and the warnings: off-by-one `%Ns`
+      widths, an index grown with the encoded entry size, pointers
+      compared in their low 32 bits (`TNULL`), a non-re-entrant `FEExit`,
+      `porterrmsg` printing stack contents, tools exiting 0 after a fatal
+      error, and more (`CHANGES.md`). None changes a reference result.
+    - Thread analysis (`ThreadAnalysis = 1`) still crashes in
+      `AllocThrdAnaEvent`, as in V6.02 (found in Phase 2c). No reference
+      case uses it; it needs its own look.
+  - **Left open:** the `-fanalyzer` findings marked "possibly real" in
+    `CHANGES.md`; `[[nodiscard]]` and error handling for the I/O wrappers;
+    the D14 batch.
 
 Globals (`globals.h`) are not restructured in this phase. Phase 4 adds
 only what the observer needs.
