@@ -70,5 +70,9 @@ add_project_arguments(cc.get_supported_arguments('-Wold-style-declaration'),
 if get_option('tieaudio')
   add_project_arguments('-DTIEAUDIO', language: 'c')
 endif
+# Phase 3b: check the host cache against the full scan (slow; gate runs).
+if get_option('hostcheck')
+  add_project_arguments('-DHOSTCHECK', language: 'c')
+endif
 
 subdir('tierra')

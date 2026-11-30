@@ -709,4 +709,5 @@ void CheckpointRead(const char *name)
     BottomReap = &cells[cind[0].a][cind[0].i];
     TopReap = &cells[cind[1].a][cind[1].i];
     ce = &cells[cind[2].a][cind[2].i];
+    HostMapChanged();    /* new cells (host cache, Phase 3b) */
 }

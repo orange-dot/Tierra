@@ -50,6 +50,7 @@ extern void mutate (void);
 extern void extract (int32_t si, int32_t virtextr, int32_t gi, int32_t tadatrdy);
 extern void FreeDynMem (void);
 extern void ReadDynMem (void);
+extern void HostMapChanged (void);
 extern void CheckpointWrite (const char *name);
 extern void CheckpointRead (const char *name);
 extern void CheckpointStats (void);

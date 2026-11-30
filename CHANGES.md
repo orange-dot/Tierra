@@ -108,6 +108,11 @@ autoconf build, which were the build until then.
     the decode bound off by one) and an `I32s` decoded off by one are all
     caught. A missing overflow check in the counted arrays is not
     observable here: `calloc` of the overflowing size fails either way.
+- **`tools/bench [-t TIERRA] [-n RUNS] CASE...`** (Phase 3b) runs a case
+  several times, one at a time, and reports million instructions per
+  second over the whole run and over its last quarter, from the per-million
+  clock lines of `run.out`, with the best and the median. Default: the
+  release build (`build/meson-release`).
 - **`tools/arg-compare OLD NEW [FILE.gen...]`** (Phase 2c, gate G2) runs two
   `arg` binaries side by side. Both create the archive of every genome size
   of every gene bank (`arg c`), which must be byte-identical, and both read
@@ -1179,6 +1184,39 @@ gives the recorded V6.02 results until the checkpoint step.
     - `constexpr` for the `#define` constants: none of them is ambiguous.
   - **Checks.** `tools/func-hash`: every program identical to the build
     before. All warning configurations build with `-Dwerror=true`.
+
+## Performance (Phase 3b)
+
+Every step keeps evolution unchanged (G1), and records its measurement:
+`tools/bench -n 5 R0-long` with the release build (`-O2`) on H1, median of
+five runs, in million instructions per second (MIPS) over the whole run and
+over its last quarter.
+
+- **Baseline** (after Phase 3, commit `5033f83`): 0.534 MIPS total, 0.655
+  last quarter (best 0.537 and 0.655). `perf record --call-graph fp`:
+  `FindHost` 77 %, `ctemplate` 6 %, `strcmp` 5 %, `FetchDecode` 2 %,
+  `TimeSlice` 2 %, as in the Phase 0 profile.
+- **Step 1, a last-host cache** (`bookeep.c`). `WhoIs` asks `FindHost` for
+  the owner of an address outside the current cell, and `FindHost` walks
+  the slicer queue. Cell memory never overlaps, so the owner is unique,
+  and the last answer stays right until ownership changes.
+  - `HostMapChanged` starts a new generation at every such change:
+    `MemAlloc`, `MemDealloc`, entering and leaving the slicer queue, the
+    daughter memory of `mal`, inoculation, the three `divide` paths and
+    their cleanup, `InitCell`, `CheckCells`, `FreeDynMem` and loading a
+    checkpoint. A cached answer is used only in its own generation and
+    only while the address is still in that cell's memory.
+  - **`-Dhostcheck=true`** compares every cached answer with the full scan
+    and stops on a difference.
+  - **Checks.** With `-Dhostcheck=true`: `tools/compare-ref --all`
+    `IDENTICAL` for all 17 cases, `tools/compare-resume --all` `IDENTICAL`
+    for both, so the cache never disagreed with the scan. With the normal
+    debug build: `IDENTICAL` for all 17.
+  - **Measured: 0.772 MIPS total (+45 %), 0.826 last quarter (+26 %)**
+    (best 0.776 and 0.844). The profile after it: `FindHost` 43 %,
+    `ctemplate` 16 %, `strcmp` 12 %, `FetchDecode` 6 %, `TimeSlice` 4 %,
+    `AllocThrdAnaEvent` 3 %. The cache misses often enough that `FindHost`
+    still leads, so step 2 (the owner map) follows.
 
 ## Data
 

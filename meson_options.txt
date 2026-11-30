@@ -2,3 +2,6 @@
 option('tieaudio', type: 'boolean', value: false,
   description: 'Build the audio server into tierra (-DTIEAUDIO) and the ' +
                'audio clients tieaudcl and tie2pd (D3)')
+option('hostcheck', type: 'boolean', value: false,
+  description: 'Check every answer of the host cache against the full ' +
+               'slicer-queue scan (Phase 3b, for gate runs)')

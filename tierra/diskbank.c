@@ -45,6 +45,7 @@ Pcells Inject(FpInst g, int32_t size, Mem mg, int32_t sad, int32_t tol, int32_t 
             cp->d.mg = mg;
             ReapRndProp = *rrpi;  /* allocate the needed memory */
             cp->mm.p = allocmemptr;
+            HostMapChanged();    /* host cache (Phase 3b) */
             ReapRndProp = tReapRndProp;
             si = cp->d.genome = soup + cp->mm.p;
             for (j = 0; j < cp->c.n; j++)

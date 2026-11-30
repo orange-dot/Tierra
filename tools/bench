@@ -1,0 +1,64 @@
+#!/bin/bash
+# bench: measure the speed of a tierra binary on reference cases (Phase 3b).
+#
+#   tools/bench [-t TIERRA] [-a ARG] [-n RUNS] CASE...
+#
+# Runs every CASE RUNS times (default 5) with tools/ref-run, one run at a
+# time (Tierra binds fixed ports), in runs/bench/<case>/<i> (local). For each
+# run it reports million instructions per second, and then the best and the
+# median of each:
+#   total   from the 1st to the last million instructions
+#   last    over the last quarter of the run (the parasite-heavy phase)
+# Both come from the per-million clock lines of run.out (1 s resolution),
+# so the setup of the case (assembling the ancestors) is not counted. Only
+# cases that stop at their
+# instruction limit (end = limit in ref/cases.tsv) are meaningful.
+# Defaults: build/meson-release/tierra/tierra and arg.
+set -eu
+export LC_ALL=C
+root=$(cd "$(dirname "$0")/.." && pwd)
+tierra=$root/build/meson-release/tierra/tierra
+arg=$root/build/meson-release/tierra/arg
+runs=5
+while getopts t:a:n: o; do
+    case $o in
+    t) tierra=$OPTARG ;;
+    a) arg=$OPTARG ;;
+    n) runs=$OPTARG ;;
+    *) exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -ge 1 ] || { sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+tierra=$(realpath "$tierra")
+arg=$(realpath "$arg")
+
+for id in "$@"; do
+    alive=$(awk -F'\t' -v id="$id" '!/^#/ && $1 == id {print $5}' "$root/ref/cases.tsv")
+    [ -n "$alive" ] || { echo "bench: no case $id" >&2; exit 2; }
+    q=$((alive * 3 / 4))
+    totals=() lasts=()
+    for i in $(seq 1 "$runs"); do
+        d=$root/runs/bench/$id/$i
+        [ ! -d "$d" ] || find "$d" -delete
+        mkdir -p "$(dirname "$d")"
+        "$root/tools/ref-run" -t "$tierra" -a "$arg" "$id" "$d" >/dev/null
+        rate() {    # rate FROM TO: million instructions per second
+            awk -v f="$1" -v t="$2" '
+                $1 == "InstExeC" && $2 == f {s = $5}
+                $1 == "InstExeC" && $2 == t {e = $5}
+                END {if (s && e > s) printf "%.3f", (t - f) / (e - s); else print "n/a"}' "$d/run.out"
+        }
+        total=$(rate 1 "$alive")
+        last=$(rate "$q" "$alive")
+        printf '%-14s run %d  rc %-3s total %s  last %s\n' "$id" "$i" \
+            "$(sed -n 's/^rc=//p' "$d/rc.txt")" "$total" "$last"
+        totals+=("$total") lasts+=("$last")
+    done
+    for k in total last; do
+        if [ $k = total ]; then v=("${totals[@]}"); else v=("${lasts[@]}"); fi
+        printf '%s\n' "${v[@]}" | grep -v n/a | sort -g | awk -v id="$id" -v k="$k" '
+            {x[NR] = $1} END {if (NR) printf "%-14s %-5s best %.3f  median %.3f  (n=%d)\n",
+                id, k, x[NR], (NR % 2 ? x[(NR + 1) / 2] : (x[NR / 2] + x[NR / 2 + 1]) / 2), NR}'
+    done
+done

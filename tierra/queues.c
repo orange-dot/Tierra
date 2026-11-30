@@ -75,6 +75,8 @@ void EntBotSlicer(
 {   Pcells tc; /* ThisSlice cell (ce) */
     Pcells pc; /* previous slice cell */
 
+    HostMapChanged();    /* host cache (Phase 3b) */
+
     tc = ce;
     pc = &cells[tc->q.p_time.a][tc->q.p_time.i];
 #ifdef ERRORTIE
@@ -260,6 +262,8 @@ void RmvFrmSlicer(
     Pcells rc) /* cell to be removed from slicer queue */
 {   Pcells nc; /* next cell in slicer queue */
     Pcells pc; /* previous cell in slicer queue */
+
+    HostMapChanged();    /* host cache (Phase 3b) */
     nc = &cells[rc->q.n_time.a][rc->q.n_time.i];
     pc = &cells[rc->q.p_time.a][rc->q.p_time.i];
 #ifdef ERRORTIE
