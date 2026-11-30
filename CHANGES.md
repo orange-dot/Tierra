@@ -1020,6 +1020,15 @@ gives the recorded V6.02 results until the checkpoint step.
       exit itself called it again, and it closed `sgfile` a second time
       (a double free in glibc, so `abort`). It now exits at once with the
       status of the first error.
+- **`-U_FILE_OFFSET_BITS` removed** (decided in Phase 2a as a temporary
+  flag, to go in Phase 3 as its own gated change). Meson's
+  `-D_FILE_OFFSET_BITS=64` now applies: `off_t` and `fpos_t` are 64 bits,
+  and `fopen`, `stat` and `fcntl` are their `*64` variants. On x86-64
+  the structures are the same; only files over 2 GiB behave differently.
+  - **Checks.** `tools/func-hash`: only the calls in `tfopen`, `tstat`,
+    `tfcntl`, the checkpoint and the tools' `main` functions change.
+    `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
+    `tools/compare-resume --all`: `IDENTICAL` for both.
 
 ## Data
 

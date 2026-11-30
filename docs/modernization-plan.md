@@ -712,7 +712,7 @@ pass.
     build is identical, function for function, to autoconf with
     `TIEAUDIO=yes`.
   - **Left for later:** `-U_FILE_OFFSET_BITS` (Phase 3, its own gated
-    change), and the other-platform files in `tierra/` that no build uses
+    change; done 2026-11-30), and the other-platform files in `tierra/` that no build uses
     (`*.mak`, `*.prj`, `*.bat`, `TieScrnSvr.cpp`; Phase 6).
 
 ## Phase 3: C23 conversion

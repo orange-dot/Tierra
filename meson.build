@@ -58,11 +58,6 @@ add_project_arguments(
   '-Wno-unused',
   # No FMA contraction in any configuration (plan, Risks: floating point).
   '-ffp-contract=off',
-  # Temporary (Phase 2a): Meson always adds -D_FILE_OFFSET_BITS=64, which
-  # changes off_t, fpos_t, fopen and more in the preprocessed sources. This
-  # restores the autoconf build's 32-bit file offsets, so that the sources
-  # preprocess identically. Phase 3 removes it as its own gated change.
-  '-U_FILE_OFFSET_BITS',
   language: 'c',
 )
 
