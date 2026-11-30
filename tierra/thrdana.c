@@ -615,9 +615,11 @@ void AllocThrdAnaEvent(MemThrdAnaDat *memthrdanadat)
                 if(((!(mnid == MN_surf)||
                     (mnid == MN_surff))&&
                     (!(is.oi32a))))
-                {   thrdanaevt=(memthrdanadat->mtad_event.taea_event)[
-                        AddDynArrEl((DynArr *)(&(memthrdanadat->mtad_event)),
-                        -1, THREADID_INCR, 2210, 2211)];
+                {   int32_t dynidx=AddDynArrEl((DynArr *)(&(memthrdanadat->
+                        mtad_event)), -1, THREADID_INCR, 2210, 2211);
+
+                    thrdanaevt=(memthrdanadat->mtad_event.taea_event)[
+                        dynidx];  /* index first: AddDynArrEl may move the array */
                     thrdanaevt->taev_eventcode=(uint8_t)is.di;
                     thrdanaevt->taev_ipoffset=is.hipofst;
                     thrdanaevt->taev_ipoffsettype=is.hipofsttype;
@@ -688,9 +690,11 @@ void AllocSoupUpdEvent(MemThrdAnaDat *memthrdanadat, int32_t src, int32_t dest)
     if(SouUpdTrk)
         if(!ce->c.c->fl.E)
             if(ThrdAnaCollTst())
-            {   soupupdevt=(memthrdanadat->mtad_soupupdevt.suea_event)[
-                    AddDynArrEl((DynArr *)(&(memthrdanadat->mtad_soupupdevt)),
-                    -1, THREADID_INCR, 2222, 2223)];
+            {   int32_t dynidx=AddDynArrEl((DynArr *)(&(memthrdanadat->
+                    mtad_soupupdevt)), -1, THREADID_INCR, 2222, 2223);
+
+                soupupdevt=(memthrdanadat->mtad_soupupdevt.suea_event)[
+                    dynidx];  /* index first: AddDynArrEl may move the array */
                 soupupdevt->supd_eventcode=(uint8_t)is.di;
                 soupupdevt->supd_ipoffset=is.hipofst;
                 soupupdevt->supd_ipoffsettype=is.hipofsttype;
@@ -1407,25 +1411,33 @@ void ReadThrdAnaDat(MemThrdAnaDat *memthrdanadat,
                 calvlintrvlkupid, &xdrhndl);
     
         for(i=0; i<(filthrdanadat.ftad_thdatara_ctrl.dync_elmused); i++)
-        {   txdr_IdxThreadDat(&xdrhndl, &idxthrinf);
-            ((memthrdanadat->mtad_thdatara.mtda_thdatara)[
-                AddDynArrEl((DynArr *)(&(memthrdanadat->
+        {   int32_t dynidx;
+
+            txdr_IdxThreadDat(&xdrhndl, &idxthrinf);
+            dynidx=AddDynArrEl((DynArr *)(&(memthrdanadat->
                 mtad_thdatara)), idxthrinf.xtdt_threadid,
-                THREADID_INCR, 2201, 2202)]->mtdt_basthrdat)=
-                idxthrinf.xtdt_thrdat;
+                THREADID_INCR, 2201, 2202);  /* index first: AddDynArrEl may move the array */
+            ((memthrdanadat->mtad_thdatara.mtda_thdatara)[
+                dynidx]->mtdt_basthrdat)=idxthrinf.xtdt_thrdat;
         }
     
         for(i=0; i<(filthrdanadat.ftad_event_ctrl.dync_elmused); i++)
-            txdr_ThrdAnaEvent(&xdrhndl, ((memthrdanadat->mtad_event.
-                taea_event)[AddDynArrEl((DynArr *)(
+        {   int32_t dynidx=AddDynArrEl((DynArr *)(
                 &(memthrdanadat->mtad_event)), -1,
-                THREADID_INCR, 2210, 2211)]));
+                THREADID_INCR, 2210, 2211);  /* index first: AddDynArrEl may move the array */
+
+            txdr_ThrdAnaEvent(&xdrhndl, ((memthrdanadat->mtad_event.
+                taea_event)[dynidx]));
+        }
     
         for(i=0; i<(filthrdanadat.ftad_soupupdevt_ctrl.dync_elmused); i++)
-            txdr_SoupUpdEvent(&xdrhndl, ((memthrdanadat->mtad_soupupdevt.
-                suea_event)[AddDynArrEl((DynArr *)(
+        {   int32_t dynidx=AddDynArrEl((DynArr *)(
                 &(memthrdanadat->mtad_soupupdevt)), -1,
-                THREADID_INCR, 2222, 2223)]));
+                THREADID_INCR, 2222, 2223);  /* index first: AddDynArrEl may move the array */
+
+            txdr_SoupUpdEvent(&xdrhndl, ((memthrdanadat->mtad_soupupdevt.
+                suea_event)[dynidx]));
+        }
     
         ReadThrdAnaDatBti(memthrdanadat, filthrdanadat.
             ftad_cpysegbti_ctrl.dync_elmused,
@@ -1758,10 +1770,11 @@ static int32_t AllocThrdAna(int32_t segofst, MemGenThrdDatArr *segbti, int32_t s
 static void AddCalLvlIntByIDArr(MemInstThrd *mita_el,
     MemThrdAnaDat *memthrdanadat, CallLvlIntrv *crcalvlint)
 {   CallLvlIntrv **clid_el;
-    if(!(*(clid_el=&(mita_el->mith_calvlint.
-        clid_array[AddDynArrEl((DynArr *)(&(mita_el->
+    int32_t dynidx=AddDynArrEl((DynArr *)(&(mita_el->
             mith_calvlint)), crcalvlint->clv_base.clb_id,
-        CALVLINT_INCR, 2215, 0)]))))
+        CALVLINT_INCR, 2215, 0);  /* index first: AddDynArrEl may move the array */
+
+    if(!(*(clid_el=&(mita_el->mith_calvlint.clid_array[dynidx]))))
     {   *(clid_el)=crcalvlint;
         (mita_el->mith_calvlint.clid_ctrl.dync_elmused)++;
         (memthrdanadat->mtad_base.btad_CalLvlIntByID_ct)++;
@@ -2229,8 +2242,10 @@ static void BldDevOfstThd(DevOfstThdArr *devofstthdarr,
 static void AddDevOfstThdArr(DevOfstThdArr *devofstthdarr, int32_t devstat,
     int32_t offset, int32_t threadid, int32_t tisbygen, int16_t *genelkup)
 {   DevOfstThd *devofsthd_el;
-    devofsthd_el=&(devofstthdarr->dvfta_devofsthd[AddDynArrEl(
-        (DynArr *)devofstthdarr, -1, CODE_SEG_INCR, 2216, 0)]);
+    int32_t dynidx=AddDynArrEl((DynArr *)devofstthdarr, -1,
+        CODE_SEG_INCR, 2216, 0);  /* index first: AddDynArrEl may move the array */
+
+    devofsthd_el=&(devofstthdarr->dvfta_devofsthd[dynidx]);
     devofsthd_el->dvoft_devstat=devstat;
     devofsthd_el->dvoft_offstgene=
         (tisbygen==STRTISGENE)?(genelkup[offset]):offset;
@@ -2400,8 +2415,9 @@ static void TypeTissue(OfstThdArr *ofstthdarr, ThdTisArr *thdtisarr,
  */
 static void AddOfstThd(OfstThdArr *ofstthdarr, int32_t thrdid, int32_t intrvstrt,
     int32_t intrvend, int32_t devstat)
-{   ofst_thd *ofstthdarr_el=&((ofstthdarr->ofta_ofstthd)[
-        AddDynArrEl((DynArr *)ofstthdarr, -1, THREADID_INCR, 2209, 0)]);
+{   int32_t dynidx=AddDynArrEl((DynArr *)ofstthdarr, -1, THREADID_INCR,
+        2209, 0);  /* index first: AddDynArrEl may move the array */
+    ofst_thd *ofstthdarr_el=&((ofstthdarr->ofta_ofstthd)[dynidx]);
     ofstthdarr_el->oftd_start=intrvstrt;
     ofstthdarr_el->oftd_end=intrvend;
     ofstthdarr_el->oftd_thrd=thrdid;
@@ -2417,10 +2433,10 @@ static void AddOfstThd(OfstThdArr *ofstthdarr, int32_t thrdid, int32_t intrvstrt
  */
 static void AddTissueDef(BodyDef *body, int32_t intrvstrt, int32_t npromthdticnt,
     int32_t promthdticnt)
-{   TissueDef *tisdefarr_el=&((body->bdy_tisdefar.
-        tsda_tisdef)[AddDynArrEl((DynArr *)
+{   int32_t dynidx=AddDynArrEl((DynArr *)
         (&(body->bdy_tisdefar.tsda_tisdef)), -1,
-        TISSUEDEF_INCR, 2214, 0)]);
+        TISSUEDEF_INCR, 2214, 0);  /* index first: AddDynArrEl may move the array */
+    TissueDef *tisdefarr_el=&((body->bdy_tisdefar.tsda_tisdef)[dynidx]);
     tisdefarr_el->tsdf_tsdfstrt=intrvstrt;
     tisdefarr_el->tsdf_tsdfcnt[0]=npromthdticnt;
     tisdefarr_el->tsdf_tsdfcnt[1]=promthdticnt;
@@ -2445,8 +2461,9 @@ static void AddTissueDef(BodyDef *body, int32_t intrvstrt, int32_t npromthdticnt
  */
 static void AddThdTisArr(ThdTisArr *thdtisarr, int32_t thrd, int32_t thdtistrt,
     int32_t npromthdticnt, int32_t promthdticnt)
-{   ThdTis *thdtisarr_el=&((thdtisarr->thda_thdtis)[
-        AddDynArrEl((DynArr *)thdtisarr, -1, THREADID_INCR, 2213, 0)]);
+{   int32_t dynidx=AddDynArrEl((DynArr *)thdtisarr, -1, THREADID_INCR,
+        2213, 0);  /* index first: AddDynArrEl may move the array */
+    ThdTis *thdtisarr_el=&((thdtisarr->thda_thdtis)[dynidx]);
     thdtisarr_el->thdi_thrd=thrd;
     thdtisarr_el->thdi_thdtistrt=thdtistrt;
     thdtisarr_el->thdi_thdticnt[0]=npromthdticnt;

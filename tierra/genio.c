@@ -1442,9 +1442,10 @@ void FreeGenDef(GeneDefArr *gendef, int16_t **genelkup, int32_t size)
 void AddGenDef(GeneDefArr *gendef, int8_t *genname, int8_t *gdfcmnt, int32_t gdfstart,
     int32_t gdfend, int32_t gdftyp)
 {   GenDef *gdfelm;
+    int32_t dynidx;
 
-    gdfelm=&(gendef->gdf_array[AddDynArrEl(
-        (DynArr *)(gendef), -1, GENDEFARRINC, 601, 0)]);
+    dynidx=AddDynArrEl((DynArr *)(gendef), -1, GENDEFARRINC, 601, 0);
+    gdfelm=&(gendef->gdf_array[dynidx]);  /* index first: AddDynArrEl may move the array */
     (gendef->gdf_ctrl.dync_elmused)++;
     if(genname)
     {   gdfelm->gdf_name=tcalloc(strlen(

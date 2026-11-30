@@ -812,9 +812,10 @@ identical, and the sanitizer run is clean.
       compared in their low 32 bits (`TNULL`), a non-re-entrant `FEExit`,
       `porterrmsg` printing stack contents, tools exiting 0 after a fatal
       error, and more (`CHANGES.md`). None changes a reference result.
-    - Thread analysis (`ThreadAnalysis = 1`) still crashes in
-      `AllocThrdAnaEvent`, as in V6.02 (found in Phase 2c). No reference
-      case uses it; it needs its own look.
+    - Thread analysis (`ThreadAnalysis = 1`) crashed in
+      `AllocThrdAnaEvent`, as in V6.02 (found in Phase 2c). Fixed during
+      Phase 3b: eleven sites indexed an array in the same expression that
+      grows it (`CHANGES.md`).
   - **Left open:** the `-fanalyzer` findings marked "possibly real" in
     `CHANGES.md`; `[[nodiscard]]` and error handling for the I/O wrappers;
     the D14 batch.

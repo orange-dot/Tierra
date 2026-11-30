@@ -1191,6 +1191,28 @@ gives the recorded V6.02 results until the checkpoint step.
   - **Checks.** `tools/func-hash`: every program identical to the build
     before. All warning configurations build with `-Dwerror=true`.
 
+- **Thread analysis and gene definition files no longer crash** (found
+  during Phase 3b). V6.02 crashed with `ThreadAnalysis = 1`
+  (`AllocThrdAnaEvent`, recorded in Phase 2c) and as soon as a genebank
+  held a gene definition file (`<size>.gdf`, in `AddGenDef`). No reference
+  case uses either.
+  - **Cause:** eleven sites wrote `array[AddDynArrEl(&array, ...)]`, in
+    `AddGenDef` (`genio.c`) and ten places in `thrdana.c`. `AddDynArrEl`
+    allocates or grows the array and returns the index, but C leaves open
+    whether the array pointer is read before or after the call. Read
+    before, it is null or already freed. UBSan: "member access within
+    null pointer of type 'GenDef'" (`genio.c`). The point of the crash
+    depended on the build, as recorded in Phase 2c.
+  - **Fix:** each site takes the index into a local variable first and
+    indexes the array after.
+  - **Checks:** the baseline release build (`5033f83`) and the V6.02
+    Meson build crash on both cases; with the fix, R1-si1 with a gene
+    definition file and R1-si1 with `ThreadAnalysis = 1` run 3 million
+    instructions under ASan+UBSan without a report, and thread analysis
+    writes its data. `tools/compare-ref --all` `IDENTICAL` for all 17,
+    `tools/compare-resume --all` `IDENTICAL` for both, zero warnings
+    with GCC and Clang.
+
 ## Performance (Phase 3b)
 
 Every step keeps evolution unchanged (G1), and records its measurement:
