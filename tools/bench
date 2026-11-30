@@ -3,17 +3,23 @@
 #
 #   tools/bench [-t TIERRA] [-a ARG] [-n RUNS] CASE...
 #
-# Runs every CASE RUNS times (default 5) with tools/ref-run, one run at a
-# time (Tierra binds fixed ports), in runs/bench/<case>/<i> (local). For each
-# run it reports million instructions per second, and then the best and the
-# median of each:
-#   total   from the 1st to the last million instructions
-#   last    over the last quarter of the run (the parasite-heavy phase)
-# Both come from the per-million clock lines of run.out (1 s resolution),
-# so the setup of the case (assembling the ancestors) is not counted. Only
-# cases that stop at their
+# Sets every CASE up once with tools/ref-setup, then runs a copy of it RUNS
+# times (default 5), one run at a time (Tierra binds fixed ports), in
+# runs/bench/<case>/<i> (local), as tools/ref-run does. For each run it
+# reports, and then the best and the median of each:
+#   cyc     user-space CPU cycles per Tierra instruction (perf stat
+#           cycles:u): does not depend on the clock frequency, so it is
+#           the measure for comparing two builds on a laptop
+#   cpu     million instructions per second of user+system CPU time of
+#           the tierra process
+#   total   million instructions per second from the 1st to the last
+#           million, from the per-million clock lines of run.out
+#   last    the same over the last quarter of the run (parasite-heavy)
+# total and last have 1 s resolution. Only cases that stop at their
 # instruction limit (end = limit in ref/cases.tsv) are meaningful.
-# Defaults: build/meson-release/tierra/tierra and arg.
+# Defaults: build/meson-release/tierra/tierra and arg. Measure builds with
+# the same options; -Dtieaudio=true checks the clock after every
+# instruction and is several times slower.
 set -eu
 export LC_ALL=C
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -29,20 +35,39 @@ while getopts t:a:n: o; do
     esac
 done
 shift $((OPTIND - 1))
-[ $# -ge 1 ] || { sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,22s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 tierra=$(realpath "$tierra")
 arg=$(realpath "$arg")
+command -v perf >/dev/null || { echo "bench: perf not found" >&2; exit 2; }
+
+summary() {    # summary CASE KIND MODE VALUE...: best and median
+    local id=$1 k=$2 m=$3
+    shift 3
+    printf '%s\n' "$@" | grep -v n/a | sort -g | awk -v id="$id" -v k="$k" -v m="$m" '
+        {x[NR] = $1}
+        END {if (NR) printf "%-14s %-5s best %.3f  median %.3f  (n=%d)\n", id, k,
+            (m == "low" ? x[1] : x[NR]),
+            (NR % 2 ? x[(NR + 1) / 2] : (x[NR / 2] + x[NR / 2 + 1]) / 2), NR}'
+}
 
 for id in "$@"; do
     alive=$(awk -F'\t' -v id="$id" '!/^#/ && $1 == id {print $5}' "$root/ref/cases.tsv")
     [ -n "$alive" ] || { echo "bench: no case $id" >&2; exit 2; }
     q=$((alive * 3 / 4))
-    totals=() lasts=()
+    setup=$root/runs/bench/$id/setup
+    [ ! -d "$setup" ] || find "$setup" -delete
+    mkdir -p "$(dirname "$setup")"
+    "$root/tools/ref-setup" -a "$arg" "$id" "$setup" >/dev/null
+    cycs=() cpus=() totals=() lasts=()
     for i in $(seq 1 "$runs"); do
         d=$root/runs/bench/$id/$i
         [ ! -d "$d" ] || find "$d" -delete
-        mkdir -p "$(dirname "$d")"
-        "$root/tools/ref-run" -t "$tierra" -a "$arg" "$id" "$d" >/dev/null
+        cp -a "$setup" "$d"
+        rc=0
+        (cd "$d" && HOSTNAME=localhost timeout 3600 perf stat -x, \
+            -e cycles:u,task-clock -o perf.stat "$tierra" si </dev/null \
+            >run.out 2>&1) || rc=$?
+        echo "rc=$rc" >"$d/rc.txt"
         rate() {    # rate FROM TO: million instructions per second
             awk -v f="$1" -v t="$2" '
                 $1 == "InstExeC" && $2 == f {s = $5}
@@ -51,14 +76,15 @@ for id in "$@"; do
         }
         total=$(rate 1 "$alive")
         last=$(rate "$q" "$alive")
-        printf '%-14s run %d  rc %-3s total %s  last %s\n' "$id" "$i" \
-            "$(sed -n 's/^rc=//p' "$d/rc.txt")" "$total" "$last"
-        totals+=("$total") lasts+=("$last")
+        # perf stat -x,: value,unit,event,...; task-clock is in msec
+        cyc=$(awk -F, -v a="$alive" '$3 ~ /^cycles/ && $1 + 0 > 0 {printf "%.1f", $1 / (a * 1e6)} ' "$d/perf.stat")
+        cpu=$(awk -F, -v a="$alive" '$3 ~ /^task-clock/ && $1 + 0 > 0 {printf "%.3f", a / ($1 / 1000)}' "$d/perf.stat")
+        printf '%-14s run %d  rc %-3s cyc %s  cpu %s  total %s  last %s\n' \
+            "$id" "$i" "$rc" "${cyc:-n/a}" "${cpu:-n/a}" "$total" "$last"
+        cycs+=("${cyc:-n/a}") cpus+=("${cpu:-n/a}") totals+=("$total") lasts+=("$last")
     done
-    for k in total last; do
-        if [ $k = total ]; then v=("${totals[@]}"); else v=("${lasts[@]}"); fi
-        printf '%s\n' "${v[@]}" | grep -v n/a | sort -g | awk -v id="$id" -v k="$k" '
-            {x[NR] = $1} END {if (NR) printf "%-14s %-5s best %.3f  median %.3f  (n=%d)\n",
-                id, k, x[NR], (NR % 2 ? x[(NR + 1) / 2] : (x[NR / 2] + x[NR / 2 + 1]) / 2), NR}'
-    done
+    summary "$id" cyc low "${cycs[@]}"
+    summary "$id" cpu high "${cpus[@]}"
+    summary "$id" total high "${totals[@]}"
+    summary "$id" last high "${lasts[@]}"
 done

@@ -108,11 +108,14 @@ autoconf build, which were the build until then.
     the decode bound off by one) and an `I32s` decoded off by one are all
     caught. A missing overflow check in the counted arrays is not
     observable here: `calloc` of the overflowing size fails either way.
-- **`tools/bench [-t TIERRA] [-n RUNS] CASE...`** (Phase 3b) runs a case
-  several times, one at a time, and reports million instructions per
-  second over the whole run and over its last quarter, from the per-million
-  clock lines of `run.out`, with the best and the median. Default: the
-  release build (`build/meson-release`).
+- **`tools/bench [-t TIERRA] [-n RUNS] CASE...`** (Phase 3b) sets a case up
+  once and runs a copy of it several times, one at a time, under
+  `perf stat`. It reports, with the best and the median: user-space CPU
+  cycles per Tierra instruction (`cyc`, independent of the clock
+  frequency), million instructions per second of the process's CPU time
+  (`cpu`), and million instructions per second over the whole run and its
+  last quarter from the 1 s clock lines of `run.out`. Default: the release
+  build (`build/meson-release`).
 - **`tools/arg-compare OLD NEW [FILE.gen...]`** (Phase 2c, gate G2) runs two
   `arg` binaries side by side. Both create the archive of every genome size
   of every gene bank (`arg c`), which must be byte-identical, and both read
@@ -1188,12 +1191,34 @@ gives the recorded V6.02 results until the checkpoint step.
 ## Performance (Phase 3b)
 
 Every step keeps evolution unchanged (G1), and records its measurement:
-`tools/bench -n 5 R0-long` with the release build (`-O2`) on H1, median of
-five runs, in million instructions per second (MIPS) over the whole run and
-over its last quarter.
+`tools/bench -n 5 R0-long`, each step built from its own commit as a
+release build (`-O2`, `-Dtieaudio=false`, GCC) on H1, median of five runs.
+`cyc` is user-space CPU cycles per Tierra instruction, `cpu` million
+instructions per second of CPU time.
 
-- **Baseline** (after Phase 3, commit `5033f83`): 0.534 MIPS total, 0.655
-  last quarter (best 0.537 and 0.655). `perf record --call-graph fp`:
+| Step | Commit | cyc | cpu | Speed-up |
+|---|---|---:|---:|---:|
+| Baseline | `5033f83` | 3003 | 0.927 | 1.0 |
+| 1. Last-host cache | `9ba9a2a` | 1147 | 2.108 | 2.3 |
+| 2. Owner map | `b21ccec` | 654 | 3.123 | 3.4 |
+| 4. Mnemonics as numbers | `f5553a6` | 509 | 3.652 | 3.9 |
+| 5. `ctemplate` without division | this step | 433 | 4.012 | 4.3 |
+
+The cycle counts of five runs of the same build lie within about 2 %; the
+1 s clock lines vary up to 15 % on H1 and no longer separate steps of a
+few percent.
+
+**Measurement correction.** The first numbers recorded here for the
+baseline and steps 1, 2 and 4 (0.534, 0.772, 0.876 and 0.925 MIPS) came
+from a release build directory that had been set up with
+`-Dtieaudio=true`. That build checks the clock after every instruction
+(`tietime`, with two `sigprocmask` calls around `time`, `SIGBLOCK`) and
+runs several times slower, which hid most of each step's gain. The table
+replaces them. The profiles were always taken with a build without the
+audio server and stand as recorded. The per-instruction clock check of
+`-Dtieaudio=true` is left for Phase 8.
+
+- **Baseline** (after Phase 3, commit `5033f83`). `perf record --call-graph fp`:
   `FindHost` 77 %, `ctemplate` 6 %, `strcmp` 5 %, `FetchDecode` 2 %,
   `TimeSlice` 2 %, as in the Phase 0 profile.
 - **Step 1, a last-host cache** (`bookeep.c`). `WhoIs` asks `FindHost` for
@@ -1212,8 +1237,8 @@ over its last quarter.
     `IDENTICAL` for all 17 cases, `tools/compare-resume --all` `IDENTICAL`
     for both, so the cache never disagreed with the scan. With the normal
     debug build: `IDENTICAL` for all 17.
-  - **Measured: 0.772 MIPS total (+45 %), 0.826 last quarter (+26 %)**
-    (best 0.776 and 0.844). The profile after it: `FindHost` 43 %,
+  - **Measured: 1147 cycles per instruction** (from 3003), 2.3 times the
+    baseline. The profile after it: `FindHost` 43 %,
     `ctemplate` 16 %, `strcmp` 12 %, `FetchDecode` 6 %, `TimeSlice` 4 %,
     `AllocThrdAnaEvent` 3 %. The cache misses often enough that `FindHost`
     still leads, so step 2 (the owner map) follows.
@@ -1236,9 +1261,8 @@ over its last quarter.
     with the full scan: `tools/compare-ref --all` `IDENTICAL` for all 17,
     `tools/compare-resume --all` `IDENTICAL` for both. With the normal
     debug build: `IDENTICAL` for all 17.
-  - **Measured: 0.876 MIPS total, 0.884 last quarter** (best 0.882 and
-    0.884): +13 % and +7 % over step 1, +64 % and +35 % over the baseline.
-    The profile after it: `ctemplate` 27 %, `strcmp` 22 %, `FetchDecode`
+  - **Measured: 654 cycles per instruction** (from 1147), 3.4 times the
+    baseline. The profile after it: `ctemplate` 27 %, `strcmp` 22 %, `FetchDecode`
     9 %, `TimeSlice` 8 %, `AllocThrdAnaEvent` 4 %, `WhoIs` 3 %,
     `HostMapFind` 1 %. `FindHost` no longer shows.
 - **Step 3, a lazy foreign-cell lookup, was not needed** as its own step:
@@ -1258,8 +1282,8 @@ over its last quarter.
   - **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17,
     `tools/compare-resume --all` `IDENTICAL` for both, zero warnings with
     GCC and Clang, `admo` test passes.
-  - **Measured: 0.925 MIPS total, 0.927 last quarter** (best 0.931 and
-    0.950): +6 % and +5 % over step 2. The profile after it: `ctemplate`
+  - **Measured: 509 cycles per instruction** (from 654), 3.9 times the
+    baseline. The profile after it: `ctemplate`
     35 %, `FetchDecode` 11 %, `TimeSlice` 11 %, `WhoIs` 4 %, `dec1d1s` 3 %,
     `decjmp` 3 %, `AllocThrdAnaEvent` 3 %. `strcmp` no longer shows.
 
