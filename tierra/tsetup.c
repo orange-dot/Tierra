@@ -3163,6 +3163,7 @@ void InitCell(int32_t ar, int32_t ci, Pcells cp)
     }
     cp->c.c = &(cp->c.ar[0]);
     HostMapQueue(cp, false);    /* a new cell owns nothing (hostmap.c) */
+    MsCellInit(cp);             /* no node cursor, no ping (multisoup.c) */
 }
 
 void InitCpu(Cpu *cpu)

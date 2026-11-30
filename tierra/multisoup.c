@@ -17,6 +17,8 @@
  *   order, first by source soup and then in the order they were sent, each
  *   where this soup's RNG chooses; if the soup is full the reaper makes
  *   room, as for an inoculation.
+ * - Model 7b, the network instructions of V6.02 on this transport (see the
+ *   end of this file): getip, getipp/getippf, surf/surff, tpings, tpingr.
  */
 
 #include "license.h"
@@ -187,6 +189,307 @@ static void immigrate(const uint8_t *g, uint32_t size, Mem mg, uint32_t from)
     }
 }
 
+/* ---- model 7b: Ray's network instructions on this transport ---- */
+
+#define TPINGREPTAG 1            /* mesg.x of V6.02 */
+#define PINGDATA 11              /* int32 fields of TPingData */
+#define RECORD (20 + 4 * PINGDATA)   /* the NET layout of WriteIOSToSoup */
+#define STRICTIP 1               /* V6.02 default: an address must exist */
+
+typedef struct
+{   int32_t ipic;                /* next index into the node map, -1 new */
+    int32_t ping;                /* soup a ping went to, -1 none */
+    bool ready;                  /* a ping reply waits for tpingr */
+    int32_t rnode;               /* its node */
+    int32_t rdata[PINGDATA];
+} MsCell;
+
+static MsCell *mcell;
+static int32_t nmcell;
+
+static MsCell *cellinfo(Pcells cp)
+{   int32_t k = (int32_t)cp->q.htis.a * CelArSiz + (int32_t)cp->q.htis.i,
+        n = NumCelAr * CelArSiz, j;
+
+    if (k >= nmcell)
+    {   MsCell *x = realloc(mcell, (size_t)(n > k ? n : k + 1) *
+            sizeof *mcell);
+
+        if (!x)
+            return nullptr;
+        mcell = x;
+        for (j = nmcell; j < (n > k ? n : k + 1); j++)
+        {   mcell[j] = (MsCell){ .ipic = -1, .ping = -1 };
+        }
+        nmcell = n > k ? n : k + 1;
+    }
+    return &mcell[k];
+}
+
+/*
+ * MsCellInit - a cell is (re)initialized: no cursor, no ping (InitCell)
+ */
+void MsCellInit(Pcells cp)
+{   MsCell *m;
+
+    if (shm && (m = cellinfo(cp)))
+        *m = (MsCell){ .ipic = -1, .ping = -1 };
+}
+
+/* the node map of this soup: itself, then the soups it is linked to */
+static uint32_t nodemap(uint32_t map[MS_MAXSOUPS])
+{   uint32_t n = 0, k;
+
+    map[n++] = (uint32_t)me;
+    for (k = 0; k < shm->nsoups; k++)
+        if (k != (uint32_t)me && shm->link[me][k])
+            map[n++] = k;
+    return n;
+}
+
+static int32_t hamming(uint32_t a, uint32_t b)
+{   return __builtin_popcount(a ^ b);
+}
+
+/* ChooseIP of V6.02: the map index of node addr, exactly (strict) or the
+ * nearest by Hamming distance, ties to the smaller xor; -1 if none */
+static int32_t choose_ip(uint32_t addr, int strict)
+{   uint32_t map[MS_MAXSOUPS], n = nodemap(map), i;
+    int32_t best = -1, bd = 0;
+
+    for (i = 0; i < n; i++)
+    {   uint32_t node = map[i] + 1;
+        int32_t d = hamming(addr, node);
+
+        if (!d)
+            return (int32_t)i;
+        if (!strict && (best < 0 || d < bd || (d == bd &&
+            (addr ^ node) < (addr ^ (map[best] + 1)))))
+        {   best = (int32_t)i;
+            bd = d;
+        }
+    }
+    return strict ? -1 : best;
+}
+
+/* the next map index of a cell's cursor (ReadIPMap of V6.02); the first
+ * call gives the local node */
+static int32_t next_index(MsCell *m)
+{   uint32_t map[MS_MAXSOUPS], n = nodemap(map);
+    int32_t index;
+
+    if (m->ipic < 0)
+    {   index = 0;
+        m->ipic = 1;
+    }
+    else
+        index = m->ipic++;
+    if (index >= (int32_t)n)
+        index = 0;
+    if (m->ipic >= (int32_t)n)
+        m->ipic = 0;
+    return index;
+}
+
+/* TPingData of V6.02 for soup s, from what it published at the barrier
+ * of the epoch before the current one (pub slot (epoch - 1) & 1; zero
+ * before the first barrier) */
+static void pingdata(uint32_t s, int32_t d[PINGDATA])
+{   static const MsPub none;
+    const MsPub *st = epoch ? &shm->pub[s][(epoch - 1) & 1] : &none;
+
+    d[0] = st->fecundavg;        /* FecundityAvg */
+    d[1] = (int32_t)st->budget;  /* Speed: the instruction budget */
+    d[2] = st->ncells;           /* NumCells */
+    d[3] = st->ageavg;           /* AgeAvg */
+    d[4] = st->soupsize;         /* SoupSize */
+    d[5] = 0;                    /* TransitTime */
+    d[6] = (int32_t)st->epoch;   /* Fresh */
+    d[7] = (int32_t)st->epoch;   /* Time */
+    d[8] = (int32_t)(st->inst / 1000000u);   /* InstExec */
+    d[9] = 0;                    /* InstExecConnect */
+    d[10] = 0;                   /* OS */
+}
+
+static void le32(uint8_t *p, int32_t v)
+{   uint32_t u = (uint32_t)v;
+
+    p[0] = (uint8_t)u;
+    p[1] = (uint8_t)(u >> 8);
+    p[2] = (uint8_t)(u >> 16);
+    p[3] = (uint8_t)(u >> 24);
+}
+
+/* write a ping record into the soup at dest, as WriteIOSToSoup did in
+ * V6.02 with the NET header (tag, node, port, ranID, length), but
+ * little-endian on every host */
+static void write_record(Pcells cp, int32_t dest, int32_t node,
+    const int32_t d[PINGDATA])
+{   uint8_t buf[RECORD];
+    MemThrdAnaDat *mtad = &(cp->cell_thrdanadat);
+    Pcells *clist = nullptr, hc;
+    int32_t nclist = 0, i, tadr;
+
+    le32(buf, TPINGREPTAG);
+    le32(buf + 4, node);
+    le32(buf + 8, 0);
+    le32(buf + 12, 0);
+    le32(buf + 16, 4 * PINGDATA);
+    for (i = 0; i < PINGDATA; i++)
+        le32(buf + 20 + 4 * i, d[i]);
+    for (i = 0; i < RECORD; i++)
+    {   uint8_t old;
+
+        tadr = ad(dest + i);
+        old = soup[tadr];
+        soup[tadr] = buf[i];
+        if (GeneBnker && soup[tadr] != old)
+            MutBookeep(tadr, 1, &clist, &nclist);
+        AllocSoupUpdEvent(mtad, -1, tadr);
+    }
+    CellMutBookeep(clist, nclist);
+    is.oi32a = node;
+    is.odstoffsettype = (uint8_t)WhoIs(&hc, dest, &(is.odstoffset));
+}
+
+/* getip - the node address of the cell's next map entry
+ * is.dreg = register for the address */
+void getip(void)
+{   uint32_t map[MS_MAXSOUPS];
+    MsCell *m;
+
+    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
+    if (!shm || !(m = cellinfo(ce)))
+    {   ce->c.c->fl.E = 1;
+        return;
+    }
+    nodemap(map);
+    *(is.dreg) = (int32_t)map[next_index(m)] + 1;
+}
+
+/* getipp, getippf - write the ping data of the next map entry into the
+ * soup; is.dreg = register with the address in the soup */
+void getipp(void)
+{   uint32_t map[MS_MAXSOUPS];
+    int32_t d[PINGDATA], index;
+    MsCell *m;
+
+    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
+    if (!shm || !(m = cellinfo(ce)))
+    {   ce->c.c->fl.E = 1;
+        return;
+    }
+    nodemap(map);
+    index = next_index(m);
+    pingdata(map[index], d);
+    write_record(ce, *(is.dreg), (int32_t)map[index] + 1, d);
+}
+
+/* surf, surff (migrate) - send this cell to the soup of node is.sval; it
+ * leaves this soup. As V6.02: not the last cells, nor a cell that never
+ * reproduced; the local node is no move */
+void migrate(void)
+{   uint32_t map[MS_MAXSOUPS], to;
+    int32_t index;
+    MsBox *b;
+    uint32_t need;
+
+    if (!shm || NumCells <= NumCellsMin || !ce->d.fecundity)
+    {   ce->c.c->fl.E = 1;
+        return;
+    }
+    if ((index = choose_ip((uint32_t)is.sval, STRICTIP)) < 0)
+    {   ce->c.c->fl.E = 1;
+        return;
+    }
+    nodemap(map);
+    to = map[index];
+    if (to == (uint32_t)me)
+        return;
+    b = &shm->box[me][to][epoch & 1];
+    need = 12 + (uint32_t)ce->mm.s;
+    if (ce->mm.s <= 0 || b->used + need > MS_BOX)
+    {   ce->c.c->fl.E = 1;       /* no room: as no bandwidth in V6.02 */
+        return;
+    }
+    {   uint8_t *p = b->data + b->used;
+
+        memcpy(p, &(uint32_t){ (uint32_t)ce->mm.s }, 4);
+        memcpy(p + 4, &(uint32_t){ (uint32_t)ce->d.mg.p }, 4);
+        memcpy(p + 8, &(uint32_t){ (uint32_t)ce->d.mg.s }, 4);
+        soup_copy(p + 12, ce->mm.p, ce->mm.s);
+    }
+    b->used += need;
+    b->count++;
+    shm->state[me].emigrants++;
+    ce->c.c->fl.E = 0;
+    is.oi32a = (int32_t)to + 1;
+    GenExExe(is.oip);
+    AllocThrdAnaEvent(&(ce->cell_thrdanadat));
+    CellHalt = 1;
+    ThrdAnaDatColl(1, 1, is.oip);
+    ReapCell(ce, REAP_MIGRATE);
+}
+
+/* tpings (tpingsnd) - ping the soup of node is.sval; the reply comes after
+ * the next barrier, with signal TPINGREPTAG */
+void tpingsnd(void)
+{   uint32_t map[MS_MAXSOUPS];
+    int32_t index;
+    MsCell *m;
+
+    if (!shm || !(m = cellinfo(ce)) ||
+        (index = choose_ip((uint32_t)is.sval, STRICTIP)) < 0)
+    {   ce->c.c->fl.E = 1;
+        return;
+    }
+    nodemap(map);
+    if (map[index] != (uint32_t)me)
+        m->ping = (int32_t)map[index];
+    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
+    if (issignal(TPINGREPTAG))
+        ce->c.c->fl.E = 1;
+}
+
+/* tpingr (tpingrec) - write a received ping reply into the soup at
+ * *(is.dreg) */
+void tpingrec(void)
+{   MsCell *m;
+
+    ce->c.c->fl.S = ce->c.c->fl.Z = 0;
+    if (!shm || !(m = cellinfo(ce)) || !m->ready)
+    {   ce->c.c->fl.E = 1;
+        return;
+    }
+    write_record(ce, *(is.dreg), m->rnode, m->rdata);
+    m->ready = false;
+    remsignal(TPINGREPTAG, ce);
+    ce->c.c->fl.E = 0;
+}
+
+/* at the barrier: every ping sent in the epoch gets its reply, in the
+ * order of the cells */
+static void deliver_pings(void)
+{   int32_t k;
+
+    for (k = 0; k < nmcell; k++)
+    {   MsCell *m = &mcell[k];
+        Pcells cp;
+
+        if (m->ping < 0)
+            continue;
+        cp = &cells[k / CelArSiz][k % CelArSiz];
+        if (cp->ld)
+        {   m->rnode = m->ping + 1;
+            pingdata((uint32_t)m->ping, m->rdata);
+            if (!m->ready)
+                addsignal(TPINGREPTAG, cp);
+            m->ready = true;
+        }
+        m->ping = -1;
+    }
+}
+
 static void boundary(void)
 {   uint32_t p = epoch & 1, from;
     MsState *st = &shm->state[me];
@@ -194,6 +497,10 @@ static void boundary(void)
     st->inst = instexe();
     st->ncells = NumCells;
     st->avgsize = AverageSize;
+    shm->pub[me][p] = (MsPub){ .inst = st->inst, .epoch = epoch + 1,
+        .ncells = NumCells, .budget = shm->budget[me],
+        .fecundavg = (int32_t)FecundityAvg, .ageavg = AgeAvg,
+        .soupsize = SoupSize };
     pthread_barrier_wait(&shm->barrier);
     for (from = 0; from < shm->nsoups; from++)
     {   MsBox *b = &shm->box[from][me][p];
@@ -215,7 +522,8 @@ static void boundary(void)
         }
         b->used = b->count = 0;
     }
-    epoch++;
+    epoch++;                    /* the replies see this boundary's data */
+    deliver_pings();
     st->epoch = epoch;
     if (epoch >= shm->epochs)
     {   done = true;

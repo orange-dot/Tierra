@@ -2,8 +2,9 @@
 
 Phase 7 of `docs/modernization-plan.md`: several soups run side by side
 and exchange creatures, deterministically. This replaces network Tierra,
-which Phase 1 removed. Model 7a, the island model, is done; model 7b, Ray's
-network instruction set on this transport, is not yet.
+which Phase 1 removed. Model 7a, the island model, is done. For model 7b,
+Ray's network instruction set, the instructions run on this transport;
+Ray's network ancestor does not reproduce in it yet (below).
 
 ## Running
 
@@ -58,6 +59,51 @@ each soup's status, epochs, instructions, cells and migrants.
 - **Mailboxes** hold 64 KB of migrants per pair of soups and epoch. A
   migrant that does not fit is lost, and counted.
 - **Without `--soup`**, `tierra` runs exactly as before: G1 holds.
+- **A soup does not stop on its own** in a multi-soup run: `DropDead` and
+  `MinSpeed` would end the process and leave the others waiting at the
+  barrier. An empty or sterile soup keeps running its epochs and can be
+  recolonized.
+
+## Model 7b: the network instructions
+
+The instructions of V6.02's network version, in `tierra/multisoup.c`,
+with the network replaced by the soups of the run. They are in the
+instruction table for any opcode map that names them (`gb-Net9`); without
+`--soup` they only set the error flag.
+
+- **Nodes.** Soup I is node I + 1. The node map of a soup is the soup
+  itself, then the soups it is linked to, in index order (V6.02's map also
+  held the local node). `StrictIP` is 1, as V6.02's default: an address
+  must be a node of the map.
+- **`getip`** puts the node of the cell's next map entry into a register;
+  each cell walks the map from the local node, as `ReadIPMap` did.
+- **`getipp`, `getippf`** write a 64-byte record into the soup at the
+  address in a register, in V6.02's layout (tag, node, port, ranID,
+  length, then the 11 fields of `TPingData`), little-endian on every host.
+  The data are what that soup published at the last barrier: its
+  fecundity and age averages, its instruction budget as the speed, its
+  cell count, its soup size, and the epoch as its clock.
+- **`surf`, `surff`** (`migrate`) send the whole cell to the node in a
+  register, through the mailboxes; it leaves this soup (`REAP_MIGRATE`).
+  As in V6.02 the last cells and a cell that never reproduced do not
+  move, and the local node is no move. A full mailbox sets the error flag,
+  as missing bandwidth did.
+- **`tpings`, `tpingr`.** A ping to another soup is answered after the
+  next barrier: the reply waits for the cell, with signal `TPINGREPTAG`
+  (1), and `tpingr` writes it into the soup like `getipp`.
+- **Determinism.** What one soup publishes is written into one of two
+  slots by epoch parity and read from the other, so no soup can change
+  what another senses within an epoch.
+- **Not ported:** `divide` with an address (V6.02 shipped the daughter to
+  that node); subnets (`EmigSubNetChk`); the cluster server map.
+
+**Ray's ancestor `gb-Net9/0960aad` does not reproduce yet**, alone or in
+two soups: no birth in 5 million instructions. It splits into a copy
+thread and eight ping threads, which compare the speed and cell count of
+the nodes to choose where to ship the daughter. It was written for a real
+network of many nodes and answers within milliseconds; here the map has
+one or two nodes and answers arrive after a barrier, and `divide` does not
+ship. Where it waits is not traced yet.
 
 ## Gate G7
 
@@ -79,9 +125,8 @@ soup.
 
 ## Not yet
 
-- Model 7b: the network instructions (`getipp`, `surf`, `split`, `csync`,
-  ...) on this transport, sensing the state published at the last
-  barrier.
+- Model 7b: a network ancestor that reproduces on this transport (see
+  above), and `divide` with an address.
 - Multi-soup views in `tierra-gui` (small multiples, a migration matrix,
   common time axis). Each soup can already be watched on its own.
 - Resuming a multi-soup run from its checkpoints: the mailboxes and the

@@ -1304,6 +1304,15 @@ Decisions P7-1 to P7-4 were made on 2026-11-29.
   throughput; all four threads give 1.77 times.
 - Still open: model 7b, the GUI views, and resuming a multi-soup run.
 
+### Model 7b (2026-11-30)
+
+- The network instructions run on the transport, deterministically
+  (`docs/multisoup.md`, `CHANGES.md`). Not ported: `divide` with an
+  address, subnets, the cluster server map.
+- Ray's `0960aad` does not reproduce yet; the next step is to trace where
+  its copy and ping threads wait, and to decide how `divide` ships a
+  daughter.
+
 ## Phase 8: sound through the Mamut Analog line of tonewheel91 (sketch)
 
 D3 keeps the Tierra audio path and extends it. This phase is only an

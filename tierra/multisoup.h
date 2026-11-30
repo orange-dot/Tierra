@@ -15,6 +15,11 @@
  * soup reads box[from][self][e & 1] for from = 0, 1, ... in order, and
  * empties it. Nobody writes that parity again before the next barrier, so
  * one barrier per epoch is enough.
+ *
+ * Model 7b, Ray's network instructions: a soup is node I + 1; the node map
+ * of soup I is I itself, then its linked soups in index order. What a
+ * creature senses (getipp, tpings/tpingr) is the state the soup published
+ * at the last barrier; surf sends the whole cell through the mailboxes.
  */
 #ifndef MULTISOUP_H
 #define MULTISOUP_H
@@ -44,6 +49,19 @@ typedef struct
     int32_t done;                /* 1: finished all epochs */
 } MsState;
 
+/* what a creature can sense of a soup (model 7b): written at the boundary
+ * of epoch e into slot e & 1, read during epoch e + 1 from that slot, so
+ * that no soup can change what another reads within an epoch */
+typedef struct
+{   uint64_t inst;
+    uint32_t epoch;
+    int32_t ncells;
+    uint32_t budget;
+    int32_t fecundavg;
+    int32_t ageavg;
+    int32_t soupsize;
+} MsPub;
+
 typedef struct
 {   uint32_t magic;
     uint32_t nsoups;
@@ -54,6 +72,7 @@ typedef struct
     uint8_t link[MS_MAXSOUPS][MS_MAXSOUPS];  /* link[a][b]: a sends to b */
     pthread_barrier_t barrier;
     MsState state[MS_MAXSOUPS];
+    MsPub pub[MS_MAXSOUPS][2];
     MsBox box[MS_MAXSOUPS][MS_MAXSOUPS][2];  /* [from][to][parity] */
 } MsShm;
 

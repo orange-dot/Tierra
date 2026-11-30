@@ -302,7 +302,8 @@ int main(int argc, char **argv)
             (unsigned long long)s->emigrants, (unsigned long long)s->lost,
             (unsigned long long)s->immigrants);
     }
-    pthread_barrier_destroy(&shm->barrier);
+    /* no pthread_barrier_destroy: after a soup ended inside the barrier it
+     * waits for ever; removing the segment frees the barrier */
     munmap(shm, sizeof(MsShm));
     shm_unlink(name);
     return fail;

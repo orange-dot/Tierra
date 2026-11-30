@@ -1712,6 +1712,40 @@ not designed yet (plan, Phase 8).
   `SA_RESTART`). No warnings with GCC and Clang, also with
   `-Dwerror=true`. Not listened to yet.
 
+## Multiple soups: the network instructions (Phase 7, model 7b)
+
+- **Ray's network instructions on the multi-soup transport**
+  (`tierra/multisoup.c`, `docs/multisoup.md`): `getip`, `getipp`,
+  `getippf`, `surf`, `surff`, `tpings` and `tpingr`, back in the
+  instruction table (`soup_in.h`) for opcode maps that name them. Soup I
+  is node I + 1, and its node map is itself plus the soups it is linked
+  to. `getipp` and ping replies write V6.02's 64-byte record
+  (`TPingData`) into the soup, little-endian, from the state each soup
+  publishes at the barrier; `surf` sends the whole cell through the
+  mailboxes; a ping is answered after the next barrier with signal
+  `TPINGREPTAG`. The published state is kept in two slots by epoch parity,
+  so no soup changes what another senses within an epoch. Per-cell map
+  cursors and pings are in a table of `multisoup.c`, reset in `InitCell`,
+  so the cell layout and the checkpoint are unchanged. Without `--soup`
+  the instructions only set the error flag.
+- **Fixes found with it:**
+  - in a multi-soup run a soup no longer stops on `DropDead` or
+    `MinSpeed`, which ended its process and left the others waiting;
+  - `tierra-multi` no longer calls `pthread_barrier_destroy`, which waits
+    for ever once a soup has ended inside the barrier.
+- **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17 (the new
+  table entries change nothing for the maps in use),
+  `tools/compare-resume --all` `IDENTICAL` for both, G7 on R0-a with two
+  soups 6 of 6 `IDENTICAL` with the same migrants as before. Two soups of
+  Ray's `gb-Net9/0960aad`, 600 epochs, pinned, again and reversed: every
+  soup identical (the ping threads write `getipp` records into the soup,
+  so the hashes cover the sensing path). No warnings with GCC and Clang,
+  also with `-Dwerror=true`.
+- **Open:** that ancestor does not reproduce here, alone or in two soups
+  (one cell after 6 million instructions). It was written for a real
+  network and ships its daughter with `divide` to an address, which is
+  not ported; where it waits is not traced yet.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

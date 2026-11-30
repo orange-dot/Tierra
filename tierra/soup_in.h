@@ -211,6 +211,15 @@ InstDef idt[] =
     {0, 1, "shr", shr, dec1d, "", {0}},  /* "r" */
     {0, 1, "slicexit", slicexit, pnop, "", {0}},  /* no decode args */
     {0, 1, "split", split, dec1d1s, "", {0}},  /* "rr" */
+    /* Ray's network instructions on the multi-soup transport (Phase 7b,
+     * multisoup.c); without --soup they only set the error flag */
+    {0, 1, "surf", migrate, dec1s, "", {0}},  /* "r" */
+    {0, 1, "surff", migrate, dec1s, "", {0}},  /* "r" */
+    {0, 1, "tpings", tpingsnd, dec1s, "", {0}},  /* "r" */
+    {0, 1, "tpingr", tpingrec, dec1d, "", {0}},  /* "r" */
+    {0, 1, "getip", getip, dec1d, "", {0}},  /* "r" */
+    {0, 1, "getipp", getipp, dec1d, "", {0}},  /* "r" */
+    {0, 1, "getippf", getipp, dec1d, "", {0}},  /* "r" */
     {0, 1, "stup", stup, pnop, "", {0}},  /* no decode args */
     {0, 1, "stdn", stdn, pnop, "", {0}},  /* no decode args */
     {0, 1, "sub", add, dec1d2s, "", {0}},  /* "rrr" */

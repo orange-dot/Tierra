@@ -535,10 +535,13 @@ void SystemWork(void)
     if (InstExe.i > 999999L)
     {   InstExe.i %= 1000000L;
         InstExe.m++;
-        if (DropDead && (InstExe.m > LastDiv.m + DropDead))
+        /* In a multi-soup run a soup does not stop on its own: the
+         * others would wait for it at the barrier, and an empty or
+         * sterile soup can be recolonized (multisoup.c). */
+        if (DropDead && (InstExe.m > LastDiv.m + DropDead) && !MsOn())
             FEError(-6, EXIT, NOWRITE,
                 "Tierra SystemWork() soup has died");
-        if ((MinSpeed>=0)&&(Speed<MinSpeed))
+        if ((MinSpeed>=0)&&(Speed<MinSpeed)&&!MsOn())
             FEError(-5, EXIT, NOWRITE, "Speed too slow");
         if (SaveFreq && !(InstExe.m % SaveFreq))
         {   WriteSoup(0);
