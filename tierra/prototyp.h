@@ -61,6 +61,7 @@ extern bool MsEmigrate (Pcells nc);
 extern void MsTick (void);
 extern int ObsStart (void);
 extern void ObsTick (void);
+extern void ObsSizePop (int32_t size);
 extern void HostMapQueue (Pcells cp, bool inq);
 extern void HostMapRebuild (void);
 extern void HostMapFree (void);

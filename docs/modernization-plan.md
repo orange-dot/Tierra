@@ -1347,6 +1347,18 @@ outline. The mapping is designed in detail later as its own extension.
 - **Boundary.** tonewheel91 stays its own repository. The bridge speaks
   MIDI only and does not link tonewheel91 code.
 
+### Done (2026-11-30): the modernization part
+
+- The audio server is part of the C23 core under G1: the audio build is
+  identical to the reference apart from its own parameters in `soup_out`,
+  and no longer slower (its signal handler only sets a flag).
+- The size-population events are an observer frame (`SUB_SIZEPOP`,
+  `SIZEPOP`).
+- `tieaudcl` uses ALSA.
+- **Open, for the user's design:** the bridge to tonewheel91 (the live
+  entry point and the MIDI mapping). The observer frames, `SIZEPOP` among
+  them, are its input.
+
 ## Phase 9: diploid soups (later extension)
 
 D10 keeps the modernization haploid. This extension revives the `PLOIDY > 1`

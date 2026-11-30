@@ -16,7 +16,9 @@
  *                     print the genome of a genotype, one mnemonic a line
  * Options for --dump, --record and --stall:
  *   -w LIST           what to request each round, from soupmap, cells,
- *                     genotypes, stats (default: all four)
+ *                     genotypes, stats (default: all four); sizepop also
+ *                     subscribes to the size-population frames that the
+ *                     simulator sends at each poll
  *   -n ROUNDS         stop after ROUNDS rounds (default: until the run ends)
  *   -i MS             wait MS milliseconds between rounds (default 0)
  *
@@ -136,7 +138,7 @@ static void hello(const uint8_t *p, size_t n, bool print)
 
 static const char *kindname(uint32_t k)
 {   static const char *names[] = { "?", "soupmap", "cells", "genotypes",
-        "stats", "genome" };
+        "stats", "genome", "sizepop" };
 
     return k < sizeof names / sizeof names[0] ? names[k] : "?";
 }
@@ -197,6 +199,16 @@ static void summary(uint32_t kind, const uint8_t *f, uint32_t n)
                 obs_get32(f + 20), obs_get32(f + 24), obs_get32(f + 76),
                 obs_get32(f + 80), obs_get32(f + 84), obs_get32(f + 88), l);
             break;
+        case OBS_FRAME_SIZEPOP:
+        {   uint32_t k = obs_get32(f), i;
+
+            printf("  sizes changed %u:", k);
+            for (i = 0; i < k && i < 12; i++)
+                printf(" %u=%u", obs_get32(f + 4 + 8 * i),
+                    obs_get32(f + 8 + 8 * i));
+            printf("%s\n", k > 12 ? " ..." : "");
+            break;
+        }
         case OBS_FRAME_GENOME:
         {   uint32_t sz = obs_get32(f + 8), i;
 
@@ -222,6 +234,8 @@ static uint32_t parsewhat(const char *s)
         w |= 1u << OBS_REQ_GENOTYPES;
     if (strstr(s, "stats"))
         w |= 1u << OBS_REQ_STATS;
+    if (strstr(s, "sizepop"))
+        w |= 1u << OBS_SUB_SIZEPOP;
     return w;
 }
 
@@ -297,7 +311,7 @@ int main(int argc, char **argv)
     struct sockaddr_un sa = { .sun_family = AF_UNIX };
     static uint8_t m[OBS_MAXMSG];
     uint8_t *frame = nullptr;
-    uint32_t fkind = 0, flen = 0, pending = 0;
+    uint32_t fkind = 0, flen = 0, pending = 0, freq = 0;
     FILE *rec = nullptr;
     size_t n;
     uint16_t t;
@@ -405,7 +419,11 @@ int main(int argc, char **argv)
         pending = 1;
     }
     else
+    {   if (what & (1u << OBS_SUB_SIZEPOP))
+            sendreq(OBS_SUB_SIZEPOP, nullptr, 0);
+        what &= ~(1u << OBS_SUB_SIZEPOP);
         pending = round1(what);
+    }
 
     while ((t = recvmsg1(m, &n)))
     {   const uint8_t *p = m + OBS_HDRSIZE;
@@ -415,6 +433,7 @@ int main(int argc, char **argv)
         switch (t)
         {   case OBS_FRAME_BEGIN:
                 fkind = obs_get32(p + 8);
+                freq = obs_get32(p + 4);     /* 0: not asked for */
                 flen = obs_get32(p + 24);
                 free(frame);
                 frame = malloc(flen ? flen : 1);
@@ -437,7 +456,7 @@ int main(int argc, char **argv)
                     summary(fkind, frame, flen);
                 if (rec && frame && fkind == OBS_FRAME_GENOTYPES)
                     pending += ask_genomes(frame, flen);
-                if (pending && --pending == 0)
+                if (freq && pending && --pending == 0)
                 {   if (!what || --rounds == 0)
                         goto done;
                     sleepms(interval);

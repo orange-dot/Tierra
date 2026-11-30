@@ -24,11 +24,10 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <stdlib.h>
-#include <linux/soundcard.h>
+#include <alsa/asoundlib.h>    /* ALSA instead of OSS /dev/dsp (Phase 8) */
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <math.h>
-#include <sys/ioctl.h>
 #include <sys/time.h>
 #ifdef SIGBLOCK
 #include <signal.h>
@@ -60,6 +59,10 @@ static int opntieaudev(int *dspdes,int *samplerate,
     unsigned char **wavetable);
 static FILE *opntieaudcn(char *host,int port);
 static int SetSigHndlr(int signum,void (*sighndlr)(int hndlrarg));
+static ssize_t pcm_write(int dspdes, const unsigned char *buf, size_t n);
+
+/* the ALSA playback device; dspdes stays as a flag (0: open) */
+static snd_pcm_t *pcm;
 static void siginthndlr(int hndlrarg);
 static sigset_t TSigBlock(sigset_t value);
 static void TSigRelease(sigset_t value);
@@ -144,7 +147,7 @@ int main(int argc, char **argv)
                             SigSaveSet=TSigBlock(SigSet);
 #endif /* SIGBLOCK */
                             /* write new wave table */
-                            if(write(dspdes,wavetable,
+                            if(pcm_write(dspdes,wavetable,
                                 cnsmpl*(sizeof(*wavetable)))<0)
                             {   perror("argv[0]");
 #ifdef SIGBLOCK
@@ -154,7 +157,7 @@ int main(int argc, char **argv)
                             }
                             else if(inirptwrtcnt)
                             {   if(!(--rptwrtcnt))
-                                {   if(write(dspdes,wavetable,
+                                {   if(pcm_write(dspdes,wavetable,
                                         cnsmpl*(sizeof(*wavetable)))<0)
                                     {   perror("argv[0]");
 #ifdef SIGBLOCK
@@ -349,53 +352,75 @@ static FILE *opntieaudcn(char *host, int port)
     return rtnval;
 }
 
+/*
+ * opntieaudev - open the ALSA playback device ($TIEAUDCL_DEVICE, else
+ *               "default") for 8-bit unsigned mono at the requested rate,
+ *               with periods of about MINFRGTME and a buffer of about
+ *               rsptme, as the OSS fragments were
+ */
 static int opntieaudev(int *dspdes, int *samplerate, int reqsmplrate,
     int *nsmpl, double rsptme, unsigned char **wavetable)
-{   int smplfmt,errflag=1,arg,frgsizpwr,nsmplfrg,nfrags;
+{   int err, frgsizpwr, nsmplfrg, nfrags;
+    const char *dev = getenv("TIEAUDCL_DEVICE");
 
-    if(((*dspdes)=open("/dev/dsp",O_WRONLY))>=0)
-    {   (*samplerate)=reqsmplrate;
-        if(ioctl(*dspdes,SNDCTL_DSP_SPEED,samplerate)>=0)
-        {   if((*samplerate)!=reqsmplrate)
-                printf("sample rate used: %d\n",*samplerate);
-            frgsizpwr=(int)(log(((double)
-                (*samplerate))*MINFRGTME)/log(2.0));
-            nsmplfrg=1<<frgsizpwr;
-            nfrags=(int)((((double)(*samplerate))*
-                rsptme)/((double)nsmplfrg));
-            arg=(nfrags<<16)|frgsizpwr;
-            if(ioctl(*dspdes,SNDCTL_DSP_SETFRAGMENT,&arg)>=0)
-            {
-                smplfmt=AFMT_U8;
-                if(ioctl(*dspdes,SNDCTL_DSP_SETFMT,&smplfmt)>=0)
-                {   if(smplfmt==AFMT_U8)
-                    {   (*nsmpl)=nsmplfrg*nfrags;
-                        if(((*wavetable)=calloc(*nsmpl,
-                            sizeof(**wavetable))))
-                            errflag=0;
-                    }
-                    else
-                        printf("sample format not supported\n");
-                }
-                else
-                    perror("opntieaudev");
-            }
-            else
-                perror("opntieaudev");
-        }
-        else
-            perror("opntieaudev");
-        if(errflag)
-            close(*dspdes);
+    if (!dev || !*dev)
+        dev = "default";
+    if ((err = snd_pcm_open(&pcm, dev, SND_PCM_STREAM_PLAYBACK, 0)) < 0)
+    {   fprintf(stderr, "opntieaudev: %s\n", snd_strerror(err));
+        return 1;
     }
-    else
-        perror("optienaudev");
-    return errflag;
+    (*samplerate) = reqsmplrate;
+    frgsizpwr = (int)(log(((double)(*samplerate)) * MINFRGTME) / log(2.0));
+    nsmplfrg = 1 << frgsizpwr;
+    nfrags = (int)((((double)(*samplerate)) * rsptme) / ((double)nsmplfrg));
+    if (nfrags < 2)
+        nfrags = 2;
+    if ((err = snd_pcm_set_params(pcm, SND_PCM_FORMAT_U8,
+        SND_PCM_ACCESS_RW_INTERLEAVED, 1, (unsigned)*samplerate, 1,
+        (unsigned)(1e6 * rsptme))) < 0)
+    {   fprintf(stderr, "opntieaudev: %s\n", snd_strerror(err));
+        snd_pcm_close(pcm);
+        pcm = NULL;
+        return 1;
+    }
+    (*nsmpl) = nsmplfrg * nfrags;
+    if (!((*wavetable) = calloc(*nsmpl, sizeof(**wavetable))))
+    {   snd_pcm_close(pcm);
+        pcm = NULL;
+        return 1;
+    }
+    *dspdes = 0;
+    return 0;
+}
+
+/* write n samples, recovering from an underrun; -1 on an error */
+static ssize_t pcm_write(int dspdes, const unsigned char *buf, size_t n)
+{   size_t done = 0;
+
+    (void)dspdes;
+    while (done < n)
+    {   snd_pcm_sframes_t k = snd_pcm_writei(pcm, buf + done, n - done);
+
+        if (k < 0)
+        {   if (snd_pcm_recover(pcm, (int)k, 1) < 0)
+            {   fprintf(stderr, "tieaudcl: %s\n", snd_strerror((int)k));
+                return -1;
+            }
+            continue;
+        }
+        done += (size_t)k;
+    }
+    return (ssize_t)done;
 }
 
 static void clstieaudcl(FILE *fptr, int dspdes, unsigned char *wavetable)
-{   free(wavetable);
-    close(dspdes);
+{   (void)dspdes;
+    free(wavetable);
+    if (pcm)
+    {   snd_pcm_drain(pcm);
+        snd_pcm_close(pcm);
+        pcm = NULL;
+    }
     fclose(fptr);
 }
 

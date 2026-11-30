@@ -889,24 +889,18 @@ void SetSigSet(void)
  * Returns: previous set of blocked signals
  *
  * The callers block SIGIO and SIGINT around heap, stdio, clock and file
- * calls so that a signal handler cannot run in the middle of one. Only
- * the audio server needs that: TieSigIO calls AcceptClient with
- * TIEAUDIO and does nothing without it, and T_sig_int only sets
- * TC_Menu. Without TIEAUDIO, TSigBlock and TSigRelease leave the mask
- * alone, which saves two system calls per call (Phase 3b): there was
- * about one call in every nine Tierra instructions, mostly from the tfree
- * after each movii.
+ * calls so that a signal handler cannot run in the middle of one. No
+ * handler needs that any more: T_sig_int only sets TC_Menu, and TieSigIO
+ * only sets TieAudPending since Phase 8 (it called AcceptClient before).
+ * So TSigBlock and TSigRelease leave the mask alone, which saves two
+ * system calls per call (Phase 3b): there was about one call in every
+ * nine Tierra instructions, mostly from the tfree after each movii.
  */
 sigset_t TSigBlock(sigset_t value)
 {   sigset_t oset;
-#ifdef TIEAUDIO
-    while(1)
-        if(!sigprocmask(SIG_BLOCK, &value, &oset))
-            break;
-#else /* TIEAUDIO */
+
     (void)value;
     sigemptyset(&oset);
-#endif /* TIEAUDIO */
     return oset;
 }
 
@@ -918,14 +912,7 @@ sigset_t TSigBlock(sigset_t value)
  * Returns: none
  */
 void TSigRelease(sigset_t value)
-{
-#ifdef TIEAUDIO
-    while(1)
-        if(!sigprocmask(SIG_SETMASK, &value, NULL))
-            break;
-#else /* TIEAUDIO: TSigBlock blocked nothing */
-    (void)value;
-#endif /* TIEAUDIO */
+{   (void)value;    /* TSigBlock blocked nothing */
 }
 
 /*

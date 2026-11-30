@@ -56,7 +56,8 @@ programs = {
 # The audio clients: one file each, no XDR (TIEAUDIO=yes in V6.02).
 if get_option('tieaudio')
   programs += {
-    'tieaudcl': [['tieaudcl.c'], ['-DTIEAUDCL'], [libm]],
+    'tieaudcl': [['tieaudcl.c'], ['-DTIEAUDCL'], [libm,
+      dependency('alsa')]],    # ALSA instead of OSS (Phase 8)
     'tie2pd': [['tie2pd.c'], ['-DTIE2PD'], [libm]],
   }
 endif

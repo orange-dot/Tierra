@@ -174,6 +174,7 @@ void DivGenBook(
 #ifdef TIEAUDIO
         SndTieAudDat(si);
 #endif /* TIEAUDIO */
+        ObsSizePop(si);    /* observer.c: the same event (Phase 8) */
     }
 #ifdef MICRO
     ChkBrkBd();
@@ -382,6 +383,7 @@ void ReapGenBook(Pcells cp, int32_t mutflag)
 #ifdef TIEAUDIO
         SndTieAudDat(si);
 #endif /* TIEAUDIO */
+        ObsSizePop(si);    /* observer.c: the same event (Phase 8) */
     }
     if ((!sl[si]->num_c))
         NumSizes--;

@@ -1658,6 +1658,43 @@ deterministically; this replaces network Tierra. Use: `docs/multisoup.md`.
 - **Not done:** model 7b (the network instruction set), the multi-soup
   views of the GUI, and resuming a multi-soup run.
 
+## Sound, modernized (Phase 8, first part)
+
+The audio path of V6.02 (D3) is modernized; the mapping to tonewheel91 is
+not designed yet (plan, Phase 8).
+
+- **The audio server no longer slows the simulator.** The SIGIO handler
+  `TieSigIO` called `AcceptClient` inside the handler, which is why every
+  allocation, stdio and clock call masked signals, and `TimeSlice` checked
+  the clock after every instruction. Now the handler only sets
+  `TieAudPending`, and `life` accepts a new audio client before a slice,
+  on that flag or every `AudConnProcFreq` seconds (`time`). No handler
+  needs masked signals any more, so `TSigBlock` and `TSigRelease` leave
+  the mask alone in every build. A release build with `-Dtieaudio=true`
+  runs R0-long at 296 cycles per instruction (10.46 MIPS of CPU time),
+  against 289 without the audio server; before, it was several times
+  slower.
+- **The event stream is an observer message.** `rambank.c` reports every
+  population change of a size class to the observer as it does to the
+  audio server (`ObsSizePop`). A client that subscribes (`SUB_SIZEPOP`)
+  gets one `SIZEPOP` frame per poll with the sizes that changed and their
+  populations (`docs/observer.md`); `tierra-observe -w sizepop` prints
+  them. Without a subscriber the call returns at once.
+- **`tieaudcl` plays through ALSA** instead of OSS `/dev/dsp`, which a stock
+  Fedora system does not have: the same 8-bit mono samples, periods and
+  buffer length, written with `snd_pcm_writei` and recovering from
+  underruns. `TIEAUDCL_DEVICE` chooses the ALSA device (default
+  `default`).
+- **Checks.** `tools/compare-ref --all` `IDENTICAL` for all 17,
+  `tools/compare-resume --all` `IDENTICAL` for both, `tools/compare-observe
+  --all` (G5) `IDENTICAL` for all 16 soup cases in all three runs; the
+  audio build on R0-a and R1-si1 identical except its three audio
+  parameters in `soup_out`, as before. `tieaudcl` connected to the audio
+  build's server on R1-si1, played into the ALSA `null` device until the
+  run ended, and closed cleanly. `tierra-observe -w stats,sizepop` on
+  R1-si1 received one `SIZEPOP` frame per poll. No warnings with GCC and
+  Clang, also with `-Dwerror=true`.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

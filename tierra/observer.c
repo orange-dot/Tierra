@@ -52,6 +52,7 @@ typedef struct
     ObsFrame frame[OBS_FRAMEMAX];
     uint32_t nframe;
     uint32_t dropped;            /* frames dropped since the last begun */
+    bool sizepop;                /* subscribed to SIZEPOP frames */
 } ObsClient;
 
 static bool obson;
@@ -63,6 +64,13 @@ static bool paused;
 static bool stepping;
 static uint64_t steptarget;
 static uint32_t frameid;
+
+/* sizes whose population changed since the last poll (Phase 8): the
+ * audio server's event stream, as an observer frame */
+static uint8_t *szdirty;
+static int32_t *szlist;
+static int32_t nsz, capsz;
+static int nsubs;
 
 static uint64_t instexe(void)
 {   return (uint64_t)InstExe.m * 1000000u + (uint64_t)InstExe.i;
@@ -150,6 +158,8 @@ static bool packet(ObsPacket *pk, uint16_t type, const uint8_t *pay,
 static void dropclient(ObsClient *c)
 {   uint32_t i, j;
 
+    if (c->sizepop)
+        nsubs--;
     if (c->fd >= 0)
         close(c->fd);
     for (i = 0; i < c->nctrl; i++)
@@ -523,6 +533,13 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
                 obs_error(c, reqid, OBS_ERR_NOGENOME, "genome not in memory");
             break;
         }
+        case OBS_SUB_SIZEPOP:
+            if (!c->sizepop)
+            {   c->sizepop = true;
+                nsubs++;
+            }
+            ack(c, reqid);
+            break;
         case OBS_CMD_PAUSE:
             paused = true;
             stepping = false;
@@ -628,11 +645,72 @@ static void wait_events(int ms)
     poll(pf, (nfds_t)n, ms);
 }
 
+/*
+ * ObsSizePop - the population of size class size changed (rambank.c, at
+ *              birth and death, where the audio server sends its event)
+ */
+void ObsSizePop(int32_t size)
+{   if (lfd < 0 || !nsubs || size < 0)
+        return;
+    if (size >= capsz)
+    {   int32_t cap = capsz ? capsz : 256;
+        uint8_t *d;
+        int32_t *l;
+
+        while (cap <= size)
+            cap *= 2;
+        if (!(d = realloc(szdirty, (size_t)cap)) ||
+            !(l = realloc(szlist, (size_t)cap * sizeof *szlist)))
+        {   if (d)
+                szdirty = d;
+            return;
+        }
+        memset(d + capsz, 0, (size_t)(cap - capsz));
+        szdirty = d;
+        szlist = l;
+        capsz = cap;
+    }
+    if (!szdirty[size])
+    {   szdirty[size] = 1;
+        szlist[nsz++] = size;
+    }
+}
+
+/* one SIZEPOP frame to every subscriber: u32 n, then n (size, population)
+ * pairs, for the sizes that changed since the last poll */
+static void send_sizepop(void)
+{   Buf b = { 0 };
+    int32_t k;
+    int i;
+
+    if (!nsz)
+        return;
+    b32(&b, (uint32_t)nsz);
+    for (k = 0; k < nsz; k++)
+    {   int32_t s = szlist[k];
+
+        b32(&b, (uint32_t)s);
+        b32(&b, (sl && s < siz_sl && !TNULL(sl[s])) ? (uint32_t)sl[s]->num_c
+            : 0);
+        szdirty[s] = 0;
+    }
+    nsz = 0;
+    for (i = 0; i < OBS_MAXCLIENTS; i++)
+        if (client[i].fd >= 0 && client[i].sizepop)
+            obs_frame(&client[i], 0, OBS_FRAME_SIZEPOP, &b);
+    free(b.p);
+}
+
 /* ---- the interface to the simulator ---- */
 
 static void obs_cleanup(void)
 {   int i;
 
+    free(szdirty);
+    free(szlist);
+    szdirty = nullptr;
+    szlist = nullptr;
+    nsz = capsz = 0;
     for (i = 0; i < OBS_MAXCLIENTS; i++)
         if (client[i].fd >= 0)
             dropclient(&client[i]);
@@ -732,6 +810,7 @@ void ObsTick(void)
     }
     if (!paused && now < nextpoll)
         return;
+    send_sizepop();
     service();
     while (paused && lfd >= 0)
     {   wait_events(200);

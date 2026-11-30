@@ -73,6 +73,9 @@ every change is in [`CHANGES.md`](CHANGES.md). In short:
   archives (`.gen`) are compatible both ways.
 - **Speed.** About 11 times faster than V6.02 on the long reference case,
   with identical results (`CHANGES.md`, Performance).
+- **Multiple soups.** `tierra-multi` runs several soups side by side,
+  exchanging creatures deterministically, in place of network Tierra
+  ([`docs/multisoup.md`](docs/multisoup.md)).
 - **Observer and GUI.** `tierra si --observe` lets other programs watch a
   run without changing it ([`docs/observer.md`](docs/observer.md)), and
   `tierra-gui` shows the soup, the population, the genotypes and their
@@ -102,8 +105,8 @@ The programs are in `build/meson-debug/tierra/` (`tierra`, `arg`,
 - `-Dgui=disabled` skips the GUI; it is built when GTK 4 and libadwaita
   are found.
 - `-Dtieaudio=true` also builds the audio server into `tierra` and the
-  audio clients `tieaudcl` and `tie2pd`. That build checks the clock after
-  every instruction and is several times slower.
+  audio clients `tieaudcl` (ALSA; `TIEAUDCL_DEVICE` chooses the device)
+  and `tie2pd`.
 - `libXt` and `libXaw` are for `threadtree`, the X11 thread-tree viewer.
 
 ## Running
@@ -138,6 +141,7 @@ HOSTNAME=localhost ../build/meson-debug/tierra/tierra si0 --observe &
   purpose
 - [`docs/observer.md`](docs/observer.md): the observer protocol
 - [`docs/gui.md`](docs/gui.md): `tierra-gui`
+- [`docs/multisoup.md`](docs/multisoup.md): several soups on one machine
 - `Tierra.doc`: the V6.02 manual
 
 ## From the upstream repository

@@ -20,9 +20,8 @@
 # load misses (llcm), all user space. total and last have 1 s resolution.
 # Only cases that stop at their instruction limit (end = limit in
 # ref/cases.tsv) are meaningful.
-# Defaults: build/meson-release/tierra/tierra and arg. Measure builds with
-# the same options; -Dtieaudio=true checks the clock after every
-# instruction and is several times slower.
+# Defaults: build/meson-release/tierra/tierra and arg. Compare builds with
+# the same options.
 set -eu
 export LC_ALL=C
 root=$(cd "$(dirname "$0")/.." && pwd)

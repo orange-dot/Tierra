@@ -73,6 +73,7 @@ Every request starts with a `u32` request id, which the reply carries.
 | `0x03` | `REQ_GENOTYPES` | | frame `GENOTYPES`, or `ERROR` 3 without the genebank |
 | `0x04` | `REQ_STATS` | | frame `STATS` |
 | `0x05` | `REQ_GENOME` | `u32` size, label | frame `GENOME`, or `ERROR` 2 |
+| `0x06` | `SUB_SIZEPOP` | | `ACK`; then a `SIZEPOP` frame at every poll in which a population changed |
 | `0x10` | `CMD_PAUSE` | | `ACK` |
 | `0x11` | `CMD_RESUME` | | `ACK` |
 | `0x12` | `CMD_STEP` | `u64` instructions | `ACK` |
@@ -132,6 +133,13 @@ InstExe rest, `u32` parent size, parent label, `u32` largest population.
 | 108 | `u32` NumGenDG, GeneBnker |
 
 The averages are those of the last report the simulator printed.
+
+**`SIZEPOP` (kind 6)**, sent unasked (request id 0) to subscribed
+clients: `u32` n, then n pairs of `u32` size and `u32` population, for
+the size classes whose population changed since the last poll. These are
+the events the audio server (`-Dtieaudio=true`) sends one by one at every
+birth and death, gathered per poll; they need the genebank on. A client
+that counts its replies ignores frames with request id 0.
 
 **`GENOME` (kind 5).** `u32` size, label, `u32` n, then n opcodes, one
 byte each. The mnemonics come from `HELLO`, the same table `arg` decodes

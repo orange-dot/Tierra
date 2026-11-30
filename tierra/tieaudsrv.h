@@ -12,6 +12,8 @@ extern int32_t AudioPort; /* audio socket port */
 extern int32_t AudConnProcFreq; /* audio socket port */
 EXTERN int audlstnskt,audcnctskt;
 EXTERN int32_t LastAudConnProc;
+/* set by the SIGIO handler; life() accepts the client (Phase 8) */
+EXTERN volatile sig_atomic_t TieAudPending;
 
 extern void OpnTieAud (void);
 extern void SndTieAudDat (int32_t sizcls);

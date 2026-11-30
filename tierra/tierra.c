@@ -100,6 +100,16 @@ void life(void)
     {
         ObsTick();    /* observer.c: nothing unless --observe */
         MsTick();     /* multisoup.c: nothing unless --soup */
+#ifdef TIEAUDIO
+        /* a new audio client: signalled by SIGIO, or looked for every
+         * AudConnProcFreq seconds; never inside the instruction loop */
+        if (TieAudPending || (AudConnProcFreq &&
+            time(NULL) - LastAudConnProc >= AudConnProcFreq))
+        {   TieAudPending = 0;
+            AcceptClient();
+            LastAudConnProc = (int32_t)time(NULL);
+        }
+#endif /* TIEAUDIO */
         if (MsDone())
             break;
         if (KEYHIT())
@@ -254,13 +264,7 @@ void TimeSlice(int32_t size_slice)
 #endif /* EXECPROT */
         }  /* do each cpu of the cell */
 
-#ifdef TIEAUDIO
-    if(AudConnProcFreq)
-        if((tietime(NULL)-LastAudConnProc)>=AudConnProcFreq)
-        {   AcceptClient();
-            LastAudConnProc=tietime(NULL);
-        }
-#endif /* TIEAUDIO */
+    /* TIEAUDIO: audio clients are accepted in life(), between slices */
 
         ce->c.ib -= is.dib;
         is.ts -= is.dib;
@@ -796,9 +800,9 @@ static int16_t GetCurGene(void)
  * TieSigIO - SIGIO interrupt signal handler
  **********************************************************************/
 void TieSigIO(int sig)
-{
+{   (void)sig;
 #ifdef TIEAUDIO
-    AcceptClient();
+    TieAudPending = 1;    /* life() accepts: a handler touches nothing else */
 #endif /* TIEAUDIO */
 }
 #endif /* SIGBLOCK */
