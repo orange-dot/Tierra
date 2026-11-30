@@ -13,6 +13,9 @@
  * once the data is in, and quits (for tests; works under GDK_BACKEND=
  * broadway). The GUI only observes: everything it shows comes from
  * observer frames (docs/observer.md).
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
  */
 
 #include <adwaita.h>

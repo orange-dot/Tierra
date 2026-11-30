@@ -2,6 +2,9 @@
  *
  * Both draw a pixel buffer uploaded as a GdkTexture and scale it without
  * smoothing, so one slot or one size class stays one sharp block.
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
  */
 
 #include "views.h"

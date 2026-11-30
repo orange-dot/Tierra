@@ -24,6 +24,9 @@
  * received, so they read as fast as the simulator answers. Without -s or
  * -p, the only socket in $XDG_RUNTIME_DIR/tierra/ is used.
  * See docs/observer.md.
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
  */
 #include "observer_proto.h"
 

@@ -1,4 +1,8 @@
-/* model.c - observer frames, live or recorded, for tierra-gui (Phase 5) */
+/* model.c - observer frames, live or recorded, for tierra-gui (Phase 5)
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
+ */
 
 #include "model.h"
 #include "observer_proto.h"

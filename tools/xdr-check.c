@@ -19,6 +19,9 @@
  * Output is text: the status, position and bytes of every call, and the
  * memory of every decoded structure. So a difference in decoding shows up
  * even when encoding the decoded value gives the original bytes back.
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
  */
 
 #include <stdint.h>

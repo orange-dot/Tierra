@@ -3,6 +3,9 @@
  * The GUI never computes anything about the run itself: everything comes
  * from observer frames (docs/observer.md), either live from a simulator's
  * socket or from a recording made with tierra-observe --record.
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
  */
 #ifndef TG_MODEL_H
 #define TG_MODEL_H

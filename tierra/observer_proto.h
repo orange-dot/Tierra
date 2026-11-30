@@ -14,6 +14,9 @@
  *
  * Integers are little-endian, strings are counted (u16 length, then the
  * bytes, no terminator). Nothing is sent as a C structure.
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
  */
 #ifndef OBSERVER_PROTO_H
 #define OBSERVER_PROTO_H

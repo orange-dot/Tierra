@@ -1,4 +1,8 @@
-/* views.h - the drawn views of tierra-gui: soup map, population (Phase 5) */
+/* views.h - the drawn views of tierra-gui: soup map, population (Phase 5)
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
+ */
 #ifndef TG_VIEWS_H
 #define TG_VIEWS_H
 

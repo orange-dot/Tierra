@@ -6,6 +6,9 @@
  *
  *   cc -O2 -shared -fPIC -o build/fixtime.so tools/fixtime.c
  *   LD_PRELOAD=$PWD/build/fixtime.so tierra si
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
  */
 #include <sys/time.h>
 #include <time.h>

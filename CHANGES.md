@@ -1564,6 +1564,28 @@ It only observes. Use: `docs/gui.md`.
 - **Not done:** the phylogeny view (plan item 7, "later"), and a soup map
   for a finished run, which would need the soup from its checkpoint.
 
+## Documentation and release (Phase 6)
+
+- **README** rewritten for this branch: it says first that this is an
+  altered version of V6.02, gives the credits from `Tierra.doc`, a summary
+  of the license, links to the original source and the `v6.02-original`
+  branch, what the branch changes, and how to build and run it, the
+  observer and the GUI included. The upstream repository's build badge is
+  gone: it reported a build this branch no longer has.
+- **License notices.** Every source file of V6.02 keeps its notice as it
+  was. The new source files of the fork (`gui/`, `tierra/observer_proto.h`,
+  `tierra/tierra-observe.c`, `tests/test_admo.c`, `tools/fixtime.c`,
+  `tools/xdr-check.c`) now say that they are distributed under the terms
+  of the Tierra license in `tierra/license.h`, as the whole fork is; the
+  other new files include `license.h` already. They claim no copyright of
+  Ray's.
+- **The MS-DOS and Windows files that no build used are removed**, left
+  for this phase in Phase 2c: the Borland projects and makefiles
+  (`arg.mak`, `arg.prj`, `tierra.mak`, `tierra.prj`), the DOS scripts
+  (`clr*.bat`, `cclr*.bat`, whose Unix versions `clr*` and `cclr*` stay,
+  and `djgpp.bat`), and the Windows screen saver `TieScrnSvr.cpp`. They
+  remain on `v6.02-original`.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

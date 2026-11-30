@@ -1,5 +1,9 @@
 /* test_admo.c - ad(), mo() and the register arithmetic of tierra.h
- * (docs/semantics.md, section 2; Phase 3, steps 5 and 8). */
+ * (docs/semantics.md, section 2; Phase 3, steps 5 and 8).
+ *
+ * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+ * all of it, under the terms of the Tierra license in tierra/license.h.
+ */
 
 #include "tierra.h"
 
