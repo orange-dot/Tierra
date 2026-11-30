@@ -84,6 +84,34 @@ No UB was reported for `si0`, `si8` or any R2 case.
     give 23648.
 - **`mo(A, B)`** follows the same rule with `B` in place of `SoupSize`.
 
+## Implementation (Phase 3, step 5, 2026-11-30)
+
+- **Section 1.** The six sites are written out as ordered statements with
+  the reference results: `sp = (sp + 1) % STACK_SIZE` (twice),
+  `buf[i] = (buf[i] + 1) % n` (three times), and `B = B % 3` in `togbf`,
+  with a comment that keeps the no-op visible.
+- **Section 2.** `tierra.h` has `tadd32`, `tmul32`, `tneg32` and `tshl32`,
+  which compute in `uint32_t` and convert back. Two `static_assert`s
+  check that the conversion to `int32_t` is modulo 2^32.
+  - `ad()` and `mo()` negate with `tneg32`. Every argument of both is an
+    `int32_t` (checked at compile time over every call site), so the
+    macros keep their form.
+  - `add`, `mul`, `shl` and the `2 * sval` of `idiv` on division by zero
+    use them. `sub`, `inc` and `dec` are `add` with a decoded second
+    value.
+  - Every register read that adds `flaw()` (154 in `decode.c`, 16 in
+    `instruct.c`) and the address sums of `pmovid` and `pmovii` use
+    `tadd32`. `flaw()` touches no register, so the order of the two
+    operands does not matter.
+  - `mul` was not reported by UBSan in the reference cases; it wraps like
+    the rest, as the reference build's `imul` does.
+  - Not changed: soup addresses that are already in `[0, SoupSize)`
+    (template search, `*f += flaw()`), `shr` (an arithmetic shift is
+    implementation-defined, not undefined) and `int8_t` sums that cannot
+    overflow.
+- `tests/test_admo.c` (`meson test`) checks `ad`, `mo` and the four
+  helpers, including `ad(INT32_MIN) == 23648`.
+
 ## 3. Not covered here
 
 - **Uninitialized reads.** UBSan does not detect them. They are checked in

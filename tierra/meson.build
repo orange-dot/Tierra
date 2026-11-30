@@ -67,3 +67,11 @@ foreach name, p : programs
     link_with: xdr,
   )
 endforeach
+
+# Unit test of ad(), mo() and the register arithmetic (Phase 3, step 5).
+test('admo', executable('test_admo', '../tests/test_admo.c',
+  c_args: ['-DTIERRA', '-DFRONTEND=0'],
+  include_directories: inc,
+  implicit_include_directories: false,
+  build_by_default: false,
+))

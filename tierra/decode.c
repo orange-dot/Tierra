@@ -26,15 +26,15 @@ void dec1s(void)
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-        tval = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
+        tval = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.So)  /* using source toggle register */
-            tval = flaw() + ce->c.c->cf.So.i;
+            tval = tadd32(flaw(), ce->c.c->cf.So.i);
         else    /* using fixed source register provided by opcode.map */
-            tval = flaw() + ce->c.d->re[0];
+            tval = tadd32(flaw(), ce->c.d->re[0]);
     }
-    is.sval = ce->c.c->re[mo(tval, NUMREG)] + flaw();
+    is.sval = tadd32(ce->c.c->re[mo(tval, NUMREG)], flaw());
     switch (ce->c.d->mn[0])
     {   case 'g':  /* getregs() */
         {   is.sval = ce->c.d->re[0];  /* supply one of 3 direction modes */
@@ -45,7 +45,7 @@ void dec1s(void)
         case 'B':
         case 'C':
         case 'D':  /* regorder() */
-        {   is.sval = flaw() + ce->c.d->re[0];  /* supply new top register */
+        {   is.sval = tadd32(flaw(), ce->c.d->re[0]);  /* supply new top register */
             is.sval = mo(is.sval, NUMREG);
             break;
         }
@@ -77,22 +77,22 @@ void dec2s(void)
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-            tval0 = flaw() + ce->c.c->cf.De.i;
+            tval0 = tadd32(flaw(), ce->c.c->cf.De.i);
         else    /* using fixed destination registers provided by opcode.map */
-            tval0 = flaw() + ce->c.d->re[0];
+            tval0 = tadd32(flaw(), ce->c.d->re[0]);
         if (ce->c.d->idf.So)  /* using source toggle registers */
-            tval1 = flaw() + ce->c.c->cf.So.i;
+            tval1 = tadd32(flaw(), ce->c.c->cf.So.i);
         else    /* using fixed source registers provided by opcode.map */
-            tval1 = flaw() + ce->c.d->re[1];
+            tval1 = tadd32(flaw(), ce->c.d->re[1]);
     }
-    is.sval = ce->c.c->re[mo(tval0, NUMREG)] + flaw();
-    is.sval2 = ce->c.c->re[mo(tval1, NUMREG)] + flaw();
+    is.sval = tadd32(ce->c.c->re[mo(tval0, NUMREG)], flaw());
+    is.sval2 = tadd32(ce->c.c->re[mo(tval1, NUMREG)], flaw());
     switch (ce->c.d->mn[2])
     {   case 'z':  /* ifz() */
         {   is.sval = (is.sval == 0);
@@ -120,17 +120,17 @@ void dec2s(void)
             break;
         }
         case 'E':  /* ifE() */
-        {   is.sval = ce->c.c->fl.E + flaw();
+        {   is.sval = tadd32(ce->c.c->fl.E, flaw());
             is.sval2 = 2;
             break;
         }
         case 'S':  /* ifS() */
-        {   is.sval = ce->c.c->fl.S + flaw();
+        {   is.sval = tadd32(ce->c.c->fl.S, flaw());
             is.sval2 = 2;
             break;
         }
         case 'Z':  /* ifZ() */
-        {   is.sval = ce->c.c->fl.Z + flaw();
+        {   is.sval = tadd32(ce->c.c->fl.Z, flaw());
             is.sval2 = 2;
             break;
         }
@@ -167,24 +167,24 @@ void dec3s(void) /* decode three source values */
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-        tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+        tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.So)  /* using source toggle registers */
-        {   tval0 = flaw() + ce->c.c->cf.So.i;
+        {   tval0 = tadd32(flaw(), ce->c.c->cf.So.i);
             tval1 = (ce->c.c->cf.So.t + 1) % IDregs.So.n;
-            tval1 = flaw() + IDregs.So.r[tval1];
+            tval1 = tadd32(flaw(), IDregs.So.r[tval1]);
             tval2 = (ce->c.c->cf.So.t + 2) % IDregs.So.n;
-            tval2 = flaw() + IDregs.So.r[tval2];
+            tval2 = tadd32(flaw(), IDregs.So.r[tval2]);
         }
         else
             /* using fixed source registers provided by opcode.map */
-        {   tval0 = flaw() + ce->c.d->re[0];
-            tval1 = flaw() + ce->c.d->re[1];
-            tval2 = flaw() + ce->c.d->re[2];
+        {   tval0 = tadd32(flaw(), ce->c.d->re[0]);
+            tval1 = tadd32(flaw(), ce->c.d->re[1]);
+            tval2 = tadd32(flaw(), ce->c.d->re[2]);
         }
     }
     is.sval = ce->c.c->re[mo(tval0, NUMREG)];
@@ -210,28 +210,28 @@ void dec4s(void) /* decode four source values */
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-        tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
-        tval3 = ce->c.c->re[NUMREG + ce->c.d->re[3]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+        tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
+        tval3 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[3]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.So)  /* using source toggle registers */
-        {   tval0 = flaw() + ce->c.c->cf.So.i;
+        {   tval0 = tadd32(flaw(), ce->c.c->cf.So.i);
             tval1 = (ce->c.c->cf.So.t + 1) % IDregs.So.n;
-            tval1 = flaw() + IDregs.So.r[tval1];
+            tval1 = tadd32(flaw(), IDregs.So.r[tval1]);
             tval2 = (ce->c.c->cf.So.t + 2) % IDregs.So.n;
-            tval2 = flaw() + IDregs.So.r[tval2];
+            tval2 = tadd32(flaw(), IDregs.So.r[tval2]);
             tval3 = (ce->c.c->cf.So.t + 3) % IDregs.So.n;
-            tval2 = flaw() + IDregs.So.r[tval3];
+            tval2 = tadd32(flaw(), IDregs.So.r[tval3]);
         }
         else
             /* using fixed source registers provided by opcode.map */
-        {   tval0 = flaw() + ce->c.d->re[0];
-            tval1 = flaw() + ce->c.d->re[1];
-            tval2 = flaw() + ce->c.d->re[2];
-            tval3 = flaw() + ce->c.d->re[3];
+        {   tval0 = tadd32(flaw(), ce->c.d->re[0]);
+            tval1 = tadd32(flaw(), ce->c.d->re[1]);
+            tval2 = tadd32(flaw(), ce->c.d->re[2]);
+            tval3 = tadd32(flaw(), ce->c.d->re[3]);
         }
     }
     is.sval = ce->c.c->re[mo(tval0, NUMREG)];
@@ -265,13 +265,13 @@ void dec1d(void)
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-        tval = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
+        tval = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-            tval = flaw() + ce->c.c->cf.De.i;
+            tval = tadd32(flaw(), ce->c.c->cf.De.i);
         else    /* using fixed destination registers provided by opcode.map */
-            tval = flaw() + ce->c.d->re[0];
+            tval = tadd32(flaw(), ce->c.d->re[0]);
     }
     is.dreg = &(ce->c.c->re[mo(tval, NUMREG)]);
     switch (ce->c.d->mn[0])
@@ -306,23 +306,23 @@ void dec1d1s(void)
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-            tval0 = flaw() + ce->c.c->cf.De.i;
+            tval0 = tadd32(flaw(), ce->c.c->cf.De.i);
         else    /* using fixed destination registers provided by opcode.map */
-            tval0 = flaw() + ce->c.d->re[0];
+            tval0 = tadd32(flaw(), ce->c.d->re[0]);
         if (ce->c.d->idf.So)  /* using source toggle registers */
-            tval1 = flaw() + ce->c.c->cf.So.i;
+            tval1 = tadd32(flaw(), ce->c.c->cf.So.i);
         else    /* using fixed source registers provided by opcode.map */
-            tval1 = flaw() + ce->c.d->re[1];
+            tval1 = tadd32(flaw(), ce->c.d->re[1]);
     }           /* destination register # */
     is.dval = mo(tval0, NUMREG);        /* only used for split() */
     is.dreg = &(ce->c.c->re[is.dval]);  /* careful, dval used by put() */
-    is.sval = ce->c.c->re[mo(tval1, NUMREG)] + flaw();
+    is.sval = tadd32(ce->c.c->re[mo(tval1, NUMREG)], flaw());
     switch (ce->c.d->mn[0])
     {   case 'i':  /* inc() */
         {   is.sval2 = 1;
@@ -396,35 +396,35 @@ void dec1d2s(void) /* decode one destination register, two source values */
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-        tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+        tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-        {   tval0 = flaw() + ce->c.c->cf.De.i;
+        {   tval0 = tadd32(flaw(), ce->c.c->cf.De.i);
             if (ce->c.d->mn[3] == '2')  /* 1 dest reg, 1 source reg */
-                tval1 = flaw() + ce->c.c->cf.De.i;
+                tval1 = tadd32(flaw(), ce->c.c->cf.De.i);
         }
         else
             /* using fixed destination registers provided by opcode.map */
-        {   tval0 = flaw() + ce->c.d->re[0];
-            tval1 = flaw() + ce->c.d->re[1];
+        {   tval0 = tadd32(flaw(), ce->c.d->re[0]);
+            tval1 = tadd32(flaw(), ce->c.d->re[1]);
         }
         if (ce->c.d->idf.So)  /* using source toggle registers */
         {   if (ce->c.d->mn[3] != '2')  /* 1 dest reg, 2 source regs */
-            {   tval1 = flaw() + ce->c.c->cf.So.i;
+            {   tval1 = tadd32(flaw(), ce->c.c->cf.So.i);
                 tval2 = (ce->c.c->cf.So.t + 1) % IDregs.So.n;
-                tval2 = flaw() + IDregs.So.r[tval2];
+                tval2 = tadd32(flaw(), IDregs.So.r[tval2]);
             }
-            tval2 = flaw() + ce->c.c->cf.So.i;
+            tval2 = tadd32(flaw(), ce->c.c->cf.So.i);
         }
         else    /* using fixed source registers provided by opcode.map */
-            tval2 = flaw() + ce->c.d->re[2];
+            tval2 = tadd32(flaw(), ce->c.d->re[2]);
     }
     is.dreg = &(ce->c.c->re[mo(tval0, NUMREG)]);
-    is.sval = ce->c.c->re[mo(tval1, NUMREG)] + flaw();
+    is.sval = tadd32(ce->c.c->re[mo(tval1, NUMREG)], flaw());
     is.sval2 = ce->c.c->re[mo(tval2, NUMREG)];
     switch (ce->c.d->mn[0])
     {   case 's':  /* sub() */
@@ -446,31 +446,31 @@ void dec2d2s(void)
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-        tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
-        tval3 = ce->c.c->re[NUMREG + ce->c.d->re[3]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+        tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
+        tval3 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[3]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-        {   tval0 = flaw() + ce->c.c->cf.De.i;
+        {   tval0 = tadd32(flaw(), ce->c.c->cf.De.i);
             tval1 = (ce->c.c->cf.De.t + 1) % IDregs.De.n;
-            tval1 = flaw() + IDregs.So.r[tval1];
+            tval1 = tadd32(flaw(), IDregs.So.r[tval1]);
         }
         else    /* using fixed destination registers provided by opcode.map */
-        {   tval0 = flaw() + ce->c.d->re[0];
-            tval1 = flaw() + ce->c.d->re[3];
+        {   tval0 = tadd32(flaw(), ce->c.d->re[0]);
+            tval1 = tadd32(flaw(), ce->c.d->re[3]);
         }
         if (ce->c.d->idf.So)  /* using source toggle registers */
-        {   tval2 = flaw() + ce->c.c->cf.So.i;
+        {   tval2 = tadd32(flaw(), ce->c.c->cf.So.i);
             tval3 = (ce->c.c->cf.So.t + 1) % IDregs.So.n;
-            tval3 = flaw() + IDregs.So.r[tval3];
+            tval3 = tadd32(flaw(), IDregs.So.r[tval3]);
         }
         else
             /* using fixed source registers provided by opcode.map */
-        {   tval2 = flaw() + ce->c.d->re[2];
-            tval3 = flaw() + ce->c.d->re[3];
+        {   tval2 = tadd32(flaw(), ce->c.d->re[2]);
+            tval3 = tadd32(flaw(), ce->c.d->re[3]);
         }
     }
     is.dreg = &(ce->c.c->re[mo(tval0, NUMREG)]);
@@ -495,35 +495,35 @@ void dec3d2s(void) /* decode 3 destination registers, 2 source values */
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-        tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
-        tval3 = ce->c.c->re[NUMREG + ce->c.d->re[3]] + flaw();
-        tval4 = ce->c.c->re[NUMREG + ce->c.d->re[4]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+        tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
+        tval3 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[3]], flaw());
+        tval4 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[4]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-        {   tval0 = flaw() + ce->c.c->cf.De.i;
+        {   tval0 = tadd32(flaw(), ce->c.c->cf.De.i);
             tval1 = (ce->c.c->cf.De.t + 1) % IDregs.De.n;
-            tval1 = flaw() + IDregs.So.r[tval1];
+            tval1 = tadd32(flaw(), IDregs.So.r[tval1]);
             tval2 = (ce->c.c->cf.De.t + 2) % IDregs.De.n;
-            tval2 = flaw() + IDregs.So.r[tval2];
+            tval2 = tadd32(flaw(), IDregs.So.r[tval2]);
         }
         else    /* using fixed destination registers provided by opcode.map */
-        {   tval0 = flaw() + ce->c.d->re[0];
-            tval1 = flaw() + ce->c.d->re[1];
-            tval2 = flaw() + ce->c.d->re[2];
+        {   tval0 = tadd32(flaw(), ce->c.d->re[0]);
+            tval1 = tadd32(flaw(), ce->c.d->re[1]);
+            tval2 = tadd32(flaw(), ce->c.d->re[2]);
         }
         if (ce->c.d->idf.So)  /* using source toggle registers */
-        {   tval3 = flaw() + ce->c.c->cf.So.i;
+        {   tval3 = tadd32(flaw(), ce->c.c->cf.So.i);
             tval4 = (ce->c.c->cf.So.t + 1) % IDregs.So.n;
-            tval4 = flaw() + IDregs.So.r[tval4];
+            tval4 = tadd32(flaw(), IDregs.So.r[tval4]);
         }
         else
             /* using fixed source registers provided by opcode.map */
-        {   tval3 = flaw() + ce->c.d->re[3];
-            tval4 = flaw() + ce->c.d->re[4];
+        {   tval3 = tadd32(flaw(), ce->c.d->re[3]);
+            tval4 = tadd32(flaw(), ce->c.d->re[4]);
         }
     }
     is.dreg = &(ce->c.c->re[mo(tval0, NUMREG)]);
@@ -550,29 +550,29 @@ void dec1d3s(void)
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-        tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
-        tval3 = ce->c.c->re[NUMREG + ce->c.d->re[3]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+        tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
+        tval3 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[3]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-            tval0 = flaw() + ce->c.c->cf.De.i;
+            tval0 = tadd32(flaw(), ce->c.c->cf.De.i);
         else    /* using fixed destination registers provided by opcode.map */
-            tval0 = flaw() + ce->c.d->re[0];
+            tval0 = tadd32(flaw(), ce->c.d->re[0]);
         if (ce->c.d->idf.So)  /* using source toggle registers */
-        {   tval1 = flaw() + ce->c.c->cf.So.i;
+        {   tval1 = tadd32(flaw(), ce->c.c->cf.So.i);
             tval2 = (ce->c.c->cf.So.t + 1) % IDregs.So.n;
-            tval2 = flaw() + IDregs.So.r[tval2];
+            tval2 = tadd32(flaw(), IDregs.So.r[tval2]);
             tval3 = (ce->c.c->cf.So.t + 2) % IDregs.So.n;
-            tval3 = flaw() + IDregs.So.r[tval3];
+            tval3 = tadd32(flaw(), IDregs.So.r[tval3]);
         }
         else
             /* using fixed source registers provided by opcode.map */
-        {   tval1 = flaw() + ce->c.d->re[1];
-            tval2 = flaw() + ce->c.d->re[2];
-            tval3 = flaw() + ce->c.d->re[3];
+        {   tval1 = tadd32(flaw(), ce->c.d->re[1]);
+            tval2 = tadd32(flaw(), ce->c.d->re[2]);
+            tval3 = tadd32(flaw(), ce->c.d->re[3]);
         }
     }
     is.dreg = &(ce->c.c->re[mo(tval0, NUMREG)]);
@@ -638,13 +638,13 @@ void pputicc(void)
     }
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-        tval = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
+        tval = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.So)  /* using source toggle registers */
-            tval = flaw() + ce->c.c->cf.So.i;
+            tval = tadd32(flaw(), ce->c.c->cf.So.i);
         else    /* using fixed source registers provided by opcode.map */
-            tval = flaw() + ce->c.d->re[0];
+            tval = tadd32(flaw(), ce->c.d->re[0]);
     }
     is.sval = ce->c.c->re[mo(tval, NUMREG)];
     if (s)
@@ -664,13 +664,13 @@ void pputicc(void)
     {
 #ifdef SHADOW
         if (ce->c.d->idf.H)
-            tval = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
+            tval = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
         else
 #endif /* SHADOW */
         {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-                tval = flaw() + ce->c.c->cf.De.i;
+                tval = tadd32(flaw(), ce->c.c->cf.De.i);
             else  /* fixed destination registers provided by opcode.map */
-                tval = flaw() + ce->c.d->re[1];
+                tval = tadd32(flaw(), ce->c.d->re[1]);
         }
         tval = ce->c.c->re[mo(tval, NUMREG)];
         tval = ad(tval);
@@ -694,33 +694,33 @@ void pmovid(void) /* soup [R0] = R1 */
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-        tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+        tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-            tval0 = flaw() + ce->c.c->cf.De.i;
+            tval0 = tadd32(flaw(), ce->c.c->cf.De.i);
         else    /* using fixed destination registers provided by opcode.map */
-            tval0 = flaw() + ce->c.d->re[0];
+            tval0 = tadd32(flaw(), ce->c.d->re[0]);
         if (ce->c.d->idf.So)  /* using source toggle registers */
-            tval1 = flaw() + ce->c.c->cf.So.i;
+            tval1 = tadd32(flaw(), ce->c.c->cf.So.i);
         else    /* using fixed source registers provided by opcode.map */
-            tval1 = flaw() + ce->c.d->re[1];
+            tval1 = tadd32(flaw(), ce->c.d->re[1]);
         if (ce->c.d->idf.Se)  /* using segment toggle registers */
-            tval2 = flaw() + ce->c.c->cf.Se.i;
+            tval2 = tadd32(flaw(), ce->c.c->cf.Se.i);
         else
-            tval2 = flaw() + ce->c.d->re[2];
+            tval2 = tadd32(flaw(), ce->c.d->re[2]);
     }
-    tval0 = ce->c.c->re[mo(tval0, NUMREG)] + flaw();
+    tval0 = tadd32(ce->c.c->re[mo(tval0, NUMREG)], flaw());
     if (ce->c.d->idf.C || (ce->c.d->idf.Se))
-    {   tval2 = ce->c.c->re[mo(tval2, NUMREG)] + flaw();
-        is.dval = ad(tval0 + tval2);
+    {   tval2 = tadd32(ce->c.c->re[mo(tval2, NUMREG)], flaw());
+        is.dval = ad(tadd32(tval0, tval2));
     }
     else
         is.dval = ad(tval0);
-    is.sval = ce->c.c->re[mo(tval1, NUMREG)] + flaw();
+    is.sval = tadd32(ce->c.c->re[mo(tval1, NUMREG)], flaw());
     is.dins = &soup[is.dval];
     is.sval2 = *(is.dins);
 }
@@ -738,30 +738,30 @@ void pmovdi(void) /* R0 = soup [R1] */
     is.iip = 1;
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-        tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+        tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-            tval0 = flaw() + ce->c.c->cf.De.i;
+            tval0 = tadd32(flaw(), ce->c.c->cf.De.i);
         else    /* using fixed destination registers provided by opcode.map */
-            tval0 = flaw() + ce->c.d->re[0];
+            tval0 = tadd32(flaw(), ce->c.d->re[0]);
         if (ce->c.d->idf.So)  /* using source toggle registers */
-            tval1 = flaw() + ce->c.c->cf.So.i;
+            tval1 = tadd32(flaw(), ce->c.c->cf.So.i);
         else    /* using fixed source registers provided by opcode.map */
-            tval1 = flaw() + ce->c.d->re[1];
+            tval1 = tadd32(flaw(), ce->c.d->re[1]);
         if (ce->c.d->idf.Se)  /* using segment toggle registers */
-            tval2 = flaw() + ce->c.c->cf.Se.i;
+            tval2 = tadd32(flaw(), ce->c.c->cf.Se.i);
         else
-            tval2 = flaw() + ce->c.d->re[2];
+            tval2 = tadd32(flaw(), ce->c.d->re[2]);
     }
     is.dreg = &(ce->c.c->re[mo(tval0, NUMREG)]);
-    tval1 = ce->c.c->re[mo(tval1, NUMREG)] + flaw();
+    tval1 = tadd32(ce->c.c->re[mo(tval1, NUMREG)], flaw());
     if (ce->c.d->idf.C || ce->c.d->idf.Se)
-    {   tval2 = ce->c.c->re[mo(tval2, NUMREG)] + flaw();
-        is.sval = ad(tval1 + tval2);
+    {   tval2 = tadd32(ce->c.c->re[mo(tval2, NUMREG)], flaw());
+        is.sval = ad(tadd32(tval1, tval2));
     }
     else
         is.sval = ad(tval1);
@@ -781,31 +781,31 @@ void pmovii(void)
 
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-    {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-        tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-        tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
+    {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+        tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+        tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
     }
     else
 #endif /* SHADOW */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-            tval0 = flaw() + ce->c.c->cf.De.i;
+            tval0 = tadd32(flaw(), ce->c.c->cf.De.i);
         else    /* using fixed destination registers provided by opcode.map */
-            tval0 = flaw() + ce->c.d->re[0];
+            tval0 = tadd32(flaw(), ce->c.d->re[0]);
         if (ce->c.d->idf.So)  /* using source toggle registers */
-            tval1 = flaw() + ce->c.c->cf.So.i;
+            tval1 = tadd32(flaw(), ce->c.c->cf.So.i);
         else    /* using fixed source registers provided by opcode.map */
-            tval1 = flaw() + ce->c.d->re[1];
+            tval1 = tadd32(flaw(), ce->c.d->re[1]);
         if (ce->c.d->idf.Se)  /* using segment toggle registers */
-            tval2 = flaw() + ce->c.c->cf.Se.i;
+            tval2 = tadd32(flaw(), ce->c.c->cf.Se.i);
         else
-            tval2 = flaw() + ce->c.d->re[2];
+            tval2 = tadd32(flaw(), ce->c.d->re[2]);
     }
-    tval0 = ce->c.c->re[mo(tval0, NUMREG)] + flaw();
-    tval1 = ce->c.c->re[mo(tval1, NUMREG)] + flaw();
+    tval0 = tadd32(ce->c.c->re[mo(tval0, NUMREG)], flaw());
+    tval1 = tadd32(ce->c.c->re[mo(tval1, NUMREG)], flaw());
     if (ce->c.d->idf.C || ce->c.d->idf.Se)
-    {   tval2 = ce->c.c->re[mo(tval2, NUMREG)] + flaw();
-        is.dval = ad(tval0 + tval2);
-        is.sval = ad(tval1 + tval2);
+    {   tval2 = tadd32(ce->c.c->re[mo(tval2, NUMREG)], flaw());
+        is.dval = ad(tadd32(tval0, tval2));
+        is.sval = ad(tadd32(tval1, tval2));
     }
     else
     {   is.dval = ad(tval0);
@@ -924,31 +924,31 @@ void decadr(void)
 #ifdef SHADOW
     if (ce->c.d->idf.H)
     {   if (s)
-        {   tval0 = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
-            tval1 = ce->c.c->re[NUMREG + ce->c.d->re[1]] + flaw();
-            tval2 = ce->c.c->re[NUMREG + ce->c.d->re[2]] + flaw();
+        {   tval0 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
+            tval1 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[1]], flaw());
+            tval2 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[2]], flaw());
         }
-        tval3 = ce->c.c->re[NUMREG + ce->c.d->re[3]] + flaw();
+        tval3 = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[3]], flaw());
     }
     else
 #endif /* SHADOW */
 /* PROBLEM: this require that 4 destination toggle register be specified */
     {   if (ce->c.d->idf.De)  /* using destination toggle registers */
-        {   tval0 = flaw() + ce->c.c->cf.So.i;
+        {   tval0 = tadd32(flaw(), ce->c.c->cf.So.i);
             tval1 = (ce->c.c->cf.So.t + 1) % IDregs.So.n;
-            tval1 = flaw() + IDregs.So.r[tval1];
+            tval1 = tadd32(flaw(), IDregs.So.r[tval1]);
             tval2 = (ce->c.c->cf.So.t + 2) % IDregs.So.n;
-            tval2 = flaw() + IDregs.So.r[tval2];
+            tval2 = tadd32(flaw(), IDregs.So.r[tval2]);
             tval3 = (ce->c.c->cf.So.t + 3) % IDregs.So.n;
-            tval3 = flaw() + IDregs.So.r[tval3];
+            tval3 = tadd32(flaw(), IDregs.So.r[tval3]);
         }
         else
         {   if (s)
-            {   tval0 = flaw() + ce->c.d->re[0];
-                tval1 = flaw() + ce->c.d->re[1];
-                tval2 = flaw() + ce->c.d->re[2];
+            {   tval0 = tadd32(flaw(), ce->c.d->re[0]);
+                tval1 = tadd32(flaw(), ce->c.d->re[1]);
+                tval2 = tadd32(flaw(), ce->c.d->re[2]);
             }
-            tval3 = flaw() + ce->c.d->re[3];
+            tval3 = tadd32(flaw(), ce->c.d->re[3]);
         }
     }
     if (s)
@@ -1033,11 +1033,11 @@ void decjmp(void) /* template jump: jmpo(), jmpb(), jmpf() */
     }
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-        tval = ce->c.c->re[NUMREG + ce->c.d->re[0]] + flaw();
+        tval = tadd32(ce->c.c->re[NUMREG + ce->c.d->re[0]], flaw());
     else
 #endif /* SHADOW */
-        tval = flaw() + ce->c.d->re[0];
-    tval = ce->c.c->re[mo(tval, NUMREG)] + flaw();
+        tval = tadd32(flaw(), ce->c.d->re[0]);
+    tval = tadd32(ce->c.c->re[mo(tval, NUMREG)], flaw());
     is.sval = ad(tval);  /* target for IP if s == 0 */
     is.dreg = &(ce->c.c->ip);  /* destination register for address */
     is.dreg2 = &BitBucket;  /* destination register for template size */

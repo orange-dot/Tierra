@@ -918,6 +918,35 @@ gives the recorded V6.02 results until the checkpoint step.
     sections of all 49 objects are identical to step 2; 23 warnings.
     `tools/xdr-check` passes.
     - **Gate.** `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
+- **Step 5, undefined behaviour.** The semantics of `docs/semantics.md`
+  are now written out in the code (its "Implementation" section lists the
+  details). This changes code in `decode.c`, `instruct.c` and `tierra.h`,
+  and not the behaviour.
+  - **Unsequenced modifications.** The six `-Wsequence-point` sites
+    (`push`, `stup`, `ReadPGbfVal`, `WritePGbfVal` twice, `togbf`) are
+    ordered statements with the reference results. `togbf` stays a no-op
+    for B = 0, 1, 2, with a comment.
+  - **Register arithmetic wraps modulo 2^32.** `tadd32`, `tmul32`,
+    `tneg32` and `tshl32` in `tierra.h` compute in `uint32_t`;
+    `static_assert` checks that the conversion back is modulo 2^32.
+    `add`, `mul`, `shl`, the division-by-zero result of `idiv`, every
+    register value plus `flaw()` (170 sites), the address sums of `pmovid`
+    and `pmovii`, and the negation in `ad()` and `mo()` use them.
+  - **`tests/test_admo.c`** (new, `meson test`): `ad`, `mo` and the four
+    helpers, with `ad(INT32_MIN) == 23648` for a 60,000-slot soup.
+  - **Checks.**
+    - **Code.** Only `tierra` changes: 73 functions, the helpers
+      included. The analysis tools and `arg` are identical
+      (`tools/func-hash`).
+    - **Warnings.** The six `-Wsequence-point` warnings are gone: 17
+      left.
+    - **Gate.** `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
+    - **UBSan.** A build with `-fsanitize=undefined
+      -fno-sanitize=alignment -fno-sanitize-recover=undefined` runs R0-a
+      and R1 `si1`, `si2` and `si3` (the cases that reach the sites of
+      `docs/semantics.md`) through `tools/compare-ref`: `IDENTICAL` in all
+      four, so no report and no change. `test_admo` passes in that build
+      too.
 
 ## Data
 

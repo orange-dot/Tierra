@@ -164,9 +164,34 @@ extern int nice __P((int __val));
 #define I32UONE (uint32_t) 1
 #endif /* I32UONE */
 
+/* Register arithmetic wraps modulo 2^32 (docs/semantics.md, section 2),
+ * as V6.02's reference build does. The operations are done in uint32_t.
+ * Converting the result back to int32_t is implementation-defined in C23;
+ * GCC and Clang define it as modulo 2^32, which these asserts check. */
+static_assert((int32_t)UINT32_C(0x80000000) == INT32_MIN,
+    "conversion to int32_t must be modulo 2^32");
+static_assert((int32_t)UINT32_C(0xffffffff) == -1,
+    "conversion to int32_t must be modulo 2^32");
+static inline int32_t tadd32(int32_t a, int32_t b)
+{   return (int32_t)((uint32_t)a + (uint32_t)b);
+}
+static inline int32_t tmul32(int32_t a, int32_t b)
+{   return (int32_t)((uint32_t)a * (uint32_t)b);
+}
+static inline int32_t tneg32(int32_t a)    /* tneg32(INT32_MIN) == INT32_MIN */
+{   return (int32_t)(0u - (uint32_t)a);
+}
+static inline int32_t tshl32(int32_t a, int32_t n)    /* 0 <= n < 32 */
+{   return (int32_t)((uint32_t)a << n);
+}
+
 #define IsBit(seed, bit) ((((uint32_t) seed) & (I32UONE << ((uint32_t) bit))) ? 1 : 0)
+/* ad(A) maps an address into [0, SoupSize). For A < 0 it negates with
+ * tneg32, so ad(INT32_MIN) is (SoupSize - (INT32_MIN % SoupSize)) %
+ * SoupSize, as in V6.02: 23648 for a 60,000-slot soup, not the
+ * mathematical 36352 (docs/semantics.md, section 2). */
 #define ad(A) ((A) >=0 ? ((A)%SoupSize) \
-               : ((SoupSize-(-(A)%SoupSize))%SoupSize))
+               : ((SoupSize-(tneg32(A)%SoupSize))%SoupSize))
 #define TNULL(pData) (((uint32_t)((unsigned long)(pData)))<((uint32_t)5))
 
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
@@ -200,7 +225,8 @@ extern int nice __P((int __val));
 /* returns random 8 bit unsigned integer */
 #define tucrand() ((uint8_t)(tdrand()*(((double)I8U_MAX)+1.0)))
 
-#define mo(A,B) ((A) >=0 ? ((A)%(B)) : (((B)-(-(A)%(B)))%(B)))
+/* mo(A, B): ad with B in place of SoupSize. */
+#define mo(A,B) ((A) >=0 ? ((A)%(B)) : (((B)-(tneg32(A)%(B)))%(B)))
 
 #endif /* defined(TIERRA)||defined(PROBE)||defined(ARGTIE) */
 

@@ -20,7 +20,7 @@ void DoRPNd(void)
 
     if (ce->c.d->idf.P)
         for (i = 1; i < NUMREG - 1; i++)
-            ce->c.c->re[i] = ce->c.c->re[i + 1] + flaw();
+            ce->c.c->re[i] = tadd32(ce->c.c->re[i + 1], flaw());
 }
 
 /*
@@ -31,7 +31,7 @@ void DoRPNu(void)
 
     if (ce->c.d->idf.P)
         for (i = NUMREG - 1; i > 0; i--)
-            ce->c.c->re[i] = ce->c.c->re[i - 1] + flaw();
+            ce->c.c->re[i] = tadd32(ce->c.c->re[i - 1], flaw());
 }
 
 /*
@@ -140,9 +140,9 @@ void rollu(void)
 {   int32_t tvar;
     int32_t i;
 
-    tvar = ce->c.c->re[i = NUMREG - 1] + flaw();
+    tvar = tadd32(ce->c.c->re[i = NUMREG - 1], flaw());
     for (; i > 0; i--)
-        ce->c.c->re[i] = ce->c.c->re[i - 1] + flaw();
+        ce->c.c->re[i] = tadd32(ce->c.c->re[i - 1], flaw());
     ce->c.c->re[0] = tvar;
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
@@ -154,9 +154,9 @@ void rolld(void)
 {   int32_t tvar;
     int32_t i;
 
-    tvar = ce->c.c->re[0] + flaw();
+    tvar = tadd32(ce->c.c->re[0], flaw());
     for (i = 0; i < NUMREG - 1; i++)
-        ce->c.c->re[i] = ce->c.c->re[i + 1] + flaw();
+        ce->c.c->re[i] = tadd32(ce->c.c->re[i + 1], flaw());
     ce->c.c->re[NUMREG - 1] = tvar;
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
@@ -169,8 +169,8 @@ void enter(void)
     int32_t i;
 
     for (i = NUMREG - 1; i > 0; i--)
-        ce->c.c->re[i] = ce->c.c->re[i - 1] + flaw();
-    ce->c.c->re[0] += flaw();
+        ce->c.c->re[i] = tadd32(ce->c.c->re[i - 1], flaw());
+    ce->c.c->re[0] = tadd32(ce->c.c->re[0], flaw());
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
@@ -193,7 +193,7 @@ void exch(void)
  * is.dran = range within which to contain destination register
  */
 void not(void) /* flip all bits of destination register */
-{   *(is.dreg) = ~(*(is.dreg)) + flaw();
+{   *(is.dreg) = tadd32(~(*(is.dreg)), flaw());
     DoMods();
     DoFlags();
 }
@@ -622,7 +622,7 @@ int8_t ReadPGbfVal(PGbf *putgetbuf, int32_t *value)
     if(pgbf_buf[ri]==pgbf_buf[wi])
         return 0;
     (*value)=pgbf_buf[pgbf_buf[ri]];
-    pgbf_buf[ri]=(++(pgbf_buf[ri]))%pgbf_siz;
+    pgbf_buf[ri]=(pgbf_buf[ri]+1)%pgbf_siz;
     return 1;
 }
 
@@ -634,8 +634,8 @@ void WritePGbfVal(PGbf *putgetbuf, int32_t maxpgbufsize)
     ri=pgbf_siz;
     wi=ri+1;
     if((pgbf_siz>1)&&(pgbf_buf[wi]==pgbf_buf[ri]))
-        (pgbf_buf)[ri]=(++(pgbf_buf[ri]))%maxpgbufsize;
-    pgbf_buf[wi]=(++(pgbf_buf[wi]))%maxpgbufsize;
+        (pgbf_buf)[ri]=(pgbf_buf[ri]+1)%maxpgbufsize;
+    pgbf_buf[wi]=(pgbf_buf[wi]+1)%maxpgbufsize;
 }
 
 /*
@@ -736,7 +736,10 @@ void clrrf(void)
 }
 
 void togbf(void) /* toggle bits flag */
-{   ce->c.c->fl.B = (ce->c.c->fl.B)++ % 3;
+{   /* V6.02: B = (B)++ % 3, which is unsequenced. Its reference build
+     * stored B + 1, then overwrote it with the old B % 3, so B does not
+     * change for 0, 1 and 2 (docs/semantics.md, section 1). */
+    ce->c.c->fl.B = ce->c.c->fl.B % 3;
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
@@ -790,7 +793,7 @@ void ttime(void)
  *
  */
 void shl(void)
-{   *(is.dreg) <<= (Reg) (1 + flaw());
+{   *(is.dreg) = tshl32(*(is.dreg), (Reg) (1 + flaw()));
     DoMods();
     DoFlags();
 }
@@ -1181,7 +1184,7 @@ void join(void)
  *
  */
 void add(void)
-{   *(is.dreg) = is.sval + is.sval2;
+{   *(is.dreg) = tadd32(is.sval, is.sval2);
     DoMods();
     DoFlags();
     DoRPNd();
@@ -1198,7 +1201,7 @@ void add(void)
  * is.dran  = range within which to contain destination register
  */
 void mul(void)
-{   *(is.dreg) = is.sval * is.sval2;
+{   *(is.dreg) = tmul32(is.sval, is.sval2);
     DoMods();
     DoFlags();
     DoRPNd();
@@ -1221,7 +1224,7 @@ void idiv(void)
 
     if (!is.sval2)
     {   ce->c.c->fl.E = 1;
-        *(is.dreg) = 2 * is.sval;
+        *(is.dreg) = tmul32(2, is.sval);
         return;
     }
     (*(is.dreg))=(((is.sval)==a)&&((is.sval2)==b))?
@@ -1311,8 +1314,8 @@ void offset(void)
  * is.sval = value to be pushed onto the stack
  */
 void push(void)
-{   ce->c.c->sp = ++ce->c.c->sp % STACK_SIZE;
-    ce->c.c->st[ce->c.c->sp] = is.sval + flaw();
+{   ce->c.c->sp = (ce->c.c->sp + 1) % STACK_SIZE;
+    ce->c.c->st[ce->c.c->sp] = tadd32(is.sval, flaw());
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
@@ -1325,7 +1328,7 @@ void pop(void)
 {   int32_t adr1;
 
     DoRPNu();
-    adr1=ce->c.c->st[ce->c.c->sp]+flaw();
+    adr1 = tadd32(ce->c.c->st[ce->c.c->sp], flaw());
 
     if((is.dreg)==(&(ce->c.c->ip)))
     {   *(is.dreg)=ad(adr1);
@@ -1349,7 +1352,7 @@ void pop(void)
  * Returns: void
  */
 void stup(void)
-{   ce->c.c->sp = ++ce->c.c->sp % STACK_SIZE;
+{   ce->c.c->sp = (ce->c.c->sp + 1) % STACK_SIZE;
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
@@ -1454,21 +1457,21 @@ void movid(void)
                 }
             }
             NumBytes = 1;
-            i8 = (int8_t)(is.sval + flaw());
+            i8 = (int8_t)tadd32(is.sval, flaw());
             pi8s = &i8;
             break;
         }
         case '2':  /* movid2() */
         {   byte2:
             NumBytes = 2;
-            i16 = (int16_t)(is.sval + flaw());
+            i16 = (int16_t)tadd32(is.sval, flaw());
             pi8s = (int8_t *) &i16;
             break;
         }
         case '4':  /* movid4() */
         {   byte4:
             NumBytes = 4;
-            i32 = (Ints)(is.sval + flaw());
+            i32 = (Ints)tadd32(is.sval, flaw());
             pi8s = (int8_t *) &i32;
             break;
         }
@@ -1767,8 +1770,8 @@ static void adrfindtmp(int32_t tmpcall) /* find address of a template */
         return;
     }
     if (ce->c.d->idf.P)
-    {   tval = 3 + flaw();
-        ce->c.c->re[mo(tval, NUMREG)] = ce->c.c->re[0] + flaw();
+    {   tval = tadd32(3, flaw());
+        ce->c.c->re[mo(tval, NUMREG)] = tadd32(ce->c.c->re[0], flaw());
     }
     if (!is.mode)  /* outward search */
         adrt = ctemplate(&is.dval, &is.dval2, &is.sval3,
