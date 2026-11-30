@@ -2170,13 +2170,20 @@ int32_t ctemplate(
     int32_t dir,
     int32_t tmpcall)
 {   int32_t o, l = 1, adrt;
+    /* Work on copies of *f, *b, *slim and *mode, written back at finish:
+     * a store through these pointers may alias SoupSize, Nop0, Nop1 or
+     * soup, and made the compiler reload them at every position (Phase
+     * 3b, step 5). The only caller passes fields of is, which nothing
+     * called in between (flaw, the inline probes) reads or writes. */
+    int32_t fv = *f, bv = *b, slimv = *slim;
+    int8_t modev = *mode;
     [[maybe_unused]] int32_t i = 0;  /* only with READPROT */
     int32_t fmatch = 0, bmatch = 0;
     int8_t df=0, db=0;
 
     if ((tz < MinTemplSize) || (tz > SoupSize))
     {   adrt = -1;
-        *mode = 0;
+        modev = 0;
         goto finish;
     }
     if ((int8_t) dir == 'o')  /* both directions */
@@ -2194,42 +2201,42 @@ int32_t ctemplate(
     {   while (1) /* this skips code that are not templates (NOPs) */
         {
             if ((df &&  /* forward */
-                    (tsoup_probe(*f) == Nop0 || tsoup_probe(*f) == Nop1)
+                    (tsoup_probe(fv) == Nop0 || tsoup_probe(fv) == Nop1)
 #ifdef READPROT
-                    && PrivRead(ce, *f)
+                    && PrivRead(ce, fv)
 #endif /* READPROT */
                 )
                 || (db &&  /* backward */
-                    (tsoup_probe(*b) == Nop0 || tsoup_probe(*b) == Nop1)
+                    (tsoup_probe(bv) == Nop0 || tsoup_probe(bv) == Nop1)
 #ifdef READPROT
-                    && PrivRead(ce, *b)
+                    && PrivRead(ce, bv)
 #endif /* READPROT */
                 ))
                 break;
             if (df)
-                *f = ad_inc(*f);
+                fv = ad_inc(fv);
             if (db)
-                *b = ad_dec(*b);
+                bv = ad_dec(bv);
             l++;
-            if (l > *slim)  /* if we exceed the search limit abort */
+            if (l > slimv)  /* if we exceed the search limit abort */
             {   adrt = -1;
-                *mode = 0;
+                modev = 0;
                 goto finish;
             }
         } /* inner while(1) this skips code that are not templates */
 
         /* forward */
-        if (df && (tsoup_probe(*f) == Nop0  /* if NOPs */
-                || tsoup_probe(*f) == Nop1))
+        if (df && (tsoup_probe(fv) == Nop0  /* if NOPs */
+                || tsoup_probe(fv) == Nop1))
         {
 #ifdef READPROT
             fmatch = 1;
             for (i = 0; i < tz; i++)  /* over the full template size */
             {
                 if (soup[ad(o + i)] +
-                    soup[ad(*f + i)] - NopS
+                    soup[ad(fv + i)] - NopS
 #ifdef READPROT
-                    || !PrivRead(ce, ad(*f + i))
+                    || !PrivRead(ce, ad(fv + i))
 #endif /* READPROT */
                     )
                 {   fmatch = 0;
@@ -2237,24 +2244,24 @@ int32_t ctemplate(
                 }
             }
 #else /* READPROT */
-            fmatch = tmatch(o, *f, tz);
+            fmatch = tmatch(o, fv, tz);
 #endif /* READPROT */
         }
         else
             fmatch = 0;
 
         /* backward */
-        if (db && (tsoup_probe(*b) == Nop0  /* if NOPs */
-                || tsoup_probe(*b) == Nop1))
+        if (db && (tsoup_probe(bv) == Nop0  /* if NOPs */
+                || tsoup_probe(bv) == Nop1))
         {
 #ifdef READPROT
             bmatch = 1;
             for (i = 0; i < tz; i++)  /* over the full template size */
             {
                 if (soup[ad(o + i)] +
-                    soup[ad(*b + i)] - NopS
+                    soup[ad(bv + i)] - NopS
 #ifdef READPROT
-                    || !PrivRead(ce, ad(*b + i))
+                    || !PrivRead(ce, ad(bv + i))
 #endif /* READPROT */
                     )
                 {   bmatch = 0;
@@ -2262,50 +2269,53 @@ int32_t ctemplate(
                 }
             }
 #else /* READPROT */
-            bmatch = tmatch(o, *b, tz);
+            bmatch = tmatch(o, bv, tz);
 #endif /* READPROT */
         }
         else
             bmatch = 0;
 
         if (fmatch && bmatch)
-        {   if (*mode == 1)
-            {   *f += flaw();
-                adrt = ad(*f + tz);
-                *mode = 3;
+        {   if (modev == 1)
+            {   fv += flaw();
+                adrt = ad(fv + tz);
+                modev = 3;
                 goto finish;
             }
-            else if (*mode == 2)
-            {   *b += flaw();
-                adrt = ad(*b + tz);
-                *mode = 3;
+            else if (modev == 2)
+            {   bv += flaw();
+                adrt = ad(bv + tz);
+                modev = 3;
                 goto finish;
             }
         }
         else if (fmatch)
-        {   *f += flaw();
-            adrt = ad(*f + tz);
-            *mode = 1;
+        {   fv += flaw();
+            adrt = ad(fv + tz);
+            modev = 1;
             goto finish;
         }
         else if (bmatch)
-        {   *b += flaw();
-            adrt = ad(*b + tz);
-            *mode = 2;
+        {   bv += flaw();
+            adrt = ad(bv + tz);
+            modev = 2;
             goto finish;
         }
         if (db) /* increment search pointers, backward and forward */
-            *b = ad_dec(*b);
+            bv = ad_dec(bv);
         if (df)
-            *f = ad_inc(*f);
+            fv = ad_inc(fv);
         l++;
-        if (l > *slim)  /* if we exceed the search limit abort */
+        if (l > slimv)  /* if we exceed the search limit abort */
         {   adrt = -1;
-            *mode = 0;
+            modev = 0;
             goto finish;
         }
     }           /* outermost while(1) */
     finish:
+    *f = fv;
+    *b = bv;
+    *mode = modev;
     *slim = l;
     if (GeneBnker && WatchTem)
     {   if (adrt >= 0)

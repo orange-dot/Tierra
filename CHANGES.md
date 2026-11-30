@@ -1234,7 +1234,8 @@ instructions per second of CPU time.
 | 5. `ctemplate` without division | `3b4376f` | 433 | 4.012 | 4.3 |
 | 6a. No division in the interpreter loop | `eb72e5f` | 377 | 4.409 | 4.8 |
 | 6b. No signal masking without the audio server | `1adeed4` | 347 | 8.642 | 9.3 |
-| 3. Thread analysis calls only when it is on | see below | 301 | 10.251 | 11.1 |
+| 3. Thread analysis calls only when it is on | `5914f91` | 301 | 10.251 | 11.1 |
+| 5c. `ctemplate` on local copies | see below | 289 | 10.768 | 11.6 |
 
 The cycle counts of five runs of the same build lie within about 2 %; the
 1 s clock lines vary up to 15 % on H1 and no longer separate steps of a
@@ -1324,6 +1325,46 @@ audio server and stand as recorded. The per-instruction clock check of
   - **Measured: 301 cycles per instruction** (from 347) and 10.251 MIPS
     of CPU time, 11.1 times the baseline. Per Tierra instruction: 697 x86
     instructions, 1.89 branch misses, 1.80 L1 data load misses.
+- **Step 5, the template search, measured before the AVX2 version.** The
+  plan's AVX2 search scans 32 slots at a time for the next nop. Counters
+  in an instrumented build (R0-long, 150 million instructions) showed
+  that this is not where the time goes:
+  - 21.2 million searches (one per 7 instructions), 14 positions each on
+    average; 97 % end within 32 positions;
+  - 310 million template comparisons, more than the 300 million
+    positions: almost every slot a search passes is a nop, so a
+    comparison runs at nearly every position, in both directions.
+  - **Declined: the template as one 8-byte word.** Comparing a position
+    with one load and a mask instead of a byte loop (exact, all checks
+    passed) gave 300.0 cycles per instruction against 301.3, within the
+    noise: most comparisons fail at their first byte anyway. Reverted.
+  - **The AVX2 scan is not built:** the scan it speeds up is short, and
+    the cost is per position, not per slot skipped.
+  - **Step 5c, local copies** (`instruct.c`). `ctemplate` worked directly
+    on `*f`, `*b`, `*slim` and `*mode`. A store through them may alias
+    `SoupSize`, `Nop0`, `Nop1` or `soup` (`*mode` is `int8_t`, which may
+    alias anything), so the compiler reloaded those at every position.
+    The search now works on local copies and writes them back at the
+    end, before `GenExTemp`. The only caller, `adrfindtmp`, passes fields
+    of `is`, which nothing called in between (`flaw`, the inline probes)
+    reads or writes, so the result is the same.
+    - **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17,
+      `tools/compare-resume --all` `IDENTICAL` for both, ASan+UBSan
+      `IDENTICAL` for R0-a, R1-si1..3 and R3, the thread analysis run
+      byte-identical, zero warnings with GCC and Clang.
+    - **Measured: 289 cycles per instruction** (from 301; the five runs
+      lie within 0.4 %), 10.768 MIPS of CPU time, 11.6 times the
+      baseline; 660 x86 instructions per Tierra instruction (from 697).
+- **Step 6, interpreter dispatch: declined.** The plan asks for the
+  branch misses first. `perf record -e branch-misses:u` on R0-long:
+  1.8 misses per Tierra instruction, 36 % of them in `ctemplate`, 11 % in
+  `dec1d1s`, 6 % in `decjmp`, 6 % in `HostMapFind`, 4 % in `flaw`, and
+  only 8 % in `TimeSlice` and `FetchDecode`, where the two indirect calls
+  of the dispatch are: about 0.14 misses, some 3 cycles per instruction.
+  Not significant, so the dispatch stays as it is.
+- **Step 7, large pages: not applied**, as the plan says, at the default
+  60,000-slot soup: the soup and the owner map (300 KB together) fit in
+  the 4 MB L3, and last-level cache misses are 0.01 per instruction.
 - **Step 4, mnemonics as numbers.** 47 run-time comparisons of an
   instruction's mnemonic with a string (`strcmp` against "call", "divide",
   "surf", ...) in `TimeSlice` (`tierra.c`), the decoders (`decode.c`),
