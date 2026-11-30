@@ -1355,9 +1355,11 @@ outline. The mapping is designed in detail later as its own extension.
 - The size-population events are an observer frame (`SUB_SIZEPOP`,
   `SIZEPOP`).
 - `tieaudcl` uses ALSA.
-- **Open, for the user's design:** the bridge to tonewheel91 (the live
-  entry point and the MIDI mapping). The observer frames, `SIZEPOP` among
-  them, are its input.
+- **The bridge, a first proposal** (2026-11-30, at the user's request):
+  `tierra-midi` reads the observer and sends to an ALSA MIDI port, with
+  patchlab's CC16-20 macros by default and the MA3 renderer's CC109-113 as
+  a profile. The mapping (`docs/sound.md`) waits for the user's verdict by
+  ear; the deterministic twin through `render_midi` is not built.
 
 ## Phase 9: diploid soups (later extension)
 

@@ -1695,6 +1695,23 @@ not designed yet (plan, Phase 8).
   R1-si1 received one `SIZEPOP` frame per poll. No warnings with GCC and
   Clang, also with `-Dwerror=true`.
 
+## Sound: the MIDI bridge (Phase 8, first proposal)
+
+- **`tierra-midi`** (`tierra/tierra-midi.c`, built when ALSA is found)
+  reads a simulator through the observer (`SIZEPOP` and `STATS`) and plays
+  it on an ALSA sequencer port: the host size as one held note (12
+  semitones per doubling, C3 at 80), the rest as pitch bend, activity as
+  channel pressure, the parasite share as mod wheel, and parasite share,
+  diversity, fullness, activity and takeovers on the five Mamut macros
+  (CC16-20 for patchlab, CC109-113 with `--profile ma3`). `--dry-run`
+  prints the events. A first proposal at the user's request, to be judged
+  by ear; `docs/sound.md` has the table.
+- **Checks:** a dry run on R0-long; a run through the ALSA sequencer to
+  `Midi Through`, read back with `aseqdump` (222 events in 4 s); `SIGTERM`
+  with the simulator paused releases the note and sends CC123 at once (no
+  `SA_RESTART`). No warnings with GCC and Clang, also with
+  `-Dwerror=true`. Not listened to yet.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

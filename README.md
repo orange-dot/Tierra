@@ -142,6 +142,7 @@ HOSTNAME=localhost ../build/meson-debug/tierra/tierra si0 --observe &
 - [`docs/observer.md`](docs/observer.md): the observer protocol
 - [`docs/gui.md`](docs/gui.md): `tierra-gui`
 - [`docs/multisoup.md`](docs/multisoup.md): several soups on one machine
+- [`docs/sound.md`](docs/sound.md): the audio server and the MIDI bridge
 - `Tierra.doc`: the V6.02 manual
 
 ## From the upstream repository

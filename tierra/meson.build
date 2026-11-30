@@ -62,11 +62,18 @@ if get_option('tieaudio')
   }
 endif
 
+# The MIDI bridge (Phase 8): when ALSA is there.
+alsa = dependency('alsa', required: false)
+if alsa.found()
+  programs += {'tierra-midi': [['tierra-midi.c'], [], [alsa, libm]]}
+endif
+
 foreach name, p : programs
   # diffscan and reseq use no XDR; V6.02 linked them without the XDR
   # objects.
-  xdr = name in ['diffscan', 'reseq', 'tieaudcl', 'tie2pd',
-                 'tierra-observe', 'tierra-multi'] ? [] : [xdrcodec]
+  noxdr = ['diffscan', 'reseq', 'tieaudcl', 'tie2pd', 'tierra-observe',
+           'tierra-multi', 'tierra-midi']
+  xdr = name in noxdr ? [] : [xdrcodec]
   executable(name, p[0],
     c_args: p[1],
     include_directories: inc,
