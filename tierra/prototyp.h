@@ -648,12 +648,12 @@ extern char *tstrcpy (void *dst, const void *src, size_t size);
 extern int32_t tfprintf (FILE *buf, const char *fmt, ...);
 extern int32_t tunlink (int8_t *path);
 extern int32_t tstat (char *path, struct stat *buf);
-extern int8_t Fp tcalloc (uint32_t num, uint32_t siz, int32_t label);
+[[nodiscard]] extern int8_t Fp tcalloc (uint32_t num, uint32_t siz, int32_t label);
 extern void tfree (void *ptr, int32_t siz, int32_t label);
 extern void thfree (void *ptr, int32_t siz, int32_t label);
-extern int8_t Hp thcalloc (uint32_t num, uint32_t siz, int32_t label);
-extern void *trecalloc (void *ptr, uint32_t nsiz, uint32_t osiz, int32_t label);
-extern void *threcalloc (void *ptr, uint32_t nsiz, uint32_t osiz, int32_t label);
+[[nodiscard]] extern int8_t Hp thcalloc (uint32_t num, uint32_t siz, int32_t label);
+[[nodiscard]] extern void *trecalloc (void *ptr, uint32_t nsiz, uint32_t osiz, int32_t label);
+[[nodiscard]] extern void *threcalloc (void *ptr, uint32_t nsiz, uint32_t osiz, int32_t label);
 extern void txdrmem_create (XDR *xdrs, int8_t *addr,
     uint32_t size, enum xdr_op op);
 extern void txdr_destroy (XDR *xdrs);

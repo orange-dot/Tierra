@@ -57,6 +57,7 @@ add_project_arguments(
   '-Wstrict-prototypes',
   '-Wold-style-definition',
   '-Wmissing-prototypes',
+  '-Wvla',                       # Phase 3, step 4: no VLAs
   # No FMA contraction in any configuration (plan, Risks: floating point).
   '-ffp-contract=off',
   language: 'c',

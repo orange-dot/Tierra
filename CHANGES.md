@@ -1157,6 +1157,28 @@ gives the recorded V6.02 results until the checkpoint step.
     `deletenode` (`memtree.c`). Possibly real, left for later:
     `coldevidxend` in the thread analysis (`thrdana.c:3152`, set by the
     callee only on some paths) and two small leaks in `genalign`.
+- **Step 4, C23 vocabulary, the rest.** The plan asks for it "where it
+  removes a real ambiguity". Applied:
+  - `[[nodiscard]]` on the four allocators (`tcalloc`, `thcalloc`,
+    `trecalloc`, `threcalloc`); no call discards their result.
+  - `-Wvla` in the project flags. No VLA exists, and none can come back.
+  - Already in earlier steps: `[[maybe_unused]]` instead of `-Wno-unused`,
+    `static_assert`, `typeof` (`TARRAYSIZE`), and `bool`, `nullptr` and
+    `[[noreturn]]` in the new code (`checkpoint.c`).
+  - **Not applied, on purpose:**
+    - `bool` and enums with a fixed type for the existing flags, opcodes
+      and modes. They are fields of structures whose layout is pinned
+      (`static_assert`) and written field by field by the checkpoint; the
+      opcode numbers come from the opcode maps at run time, so an enum
+      would not describe them. No call site is ambiguous today.
+    - `nullptr` for `(char)NULL`: that misuse no longer exists (Phase 1
+      removed the last cases).
+    - `[[nodiscard]]` on the I/O wrappers (`tfread`, `tfwrite`, ...):
+      V6.02 ignores their results in many places; checking them is error
+      handling, not vocabulary, and is left for a later change.
+    - `constexpr` for the `#define` constants: none of them is ambiguous.
+  - **Checks.** `tools/func-hash`: every program identical to the build
+    before. All warning configurations build with `-Dwerror=true`.
 
 ## Data
 
