@@ -2628,12 +2628,14 @@ void WriteSoup(int32_t close_disk)
 {   FILE *ouf;
     time_t tp;
     int8_t soupoutf[80];
-    if (DiskOut)
+    /* An error at startup can come here before these files are open
+     * (V6.02 crashed on si7; fixed in Phase 3, step 6). */
+    if (DiskOut && oufr)
     {   pos = tftell(oufr);
         if (close_disk)
             tfclose(oufr);
     }
-    if(TierraLog)
+    if(TierraLog && tfp_log)
         tielogpos=tftell(tfp_log);
     if (DiskBank)
         SavGeneBank();

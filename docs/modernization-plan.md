@@ -752,7 +752,7 @@ Work in batches: headers first, then leaf translation units, with
    - Split the sequence-point expressions into ordered statements.
 6. **Error paths found in Phase 0.**
    - Fix the `si1` genebank-creation error path, which prints a stack
-     address as a string.
+     address as a string. **Done 2026-11-30 (step 6a, `CHANGES.md`).**
    - Make a genome whose track count or size does not match the build
      fail with a clear message instead of a crash (the `si7` case).
    - These change behaviour only on error paths, which no reference case

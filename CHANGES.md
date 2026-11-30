@@ -947,6 +947,31 @@ gives the recorded V6.02 results until the checkpoint step.
       `docs/semantics.md`) through `tools/compare-ref`: `IDENTICAL` in all
       four, so no report and no change. `test_admo` passes in that build
       too.
+- **Step 6a, error paths found in Phase 0.** They change behaviour only
+  after an error, and no reference case takes them.
+  - **`porterrmsg` printed stack contents** (`portable.c`). In the
+    simulator it copied a message into its buffer only when none was
+    given, so `FEError` printed an uninitialized stack buffer and the
+    real message was lost. It now copies the message (`snprintf`). The
+    `si1` failure of a build without `SHADOW` now prints `Tierra GetAMap()
+    flags argument 'H' not recognized` (exit 147, as before).
+  - **A fatal error in a tool exited with status 0.** In `arg` and the
+    analysis tools, `porterrmsg` exited with `errno`, which is 0 after
+    most errors. It now exits with 1 when `errno` is 0.
+  - **A genome with more tracks than the build (the `si7` case).**
+    `GetAscGen` (`genio.c`) read every track into one genome, so `arg`
+    turned the diploid ancestor `0085aaa` of `gb7` into a haploid genome
+    of size 170; the simulator then found no genome of size 85 and
+    crashed. `GetAscGen` now counts the `track` lines and stops with
+    `GetAscGen(): 0085aaa.tie has 2 tracks, but this build has PLOIDY =
+    1` (new error 615).
+  - **The crash itself** was in `WriteSoup` (`tsetup.c`): the error exit
+    at startup saved the soup and called `ftell` on `oufr` and `tfp_log`,
+    which were not open yet. Both are now checked first. Given the old
+    size-170 archive, the simulator now stops with "injection failure"
+    and exit status 136 instead of a segmentation fault.
+  - **Checks.** Both `si7` situations and the `si1` path were run by hand.
+    `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
 
 ## Data
 

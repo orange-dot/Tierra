@@ -72,7 +72,7 @@ void SetBit(uint32_t *seed, uint32_t bit, uint32_t value)
  */
 int32_t GetAscGen(Pgl g, int8_t ifile[])
 {   int8_t bit[4], buf[81], *gdat, inst[9];
-    int32_t j, k, stl, GenSiz, GenStart;
+    int32_t j, k, stl, GenSiz, GenStart, tracks = 0;
     uint8_t ti;
     uint32_t datti;
     FILE *inf;
@@ -312,7 +312,9 @@ int32_t GetAscGen(Pgl g, int8_t ifile[])
             continue;
         if (!strcmp((const char *)(&(buf[0])),
             (const char *)"track"))  /* eat track line */
+        {   tracks++;
             continue;
+        }
         if (strcmp((const char *)(&(buf[0])),
             (const char *)"data"))    /* count only code lines */
         {   GenSiz++;
@@ -320,6 +322,15 @@ int32_t GetAscGen(Pgl g, int8_t ifile[])
                 GenStart = j;
         }
         j++;
+    }
+    /* V6.02 read every track into one genome, so a diploid genome (si7)
+     * became a haploid one of twice the size, and the simulator crashed
+     * later (Phase 0; fixed in Phase 3, step 6). */
+    if (tracks > PLOIDY)
+    {   tsprintf((char *)(&(Fbuf[0])),
+    "GetAscGen(): %s has %d tracks, but this build has PLOIDY = %d\n",
+            ifile, tracks, PLOIDY);
+        porterrmsg(615,(char *)(&(Fbuf[0])),1);
     }
     if (j != g->gen.size)
     {   tsprintf((char *)(&(Fbuf[0])),

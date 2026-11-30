@@ -2090,12 +2090,17 @@ void porterrmsg(int32_t errlbl, char *errmsg, int32_t fatal)
 #if defined(ARGTIE)||defined(PROBE)||defined(THREADTREE)||\
     defined(GENALIGN)||defined(SOUPUPDTRC)
     tfprintf(stderr,"%s\n", (errmsg)?errmsg:(strerror(sverrno)));
+    /* V6.02 exited with errno, which is 0 after most errors, so a fatal
+     * error looked like success (fixed in Phase 3, step 6). */
     if(fatal)
-        exit(sverrno);
+        exit(sverrno ? sverrno : 1);
 #else /* defined(ARGTIE)||defined(PROBE)||
          defined(THREADTREE)||defined(GENALIGN)||defined(SOUPUPDTRC) */
-    if(!errmsg)
-        strcpy(&(syserrtxt[0]),(errmsg)?errmsg:(strerror(sverrno)));
+    /* V6.02 copied only strerror() here and left syserrtxt uninitialized
+     * when a message was given, so FEError printed stack contents
+     * (Phase 0, si1 without SHADOW; fixed in Phase 3, step 6). */
+    snprintf(&(syserrtxt[0]), sizeof(syserrtxt), "%s",
+        (errmsg)?errmsg:(strerror(sverrno)));
     FEError(-1*errlbl, (fatal)?EXIT:NOEXIT,NOWRITE,&(syserrtxt[0]));
 #endif /* defined(ARGTIE)||defined(PROBE)||
           defined(THREADTREE)||defined(GENALIGN)||defined(SOUPUPDTRC) */
