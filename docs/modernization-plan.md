@@ -1176,6 +1176,19 @@ dark style and HiDPI through libadwaita.
   - Phases 7, 8 and 9 are later extensions. They follow their own gates,
     such as G7, and do not delay the release.
 
+### Done (2026-11-30)
+
+- `CHANGES.md` covers every phase; the README marks the branch as
+  altered, with the credits, the license and the links; the V6.02 notices
+  are unchanged, and the new source files refer to the license.
+- The DOS and Windows files left from Phase 2c are removed.
+- The release gates G0-G5 and GR pass from a clean checkout (`CHANGES.md`,
+  Documentation and release), with one intended G2 difference: the
+  diploid `gb7` ancestor, which `arg` refuses under `PLOIDY=1`.
+- The release is tagged locally. **Not done, and not for the code to do:**
+  notifying Thomas S. Ray before the modified sources are published, and
+  publishing (pushing the branch and the tag).
+
 ## Phase 7: multiple soups on one machine
 
 This phase replaces network Tierra (D2). It keeps the idea of migration

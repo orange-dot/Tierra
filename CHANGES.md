@@ -1585,6 +1585,27 @@ It only observes. Use: `docs/gui.md`.
   (`clr*.bat`, `cclr*.bat`, whose Unix versions `clr*` and `cclr*` stay,
   and `djgpp.bat`), and the Windows screen saver `TieScrnSvr.cpp`. They
   remain on `v6.02-original`.
+- **First release (D12): the release gates**, run from a clean clone of
+  `4a6cbc3` with new build directories (`build/release-chain.sh`,
+  `build/release-gates2.sh`, local):
+  - G3: GCC and Clang, debug and release, `-Dwerror=true`: no warning.
+  - G0 and G1: `tools/compare-ref --all` twice, `IDENTICAL` for all 17
+    cases both times.
+  - GR: `tools/compare-resume --all`, `IDENTICAL` for both cases.
+  - G2: `tools/xdr-check` on the 229 archives of the gate runs: the
+    vectors identical and every archive round-trips. `tools/arg-compare`
+    of the Phase 2b `arg` (libtirpc) and the release `arg`: 52 identical,
+    and one intended difference: the old `arg` writes an archive from the
+    diploid `gb7/0085aaa.tie`, which the release `arg` refuses with error
+    615 since Phase 3 (step 5, above), because with `PLOIDY=1` that
+    archive is broken.
+  - G4: the `admo` test passes; ASan+UBSan and MSan (Clang) `IDENTICAL`
+    without a report for R0-a, R1 `si1`-`si3` and R3.
+  - G5: `tools/compare-observe --all`, `IDENTICAL` for all 16 soup cases
+    in all three runs.
+  - The first attempt stopped after G3: the script passed the sanitizer
+    flags to Meson joined by a comma, and both sanitizer builds failed to
+    configure. The second script built them as the earlier phases did.
 
 ## Data
 
