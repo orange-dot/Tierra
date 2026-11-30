@@ -1233,7 +1233,8 @@ instructions per second of CPU time.
 | 4. Mnemonics as numbers | `f5553a6` | 509 | 3.652 | 3.9 |
 | 5. `ctemplate` without division | `3b4376f` | 433 | 4.012 | 4.3 |
 | 6a. No division in the interpreter loop | `eb72e5f` | 377 | 4.409 | 4.8 |
-| 6b. No signal masking without the audio server | see below | 347 | 8.642 | 9.3 |
+| 6b. No signal masking without the audio server | `1adeed4` | 347 | 8.642 | 9.3 |
+| 3. Thread analysis calls only when it is on | see below | 301 | 10.251 | 11.1 |
 
 The cycle counts of five runs of the same build lie within about 2 %; the
 1 s clock lines vary up to 15 % on H1 and no longer separate steps of a
@@ -1296,8 +1297,33 @@ audio server and stand as recorded. The per-instruction clock check of
     baseline. The profile after it: `ctemplate` 27 %, `strcmp` 22 %, `FetchDecode`
     9 %, `TimeSlice` 8 %, `AllocThrdAnaEvent` 4 %, `WhoIs` 3 %,
     `HostMapFind` 1 %. `FindHost` no longer shows.
-- **Step 3, a lazy foreign-cell lookup, was not needed** as its own step:
-  with the owner map, `WhoIs` and `HostMapFind` together take 4.5 %.
+- **Step 3, skip work nobody reads** (done after step 6b, `tierra.c`).
+  - **Thread analysis calls.** `TimeSlice` called `AllocThrdAnaEvent` and
+    `ThrdAnaDatColl` after every instruction (4 % and 3 % of the profile).
+    Both do nothing unless `GeneBnker` and `ThreadAnalysis` are on:
+    `ThrdAnaCollTst` returns 0 without side effects then, and
+    `ChkInclEvntList`, which `AllocThrdAnaEvent` asks first, has none.
+    `TimeSlice` now calls them only when both are on, tested per
+    instruction because the menu can change either at run time.
+  - **The lazy foreign-cell lookup is declined.** `FetchDecode` stores
+    the `WhoIs` answer for the instruction pointer in `is.hipofst` and
+    `is.hipofsttype`, and the checkpoint saves both (`checkpoint.c`).
+    Computed later, after ownership may have changed, they would differ.
+    With the owner map, `WhoIs` and `HostMapFind` take 6-8 % together.
+  - **The profile with the genebank on and a gene definition file**, which
+    step 1 asked for (R1-si1, 100 million instructions, with a
+    `0095.gdf` for the ancestor): the same as without it. `GetCurGene`
+    is inlined in `FetchDecode`, and `WhoIs` goes from 4.3 % to 5.9 %.
+    That run first crashed in V6.02's `AddGenDef` (see "Thread analysis
+    and gene definition files no longer crash").
+  - **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17,
+    `tools/compare-resume --all` `IDENTICAL` for both, zero warnings with
+    GCC and Clang. With `ThreadAnalysis = 1` and the clock fixed
+    (`tools/fixtime.c`), R1-si1 gives a genebank byte-identical to that of
+    `b21ccec` with the dynamic array fix.
+  - **Measured: 301 cycles per instruction** (from 347) and 10.251 MIPS
+    of CPU time, 11.1 times the baseline. Per Tierra instruction: 697 x86
+    instructions, 1.89 branch misses, 1.80 L1 data load misses.
 - **Step 4, mnemonics as numbers.** 47 run-time comparisons of an
   instruction's mnemonic with a string (`strcmp` against "call", "divide",
   "surf", ...) in `TimeSlice` (`tierra.c`), the decoders (`decode.c`),

@@ -199,7 +199,13 @@ void TimeSlice(int32_t size_slice)
                 Deconstruct((int32_t)di, is.oip, is.ocellmem.p,
                     is.othreadid, &is.odem);
 
-                if((!CellHalt)&&(!CpuHalt)&&(!TierraWait))
+                /* Both thread analysis calls do nothing unless GeneBnker
+                 * and ThreadAnalysis are on: ThrdAnaCollTst is 0 without
+                 * side effects then, and ChkInclEvntList has none (Phase
+                 * 3b, step 3). Tested per instruction: the menu can
+                 * change either at run time. */
+                if((!CellHalt)&&(!CpuHalt)&&(!TierraWait)&&
+                    GeneBnker&&ThreadAnalysis)
                     AllocThrdAnaEvent(&(ce->cell_thrdanadat));
 
 
@@ -208,7 +214,8 @@ void TimeSlice(int32_t size_slice)
                 else
                 {   if(!CpuHalt)
                         GenExExe(is.oip);
-                    ThrdAnaDatColl(0,0,is.oip);
+                    if(GeneBnker&&ThreadAnalysis)    /* step 3, see above */
+                        ThrdAnaDatColl(0,0,is.oip);
                 }
 
 
