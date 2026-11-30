@@ -114,8 +114,11 @@ autoconf build, which were the build until then.
   cycles per Tierra instruction (`cyc`, independent of the clock
   frequency), million instructions per second of the process's CPU time
   (`cpu`), and million instructions per second over the whole run and its
-  last quarter from the 1 s clock lines of `run.out`. Default: the release
-  build (`build/meson-release`).
+  last quarter from the 1 s clock lines of `run.out`. Per Tierra
+  instruction it also gives the medians of x86 instructions, branch misses,
+  L1 data load misses and last-level cache load misses (the counters of
+  the plan's measurement rules). Default: the release build
+  (`build/meson-release`).
 - **`tools/arg-compare OLD NEW [FILE.gen...]`** (Phase 2c, gate G2) runs two
   `arg` binaries side by side. Both create the archive of every genome size
   of every gene bank (`arg c`), which must be byte-identical, and both read
