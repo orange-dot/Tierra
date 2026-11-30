@@ -112,7 +112,31 @@ No UB was reported for `si0`, `si8` or any R2 case.
 - `tests/test_admo.c` (`meson test`) checks `ad`, `mo` and the four
   helpers, including `ad(INT32_MIN) == 23648`.
 
-## 3. Not covered here
+## 3. Reads outside the soup (Phase 3, 2026-11-30)
+
+Found by AddressSanitizer in Phase 3. It reported nothing else in R0-a and
+R1 `si1`-`si3` (recovery mode, every report collected).
+
+- **Site.** `ctemplate` (`instruct.c`), the template search of `adr`,
+  `call`, `jmp` and the other template instructions. Its NOP probes test
+  `soup[f]` and `soup[b]` (four reads) before the search wraps with `ad()`.
+  The start can lie outside the soup: `pputicc` (`puticc`, instruction sets
+  1, 2 and 3) starts at `mm.p + mm.s` and `mm.p - 1`, so a cell at the top
+  or at the bottom of the soup starts a few slots outside it.
+- **What V6.02 read.** Heap bytes around the soup. An instrumented
+  reference build logged every such start in all 16 soup cases: 45 in R1
+  `si1` and 1220 in R1 `si3`, none elsewhere, at offsets `60000`-`60002`
+  and `-1` to `-5`. Every byte read was 0. Behind the soup that is padding
+  in the same heap chunk; in front of it, the high bytes of the malloc
+  chunk header. (At `-6` the header would give `0xEA`; no case reaches it.)
+- **C23 semantics (D14).** A probe of a slot outside `[0, SoupSize)` reads
+  instruction 0 (`tsoup_probe`). This reproduces every observed V6.02 run
+  and no longer depends on the heap.
+- **Intended semantics, for the D14 batch.** The start should wrap with
+  `ad()`, as every later step of the search does. That changes evolution in
+  R1 `si1` and `si3` and needs the regenerated reference.
+
+## 4. Not covered here
 
 - **Uninitialized reads.** UBSan does not detect them. They are checked in
   Phase 3 (gate G4), with Valgrind or MSan.

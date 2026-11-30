@@ -546,7 +546,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
             else if (alterflag)
             {   if (alterflag == 2)
                 {   fldwdth=(sizeof(GenebankPath)<buflen)?
-                        sizeof(GenebankPath):buflen;
+                        (int32_t)sizeof(GenebankPath):buflen;
+                    /* %Ns stores up to N characters and a NUL (Phase 3) */
+                    fldwdth--;
                     tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
                         fldnam, "%", fldwdth, "s");
                     sscanf((const char *)data,
@@ -763,7 +765,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
             else if (alterflag)
             {   if (alterflag == 2)
                 {   fldwdth=(sizeof(IMapFile)<buflen)?
-                        sizeof(IMapFile):buflen;
+                        (int32_t)sizeof(IMapFile):buflen;
+                    /* %Ns stores up to N characters and a NUL (Phase 3) */
+                    fldwdth--;
                     tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
                         fldnam, "%", fldwdth, "s");
                     sscanf((const char *)data,
@@ -1347,7 +1351,9 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
             }
             else if (alterflag)
             {   fldwdth=(sizeof(PhotonWord)<buflen)?
-                    sizeof(PhotonWord):buflen;
+                    (int32_t)sizeof(PhotonWord):buflen;
+                /* %Ns stores up to N characters and a NUL (Phase 3) */
+                fldwdth--;
                 tsprintf(&(fmtbuf[0]),"%s = %s%d%s",
                     fldnam, "%", fldwdth, "s");
                 sscanf((const char *)data,
@@ -2048,8 +2054,10 @@ void GetSoup(int argc, char *argv[])
 #ifdef SIGBLOCK
                 SigSaveSet=TSigBlock(SigSet);
 #endif /* SIGBLOCK */
+                /* at most 29 characters and the NUL in a 30-byte slot;
+                 * V6.02 allowed 30 (Phase 3) */
                 tsprintf(&(fmtbuf[0]),"%s%d%s", "%",
-                    (30<sizeof(Buff))?30: sizeof(Buff), "[^\n]");
+                    (30<sizeof(Buff))?29: (int)sizeof(Buff) - 1, "[^\n]");
                 sscanf((const char *)(&(Buff[0])),
                     (const char *)(&(fmtbuf[0])), GenInList[i]);
 #ifdef SIGBLOCK

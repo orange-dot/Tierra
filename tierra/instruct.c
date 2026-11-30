@@ -2089,6 +2089,21 @@ int32_t flaw(void)
     return 0;
 }
 
+/*
+ * tsoup_probe - the instruction at address a, for the NOP probes of
+ *               ctemplate, which can start up to a few slots outside the
+ *               soup (pputicc starts at mm.p + mm.s and mm.p - 1).
+ *
+ * V6.02 read soup[a] there without wrapping: bytes of the heap around the
+ * soup, which in every reference case were 0. A slot outside [0, SoupSize)
+ * therefore reads as instruction 0 here, which reproduces V6.02 without
+ * depending on the heap (docs/semantics.md, section 3; decided 2026-11-30).
+ * Wrapping with ad() is the likely intent; it is a separate change.
+ */
+static inline Instruction tsoup_probe(int32_t a)
+{   return (a >= 0 && a < SoupSize) ? soup[a] : 0;
+}
+
 /* ctemplate - search in specified direction for nop template return 
  *             address, 
  *
@@ -2144,13 +2159,13 @@ int32_t ctemplate(
     {   while (1) /* this skips code that are not templates (NOPs) */
         {
             if ((df &&  /* forward */
-                    (soup[*f] == Nop0 || soup[*f] == Nop1)
+                    (tsoup_probe(*f) == Nop0 || tsoup_probe(*f) == Nop1)
 #ifdef READPROT
                     && PrivRead(ce, *f)
 #endif /* READPROT */
                 )
                 || (db &&  /* backward */
-                    (soup[*b] == Nop0 || soup[*b] == Nop1)
+                    (tsoup_probe(*b) == Nop0 || tsoup_probe(*b) == Nop1)
 #ifdef READPROT
                     && PrivRead(ce, *b)
 #endif /* READPROT */
@@ -2173,8 +2188,8 @@ int32_t ctemplate(
         } /* inner while(1) this skips code that are not templates */
 
         /* forward */
-        if (df && (soup[*f] == Nop0  /* if NOPs */
-                || soup[*f] == Nop1))
+        if (df && (tsoup_probe(*f) == Nop0  /* if NOPs */
+                || tsoup_probe(*f) == Nop1))
         {   fmatch = 1;
             for (i = 0; i < tz; i++)  /* over the full template size */
             {
@@ -2193,8 +2208,8 @@ int32_t ctemplate(
             fmatch = 0;
 
         /* backward */
-        if (db && (soup[*b] == Nop0  /* if NOPs */
-                || soup[*b] == Nop1))
+        if (db && (tsoup_probe(*b) == Nop0  /* if NOPs */
+                || tsoup_probe(*b) == Nop1))
         {   bmatch = 1;
             for (i = 0; i < tz; i++)  /* over the full template size */
             {

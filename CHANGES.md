@@ -1071,6 +1071,34 @@ gives the recorded V6.02 results until the checkpoint step.
   - **Checks.** `tools/func-hash` shows changes only in the functions
     named above. `tools/compare-ref --all`: `IDENTICAL` for all 17
     cases. `tools/compare-resume --all`: `IDENTICAL` for both.
+- **Step 8b, sanitizers (G4).** ASan and UBSan run with Clang (GCC's
+  `libasan` is not installed on H1; Clang's compiler-rt is).
+  - **Found: off-by-one `%Ns` widths** (`tsetup.c`). `GetAVar` read
+    `GenebankPath`, `IMapFile` and `PhotonWord` with `%Ns` where N was the
+    size of the buffer, so a value of N characters wrote its NUL one byte
+    past the end. `GetSoup` read the inoculation lines with `%30[^\n]`
+    into 30-byte slots. The widths are now N - 1 and 29. The values in the
+    soup files are short, so nothing read changes.
+  - **Found: template probes outside the soup** (`ctemplate`,
+    `instruct.c`). The search could start a few slots before or after the
+    soup, and its first NOP probes read the heap there. In every reference
+    case those bytes were 0 (an instrumented build logged all 1265 such
+    starts, in R1 `si1` and `si3`). By decision D14 (2026-11-30) a probe
+    outside the soup now reads instruction 0 (`tsoup_probe`), which
+    reproduces V6.02 without the heap. `docs/semantics.md`, section 3,
+    has the details and the intended fix, which waits for the D14 batch.
+  - **D14 (new in the plan):** behaviour of V6.02 that is accidental stays
+    as it behaves in Phase 3, written out; the intended behaviour comes in
+    one batch with one regeneration of the reference. So far: `togbf`,
+    `Broad2Get`, the probes above.
+  - **Checks.**
+    - **G4.** A Clang build with `-fsanitize=address,undefined
+      -fno-sanitize-recover=all` runs R0-a, R1 `si1`, `si2`, `si3` and R3
+      through `tools/compare-ref`: `IDENTICAL` in all five, so no report,
+      and the same behaviour as the GCC reference. A recovery-mode run
+      before the fix found exactly the four probe sites, and nothing else.
+    - `tools/compare-ref --all`: `IDENTICAL` for all 17 cases.
+      `tools/compare-resume --all`: `IDENTICAL` for both.
 
 ## Data
 
