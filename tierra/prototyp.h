@@ -51,6 +51,9 @@ extern void extract (int32_t si, int32_t virtextr, int32_t gi, int32_t tadatrdy)
 extern void FreeDynMem (void);
 extern void ReadDynMem (void);
 extern void HostMapSync (Pcells cp);
+extern void ObsArgs (int *argc, char *argv[]);
+extern int ObsStart (void);
+extern void ObsTick (void);
 extern void HostMapQueue (Pcells cp, bool inq);
 extern void HostMapRebuild (void);
 extern void HostMapFree (void);

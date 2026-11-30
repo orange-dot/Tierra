@@ -1,0 +1,156 @@
+# Observer interface
+
+The simulator is the only authority over a run. Clients, such as the
+headless `tierra-observe` and later the GUI, observe it through a socket
+and send a few commands. This document describes the protocol;
+`tierra/observer_proto.h` is its reference in code. Phase 4 of
+`docs/modernization-plan.md` sets the requirements.
+
+## Starting
+
+```
+tierra si --observe                 # $XDG_RUNTIME_DIR/tierra/<pid>.sock
+tierra si --observe=/path/to.sock   # an explicit path
+```
+
+The flag is taken out of the command line before anything else reads it,
+so `tierra si --observe` does not open the menu, as `tierra si x` does.
+The simulator writes nothing about the observer to its output; a client
+finds the socket from the process id, or `tierra-observe` takes the only
+socket in `$XDG_RUNTIME_DIR/tierra/`. The socket is removed at exit.
+
+## How the simulator serves clients
+
+- **One thread, no locks.** Between two slices, in the simulator's only
+  thread, `ObsTick` checks an instruction counter. Every 100,000
+  instructions it accepts new clients, reads their requests, builds the
+  replies and sends what the sockets take without blocking. It blocks only
+  while the run is paused.
+- **Snapshots read the state and nothing else.** Building a reply calls no
+  function with side effects: no RNG, no genebank access on disk, no
+  allocator of the simulator. A genome that is only on disk is not
+  available.
+- **A client cannot slow the run down or change it.**
+  - Each client has a queue of up to 4 frames. When it is full, the
+    oldest frame that has not started sending is dropped as a whole, and
+    the next frame that starts sending states how many were dropped.
+  - A frame that has started sending is completed, or abandoned with the
+    client.
+  - Command replies (`ACK`, `ERROR`) use a separate queue of up to 64,
+    which is always sent first and never dropped. If it overflows, the
+    client is disconnected and the run continues.
+  - At most 8 clients; more are closed on connect.
+- **Gate G5** (`tools/compare-observe`) runs every soup case with no
+  client, with a client that reads as fast as it can, and with one that
+  asks and never reads. All three must give the G1 reference outputs.
+
+## Messages
+
+Transport: a Unix-domain `SOCK_SEQPACKET` socket, one message per packet.
+Every message has a 12-byte header:
+
+| Offset | Size | Field |
+| ---: | ---: | --- |
+| 0 | 4 | magic `TOBS` |
+| 4 | 2 | protocol version, 1 |
+| 6 | 2 | message type |
+| 8 | 4 | payload length, after the header |
+
+All integers are little-endian. `f64` is an IEEE double, little-endian.
+A label is 4 bytes: the three letters of a genotype label and a 0. A
+string is a `u16` length and the bytes, no terminator.
+
+### Client to simulator
+
+Every request starts with a `u32` request id, which the reply carries.
+
+| Type | Name | Payload after the id | Reply |
+| --- | --- | --- | --- |
+| `0x01` | `REQ_SOUPMAP` | | frame `SOUPMAP` |
+| `0x02` | `REQ_CELLS` | | frame `CELLS` |
+| `0x03` | `REQ_GENOTYPES` | | frame `GENOTYPES`, or `ERROR` 3 without the genebank |
+| `0x04` | `REQ_STATS` | | frame `STATS` |
+| `0x05` | `REQ_GENOME` | `u32` size, label | frame `GENOME`, or `ERROR` 2 |
+| `0x10` | `CMD_PAUSE` | | `ACK` |
+| `0x11` | `CMD_RESUME` | | `ACK` |
+| `0x12` | `CMD_STEP` | `u64` instructions | `ACK` |
+| `0x13` | `CMD_SAVE` | | `ACK`, after `WriteSoup(0)` |
+
+Commands are written to `tierra.log` when it is on (`observer: pause at
+M,I`). `CMD_STEP` runs at least the given number of instructions and
+pauses at the next slice boundary; the simulator does not stop inside a
+slice. While paused, the simulator answers requests and nothing else.
+
+### Simulator to client
+
+| Type | Name | Payload |
+| --- | --- | --- |
+| `0x80` | `HELLO` | `u32` pid, `u32` soup size, `u32` state (0 running, 1 paused), `u64` InstExe, `u32` InstNum, then InstNum strings: the mnemonic of each opcode, from the simulator's opcode map |
+| `0x81` | `FRAME_BEGIN` | `u32` frame id, `u32` request id, `u32` kind, `u64` InstExe at the snapshot, `u32` frames dropped before this one, `u32` frame payload length |
+| `0x82` | `FRAME_CHUNK` | `u32` frame id, `u32` offset, then up to 16 KB of the frame payload |
+| `0x83` | `FRAME_END` | `u32` frame id |
+| `0x90` | `ACK` | `u32` request id, `u32` state, `u64` InstExe |
+| `0x91` | `ERROR` | `u32` request id, `u32` code (1 malformed, 2 no genome, 3 no genebank), string |
+
+`HELLO` is sent once, on connect. A frame is a `FRAME_BEGIN`, its chunks in
+order and a `FRAME_END`. InstExe counts instructions: millions times
+1,000,000 plus the rest.
+
+### Frame payloads
+
+**`SOUPMAP` (kind 1).** `u32` n, then n genotypes (`u32` size, label): the
+dictionary of this frame. Then `u32` soup size and one `u32` per slot: 0
+for free memory, otherwise 1 plus the index of the genotype in the
+dictionary, with bit 31 set for daughter memory (marked with the mother's
+genotype). At 60,000 slots a frame is about 240 KB. Ids are local to the
+frame; a client keeps colors by size and label.
+
+**`CELLS` (kind 2).** `u32` n, then per cell in slicer-queue order, 40
+bytes: `u32` address, `u32` size, `u32` daughter address, `u32` daughter
+size, `u32` genotype size, label, `u32` CPUs, `u32` instructions executed,
+`u32` birth time, `u32` fecundity.
+
+**`GENOTYPES` (kind 3).** `u32` n, then per genotype with a population in
+the soup, 36 bytes: `u32` size, label, `u32` population, `u32` memory
+(population times size), `u32` origin InstExe millions, `u32` origin
+InstExe rest, `u32` parent size, parent label, `u32` largest population.
+
+**`STATS` (kind 4)**, 116 bytes, the fields of the simulator's report:
+
+| Offset | Field |
+| ---: | --- |
+| 0 | `u64` InstExe |
+| 8 | `f64` Generations |
+| 16 | `u32` NumCells, NumGenotypes, NumSizes, Speed, RateMut, RateMovMut, RateFlaw, AgeAvg, AverageSize |
+| 52 | `f64` AvgPop, FecundityAvg, RepInstEff |
+| 76 | `u32` births, deaths, MaxPop, MaxGenPop size |
+| 92 | MaxGenPop label |
+| 96 | `u32` MaxMemry, MaxGenMem size |
+| 104 | MaxGenMem label |
+| 108 | `u32` NumGenDG, GeneBnker |
+
+The averages are those of the last report the simulator printed.
+
+**`GENOME` (kind 5).** `u32` size, label, `u32` n, then n opcodes, one
+byte each. The mnemonics come from `HELLO`, the same table `arg` decodes
+with.
+
+## Recording
+
+`tierra-observe --record FILE` writes every packet it receives, unchanged
+and back to back. Each packet carries its own length, so the file can be
+read packet by packet, and it is the replay format of Phase 5.
+
+## `tierra-observe`
+
+```
+tierra-observe [-s SOCKET | -p PID] --dump [-w LIST] [-n ROUNDS] [-i MS]
+tierra-observe [-s SOCKET | -p PID] --record FILE [-w LIST] [-n ROUNDS]
+tierra-observe [-s SOCKET | -p PID] --stall
+tierra-observe [-s SOCKET | -p PID] --cmd pause|resume|save|step N
+tierra-observe [-s SOCKET | -p PID] --genome SIZE LABEL
+```
+
+`-w` takes any of `soupmap`, `cells`, `genotypes`, `stats` (default: all).
+`--dump` and `--record` request the next round when the previous one has
+arrived.

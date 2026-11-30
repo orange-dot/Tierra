@@ -1091,6 +1091,22 @@ issues a few commands.
 Shared memory with a seqlock is the fallback if socket snapshots are
 measurably too slow. It is not built unless that is measured.
 
+### Done (2026-11-30)
+
+- `tierra si --observe[=PATH]`, `tierra/observer.c`,
+  `tierra/observer_proto.h`, the client `tierra-observe`, and the protocol
+  in `docs/observer.md`. Items 1-7 as written above, with these choices:
+  - the simulator polls every 100,000 instructions, between slices, and
+    `step N` stops at the first slice boundary after N instructions;
+  - the soup map's genotype ids are indexes into a dictionary sent in
+    the same frame, so they work for any soup size; a client keys its
+    colors by size and label;
+  - genomes are sent as opcodes, and `HELLO` carries the mnemonic table
+    from the simulator's opcode map, which is what `arg` decodes with.
+- Gate G5 (`tools/compare-observe --all`): all 16 soup cases identical to
+  G1 with no client, a reading client and a stalled client; also under
+  ASan+UBSan for two cases. With the observer off, the speed is unchanged.
+
 ## Phase 5: GTK4 and libadwaita GUI
 
 A separate executable in C23, built with Meson, using GTK 4.22 and

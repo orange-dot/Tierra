@@ -35,7 +35,8 @@ programs = {
     ['tierra.c', 'bookeep.c', 'diskbank.c', 'rambank.c'] + shared + [
      'decode.c', 'frontend.c', 'instruct.c', 'memalloc.c', 'memtree.c',
      'slicers.c', 'trand.c', 'tsetup.c', 'ttools.c', 'micromon.c',
-     'operator.c', 'tieaudsrv.c', 'checkpoint.c', 'hostmap.c'],
+     'operator.c', 'tieaudsrv.c', 'checkpoint.c', 'hostmap.c',
+     'observer.c'],
     ['-DTIERRA', '-DFRONTEND=0'], [libm, libcrypt]],
   'arg': [['arg.c'] + shared, ['-DARGTIE'], [libm]],
   'diffscan': [['diffscan.c'], ['-DDIFFSCAN', '-DANSI'], []],
@@ -46,6 +47,8 @@ programs = {
                  x11 + [libm]],
   'probe': [['probe.c'] + shared, ['-DPROBE'], []],
   'soupupdtrc': [['soupupdtrc.c'] + shared, ['-DSOUPUPDTRC'], []],
+  # The observer's headless client (Phase 4): the protocol header only.
+  'tierra-observe': [['tierra-observe.c'], [], []],
 }
 # The audio clients: one file each, no XDR (TIEAUDIO=yes in V6.02).
 if get_option('tieaudio')
@@ -58,7 +61,8 @@ endif
 foreach name, p : programs
   # diffscan and reseq use no XDR; V6.02 linked them without the XDR
   # objects.
-  xdr = name in ['diffscan', 'reseq', 'tieaudcl', 'tie2pd'] ? [] : [xdrcodec]
+  xdr = name in ['diffscan', 'reseq', 'tieaudcl', 'tie2pd',
+                 'tierra-observe'] ? [] : [xdrcodec]
   executable(name, p[0],
     c_args: p[1],
     include_directories: inc,

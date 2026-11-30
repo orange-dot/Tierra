@@ -67,9 +67,12 @@ int main(int argc, char *argv[])
 
     FEStartup();
 
+    ObsArgs(&argc, argv);    /* --observe[=PATH], observer.c */
     GetSoup(argc, argv);
     if (argc > 2)
         FEMenu();
+    if (ObsStart())
+        exit(2);
 
     life();
     WriteSoup(1);
@@ -91,6 +94,7 @@ void life(void)
     while((!alive)||(((AliveGen)&&(Generations<alive))||
         ((!AliveGen)&&(InstExe.m<alive))))
     {
+        ObsTick();    /* observer.c: nothing unless --observe */
         if (KEYHIT())
             FEMenu();
         else

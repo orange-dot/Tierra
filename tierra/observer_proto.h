@@ -1,0 +1,116 @@
+/* observer_proto.h - the wire format of the observer interface (Phase 4)
+ *
+ * Shared by the simulator (observer.c) and the clients (tierra-observe.c,
+ * the GUI). docs/observer.md describes the protocol; this file is its
+ * reference.
+ *
+ * Transport: a Unix-domain SOCK_SEQPACKET socket, one message per packet.
+ * Every message starts with a 12-byte header, all fields little-endian:
+ *
+ *   offset 0  4 bytes  magic "TOBS"
+ *   offset 4  u16      protocol version (OBS_VERSION)
+ *   offset 6  u16      message type (enum ObsType)
+ *   offset 8  u32      payload length in bytes, after the header
+ *
+ * Integers are little-endian, strings are counted (u16 length, then the
+ * bytes, no terminator). Nothing is sent as a C structure.
+ */
+#ifndef OBSERVER_PROTO_H
+#define OBSERVER_PROTO_H
+
+#include <stdint.h>
+#include <string.h>
+
+#define OBS_MAGIC "TOBS"
+#define OBS_VERSION 1
+#define OBS_HDRSIZE 12
+#define OBS_CHUNK 16384          /* frame payload bytes per chunk */
+#define OBS_MAXMSG (OBS_HDRSIZE + 64 + OBS_CHUNK)
+
+enum ObsType : uint16_t
+{   /* client to simulator; every request starts with a u32 request id */
+    OBS_REQ_SOUPMAP = 0x01,      /* frame of kind OBS_FRAME_SOUPMAP */
+    OBS_REQ_CELLS = 0x02,        /* frame of kind OBS_FRAME_CELLS */
+    OBS_REQ_GENOTYPES = 0x03,    /* frame of kind OBS_FRAME_GENOTYPES */
+    OBS_REQ_STATS = 0x04,        /* frame of kind OBS_FRAME_STATS */
+    OBS_REQ_GENOME = 0x05,       /* + u32 size, 3 label bytes, 1 pad */
+    OBS_CMD_PAUSE = 0x10,
+    OBS_CMD_RESUME = 0x11,
+    OBS_CMD_STEP = 0x12,         /* + u64 instructions */
+    OBS_CMD_SAVE = 0x13,         /* WriteSoup(0), as the menu's "s" */
+
+    /* simulator to client */
+    OBS_HELLO = 0x80,            /* sent once, on connect */
+    OBS_FRAME_BEGIN = 0x81,
+    OBS_FRAME_CHUNK = 0x82,
+    OBS_FRAME_END = 0x83,
+    OBS_ACK = 0x90,              /* u32 request id, u32 state, u64 InstExe */
+    OBS_ERROR = 0x91,            /* u32 request id, u32 code, string */
+};
+
+/* frame kinds (OBS_FRAME_BEGIN) */
+enum ObsFrameKind : uint32_t
+{   OBS_FRAME_SOUPMAP = 1,
+    OBS_FRAME_CELLS = 2,
+    OBS_FRAME_GENOTYPES = 3,
+    OBS_FRAME_STATS = 4,
+    OBS_FRAME_GENOME = 5,
+};
+
+/* error codes (OBS_ERROR) */
+enum ObsError : uint32_t
+{   OBS_ERR_BADMSG = 1,          /* malformed or unknown message */
+    OBS_ERR_NOGENOME = 2,        /* genome not in memory or not found */
+    OBS_ERR_NOGENEBANK = 3,      /* the request needs GeneBnker = 1 */
+};
+
+/* run state in OBS_ACK and OBS_HELLO */
+enum ObsState : uint32_t
+{   OBS_RUNNING = 0,
+    OBS_PAUSED = 1,
+};
+
+/* soup map entries: 0 = free; else bit 31 = daughter memory, and the low
+ * bits are 1 + the index of the genotype in the frame's dictionary */
+#define OBS_MAP_DAUGHTER 0x80000000u
+
+/* little-endian put/get on a byte buffer */
+static inline void obs_put16(uint8_t *p, uint16_t v)
+{   p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8);
+}
+static inline void obs_put32(uint8_t *p, uint32_t v)
+{   p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+}
+static inline void obs_put64(uint8_t *p, uint64_t v)
+{   obs_put32(p, (uint32_t)v); obs_put32(p + 4, (uint32_t)(v >> 32));
+}
+static inline uint16_t obs_get16(const uint8_t *p)
+{   return (uint16_t)(p[0] | (p[1] << 8));
+}
+static inline uint32_t obs_get32(const uint8_t *p)
+{   return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+        ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+static inline uint64_t obs_get64(const uint8_t *p)
+{   return (uint64_t)obs_get32(p) | ((uint64_t)obs_get32(p + 4) << 32);
+}
+
+/* write a header for a payload of len bytes */
+static inline void obs_header(uint8_t *p, uint16_t type, uint32_t len)
+{   memcpy(p, OBS_MAGIC, 4);
+    obs_put16(p + 4, OBS_VERSION);
+    obs_put16(p + 6, type);
+    obs_put32(p + 8, len);
+}
+
+/* check a received packet of n bytes: its type, or 0 if malformed */
+static inline uint16_t obs_check(const uint8_t *p, size_t n)
+{   if (n < OBS_HDRSIZE || memcmp(p, OBS_MAGIC, 4) ||
+        obs_get16(p + 4) != OBS_VERSION ||
+        obs_get32(p + 8) != n - OBS_HDRSIZE)
+        return 0;
+    return obs_get16(p + 6);
+}
+
+#endif /* OBSERVER_PROTO_H */

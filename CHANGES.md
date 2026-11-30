@@ -1464,6 +1464,60 @@ audio server and stand as recorded. The per-instruction clock check of
   - **Measured: 347 cycles per instruction** (from 377) and **8.642
     MIPS of CPU time** (from 4.409), 9.3 times the baseline.
 
+## Observer interface (Phase 4)
+
+The simulator can be watched and paused from another process, without
+changing the run. Protocol and use: `docs/observer.md`.
+
+- **`tierra si --observe[=PATH]`** opens a Unix-domain `SOCK_SEQPACKET`
+  socket, by default `$XDG_RUNTIME_DIR/tierra/<pid>.sock`
+  (`tierra/observer.c`). The flag is taken out of the command line first
+  (`ObsArgs`), so the rest of it means what it meant before.
+- **Serving, in the simulator's only thread.** `life` calls `ObsTick`
+  before every slice. It returns at once without `--observe`; with it, it
+  touches the socket every 100,000 instructions, or at every slice while
+  paused. Reading the state for a snapshot calls nothing with side
+  effects: no RNG, no genebank on disk, no allocator of the simulator.
+- **Wire format** (`tierra/observer_proto.h`): a 12-byte header (`TOBS`,
+  version, type, length), little-endian fields written one by one, bulk
+  data as plain arrays. Snapshots: the soup map (a genotype per slot,
+  through a dictionary in the same frame, daughter memory marked), the
+  cell table, the genotype table, the report statistics and a genotype's
+  genome as opcodes, decoded with the mnemonic table that `HELLO`
+  carries. Each frame carries its id and the `InstExe` of the snapshot,
+  and is sent in chunks of 16 KB.
+- **Flow control.** Per client, a queue of 4 frames: when full, the oldest
+  frame not yet started is dropped whole, and the next frame states how
+  many were dropped. Command replies have their own queue of 64, sent
+  first and never dropped; if it overflows, the client is disconnected.
+  Sends never block.
+- **Commands:** pause, resume, step N instructions (to the next slice
+  boundary after N), and save through `WriteSoup(0)`, the menu's save.
+  Each is written to `tierra.log`.
+- **`tierra-observe`** (`tierra/tierra-observe.c`): the headless client,
+  with `--dump`, `--record FILE` (the packets unchanged, the replay format
+  for Phase 5), `--stall`, `--cmd` and `--genome`.
+- **`tools/compare-observe`**, gate G5: every soup case with no client,
+  with a client that reads as fast as the simulator answers, and with one
+  that asks every 10 ms and never reads, each compared with the G1
+  reference. `tools/ref-run -e ARG` passes the extra argument.
+- **Checks.**
+  - G5: `IDENTICAL` for all 16 soup cases in all three runs; the reading
+    client received 260 to 4,960 frames per case.
+  - G5 under ASan+UBSan (R0-a, R1-si1): `IDENTICAL`, no report.
+  - Dropping: 50 requests and 2 s without reading gave 4 frames, the
+    first stating 46 dropped.
+  - By hand on R0-long: the four frames of a round share their `InstExe`;
+    two snapshots while paused are the same; `step 1000000` stopped after
+    1,000,044 instructions; the genome of `0078aag` decodes; the commands
+    are in `tierra.log`.
+  - `tools/compare-ref --all` `IDENTICAL` for all 17,
+    `tools/compare-resume --all` `IDENTICAL` for both, zero warnings with
+    GCC and Clang, and `tools/bench` R0-long unchanged (288.9 cycles per
+    instruction) with the observer built in and off.
+- **Not built:** shared memory with a seqlock, the plan's fallback, which
+  waits for a measurement showing that socket snapshots are too slow.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

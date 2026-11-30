@@ -1,0 +1,110 @@
+#!/bin/bash
+# compare-observe: gate G5, the observer does not perturb the run (Phase 4).
+#
+#   tools/compare-observe [-t TIERRA] [-a ARG] [-H HOST] (--all | CASE...)
+#
+# Runs every soup case three times with --observe, in
+# runs/observe/<HOST>/<case>/<run> (local, replaced on every call):
+#   none     no client connects
+#   reader   tierra-observe --dump asks for every snapshot kind and reads
+#            them as fast as the simulator answers
+#   stalled  tierra-observe --stall asks for snapshots every 10 ms and
+#            never reads anything
+# Each run is hashed with tools/ref-hash and compared with
+# ref/<HOST>/<case>/expected.sha256, the G1 reference. One line per case
+# and run, with the frames the client saw. Exit status 0 when every run is
+# identical. tierra-observe is taken from the directory of TIERRA.
+# Defaults: build/meson-debug/tierra/{tierra,arg}. One case at a time:
+# Tierra binds fixed ports.
+set -eu
+export LC_ALL=C
+root=$(cd "$(dirname "$0")/.." && pwd)
+host=H1
+tierra=$root/build/meson-debug/tierra/tierra
+arg=$root/build/meson-debug/tierra/arg
+all=no
+while [ $# -gt 0 ]; do
+    case $1 in
+    -t) tierra=$2; shift 2 ;;
+    -a) arg=$2; shift 2 ;;
+    -H) host=$2; shift 2 ;;
+    --all) all=yes; shift ;;
+    -*) sed -n '2,19s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) break ;;
+    esac
+done
+[ $all = no ] || set -- $(awk -F'\t' '!/^#/ && $7 != "fixpoint" {print $1}' \
+    "$root/ref/cases.tsv")
+[ $# -ge 1 ] || { sed -n '2,19s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+tierra=$(realpath "$tierra")
+arg=$(realpath "$arg")
+observe=$(dirname "$tierra")/tierra-observe
+[ -x "$observe" ] || { echo "compare-observe: no $observe" >&2; exit 2; }
+
+fail=0
+for id in "$@"; do
+    ref=$root/ref/$host/$id/expected.sha256
+    [ -f "$ref" ] || { echo "DIFFERS    $id  no reference in ref/$host"; fail=1; continue; }
+    for run in none reader stalled; do
+        work=$root/runs/observe/$host/$id
+        sock=$work/$run.sock
+        mkdir -p "$work"
+        for p in "$work/$run" "$work/$run-hash"; do
+            [ ! -d "$p" ] || find "$p" -delete
+        done
+        rm -f "$sock" "$work/$run.client"
+        "$root/tools/ref-run" -t "$tierra" -a "$arg" -e "--observe=$sock" \
+            "$id" "$work/$run" &
+        sim=$!
+        client=
+        if [ $run != none ]; then
+            for _ in $(seq 1 1200); do
+                [ ! -S "$sock" ] || break
+                kill -0 $sim 2>/dev/null || break
+                sleep 0.1
+            done
+            if [ -S "$sock" ]; then
+                if [ $run = reader ]; then
+                    "$observe" -s "$sock" --dump >"$work/$run.client" 2>&1 &
+                else
+                    "$observe" -s "$sock" --stall >"$work/$run.client" 2>&1 &
+                fi
+                client=$!
+            fi
+        fi
+        wait $sim || true
+        if [ -n "$client" ]; then
+            # the client ends when the simulator closes the socket
+            for _ in $(seq 1 100); do
+                kill -0 $client 2>/dev/null || break
+                sleep 0.1
+            done
+            kill $client 2>/dev/null || true
+            wait $client 2>/dev/null || true
+        fi
+        frames=$(grep -c '^frame ' "$work/$run.client" 2>/dev/null || true)
+        dropped=$(awk '/^frame / {d += $(NF - 2)} END {print d + 0}' \
+            "$work/$run.client" 2>/dev/null || echo 0)
+        case $run in
+        none) seen="no client" ;;
+        reader) seen="client read ${frames:-0} frames, $dropped dropped" ;;
+        stalled) seen="client never read" ;;
+        esac
+        if [ $run != none ] && [ -z "$client" ]; then
+            seen="client could not connect"
+        fi
+        if ! "$root/tools/ref-hash" -a "$arg" "$work/$run" "$work/$run-hash" >/dev/null; then
+            echo "DIFFERS    $id  $run: could not be hashed"
+            fail=1
+        elif cmp -s "$ref" "$work/$run-hash/expected.sha256"; then
+            echo "IDENTICAL  $id  $run ($seen)"
+        else
+            what=$(paste -d' ' <(awk '{print $2, $1}' "$ref") \
+                <(awk '{print $1}' "$work/$run-hash/expected.sha256") |
+                awk '$2 != $3 {print $1; exit}')
+            echo "DIFFERS    $id  $run: ${what:-?} ($seen)"
+            fail=1
+        fi
+    done
+done
+exit $fail

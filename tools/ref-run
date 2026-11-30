@@ -1,26 +1,29 @@
 #!/bin/bash
 # ref-run: run one reference case from ref/cases.tsv in a new directory.
 #
-#   tools/ref-run [-t TIERRA] [-a ARG] CASE DIR
+#   tools/ref-run [-t TIERRA] [-a ARG] [-e TIERRA-ARG] CASE DIR
 #
 # DIR must not exist. Soup cases are set up with tools/ref-setup and run with
 # HOSTNAME=localhost and no input; R3 runs the assembler round trip. Writes
-# DIR/rc.txt (exit status) and DIR/run.out. Defaults: tierra and arg of
-# build/meson-debug/tierra. Two runs must not overlap: Tierra binds fixed
-# ports.
+# DIR/rc.txt (exit status) and DIR/run.out. -e passes one more argument
+# to tierra after si (for example --observe=PATH, gate G5). Defaults:
+# tierra and arg of build/meson-debug/tierra. Two runs must not overlap:
+# Tierra binds fixed ports.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 tierra=$root/build/meson-debug/tierra/tierra
 arg=$root/build/meson-debug/tierra/arg
-while getopts t:a: o; do
+extra=()
+while getopts t:a:e: o; do
     case $o in
     t) tierra=$OPTARG ;;
     a) arg=$OPTARG ;;
+    e) extra+=("$OPTARG") ;;
     *) exit 2 ;;
     esac
 done
 shift $((OPTIND - 1))
-[ $# -eq 2 ] || { sed -n '2,10s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[ $# -eq 2 ] || { sed -n '2,11s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 id=$1 dir=$2
 tierra=$(realpath "$tierra")
 arg=$(realpath "$arg")
@@ -34,7 +37,8 @@ if [ "$end" != fixpoint ]; then
     "$root/tools/ref-setup" -a "$arg" "$id" "$dir"
     cd "$dir"
     rc=0
-    HOSTNAME=localhost timeout 3600 "$tierra" si </dev/null >run.out 2>&1 ||
+    HOSTNAME=localhost timeout 3600 "$tierra" si ${extra[@]+"${extra[@]}"} \
+        </dev/null >run.out 2>&1 ||
         rc=$?
     echo "rc=$rc" >rc.txt
     exit 0

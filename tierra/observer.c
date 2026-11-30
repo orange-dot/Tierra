@@ -1,0 +1,737 @@
+/* observer.c - the observer interface of the simulator (Phase 4)
+ *
+ * The simulator is the only authority over the run; clients observe it
+ * and send a few commands (docs/observer.md, wire format in
+ * observer_proto.h).
+ *
+ * - Enabled with --observe or --observe=PATH. The default path is
+ *   $XDG_RUNTIME_DIR/tierra/<pid>.sock.
+ * - ObsTick runs between slices, in the simulator's only thread. It
+ *   touches the socket only every OBS_POLL_INSTR instructions, or at every
+ *   slice while a step is running, and blocks only while paused.
+ * - Reading the state for a snapshot never calls anything with side
+ *   effects: no genebank access on disk, no RNG, no allocator of the
+ *   simulator. A slow or stalled client cannot change the run: its frames
+ *   are dropped, whole and oldest first, and only a full queue of command
+ *   replies disconnects it.
+ */
+
+#include "license.h"
+#include "tierra.h"
+#include "globals.h"
+#include "observer_proto.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+#define OBS_POLL_INSTR 100000    /* instructions between two polls */
+#define OBS_MAXCLIENTS 8
+#define OBS_CTRLMAX 64           /* queued replies; more disconnects */
+#define OBS_FRAMEMAX 4           /* queued frames; more drops the oldest */
+
+typedef struct
+{   uint8_t *buf;
+    uint32_t len;
+} ObsPacket;
+
+typedef struct
+{   ObsPacket *pkt;              /* begin, chunks, end */
+    uint32_t npkt;
+    uint32_t next;               /* next packet to send; > 0: started */
+} ObsFrame;
+
+typedef struct
+{   int fd;
+    ObsPacket ctrl[OBS_CTRLMAX];
+    uint32_t nctrl;
+    ObsFrame frame[OBS_FRAMEMAX];
+    uint32_t nframe;
+    uint32_t dropped;            /* frames dropped since the last begun */
+} ObsClient;
+
+static bool obson;
+static int lfd = -1;
+static char sockpath[sizeof(((struct sockaddr_un *)0)->sun_path)];
+static ObsClient client[OBS_MAXCLIENTS];
+static uint64_t nextpoll;
+static bool paused;
+static bool stepping;
+static uint64_t steptarget;
+static uint32_t frameid;
+
+static uint64_t instexe(void)
+{   return (uint64_t)InstExe.m * 1000000u + (uint64_t)InstExe.i;
+}
+
+/* ---- a growing byte buffer for frame payloads ---- */
+
+typedef struct
+{   uint8_t *p;
+    size_t n, cap;
+    bool fail;
+} Buf;
+
+static uint8_t *bgrow(Buf *b, size_t n)
+{   if (b->fail)
+        return nullptr;
+    if (b->n + n > b->cap)
+    {   size_t cap = b->cap ? b->cap : 4096;
+        uint8_t *p;
+
+        while (cap < b->n + n)
+            cap *= 2;
+        if (!(p = realloc(b->p, cap)))
+        {   b->fail = true;
+            return nullptr;
+        }
+        b->p = p;
+        b->cap = cap;
+    }
+    b->n += n;
+    return b->p + b->n - n;
+}
+
+static void b32(Buf *b, uint32_t v)
+{   uint8_t *p = bgrow(b, 4);
+    if (p)
+        obs_put32(p, v);
+}
+
+static void b64(Buf *b, uint64_t v)
+{   uint8_t *p = bgrow(b, 8);
+    if (p)
+        obs_put64(p, v);
+}
+
+static void bdbl(Buf *b, double d)
+{   uint64_t v;
+
+    memcpy(&v, &d, sizeof v);
+    b64(b, v);
+}
+
+static void blabel(Buf *b, const int8_t label[4])
+{   uint8_t *p = bgrow(b, 4);
+
+    if (p)
+    {   memcpy(p, label, 3);
+        p[3] = 0;
+    }
+}
+
+static void bstr(Buf *b, const char *s)
+{   size_t n = strlen(s);
+    uint8_t *p = bgrow(b, 2 + n);
+
+    if (p)
+    {   obs_put16(p, (uint16_t)n);
+        memcpy(p + 2, s, n);
+    }
+}
+
+/* ---- packets and queues ---- */
+
+static bool packet(ObsPacket *pk, uint16_t type, const uint8_t *pay,
+    uint32_t len)
+{   if (!(pk->buf = malloc(OBS_HDRSIZE + len)))
+        return false;
+    obs_header(pk->buf, type, len);
+    if (len)
+        memcpy(pk->buf + OBS_HDRSIZE, pay, len);
+    pk->len = OBS_HDRSIZE + len;
+    return true;
+}
+
+static void dropclient(ObsClient *c)
+{   uint32_t i, j;
+
+    if (c->fd >= 0)
+        close(c->fd);
+    for (i = 0; i < c->nctrl; i++)
+        free(c->ctrl[i].buf);
+    for (i = 0; i < c->nframe; i++)
+    {   for (j = 0; j < c->frame[i].npkt; j++)
+            free(c->frame[i].pkt[j].buf);
+        free(c->frame[i].pkt);
+    }
+    memset(c, 0, sizeof *c);
+    c->fd = -1;
+}
+
+/* queue a command reply; a full queue disconnects the client */
+static void ctrl(ObsClient *c, uint16_t type, const Buf *pay)
+{   if (pay->fail || c->nctrl == OBS_CTRLMAX ||
+        !packet(&c->ctrl[c->nctrl], type, pay->p, (uint32_t)pay->n))
+    {   dropclient(c);
+        return;
+    }
+    c->nctrl++;
+}
+
+static void ack(ObsClient *c, uint32_t reqid)
+{   Buf b = { 0 };
+
+    b32(&b, reqid);
+    b32(&b, paused ? OBS_PAUSED : OBS_RUNNING);
+    b64(&b, instexe());
+    ctrl(c, OBS_ACK, &b);
+    free(b.p);
+}
+
+static void obs_error(ObsClient *c, uint32_t reqid, uint32_t code,
+    const char *msg)
+{   Buf b = { 0 };
+
+    b32(&b, reqid);
+    b32(&b, code);
+    bstr(&b, msg);
+    ctrl(c, OBS_ERROR, &b);
+    free(b.p);
+}
+
+static void freeframe(ObsFrame *f)
+{   uint32_t j;
+
+    for (j = 0; j < f->npkt; j++)
+        free(f->pkt[j].buf);
+    free(f->pkt);
+}
+
+/* queue a frame: the payload split into chunks between begin and end */
+static void obs_frame(ObsClient *c, uint32_t reqid, uint32_t kind,
+    const Buf *pay)
+{   ObsFrame f = { 0 };
+    uint32_t nchunk, i, off, n;
+    uint8_t hd[40];
+
+    if (pay->fail)
+    {   obs_error(c, reqid, OBS_ERR_BADMSG, "out of memory");
+        return;
+    }
+    nchunk = (uint32_t)((pay->n + OBS_CHUNK - 1) / OBS_CHUNK);
+    if (!(f.pkt = calloc(nchunk + 2, sizeof *f.pkt)))
+        return;
+    frameid++;
+    obs_put32(hd, frameid);
+    obs_put32(hd + 4, reqid);
+    obs_put32(hd + 8, kind);
+    obs_put64(hd + 12, instexe());
+    obs_put32(hd + 20, 0);                   /* dropped: set when sent */
+    obs_put32(hd + 24, (uint32_t)pay->n);
+    if (!packet(&f.pkt[f.npkt++], OBS_FRAME_BEGIN, hd, 28))
+        goto fail;
+    for (i = 0, off = 0; i < nchunk; i++, off += n)
+    {   uint8_t *p;
+
+        n = (uint32_t)(pay->n - off < OBS_CHUNK ? pay->n - off : OBS_CHUNK);
+        if (!(p = malloc(8 + n)))
+            goto fail;
+        obs_put32(p, frameid);
+        obs_put32(p + 4, off);
+        memcpy(p + 8, pay->p + off, n);
+        if (!packet(&f.pkt[f.npkt], OBS_FRAME_CHUNK, p, 8 + n))
+        {   free(p);
+            goto fail;
+        }
+        free(p);
+        f.npkt++;
+    }
+    obs_put32(hd, frameid);
+    if (!packet(&f.pkt[f.npkt++], OBS_FRAME_END, hd, 4))
+        goto fail;
+    /* a full queue drops the oldest frame that has not started */
+    if (c->nframe == OBS_FRAMEMAX)
+    {   i = c->frame[0].next ? 1 : 0;
+        freeframe(&c->frame[i]);
+        memmove(&c->frame[i], &c->frame[i + 1],
+            (c->nframe - i - 1) * sizeof c->frame[0]);
+        c->nframe--;
+        c->dropped++;
+    }
+    c->frame[c->nframe++] = f;
+    return;
+fail:
+    freeframe(&f);
+}
+
+/* send what the socket takes now: replies first, then frames */
+static void flush(ObsClient *c)
+{   while (c->fd >= 0 && c->nctrl)
+    {   if (send(c->fd, c->ctrl[0].buf, c->ctrl[0].len,
+            MSG_DONTWAIT | MSG_NOSIGNAL) < 0)
+        {   if (errno != EAGAIN && errno != EWOULDBLOCK)
+                dropclient(c);
+            return;
+        }
+        free(c->ctrl[0].buf);
+        memmove(&c->ctrl[0], &c->ctrl[1], --c->nctrl * sizeof c->ctrl[0]);
+    }
+    while (c->fd >= 0 && c->nframe)
+    {   ObsFrame *f = &c->frame[0];
+
+        if (!f->next)                        /* starts now */
+        {   obs_put32(f->pkt[0].buf + OBS_HDRSIZE + 20, c->dropped);
+            c->dropped = 0;
+        }
+        while (f->next < f->npkt)
+        {   if (send(c->fd, f->pkt[f->next].buf, f->pkt[f->next].len,
+                MSG_DONTWAIT | MSG_NOSIGNAL) < 0)
+            {   if (errno != EAGAIN && errno != EWOULDBLOCK)
+                    dropclient(c);
+                return;
+            }
+            f->next++;
+        }
+        freeframe(f);
+        memmove(&c->frame[0], &c->frame[1], --c->nframe * sizeof c->frame[0]);
+    }
+}
+
+/* ---- snapshots: read the state, call nothing with side effects ---- */
+
+static void snap_cells(Buf *b)
+{   Pcells cp = ce;
+    int32_t k;
+
+    b32(b, (uint32_t)NumCells);
+    for (k = 0; k < NumCells && cp; k++)
+    {   b32(b, (uint32_t)cp->mm.p);
+        b32(b, (uint32_t)cp->mm.s);
+        b32(b, (uint32_t)cp->md.p);
+        b32(b, (uint32_t)cp->md.s);
+        b32(b, (uint32_t)cp->d.gen.size);
+        blabel(b, cp->d.gen.label);
+        b32(b, (uint32_t)cp->c.n);
+        b32(b, (uint32_t)cp->d.inst);
+        b32(b, (uint32_t)cp->d.birthtime);
+        b32(b, (uint32_t)cp->d.fecundity);
+        cp = &cells[cp->q.n_time.a][cp->q.n_time.i];
+    }
+}
+
+typedef struct
+{   int32_t size;
+    int8_t label[4];
+} GKey;
+
+/* index of (size, label) in the dictionary, added if new */
+static uint32_t gkey(GKey **dict, uint32_t *n, uint32_t *cap, int32_t size,
+    const int8_t label[4])
+{   uint32_t i;
+
+    for (i = 0; i < *n; i++)
+        if ((*dict)[i].size == size && !memcmp((*dict)[i].label, label, 3))
+            return i;
+    if (*n == *cap)
+    {   GKey *d = realloc(*dict, (*cap ? *cap * 2 : 64) * sizeof **dict);
+
+        if (!d)
+            return UINT32_MAX;
+        *dict = d;
+        *cap = *cap ? *cap * 2 : 64;
+    }
+    (*dict)[*n].size = size;
+    memcpy((*dict)[*n].label, label, 3);
+    (*dict)[*n].label[3] = 0;
+    return (*n)++;
+}
+
+static void snap_soupmap(Buf *b)
+{   uint32_t *map, ngk = 0, cap = 0, gi, i;
+    GKey *dict = nullptr;
+    Pcells cp = ce;
+    int32_t k, a;
+    uint8_t *p;
+
+    if (!(map = calloc((size_t)SoupSize, sizeof *map)))
+    {   b->fail = true;
+        return;
+    }
+    for (k = 0; k < NumCells && cp; k++)
+    {   gi = gkey(&dict, &ngk, &cap, cp->d.gen.size, cp->d.gen.label);
+        if (gi == UINT32_MAX)
+            b->fail = true;
+        else
+        {   for (a = 0; a < cp->mm.s; a++)
+                map[ad(cp->mm.p + a)] = gi + 1;
+            for (a = 0; a < cp->md.s; a++)
+                map[ad(cp->md.p + a)] = (gi + 1) | OBS_MAP_DAUGHTER;
+        }
+        cp = &cells[cp->q.n_time.a][cp->q.n_time.i];
+    }
+    b32(b, ngk);
+    for (i = 0; i < ngk; i++)
+    {   b32(b, (uint32_t)dict[i].size);
+        blabel(b, dict[i].label);
+    }
+    b32(b, (uint32_t)SoupSize);
+    if ((p = bgrow(b, (size_t)SoupSize * 4)))
+        for (k = 0; k < SoupSize; k++)
+            obs_put32(p + 4 * k, map[k]);
+    free(dict);
+    free(map);
+}
+
+static void snap_genotypes(Buf *b)
+{   uint32_t n = 0;
+    uint8_t *cnt = bgrow(b, 4);
+    size_t at = cnt ? (size_t)(cnt - b->p) : 0;
+    int32_t si, gi;
+
+    for (si = 0; si < siz_sl && sl; si++)
+    {   if (TNULL(sl[si]))
+            continue;
+        for (gi = 0; gi < sl[si]->a_num; gi++)
+        {   GList *g = sl[si]->g[gi];
+
+            if (TNULL(g) || g->pop <= 0)
+                continue;
+            b32(b, (uint32_t)g->gen.size);
+            blabel(b, g->gen.label);
+            b32(b, (uint32_t)g->pop);
+            b32(b, (uint32_t)(g->pop * g->gen.size));
+            b32(b, (uint32_t)g->originI.m);
+            b32(b, (uint32_t)g->originI.i);
+            b32(b, (uint32_t)g->parent.size);
+            blabel(b, g->parent.label);
+            b32(b, (uint32_t)g->MaxPop);
+            n++;
+        }
+    }
+    if (!b->fail)
+        obs_put32(b->p + at, n);
+}
+
+static void snap_stats(Buf *b)
+{   b64(b, instexe());
+    bdbl(b, Generations);
+    b32(b, (uint32_t)NumCells);
+    b32(b, (uint32_t)NumGenotypes);
+    b32(b, (uint32_t)NumSizes);
+    b32(b, (uint32_t)Speed);
+    b32(b, (uint32_t)RateMut);
+    b32(b, (uint32_t)RateMovMut);
+    b32(b, (uint32_t)RateFlaw);
+    b32(b, (uint32_t)AgeAvg);
+    b32(b, (uint32_t)AverageSize);
+    bdbl(b, AvgPop);
+    bdbl(b, FecundityAvg);
+    bdbl(b, RepInstEff);
+    b32(b, (uint32_t)FEBirthNum);
+    b32(b, (uint32_t)FEDeathNum);
+    b32(b, (uint32_t)MaxPop);
+    b32(b, (uint32_t)MaxGenPop.size);
+    blabel(b, MaxGenPop.label);
+    b32(b, (uint32_t)MaxMemry);
+    b32(b, (uint32_t)MaxGenMem.size);
+    blabel(b, MaxGenMem.label);
+    b32(b, (uint32_t)NumGenDG);
+    b32(b, (uint32_t)GeneBnker);
+}
+
+/* the genome of a genotype: from the genebank in memory, else from a
+ * living cell of that genotype; never from disk */
+static bool snap_genome(Buf *b, int32_t size, const int8_t label[4])
+{   const Instruction *g = nullptr;
+    Pcells cp = ce;
+    int32_t gi, k;
+    uint8_t *p;
+
+    if (size > 0 && size < siz_sl && sl && !TNULL(sl[size]))
+        for (gi = 0; gi < sl[size]->a_num && !g; gi++)
+        {   GList *gl = sl[size]->g[gi];
+
+            if (!TNULL(gl) && !memcmp(gl->gen.label, label, 3) &&
+                !TNULL(gl->genome))
+                g = gl->genome;
+        }
+    for (k = 0; k < NumCells && cp && !g; k++)
+    {   if (cp->d.gen.size == size && !memcmp(cp->d.gen.label, label, 3) &&
+            cp->d.mg.s == size && cp->mm.p + cp->d.mg.p + size <= SoupSize)
+            g = soup + cp->mm.p + cp->d.mg.p;
+        cp = &cells[cp->q.n_time.a][cp->q.n_time.i];
+    }
+    if (!g)
+        return false;
+    b32(b, (uint32_t)size);
+    blabel(b, label);
+    b32(b, (uint32_t)size);
+    if ((p = bgrow(b, (size_t)size)))
+        memcpy(p, g, (size_t)size);
+    return true;
+}
+
+/* ---- requests ---- */
+
+static void logcmd(const char *what)
+{   if (TierraLog && tfp_log)
+    {   tfprintf(tfp_log, "\nobserver: %s at %d,%d\n", what, InstExe.m,
+            InstExe.i);
+        tfflush(tfp_log);
+    }
+}
+
+static void request(ObsClient *c, const uint8_t *m, size_t n)
+{   uint16_t type = obs_check(m, n);
+    const uint8_t *pay = m + OBS_HDRSIZE;
+    size_t len = n - OBS_HDRSIZE;
+    uint32_t reqid;
+    Buf b = { 0 };
+
+    if (!type || len < 4)
+    {   obs_error(c, 0, OBS_ERR_BADMSG, "malformed message");
+        return;
+    }
+    reqid = obs_get32(pay);
+    switch (type)
+    {   case OBS_REQ_SOUPMAP:
+            snap_soupmap(&b);
+            obs_frame(c, reqid, OBS_FRAME_SOUPMAP, &b);
+            break;
+        case OBS_REQ_CELLS:
+            snap_cells(&b);
+            obs_frame(c, reqid, OBS_FRAME_CELLS, &b);
+            break;
+        case OBS_REQ_GENOTYPES:
+            if (!GeneBnker)
+                obs_error(c, reqid, OBS_ERR_NOGENEBANK, "GeneBnker is 0");
+            else
+            {   snap_genotypes(&b);
+                obs_frame(c, reqid, OBS_FRAME_GENOTYPES, &b);
+            }
+            break;
+        case OBS_REQ_STATS:
+            snap_stats(&b);
+            obs_frame(c, reqid, OBS_FRAME_STATS, &b);
+            break;
+        case OBS_REQ_GENOME:
+        {   int8_t label[4] = { 0 };
+
+            if (len < 12)
+            {   obs_error(c, reqid, OBS_ERR_BADMSG, "short genome request");
+                break;
+            }
+            memcpy(label, pay + 8, 3);
+            if (snap_genome(&b, (int32_t)obs_get32(pay + 4), label))
+                obs_frame(c, reqid, OBS_FRAME_GENOME, &b);
+            else
+                obs_error(c, reqid, OBS_ERR_NOGENOME, "genome not in memory");
+            break;
+        }
+        case OBS_CMD_PAUSE:
+            paused = true;
+            stepping = false;
+            logcmd("pause");
+            ack(c, reqid);
+            break;
+        case OBS_CMD_RESUME:
+            paused = false;
+            stepping = false;
+            logcmd("resume");
+            ack(c, reqid);
+            break;
+        case OBS_CMD_STEP:
+            if (len < 12)
+            {   obs_error(c, reqid, OBS_ERR_BADMSG, "short step command");
+                break;
+            }
+            steptarget = instexe() + obs_get64(pay + 4);
+            stepping = true;
+            paused = false;
+            logcmd("step");
+            ack(c, reqid);
+            break;
+        case OBS_CMD_SAVE:
+            logcmd("save");
+            WriteSoup(0);
+            ack(c, reqid);
+            break;
+        default:
+            obs_error(c, reqid, OBS_ERR_BADMSG, "unknown message type");
+    }
+    free(b.p);
+}
+
+static void hello(ObsClient *c)
+{   Buf b = { 0 };
+    int32_t i;
+
+    b32(&b, (uint32_t)getpid());
+    b32(&b, (uint32_t)SoupSize);
+    b32(&b, paused ? OBS_PAUSED : OBS_RUNNING);
+    b64(&b, instexe());
+    b32(&b, (uint32_t)InstNum);
+    for (i = 0; i < InstNum; i++)
+        bstr(&b, (const char *)&(id[i].mn[0]));
+    ctrl(c, OBS_HELLO, &b);
+    free(b.p);
+}
+
+/* accept new clients, read their requests, send what can be sent */
+static void service(void)
+{   uint8_t m[OBS_MAXMSG];
+    ssize_t n;
+    int fd, i;
+
+    while ((fd = accept(lfd, nullptr, nullptr)) >= 0)
+    {   fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+        fcntl(fd, F_SETFD, FD_CLOEXEC);
+        for (i = 0; i < OBS_MAXCLIENTS && client[i].fd >= 0; i++)
+            ;
+        if (i == OBS_MAXCLIENTS)
+        {   close(fd);
+            continue;
+        }
+        client[i].fd = fd;
+        hello(&client[i]);
+    }
+    for (i = 0; i < OBS_MAXCLIENTS; i++)
+    {   ObsClient *c = &client[i];
+
+        while (c->fd >= 0 &&
+            (n = recv(c->fd, m, sizeof m, MSG_DONTWAIT)) != 0)
+        {   if (n < 0)
+            {   if (errno != EAGAIN && errno != EWOULDBLOCK)
+                    dropclient(c);
+                break;
+            }
+            request(c, m, (size_t)n);
+        }
+        if (c->fd >= 0 && n == 0)
+            dropclient(c);
+        if (c->fd >= 0)
+            flush(c);
+    }
+}
+
+static void wait_events(int ms)
+{   struct pollfd pf[OBS_MAXCLIENTS + 1];
+    int i, n = 0;
+
+    pf[n].fd = lfd;
+    pf[n++].events = POLLIN;
+    for (i = 0; i < OBS_MAXCLIENTS; i++)
+        if (client[i].fd >= 0)
+        {   pf[n].fd = client[i].fd;
+            pf[n++].events = POLLIN |
+                ((client[i].nctrl || client[i].nframe) ? POLLOUT : 0);
+        }
+    poll(pf, (nfds_t)n, ms);
+}
+
+/* ---- the interface to the simulator ---- */
+
+static void obs_cleanup(void)
+{   int i;
+
+    for (i = 0; i < OBS_MAXCLIENTS; i++)
+        if (client[i].fd >= 0)
+            dropclient(&client[i]);
+    if (lfd >= 0)
+    {   close(lfd);
+        unlink(sockpath);
+        lfd = -1;
+    }
+}
+
+/*
+ * ObsArgs - take --observe[=PATH] out of the command line, so that the
+ *           rest of it means what it meant before
+ */
+void ObsArgs(int *argc, char *argv[])
+{   int i, j;
+
+    for (i = j = 1; i < *argc; i++)
+        if (!strcmp(argv[i], "--observe"))
+            obson = true;
+        else if (!strncmp(argv[i], "--observe=", 10))
+        {   obson = true;
+            tsnprintf(sockpath, sizeof sockpath, "%s", argv[i] + 10);
+        }
+        else
+            argv[j++] = argv[i];
+    argv[j] = nullptr;
+    *argc = j;
+}
+
+/*
+ * ObsStart - open the socket if --observe was given; 0 on success or when
+ *            not asked for
+ */
+int ObsStart(void)
+{   struct sockaddr_un sa = { .sun_family = AF_UNIX };
+    int i;
+
+    for (i = 0; i < OBS_MAXCLIENTS; i++)
+        client[i].fd = -1;
+    if (!obson)
+        return 0;
+    if (!sockpath[0])
+    {   const char *rt = getenv("XDG_RUNTIME_DIR");
+        char dir[sizeof sockpath];
+
+        if (!rt || !*rt)
+        {   tfprintf(stderr, "tierra: --observe needs XDG_RUNTIME_DIR "
+                "or --observe=PATH\n");
+            return -1;
+        }
+        tsnprintf(dir, sizeof dir, "%s/tierra", rt);
+        if (mkdir(dir, 0700) && errno != EEXIST)
+        {   tfprintf(stderr, "tierra: cannot create %s: %s\n", dir,
+                strerror(errno));
+            return -1;
+        }
+        tsnprintf(sockpath, sizeof sockpath, "%s/%d.sock", dir,
+            (int)getpid());
+    }
+    if (strlen(sockpath) >= sizeof sa.sun_path)
+    {   tfprintf(stderr, "tierra: observer socket path too long\n");
+        return -1;
+    }
+    memcpy(sa.sun_path, sockpath, strlen(sockpath) + 1);
+    unlink(sockpath);
+    if ((lfd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_NONBLOCK |
+        SOCK_CLOEXEC, 0)) < 0 ||
+        bind(lfd, (struct sockaddr *)&sa, sizeof sa) ||
+        listen(lfd, OBS_MAXCLIENTS))
+    {   tfprintf(stderr, "tierra: observer socket %s: %s\n", sockpath,
+            strerror(errno));
+        if (lfd >= 0)
+            close(lfd);
+        lfd = -1;
+        return -1;
+    }
+    atexit(obs_cleanup);
+    nextpoll = instexe() + OBS_POLL_INSTR;
+    return 0;
+}
+
+/*
+ * ObsTick - called by life() before every slice; does nothing unless the
+ *           observer is on
+ */
+void ObsTick(void)
+{   uint64_t now;
+
+    if (lfd < 0)
+        return;
+    now = instexe();
+    if (stepping && now >= steptarget)
+    {   stepping = false;
+        paused = true;
+        logcmd("step done");
+    }
+    if (!paused && now < nextpoll)
+        return;
+    service();
+    while (paused && lfd >= 0)
+    {   wait_events(200);
+        service();
+    }
+    nextpoll = instexe() + OBS_POLL_INSTR;
+}
