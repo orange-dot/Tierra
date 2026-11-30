@@ -76,3 +76,4 @@ if get_option('hostcheck')
 endif
 
 subdir('tierra')
+subdir('gui')

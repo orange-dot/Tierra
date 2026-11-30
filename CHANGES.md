@@ -1518,6 +1518,52 @@ changing the run. Protocol and use: `docs/observer.md`.
 - **Not built:** shared memory with a seqlock, the plan's fallback, which
   waits for a measurement showing that socket snapshots are too slow.
 
+## GUI (Phase 5)
+
+`tierra-gui`, a GTK 4 and libadwaita program in C23 (`gui/`), watches a
+run live, replays a recording, or opens the genebank of a finished run.
+It only observes. Use: `docs/gui.md`.
+
+- **Build:** Meson option `gui` (a feature, `auto` by default): built when
+  GTK 4.14+ and libadwaita 1.5+ are found. On H1 it builds with GTK 4.22.5
+  and libadwaita 1.9.4, with no warning under GCC and Clang, also with
+  `-Dwerror=true`.
+- **Data** (`gui/model.c`): observer frames from a socket (rounds at most
+  10 times a second) or from a recording, which is mapped and assembled
+  frame by frame only when shown; or, for a genebank directory, `arg x`
+  run on copies of the archives in a temporary directory, plus the last
+  report of `tierra.log`.
+- **Views** (`gui/views.c`, `gui/main.c`): the soup map as a texture
+  scaled without smoothing (colour by genotype or size, daughter memory
+  darker, hover for the cell, click to select); population by size over
+  time as a heatmap; the genotype table (`GtkColumnView`, sortable); the
+  genome next to its parent, with templates, their complement targets and
+  the lines without counterpart (an LCS) marked; pause, step and the
+  speed; a timeline for recordings.
+- **`--screenshot FILE`** renders the window into a PNG and quits, so the
+  GUI can be tested headless with `GDK_BACKEND=broadway`.
+- **Observer changes found by the GUI:**
+  - `tierra-observe --record` also asks for the genome of every genotype
+    and parent it sees, at most 32 with each genotype table, so that
+    replays show genomes.
+  - The simulator now tries to send a reply after every request it
+    handles. Before, a client asking for some hundred genomes at once got
+    more than 64 error replies queued in one poll and was disconnected,
+    though it was reading.
+  - `tierra-observe` waits for the socket except with `--stall`, and no
+    longer counts a request the socket did not take.
+- **Checks.** Headless screenshots (Broadway) of each mode on R0-long and
+  R1-si1, looked at: replay (148 million instructions, 107 rounds, 1,178
+  genomes recorded), a selected genotype against its parent, live
+  (running at 9.7 MIPS with the GUI asking 10 times a second), and a
+  genebank directory. The same three modes under ASan+UBSan: no report.
+  `tools/compare-ref --all` `IDENTICAL` for all 17,
+  `tools/compare-resume --all` `IDENTICAL` for both, and
+  `tools/compare-observe --all` (G5) `IDENTICAL` for all 16 soup cases in
+  all three runs, also under ASan+UBSan for R0-a and R1-si1.
+- **Not done:** the phylogeny view (plan item 7, "later"), and a soup map
+  for a finished run, which would need the soup from its checkpoint.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

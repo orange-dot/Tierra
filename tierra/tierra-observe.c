@@ -6,7 +6,9 @@
  *   --dump            print every message received, one summary line each
  *   --record FILE     write every packet received to FILE, unchanged (the
  *                     replay recording format: packets back to back, each
- *                     with its own header)
+ *                     with its own header); also asks once for the genome
+ *                     of every genotype and parent it sees, so that a
+ *                     replay can show them
  *   --stall           request snapshots and never read anything (gate G5)
  *   --cmd pause|resume|save|step N
  *                     send one command, print the reply, exit
@@ -39,6 +41,8 @@
 
 static int fd = -1;
 static uint32_t reqid;
+static uint64_t *asked;          /* genomes requested, as genome keys */
+static size_t nasked, capasked;
 static char **mnem;              /* mnemonics from OBS_HELLO */
 static uint32_t nmnem;
 
@@ -47,7 +51,10 @@ static uint32_t nmnem;
     exit(1);
 }
 
-/* send a request; false when the simulator has gone (the run ended) */
+static bool stall;               /* --stall: never wait for the socket */
+
+/* send a request: true when it was sent; false when the simulator has
+ * gone (the run ended) or, with --stall, the socket is full */
 static bool sendreq(uint16_t type, const uint8_t *extra, uint32_t n)
 {   uint8_t m[OBS_HDRSIZE + 32];
 
@@ -55,11 +62,13 @@ static bool sendreq(uint16_t type, const uint8_t *extra, uint32_t n)
     obs_put32(m + OBS_HDRSIZE, ++reqid);
     if (n)
         memcpy(m + OBS_HDRSIZE + 4, extra, n);
-    if (send(fd, m, OBS_HDRSIZE + 4 + n, MSG_NOSIGNAL | MSG_DONTWAIT) < 0)
+    if (send(fd, m, OBS_HDRSIZE + 4 + n,
+        MSG_NOSIGNAL | (stall ? MSG_DONTWAIT : 0)) < 0)
     {   if (errno == EPIPE || errno == ECONNRESET)
             return false;
-        if (errno != EAGAIN && errno != EWOULDBLOCK)
-            die("send failed");
+        if (stall && (errno == EAGAIN || errno == EWOULDBLOCK))
+            return true;             /* never read: keep asking */
+        die("send failed");
     }
     return true;
 }
@@ -78,7 +87,10 @@ static void findsocket(char *path, size_t n)
         die("no simulator socket directory");
     while ((e = readdir(d)))
         if (strstr(e->d_name, ".sock"))
-        {   snprintf(path, n, "%s/%s", dir, e->d_name);
+        {   int r = snprintf(path, n, "%s/%s", dir, e->d_name);
+
+            if (r < 0 || (size_t)r >= n)
+                die("socket path too long");
             found++;
         }
     closedir(d);
@@ -225,6 +237,47 @@ static uint32_t round1(uint32_t what)
     return n;
 }
 
+/* ask for the genome of (size, label) unless asked before; 1 if asked now */
+static uint32_t ask_genome(uint32_t size, const uint8_t *label)
+{   uint64_t k = ((uint64_t)size << 24) | ((uint64_t)label[0] << 16) |
+        ((uint64_t)label[1] << 8) | label[2];
+    uint8_t x[8] = { 0 };
+    size_t i;
+
+    if (!size || label[0] == '-')
+        return 0;
+    for (i = 0; i < nasked; i++)
+        if (asked[i] == k)
+            return 0;
+    if (nasked == capasked)
+    {   uint64_t *a = realloc(asked, (capasked ? capasked * 2 : 256) *
+            sizeof *asked);
+        if (!a)
+            return 0;
+        asked = a;
+        capasked = capasked ? capasked * 2 : 256;
+    }
+    asked[nasked++] = k;
+    obs_put32(x, size);
+    memcpy(x + 4, label, 3);
+    return sendreq(OBS_REQ_GENOME, x, 8) ? 1 : 0;
+}
+
+/* the genomes of new genotypes and parents in a genotype table, at most
+ * 32 a time: the rest are asked with a later table */
+static uint32_t ask_genomes(const uint8_t *f, uint32_t n)
+{   uint32_t ng, i, k = 0;
+
+    if (n < 4 || (ng = obs_get32(f)) > (n - 4) / 36)
+        return 0;
+    for (i = 0; i < ng && k < 32; i++)
+    {   const uint8_t *g = f + 4 + 36 * i;
+        k += ask_genome(obs_get32(g), g + 4);
+        k += ask_genome(obs_get32(g + 24), g + 28);
+    }
+    return k;
+}
+
 static void sleepms(long ms)
 {   struct timespec ts = { ms / 1000, (ms % 1000) * 1000000L };
 
@@ -261,7 +314,9 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-i") && i + 1 < argc)
             interval = atol(argv[++i]);
         else if (!strcmp(argv[i], "--dump") || !strcmp(argv[i], "--stall"))
-            mode = argv[i] + 2;
+        {   mode = argv[i] + 2;
+            stall = !strcmp(mode, "stall");
+        }
         else if (!strcmp(argv[i], "--record") && i + 1 < argc)
         {   mode = "record";
             recfile = argv[++i];
@@ -377,6 +432,8 @@ int main(int argc, char **argv)
             case OBS_FRAME_END:
                 if (!rec && frame)
                     summary(fkind, frame, flen);
+                if (rec && frame && fkind == OBS_FRAME_GENOTYPES)
+                    pending += ask_genomes(frame, flen);
                 if (pending && --pending == 0)
                 {   if (!what || --rounds == 0)
                         goto done;

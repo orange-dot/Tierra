@@ -37,8 +37,10 @@ socket in `$XDG_RUNTIME_DIR/tierra/`. The socket is removed at exit.
   - A frame that has started sending is completed, or abandoned with the
     client.
   - Command replies (`ACK`, `ERROR`) use a separate queue of up to 64,
-    which is always sent first and never dropped. If it overflows, the
-    client is disconnected and the run continues.
+    which is always sent first and never dropped. The simulator tries to
+    send them after every request it handles, so the queue fills only when
+    the client does not read. If it overflows, the client is disconnected
+    and the run continues.
   - At most 8 clients; more are closed on connect.
 - **Gate G5** (`tools/compare-observe`) runs every soup case with no
   client, with a client that reads as fast as it can, and with one that
@@ -139,7 +141,11 @@ with.
 
 `tierra-observe --record FILE` writes every packet it receives, unchanged
 and back to back. Each packet carries its own length, so the file can be
-read packet by packet, and it is the replay format of Phase 5.
+read packet by packet, and it is the replay format of `tierra-gui`
+(`docs/gui.md`). While recording it also asks, once, for the genome of
+every genotype and parent it sees, at most 32 with each genotype table,
+so that a replay can show them; genomes no longer in memory are answered
+with `ERROR` 2.
 
 ## `tierra-observe`
 

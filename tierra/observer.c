@@ -601,6 +601,10 @@ static void service(void)
                 break;
             }
             request(c, m, (size_t)n);
+            /* send the reply now: the reply queue fills only when the
+             * client does not read, not when it asks many at once */
+            if (c->fd >= 0)
+                flush(c);
         }
         if (c->fd >= 0 && n == 0)
             dropclient(c);

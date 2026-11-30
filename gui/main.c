@@ -1,0 +1,1014 @@
+/* tierra-gui - watch a Tierra run, live or recorded (Phase 5)
+ *
+ *   tierra-gui [RECORDING | GENEBANK-DIRECTORY]
+ *   tierra-gui --connect [SOCKET]
+ *   tierra-gui ... [--select SIZELABEL] [--screenshot FILE [--size WxH]]
+ *
+ * RECORDING is a file from tierra-observe --record; a GENEBANK-DIRECTORY
+ * is that of a finished run (its *.gen archives, read with arg, and
+ * tierra.log). arg is $TIERRA_ARG, or next to this program, or in the
+ * build tree (../tierra/arg), or on the PATH. --connect watches a
+ * running simulator (tierra si --observe); without SOCKET, the only socket
+ * in $XDG_RUNTIME_DIR/tierra/. --screenshot renders the window into a PNG
+ * once the data is in, and quits (for tests; works under GDK_BACKEND=
+ * broadway). The GUI only observes: everything it shows comes from
+ * observer frames (docs/observer.md).
+ */
+
+#include <adwaita.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "model.h"
+#include "views.h"
+
+/* ---- a genotype row for the table ---- */
+
+#define TG_TYPE_GENO_ITEM (tg_geno_item_get_type())
+G_DECLARE_FINAL_TYPE(TgGenoItem, tg_geno_item, TG, GENO_ITEM, GObject)
+
+struct _TgGenoItem
+{   GObject parent;
+    TgGeno g;
+};
+
+G_DEFINE_FINAL_TYPE(TgGenoItem, tg_geno_item, G_TYPE_OBJECT)
+
+static void tg_geno_item_class_init(TgGenoItemClass *c) { (void)c; }
+static void tg_geno_item_init(TgGenoItem *i) { (void)i; }
+
+static TgGenoItem *geno_item_new(const TgGeno *g)
+{   TgGenoItem *i = g_object_new(TG_TYPE_GENO_ITEM, nullptr);
+
+    i->g = *g;
+    return i;
+}
+
+/* ---- the application ---- */
+
+typedef struct
+{   AdwApplication *app;
+    GtkWindow *win;
+    AdwToastOverlay *toasts;
+    AdwWindowTitle *title;
+    TgModel *model;
+    GtkWidget *soup, *pop, *stats, *legend, *soup_stack;
+    AdwStatusPage *nosoup;
+    GtkColumnViewColumn *pop_col;
+    GtkWidget *pause_btn, *step_btn, *mode_dd;
+    GListStore *genos;
+    GtkSingleSelection *sel;
+    GtkColumnView *table;
+    GtkTextView *gtext[2];
+    GtkLabel *glabel[2];
+    GtkWidget *replay_bar, *scale, *play_btn;
+    guint play_timer;
+    bool updating;
+    TgKey selected;
+    TgColorMode mode;
+
+    /* options */
+    char *open_path, *connect_path, *shot_path, *select_arg;
+    bool connect;
+    int shot_w, shot_h;
+    guint shot_timer;
+    bool frozen;                 /* --screenshot: stop redrawing first */
+    int shot_tries;
+} App;
+
+static void toast(App *a, const char *msg)
+{   adw_toast_overlay_add_toast(a->toasts, adw_toast_new(msg));
+}
+
+static char *fmt_inst(uint64_t n)
+{   if (n >= 1000000)
+        return g_strdup_printf("%.1fM", (double)n / 1e6);
+    if (n >= 1000)
+        return g_strdup_printf("%.1fk", (double)n / 1e3);
+    return g_strdup_printf("%" G_GUINT64_FORMAT, n);
+}
+
+/* ---- genome view ---- */
+
+static bool is_nop(const char *mn)
+{   return !strcmp(mn, "nop0") || !strcmp(mn, "nop1");
+}
+
+/* mark lines of g: nop templates, and the complement targets of every
+ * template that follows a template-using instruction */
+static void genome_tags(App *a, const TgGenome *g, uint8_t *tag)
+{   uint32_t i, j, k;
+
+    for (i = 0; i < g->n; i++)
+        if (is_nop(tg_model_mnemonic(a->model, g->ops[i])))
+            tag[i] |= 1;
+    for (i = 0; i < g->n; i = j)
+    {   uint32_t len;
+
+        if (!(tag[i] & 1))
+        {   j = i + 1;
+            continue;
+        }
+        for (j = i; j < g->n && (tag[j] & 1); j++)
+            ;
+        len = j - i;
+        if (i == 0)
+            continue;               /* a template follows an instruction */
+        /* search the genome for the complement of g->ops[i .. j) */
+        for (k = 0; k + len <= g->n; k++)
+        {   uint32_t t;
+            bool ok = (k == 0 || !(tag[k - 1] & 1)) &&
+                (k + len == g->n || !(tag[k + len] & 1));
+
+            for (t = 0; t < len && ok; t++)
+            {   const char *x = tg_model_mnemonic(a->model, g->ops[i + t]),
+                    *y = tg_model_mnemonic(a->model, g->ops[k + t]);
+                ok = is_nop(y) && strcmp(x, y);
+            }
+            if (ok)
+                for (t = 0; t < len; t++)
+                    tag[k + t] |= 2;
+        }
+    }
+}
+
+/* lines of a that have no partner in b, by a longest common subsequence
+ * of the opcodes: the code one genome lacks against the other */
+static void lcs_unmatched(const TgGenome *a, const TgGenome *b, uint8_t *tag)
+{   uint32_t n = a->n, m = b->n, i, j;
+    uint16_t *L;
+
+    if (n > 4000 || m > 4000)
+        return;
+    L = g_new0(uint16_t, (size_t)(n + 1) * (m + 1));
+#define AT(i, j) L[(size_t)(i) * (m + 1) + (j)]
+    for (i = n; i-- > 0; )
+        for (j = m; j-- > 0; )
+            AT(i, j) = a->ops[i] == b->ops[j] ? AT(i + 1, j + 1) + 1 :
+                MAX(AT(i + 1, j), AT(i, j + 1));
+    for (i = 0, j = 0; i < n; )
+        if (j < m && a->ops[i] == b->ops[j])
+        {   i++;
+            j++;
+        }
+        else if (j < m && AT(i, j + 1) >= AT(i + 1, j))
+            j++;
+        else
+            tag[i++] |= 4;
+#undef AT
+    g_free(L);
+}
+
+static void genome_fill(App *a, int side, const TgGenome *g,
+    const TgGenome *other, const char *head)
+{   GtkTextBuffer *b = gtk_text_view_get_buffer(a->gtext[side]);
+    GtkTextIter it;
+    uint8_t *tag;
+    uint32_t i;
+
+    gtk_text_buffer_set_text(b, "", 0);
+    gtk_label_set_text(a->glabel[side], head);
+    if (!g)
+        return;
+    tag = g_new0(uint8_t, g->n ? g->n : 1);
+    genome_tags(a, g, tag);
+    if (other)
+        lcs_unmatched(g, other, tag);
+    gtk_text_buffer_get_end_iter(b, &it);
+    for (i = 0; i < g->n; i++)
+    {   char line[64];
+
+        g_snprintf(line, sizeof line, "%4u  %s\n", i,
+            tg_model_mnemonic(a->model, g->ops[i]));
+        gtk_text_buffer_insert_with_tags_by_name(b, &it, line, -1,
+            (tag[i] & 4) ? "unmatched" : "plain",
+            (tag[i] & 2) ? "target" : (tag[i] & 1) ? "template" : "plain",
+            nullptr);
+    }
+    g_free(tag);
+}
+
+static const TgGeno *find_geno(App *a, const TgKey *k)
+{   const TgView *v = tg_model_view(a->model);
+    uint32_t i;
+
+    for (i = 0; i < v->ngenos; i++)
+        if (v->genos[i].size == k->size && !memcmp(v->genos[i].label,
+            k->label, 3))
+            return &v->genos[i];
+    return nullptr;
+}
+
+static void genome_update(App *a)
+{   const TgGeno *g = a->selected.size ? find_geno(a, &a->selected) :
+        nullptr;
+    const TgGenome *mine = nullptr, *par = nullptr;
+    char head[2][128];
+
+    if (!a->selected.size)
+    {   genome_fill(a, 0, nullptr, nullptr, "Select a genotype in the soup "
+            "map or the table");
+        genome_fill(a, 1, nullptr, nullptr, "");
+        return;
+    }
+    mine = tg_model_genome(a->model, a->selected.size, a->selected.label);
+    if (g && g->psize)
+        par = tg_model_genome(a->model, g->psize, g->plabel);
+    {   const char *absent = tg_model_is_live(a->model) ?
+            " (waiting, or no longer in memory)" :
+            tg_model_is_genebank(a->model) ? " (not in the genebank)" :
+            " (not in the recording)";
+
+        g_snprintf(head[0], sizeof head[0], "%04u%s%s", a->selected.size,
+            a->selected.label, mine ? "" : absent);
+        if (g && g->psize)
+            g_snprintf(head[1], sizeof head[1], "parent %04u%s%s", g->psize,
+                g->plabel, par ? "" : absent);
+        else
+            g_snprintf(head[1], sizeof head[1], "parent unknown");
+    }
+    genome_fill(a, 0, mine, par, head[0]);
+    genome_fill(a, 1, par, mine, head[1]);
+}
+
+static void select_genotype(App *a, const TgKey *k)
+{   const TgGeno *g;
+
+    a->selected = *k;
+    if (tg_model_is_live(a->model))
+    {   tg_model_request_genome(a->model, k->size, k->label);
+        if ((g = find_geno(a, k)) && g->psize)
+            tg_model_request_genome(a->model, g->psize, g->plabel);
+    }
+    genome_update(a);
+}
+
+/* ---- the genotype table ---- */
+
+static void table_update(App *a)
+{   const TgView *v = tg_model_view(a->model);
+    GPtrArray *items = g_ptr_array_new_with_free_func(g_object_unref);
+    GListModel *sorted;
+    uint32_t i, n;
+
+    for (i = 0; i < v->ngenos; i++)
+        g_ptr_array_add(items, geno_item_new(&v->genos[i]));
+    a->updating = true;
+    g_list_store_splice(a->genos, 0,
+        g_list_model_get_n_items(G_LIST_MODEL(a->genos)), items->pdata,
+        items->len);
+    g_ptr_array_unref(items);
+    /* keep the selection on the same genotype */
+    sorted = gtk_single_selection_get_model(a->sel);
+    n = g_list_model_get_n_items(sorted);
+    gtk_single_selection_set_selected(a->sel, GTK_INVALID_LIST_POSITION);
+    for (i = 0; i < n && a->selected.size; i++)
+    {   TgGenoItem *it = g_list_model_get_item(sorted, i);
+        bool same = it->g.size == a->selected.size &&
+            !memcmp(it->g.label, a->selected.label, 3);
+
+        g_object_unref(it);
+        if (same)
+        {   gtk_single_selection_set_selected(a->sel, i);
+            break;
+        }
+    }
+    a->updating = false;
+}
+
+static void on_table_select(GtkSingleSelection *s, GParamSpec *ps, void *data)
+{   App *a = data;
+    TgGenoItem *it;
+    TgKey k;
+
+    (void)ps;
+    if (a->updating || !(it = gtk_single_selection_get_selected_item(s)))
+        return;
+    k.size = it->g.size;
+    memcpy(k.label, it->g.label, 4);
+    select_genotype(a, &k);
+    tg_soup_view_set(TG_SOUP_VIEW(a->soup), tg_model_view(a->model),
+        a->mode, &a->selected);
+}
+
+typedef enum { COL_GENO, COL_SIZE, COL_POP, COL_MEM, COL_ORIGIN,
+    COL_PARENT } Col;
+
+static void cell_setup(GtkSignalListItemFactory *f, GtkListItem *li,
+    void *data)
+{   GtkWidget *l = gtk_label_new(nullptr);
+
+    (void)f;
+    gtk_label_set_xalign(GTK_LABEL(l), GPOINTER_TO_INT(data) == COL_GENO ||
+        GPOINTER_TO_INT(data) == COL_PARENT ? 0.0f : 1.0f);
+    gtk_widget_add_css_class(l, "numeric");
+    gtk_list_item_set_child(li, l);
+}
+
+static void cell_bind(GtkSignalListItemFactory *f, GtkListItem *li,
+    void *data)
+{   TgGenoItem *it = gtk_list_item_get_item(li);
+    GtkLabel *l = GTK_LABEL(gtk_list_item_get_child(li));
+    char t[64];
+
+    (void)f;
+    switch ((Col)GPOINTER_TO_INT(data))
+    {   case COL_GENO:
+            g_snprintf(t, sizeof t, "%04u%s", it->g.size, it->g.label);
+            break;
+        case COL_SIZE:
+            g_snprintf(t, sizeof t, "%u", it->g.size);
+            break;
+        case COL_POP:
+            g_snprintf(t, sizeof t, "%u", it->g.pop);
+            break;
+        case COL_MEM:
+            g_snprintf(t, sizeof t, "%u", it->g.mem);
+            break;
+        case COL_ORIGIN:
+            g_snprintf(t, sizeof t, "%u.%06u", it->g.origin_m,
+                it->g.origin_i);
+            break;
+        case COL_PARENT:
+            g_snprintf(t, sizeof t, "%04u%s", it->g.psize, it->g.plabel);
+            break;
+    }
+    gtk_label_set_text(l, t);
+}
+
+static int cmp_u(uint64_t x, uint64_t y)
+{   return x < y ? GTK_ORDERING_SMALLER : x > y ? GTK_ORDERING_LARGER :
+        GTK_ORDERING_EQUAL;
+}
+
+static int sort_col(const void *pa, const void *pb, void *data)
+{   const TgGeno *x = &((const TgGenoItem *)pa)->g,
+        *y = &((const TgGenoItem *)pb)->g;
+
+    switch ((Col)GPOINTER_TO_INT(data))
+    {   case COL_GENO:
+        case COL_SIZE:
+            return x->size != y->size ? cmp_u(x->size, y->size) :
+                strcmp(x->label, y->label);
+        case COL_POP:
+            return cmp_u(x->pop, y->pop);
+        case COL_MEM:
+            return cmp_u(x->mem, y->mem);
+        case COL_ORIGIN:
+            return cmp_u((uint64_t)x->origin_m * 1000000 + x->origin_i,
+                (uint64_t)y->origin_m * 1000000 + y->origin_i);
+        case COL_PARENT:
+            return x->psize != y->psize ? cmp_u(x->psize, y->psize) :
+                strcmp(x->plabel, y->plabel);
+    }
+    return 0;
+}
+
+static GtkWidget *build_table(App *a)
+{   static const char *titles[] = { "Genotype", "Size", "Population",
+        "Memory", "Origin", "Parent" };
+    GtkSortListModel *sorted;
+    GtkWidget *sw;
+    GtkColumnViewColumn *pop_col = nullptr;
+    int c;
+
+    a->genos = g_list_store_new(TG_TYPE_GENO_ITEM);
+    a->table = GTK_COLUMN_VIEW(gtk_column_view_new(nullptr));
+    for (c = COL_GENO; c <= COL_PARENT; c++)
+    {   GtkListItemFactory *f = gtk_signal_list_item_factory_new();
+        GtkColumnViewColumn *col;
+
+        g_signal_connect(f, "setup", G_CALLBACK(cell_setup),
+            GINT_TO_POINTER(c));
+        g_signal_connect(f, "bind", G_CALLBACK(cell_bind),
+            GINT_TO_POINTER(c));
+        col = gtk_column_view_column_new(titles[c], f);
+        {   GtkCustomSorter *so = gtk_custom_sorter_new(sort_col,
+                GINT_TO_POINTER(c), nullptr);
+            gtk_column_view_column_set_sorter(col, GTK_SORTER(so));
+            g_object_unref(so);
+        }
+        gtk_column_view_column_set_expand(col, c == COL_GENO);
+        gtk_column_view_append_column(a->table, col);
+        if (c == COL_POP)
+            pop_col = col;
+        else
+            g_object_unref(col);
+    }
+    sorted = gtk_sort_list_model_new(G_LIST_MODEL(g_object_ref(a->genos)),
+        g_object_ref(gtk_column_view_get_sorter(a->table)));
+    a->sel = gtk_single_selection_new(G_LIST_MODEL(sorted));
+    gtk_single_selection_set_autoselect(a->sel, false);
+    gtk_single_selection_set_can_unselect(a->sel, true);
+    gtk_column_view_set_model(a->table, GTK_SELECTION_MODEL(a->sel));
+    g_signal_connect(a->sel, "notify::selected", G_CALLBACK(on_table_select),
+        a);
+    /* the most common first */
+    gtk_column_view_sort_by_column(a->table, pop_col, GTK_SORT_DESCENDING);
+    a->pop_col = pop_col;            /* keeps the reference */
+    sw = gtk_scrolled_window_new();
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw),
+        GTK_WIDGET(a->table));
+    gtk_widget_set_vexpand(sw, true);
+    return sw;
+}
+
+/* ---- updates from the model ---- */
+
+static void stats_update(App *a)
+{   const TgView *v = tg_model_view(a->model);
+    const TgStats *s = v->stats;
+    char *inst = fmt_inst(v->inst), *t;
+    const char *state = tg_model_is_live(a->model) ?
+        (tg_model_is_paused(a->model) ? "paused" : "running") :
+        tg_model_has_ended(a->model) && tg_model_ninstants(a->model) ?
+        "recording" : tg_model_source(a->model) ? "ended" : "no run";
+
+    if (s && tg_model_is_genebank(a->model))
+        t = g_strdup_printf("%s instructions  ·  generation %.0f  ·  %u "
+            "cells  ·  %u genotypes  ·  %u sizes  (the last report in "
+            "tierra.log)", inst, s->generations, s->ncells, s->ngeno,
+            s->nsizes);
+    else if (s)
+    {   char rate[32] = "";
+
+        if (tg_model_is_live(a->model) && tg_model_rate(a->model) > 0)
+            g_snprintf(rate, sizeof rate, "  ·  %.1f MIPS",
+                tg_model_rate(a->model));
+        t = g_strdup_printf("%s instructions  ·  generation %.0f  ·  %u "
+            "cells  ·  %u genotypes  ·  %u sizes  ·  births %u  ·  deaths "
+            "%u  ·  most common %04u%s (%u)%s", inst, s->generations,
+            s->ncells, s->ngeno, s->nsizes, s->births, s->deaths,
+            s->maxgenpop_size, s->maxgenpop_label, s->maxpop, rate);
+    }
+    else
+        t = g_strdup_printf("%s instructions", inst);
+    gtk_label_set_text(GTK_LABEL(a->stats), t);
+    adw_window_title_set_subtitle(a->title, tg_model_source(a->model) ?
+        state : "open a recording or connect to a simulator");
+    gtk_widget_set_sensitive(a->pause_btn, tg_model_is_live(a->model));
+    gtk_widget_set_sensitive(a->step_btn, tg_model_is_live(a->model));
+    gtk_button_set_icon_name(GTK_BUTTON(a->pause_btn),
+        tg_model_is_paused(a->model) ? "media-playback-start-symbolic" :
+        "media-playback-pause-symbolic");
+    gtk_widget_set_visible(a->replay_bar, !tg_model_is_live(a->model) &&
+        tg_model_ninstants(a->model) > 1);
+    g_free(inst);
+    g_free(t);
+}
+
+static void on_model(TgModel *m, unsigned what, void *data)
+{   App *a = data;
+    const TgView *v = tg_model_view(m);
+
+    if (a->frozen)
+        return;
+    if (what & TG_CHANGED_FRAME)
+    {   bool gb = tg_model_is_genebank(m);
+
+        gtk_label_set_text(GTK_LABEL(a->legend), gb ?
+            "Genotypes in the genebank by origin time and genome size, "
+            "weighted by their largest population." :
+            "Population by genome size over time, log scale. Hosts and "
+            "parasites show as separate bands.");
+        gtk_column_view_column_set_title(a->pop_col, gb ?
+            "Largest population" : "Population");
+        if (v->map)
+            gtk_stack_set_visible_child(GTK_STACK(a->soup_stack), a->soup);
+        else
+        {   adw_status_page_set_description(a->nosoup, gb ?
+                "A genebank holds genotypes, not the soup. The table and "
+                "the genome view show what it archived." :
+                "Open a recording or connect to a simulator.");
+            gtk_stack_set_visible_child(GTK_STACK(a->soup_stack),
+                GTK_WIDGET(a->nosoup));
+        }
+        tg_soup_view_set(TG_SOUP_VIEW(a->soup), v, a->mode,
+            a->selected.size ? &a->selected : nullptr);
+        tg_pop_view_set(TG_POP_VIEW(a->pop), m,
+            tg_model_is_live(m) ? 0 : v->inst);
+        table_update(a);
+        if (!tg_model_is_live(m) && a->scale)
+        {   a->updating = true;
+            gtk_range_set_value(GTK_RANGE(a->scale),
+                tg_model_position(m));
+            a->updating = false;
+        }
+    }
+    if (what & (TG_CHANGED_GENOME | TG_CHANGED_FRAME))
+        genome_update(a);
+    stats_update(a);
+}
+
+static void on_pick(const TgKey *k, void *data)
+{   App *a = data;
+
+    select_genotype(a, k);
+    table_update(a);
+    tg_soup_view_set(TG_SOUP_VIEW(a->soup), tg_model_view(a->model),
+        a->mode, &a->selected);
+}
+
+/* ---- sources ---- */
+
+static void replay_setup(App *a)
+{   uint32_t n = tg_model_ninstants(a->model);
+
+    a->updating = true;
+    gtk_range_set_range(GTK_RANGE(a->scale), 0, n > 1 ? n - 1 : 1);
+    gtk_range_set_value(GTK_RANGE(a->scale), n ? n - 1 : 0);
+    a->updating = false;
+}
+
+/* the arg program, to read genebank archives */
+static char *find_arg(void)
+{   const char *env = g_getenv("TIERRA_ARG");
+    char *self, *dir, *p;
+
+    if (env && *env)
+        return g_strdup(env);
+    if ((self = g_file_read_link("/proc/self/exe", nullptr)))
+    {   dir = g_path_get_dirname(self);
+        g_free(self);
+        p = g_build_filename(dir, "arg", nullptr);
+        if (g_file_test(p, G_FILE_TEST_IS_EXECUTABLE))
+        {   g_free(dir);
+            return p;
+        }
+        g_free(p);
+        p = g_build_filename(dir, "..", "tierra", "arg", nullptr);
+        g_free(dir);
+        if (g_file_test(p, G_FILE_TEST_IS_EXECUTABLE))
+            return p;
+        g_free(p);
+    }
+    return g_find_program_in_path("arg");
+}
+
+static void open_file(App *a, const char *path)
+{   GError *err = nullptr;
+
+    a->selected.size = 0;
+    if (g_file_test(path, G_FILE_TEST_IS_DIR))
+    {   char *arg = find_arg();
+
+        if (!arg)
+            toast(a, "arg not found: set TIERRA_ARG");
+        else if (!tg_model_open_genebank(a->model, path, arg, &err))
+        {   toast(a, err->message);
+            g_error_free(err);
+        }
+        else
+            on_model(a->model, TG_CHANGED_FRAME | TG_CHANGED_STATE, a);
+        g_free(arg);
+        return;
+    }
+    if (!tg_model_open_recording(a->model, path, &err))
+    {   toast(a, err->message);
+        g_error_free(err);
+        return;
+    }
+    replay_setup(a);
+    on_model(a->model, TG_CHANGED_FRAME | TG_CHANGED_STATE, a);
+}
+
+static void connect_to(App *a, const char *path)
+{   char *p = path ? g_strdup(path) : tg_model_find_socket();
+    GError *err = nullptr;
+
+    if (!p)
+    {   toast(a, "No single simulator socket in $XDG_RUNTIME_DIR/tierra/: "
+            "start one with tierra si --observe");
+        return;
+    }
+    a->selected.size = 0;
+    if (!tg_model_connect(a->model, p, &err))
+    {   char *msg = g_strdup_printf("Cannot connect to %s: %s", p,
+            err->message);
+        toast(a, msg);
+        g_free(msg);
+        g_error_free(err);
+    }
+    g_free(p);
+    on_model(a->model, TG_CHANGED_STATE, a);
+}
+
+static void on_open_done(GObject *src, GAsyncResult *res, void *data)
+{   GFile *f = gtk_file_dialog_open_finish(GTK_FILE_DIALOG(src), res,
+        nullptr);
+
+    if (f)
+    {   char *p = g_file_get_path(f);
+        open_file(data, p);
+        g_free(p);
+        g_object_unref(f);
+    }
+}
+
+static void on_open(GtkButton *b, void *data)
+{   App *a = data;
+    GtkFileDialog *d = gtk_file_dialog_new();
+
+    (void)b;
+    gtk_file_dialog_set_title(d, "Open an observer recording");
+    gtk_file_dialog_open(d, a->win, nullptr, on_open_done, a);
+    g_object_unref(d);
+}
+
+static void on_folder_done(GObject *src, GAsyncResult *res, void *data)
+{   GFile *f = gtk_file_dialog_select_folder_finish(GTK_FILE_DIALOG(src),
+        res, nullptr);
+
+    if (f)
+    {   char *p = g_file_get_path(f);
+        open_file(data, p);
+        g_free(p);
+        g_object_unref(f);
+    }
+}
+
+static void on_open_folder(GtkButton *b, void *data)
+{   App *a = data;
+    GtkFileDialog *d = gtk_file_dialog_new();
+
+    (void)b;
+    gtk_file_dialog_set_title(d, "Open the genebank directory of a run");
+    gtk_file_dialog_select_folder(d, a->win, nullptr, on_folder_done, a);
+    g_object_unref(d);
+}
+
+static void on_connect(GtkButton *b, void *data)
+{   (void)b;
+    connect_to(data, nullptr);
+}
+
+static void on_pause(GtkButton *b, void *data)
+{   App *a = data;
+
+    (void)b;
+    if (tg_model_is_paused(a->model))
+        tg_model_resume(a->model);
+    else
+        tg_model_pause(a->model);
+}
+
+static void on_step(GtkButton *b, void *data)
+{   (void)b;
+    tg_model_step(((App *)data)->model, 1000000);
+}
+
+static void on_mode(GObject *o, GParamSpec *ps, void *data)
+{   App *a = data;
+
+    (void)ps;
+    a->mode = gtk_drop_down_get_selected(GTK_DROP_DOWN(o)) ? TG_COLOR_SIZE :
+        TG_COLOR_GENOTYPE;
+    tg_soup_view_set(TG_SOUP_VIEW(a->soup), tg_model_view(a->model),
+        a->mode, a->selected.size ? &a->selected : nullptr);
+}
+
+static void on_scale(GtkRange *r, void *data)
+{   App *a = data;
+
+    if (!a->updating)
+        tg_model_seek(a->model, (uint32_t)gtk_range_get_value(r));
+}
+
+static gboolean play_tick(void *data)
+{   App *a = data;
+    uint32_t p = tg_model_position(a->model) + 1;
+
+    if (p >= tg_model_ninstants(a->model))
+    {   a->play_timer = 0;
+        gtk_button_set_icon_name(GTK_BUTTON(a->play_btn),
+            "media-playback-start-symbolic");
+        return G_SOURCE_REMOVE;
+    }
+    tg_model_seek(a->model, p);
+    return G_SOURCE_CONTINUE;
+}
+
+static void on_play(GtkButton *b, void *data)
+{   App *a = data;
+
+    if (a->play_timer)
+    {   g_source_remove(a->play_timer);
+        a->play_timer = 0;
+        gtk_button_set_icon_name(b, "media-playback-start-symbolic");
+        return;
+    }
+    if (tg_model_position(a->model) + 1 >= tg_model_ninstants(a->model))
+        tg_model_seek(a->model, 0);
+    a->play_timer = g_timeout_add(100, play_tick, a);
+    gtk_button_set_icon_name(b, "media-playback-pause-symbolic");
+}
+
+/* ---- screenshots, for tests ---- */
+
+static gboolean shot_now(void *data)
+{   App *a = data;
+    GtkWidget *w = GTK_WIDGET(a->win);
+    int W = gtk_widget_get_width(w), H = gtk_widget_get_height(w);
+    GdkPaintable *p = gtk_widget_paintable_new(w);
+    GtkSnapshot *s = gtk_snapshot_new();
+    GskRenderer *r = gsk_cairo_renderer_new();
+    GskRenderNode *node;
+    GdkTexture *t;
+
+    a->shot_timer = 0;
+    gdk_paintable_snapshot(p, s, W, H);
+    node = gtk_snapshot_free_to_node(s);
+    if (!node && ++a->shot_tries < 20)
+    {   /* not drawn yet: try again after the next frame */
+        g_object_unref(r);
+        g_object_unref(p);
+        a->shot_timer = g_timeout_add(200, shot_now, a);
+        return G_SOURCE_REMOVE;
+    }
+    if (!node)
+        g_printerr("tierra-gui: nothing to draw for --screenshot (%dx%d)\n",
+            W, H);
+    else if (!gsk_renderer_realize_for_display(r,
+        gtk_widget_get_display(w), nullptr))
+        g_printerr("tierra-gui: cannot realize a renderer for "
+            "--screenshot\n");
+    else
+    {   t = gsk_renderer_render_texture(r, node,
+            &GRAPHENE_RECT_INIT(0, 0, (float)W, (float)H));
+        if (!gdk_texture_save_to_png(t, a->shot_path))
+            g_printerr("tierra-gui: cannot write %s\n", a->shot_path);
+        g_object_unref(t);
+        gsk_renderer_unrealize(r);
+    }
+    if (node)
+        gsk_render_node_unref(node);
+    g_object_unref(r);
+    g_object_unref(p);
+    g_application_quit(G_APPLICATION(a->app));
+    return G_SOURCE_REMOVE;
+}
+
+/* first stop taking new frames, so that the window settles */
+static gboolean shot_freeze(void *data)
+{   App *a = data;
+
+    a->frozen = true;
+    a->shot_timer = g_timeout_add(500, shot_now, a);
+    return G_SOURCE_REMOVE;
+}
+
+/* ---- the window ---- */
+
+static GtkWidget *genome_pane(App *a, int side)
+{   GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    GtkWidget *sw = gtk_scrolled_window_new();
+    GtkTextBuffer *b;
+
+    a->glabel[side] = GTK_LABEL(gtk_label_new(""));
+    gtk_label_set_xalign(a->glabel[side], 0);
+    gtk_widget_add_css_class(GTK_WIDGET(a->glabel[side]), "heading");
+    a->gtext[side] = GTK_TEXT_VIEW(gtk_text_view_new());
+    gtk_text_view_set_editable(a->gtext[side], false);
+    gtk_text_view_set_monospace(a->gtext[side], true);
+    gtk_text_view_set_cursor_visible(a->gtext[side], false);
+    b = gtk_text_view_get_buffer(a->gtext[side]);
+    gtk_text_buffer_create_tag(b, "plain", nullptr);
+    gtk_text_buffer_create_tag(b, "template", "foreground", "#3584e4",
+        "weight", 700, nullptr);
+    gtk_text_buffer_create_tag(b, "target", "foreground", "#e66100",
+        "weight", 700, nullptr);
+    gtk_text_buffer_create_tag(b, "unmatched", "background", "#c01c2840",
+        "paragraph-background", "#c01c2840", nullptr);
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw),
+        GTK_WIDGET(a->gtext[side]));
+    gtk_widget_set_vexpand(sw, true);
+    gtk_widget_set_hexpand(sw, true);
+    gtk_box_append(GTK_BOX(box), GTK_WIDGET(a->glabel[side]));
+    gtk_box_append(GTK_BOX(box), sw);
+    return box;
+}
+
+static void build_window(App *a)
+{   GtkWidget *tv = adw_toolbar_view_new(), *hb = adw_header_bar_new();
+    GtkWidget *split = adw_overlay_split_view_new();
+    GtkWidget *left = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    GtkWidget *stack = adw_view_stack_new(), *sw = adw_view_switcher_new();
+    GtkWidget *gbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+
+    gtk_box_set_homogeneous(GTK_BOX(gbox), true);
+    GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    GtkWidget *b;
+    static const char *modes[] = { "By genotype", "By size", nullptr };
+
+    a->win = GTK_WINDOW(adw_application_window_new(GTK_APPLICATION(a->app)));
+    gtk_window_set_title(a->win, "Tierra");
+    gtk_window_set_default_size(a->win, a->shot_w ? a->shot_w : 1280,
+        a->shot_h ? a->shot_h : 820);
+
+    /* header bar */
+    a->title = ADW_WINDOW_TITLE(adw_window_title_new("Tierra", ""));
+    adw_header_bar_set_title_widget(ADW_HEADER_BAR(hb), GTK_WIDGET(a->title));
+    b = gtk_button_new_from_icon_name("document-open-symbolic");
+    gtk_widget_set_tooltip_text(b, "Open a recording");
+    g_signal_connect(b, "clicked", G_CALLBACK(on_open), a);
+    adw_header_bar_pack_start(ADW_HEADER_BAR(hb), b);
+    b = gtk_button_new_from_icon_name("folder-open-symbolic");
+    gtk_widget_set_tooltip_text(b, "Open the genebank directory of a "
+        "finished run");
+    g_signal_connect(b, "clicked", G_CALLBACK(on_open_folder), a);
+    adw_header_bar_pack_start(ADW_HEADER_BAR(hb), b);
+    b = gtk_button_new_from_icon_name("network-server-symbolic");
+    gtk_widget_set_tooltip_text(b, "Connect to a running simulator");
+    g_signal_connect(b, "clicked", G_CALLBACK(on_connect), a);
+    adw_header_bar_pack_start(ADW_HEADER_BAR(hb), b);
+    a->pause_btn = gtk_button_new_from_icon_name(
+        "media-playback-pause-symbolic");
+    gtk_widget_set_tooltip_text(a->pause_btn, "Pause or resume the run");
+    g_signal_connect(a->pause_btn, "clicked", G_CALLBACK(on_pause), a);
+    adw_header_bar_pack_start(ADW_HEADER_BAR(hb), a->pause_btn);
+    a->step_btn = gtk_button_new_from_icon_name("media-skip-forward-symbolic");
+    gtk_widget_set_tooltip_text(a->step_btn,
+        "Run one million instructions, then pause");
+    g_signal_connect(a->step_btn, "clicked", G_CALLBACK(on_step), a);
+    adw_header_bar_pack_start(ADW_HEADER_BAR(hb), a->step_btn);
+    a->mode_dd = gtk_drop_down_new_from_strings(modes);
+    gtk_widget_set_tooltip_text(a->mode_dd, "Colour of the soup map");
+    g_signal_connect(a->mode_dd, "notify::selected", G_CALLBACK(on_mode), a);
+    adw_header_bar_pack_end(ADW_HEADER_BAR(hb), a->mode_dd);
+    adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(tv), hb);
+
+    /* left: statistics, soup map, population */
+    a->stats = gtk_label_new("");
+    gtk_label_set_xalign(GTK_LABEL(a->stats), 0);
+    gtk_label_set_wrap(GTK_LABEL(a->stats), true);
+    gtk_widget_add_css_class(a->stats, "numeric");
+    a->soup = tg_soup_view_new();
+    tg_soup_view_on_pick(TG_SOUP_VIEW(a->soup), on_pick, a);
+    a->pop = tg_pop_view_new();
+    a->legend = gtk_label_new("");
+    gtk_label_set_xalign(GTK_LABEL(a->legend), 0);
+    gtk_label_set_wrap(GTK_LABEL(a->legend), true);
+    gtk_widget_add_css_class(a->legend, "dim-label");
+    gtk_widget_add_css_class(a->legend, "caption");
+    a->nosoup = ADW_STATUS_PAGE(adw_status_page_new());
+    adw_status_page_set_icon_name(a->nosoup, "view-grid-symbolic");
+    adw_status_page_set_title(a->nosoup, "No soup map");
+    adw_status_page_set_description(a->nosoup,
+        "Open a recording or connect to a simulator.");
+    a->soup_stack = gtk_stack_new();
+    gtk_stack_add_child(GTK_STACK(a->soup_stack), a->soup);
+    gtk_stack_add_child(GTK_STACK(a->soup_stack), GTK_WIDGET(a->nosoup));
+    gtk_stack_set_visible_child(GTK_STACK(a->soup_stack),
+        GTK_WIDGET(a->nosoup));
+    gtk_widget_set_vexpand(a->soup_stack, true);
+    gtk_box_append(GTK_BOX(left), a->stats);
+    gtk_box_append(GTK_BOX(left), a->soup_stack);
+    gtk_box_append(GTK_BOX(left), a->pop);
+    gtk_box_append(GTK_BOX(left), a->legend);
+    gtk_widget_set_margin_start(left, 12);
+    gtk_widget_set_margin_end(left, 6);
+    gtk_widget_set_margin_top(left, 6);
+    gtk_widget_set_margin_bottom(left, 6);
+
+    /* right: genotypes and genomes */
+    adw_view_stack_add_titled_with_icon(ADW_VIEW_STACK(stack),
+        build_table(a), "genotypes", "Genotypes", "view-list-symbolic");
+    gtk_box_append(GTK_BOX(gbox), genome_pane(a, 0));
+    gtk_box_append(GTK_BOX(gbox), genome_pane(a, 1));
+    {   GtkWidget *gv = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+        GtkWidget *key = gtk_label_new(nullptr);
+
+        gtk_label_set_markup(GTK_LABEL(key),
+            "<span foreground=\"#3584e4\" weight=\"bold\">templates</span>"
+            "  ·  <span foreground=\"#e66100\" weight=\"bold\">their "
+            "complement targets</span>  ·  <span background=\"#c01c2840\">"
+            "no counterpart in the other genome</span>");
+        gtk_label_set_wrap(GTK_LABEL(key), true);
+        gtk_label_set_xalign(GTK_LABEL(key), 0);
+        gtk_widget_add_css_class(key, "caption");
+        gtk_box_append(GTK_BOX(gv), gbox);
+        gtk_box_append(GTK_BOX(gv), key);
+        gtk_widget_set_vexpand(gbox, true);
+        gtk_widget_set_margin_start(gv, 6);
+        gtk_widget_set_margin_end(gv, 12);
+        gtk_widget_set_margin_top(gv, 6);
+        gtk_widget_set_margin_bottom(gv, 6);
+        adw_view_stack_add_titled_with_icon(ADW_VIEW_STACK(stack), gv,
+            "genome", "Genome", "text-x-generic-symbolic");
+    }
+    adw_view_switcher_set_stack(ADW_VIEW_SWITCHER(sw), ADW_VIEW_STACK(stack));
+    {   GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+        gtk_widget_set_halign(sw, GTK_ALIGN_CENTER);
+        gtk_box_append(GTK_BOX(right), sw);
+        gtk_box_append(GTK_BOX(right), stack);
+        gtk_widget_set_margin_top(right, 6);
+        /* the table and genomes on the right, 360 to 560 px wide */
+        adw_overlay_split_view_set_sidebar(ADW_OVERLAY_SPLIT_VIEW(split),
+            right);
+    }
+    adw_overlay_split_view_set_content(ADW_OVERLAY_SPLIT_VIEW(split), left);
+    adw_overlay_split_view_set_sidebar_position(ADW_OVERLAY_SPLIT_VIEW(split),
+        GTK_PACK_END);
+    adw_overlay_split_view_set_min_sidebar_width(
+        ADW_OVERLAY_SPLIT_VIEW(split), 360);
+    adw_overlay_split_view_set_max_sidebar_width(
+        ADW_OVERLAY_SPLIT_VIEW(split), 560);
+    adw_overlay_split_view_set_sidebar_width_fraction(
+        ADW_OVERLAY_SPLIT_VIEW(split), 0.42);
+    gtk_widget_set_vexpand(split, true);
+
+    /* bottom: the timeline of a recording */
+    a->replay_bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    a->play_btn = gtk_button_new_from_icon_name(
+        "media-playback-start-symbolic");
+    gtk_widget_set_tooltip_text(a->play_btn, "Play the recording");
+    g_signal_connect(a->play_btn, "clicked", G_CALLBACK(on_play), a);
+    a->scale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 1, 1);
+    gtk_scale_set_draw_value(GTK_SCALE(a->scale), false);
+    gtk_widget_set_hexpand(a->scale, true);
+    g_signal_connect(a->scale, "value-changed", G_CALLBACK(on_scale), a);
+    gtk_box_append(GTK_BOX(a->replay_bar), a->play_btn);
+    gtk_box_append(GTK_BOX(a->replay_bar), a->scale);
+    gtk_widget_set_margin_start(a->replay_bar, 12);
+    gtk_widget_set_margin_end(a->replay_bar, 12);
+    gtk_widget_set_margin_bottom(a->replay_bar, 6);
+    gtk_widget_set_visible(a->replay_bar, false);
+
+    gtk_box_append(GTK_BOX(content), split);
+    gtk_box_append(GTK_BOX(content), a->replay_bar);
+    a->toasts = ADW_TOAST_OVERLAY(adw_toast_overlay_new());
+    adw_toast_overlay_set_child(a->toasts, content);
+    adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(tv),
+        GTK_WIDGET(a->toasts));
+    adw_application_window_set_content(ADW_APPLICATION_WINDOW(a->win), tv);
+    if (a->select_arg && strlen(a->select_arg) >= 5)
+    {   /* --select SIZELABEL also opens the genome view */
+        adw_view_stack_set_visible_child_name(ADW_VIEW_STACK(stack),
+            "genome");
+    }
+}
+
+static void on_activate(GApplication *app, void *data)
+{   App *a = data;
+
+    (void)app;
+    if (a->win)
+    {   gtk_window_present(a->win);
+        return;
+    }
+    a->model = tg_model_new(on_model, a);
+    build_window(a);
+    gtk_window_present(a->win);
+    stats_update(a);
+    if (a->open_path)
+        open_file(a, a->open_path);
+    else if (a->connect)
+        connect_to(a, a->connect_path);
+    if (a->select_arg && strlen(a->select_arg) >= 5)
+    {   TgKey k = { 0 };
+
+        k.size = (uint32_t)atoi(a->select_arg);
+        g_strlcpy(k.label, a->select_arg + strlen(a->select_arg) - 3, 4);
+        on_pick(&k, a);
+    }
+    if (a->shot_path)
+        a->shot_timer = g_timeout_add(a->connect ? 3000 : 1500, shot_freeze,
+            a);
+}
+
+int main(int argc, char **argv)
+{   App a = { 0 };
+    int i, rc;
+
+    for (i = 1; i < argc; i++)
+        if (!strcmp(argv[i], "--connect"))
+        {   a.connect = true;
+            if (i + 1 < argc && argv[i + 1][0] != '-')
+                a.connect_path = argv[++i];
+        }
+        else if (!strcmp(argv[i], "--screenshot") && i + 1 < argc)
+            a.shot_path = argv[++i];
+        else if (!strcmp(argv[i], "--size") && i + 1 < argc)
+        {   if (sscanf(argv[++i], "%dx%d", &a.shot_w, &a.shot_h) != 2)
+                a.shot_w = a.shot_h = 0;
+        }
+        else if (!strcmp(argv[i], "--select") && i + 1 < argc)
+            a.select_arg = argv[++i];
+        else if (argv[i][0] != '-' && !a.open_path)
+            a.open_path = argv[i];     /* a recording or a genebank */
+        else
+        {   fprintf(stderr, "usage: tierra-gui [RECORDING | --connect "
+                "[SOCKET]] [--select SIZELABEL] [--screenshot FILE "
+                "[--size WxH]]\n");
+            return 2;
+        }
+    a.app = adw_application_new("org.tierra.Observer",
+        G_APPLICATION_NON_UNIQUE);
+    g_signal_connect(a.app, "activate", G_CALLBACK(on_activate), &a);
+    rc = g_application_run(G_APPLICATION(a.app), 1, argv);
+    if (a.model)
+        tg_model_free(a.model);
+    g_object_unref(a.app);
+    return rc;
+}

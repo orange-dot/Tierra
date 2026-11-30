@@ -1141,6 +1141,24 @@ runs, then adds live mode.
 The GUI has no genome editing at first. It follows the system light or
 dark style and HiDPI through libadwaita.
 
+### Done (2026-11-30)
+
+`tierra-gui` (`gui/`, `docs/gui.md`), items 1-6:
+
+- Soup map, population heatmap, genotype table, genome view against the
+  parent, run controls and replay of recordings, as written above.
+- **Finished runs** are read with `arg` itself: the GUI runs `arg x` on
+  copies of the genebank archives and reads `tierra.log`. A genebank holds
+  no soup and no population history, so for it the soup map is replaced
+  by a note, and the bottom view shows genotypes by origin time and size.
+- **Speed** in the header is shown (MIPS, live), not set: the simulator
+  has no throttle the observer could drive.
+- **Testing:** `--screenshot FILE` renders the window into a PNG, so the
+  GUI is checked headless under `GDK_BACKEND=broadway`, also under
+  ASan+UBSan.
+- Item 7, the phylogeny view, is not done. G5 still holds after the
+  observer changes the GUI needed (`CHANGES.md`, GUI).
+
 ## Phase 6: documentation and release
 
 - `CHANGES.md` lists every change against V6.02, phase by phase. The

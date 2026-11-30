@@ -1,0 +1,129 @@
+/* model.h - what tierra-gui knows about a run (Phase 5)
+ *
+ * The GUI never computes anything about the run itself: everything comes
+ * from observer frames (docs/observer.md), either live from a simulator's
+ * socket or from a recording made with tierra-observe --record.
+ */
+#ifndef TG_MODEL_H
+#define TG_MODEL_H
+
+#include <gio/gio.h>
+#include <stdint.h>
+
+typedef struct
+{   uint32_t size;
+    char label[4];
+} TgKey;
+
+typedef struct
+{   uint64_t inst;
+    uint32_t ngeno;
+    TgKey *dict;                 /* the frame's genotype dictionary */
+    uint32_t nslots;
+    uint32_t *slots;             /* 0 free; 1 + dict index; bit 31 daughter */
+} TgSoupMap;
+
+typedef struct
+{   uint32_t addr, size, daddr, dsize, gsize;
+    char label[4];
+    uint32_t ncpu, inst, birth, fecundity;
+} TgCell;
+
+typedef struct
+{   uint32_t size;
+    char label[4];
+    uint32_t pop, mem, origin_m, origin_i, psize;
+    char plabel[4];
+    uint32_t maxpop;
+} TgGeno;
+
+typedef struct
+{   uint64_t inst;
+    double generations;
+    uint32_t ncells, ngeno, nsizes, speed, ratemut, ratemovmut, rateflaw,
+        ageavg, avgsize;
+    double avgpop, fecundavg, repinsteff;
+    uint32_t births, deaths, maxpop, maxgenpop_size;
+    char maxgenpop_label[4];
+    uint32_t maxmem, maxgenmem_size;
+    char maxgenmem_label[4];
+    uint32_t numgendg, genebnker;
+} TgStats;
+
+typedef struct
+{   TgKey key;
+    uint32_t n;
+    uint8_t *ops;
+} TgGenome;
+
+/* one point of the population history: population by size */
+typedef struct
+{   uint64_t inst;
+    uint32_t nsize;              /* sizes 0 .. nsize - 1 */
+    uint32_t *pop;
+} TgPopSample;
+
+/* the latest state of each kind, as of one instant of the run */
+typedef struct
+{   uint64_t inst;
+    TgSoupMap *map;
+    TgCell *cells;
+    uint32_t ncells;
+    TgGeno *genos;
+    uint32_t ngenos;
+    TgStats *stats;
+} TgView;
+
+typedef struct TgModel TgModel;
+
+typedef enum
+{   TG_CHANGED_FRAME = 1,        /* a new snapshot of some kind */
+    TG_CHANGED_GENOME = 2,       /* a genome arrived */
+    TG_CHANGED_STATE = 4,        /* connected, paused, ended ... */
+} TgChange;
+
+typedef void (*TgNotify)(TgModel *m, unsigned changes, void *data);
+
+TgModel *tg_model_new(TgNotify notify, void *data);
+void tg_model_free(TgModel *m);
+
+/* sources: a recording, or a live simulator */
+bool tg_model_open_recording(TgModel *m, const char *path, GError **err);
+/* a finished run: its genebank directory (*.gen read with arg, and
+ * tierra.log); arg is the path of the arg program */
+bool tg_model_open_genebank(TgModel *m, const char *dir, const char *arg,
+    GError **err);
+bool tg_model_is_genebank(const TgModel *m);
+bool tg_model_connect(TgModel *m, const char *socket_path, GError **err);
+char *tg_model_find_socket(void);     /* the only socket, or nullptr */
+void tg_model_disconnect(TgModel *m);
+
+/* live commands; ignored for a recording */
+void tg_model_pause(TgModel *m);
+void tg_model_resume(TgModel *m);
+void tg_model_step(TgModel *m, uint64_t n);
+void tg_model_request_genome(TgModel *m, uint32_t size, const char *label);
+
+/* state */
+bool tg_model_is_live(const TgModel *m);
+bool tg_model_is_paused(const TgModel *m);
+bool tg_model_has_ended(const TgModel *m);
+const char *tg_model_source(const TgModel *m);
+uint32_t tg_model_soup_size(const TgModel *m);
+const char *tg_model_mnemonic(const TgModel *m, uint8_t op);
+double tg_model_rate(const TgModel *m);   /* live: million instr/s */
+
+/* replay: instants are the snapshot times of the recording, in order */
+uint32_t tg_model_ninstants(const TgModel *m);
+uint64_t tg_model_instant(const TgModel *m, uint32_t i);
+void tg_model_seek(TgModel *m, uint32_t i);  /* live follows the end */
+uint32_t tg_model_position(const TgModel *m);
+
+/* the current view and history */
+const TgView *tg_model_view(const TgModel *m);
+uint32_t tg_model_npop(const TgModel *m);
+const TgPopSample *tg_model_pop(const TgModel *m, uint32_t i);
+const TgGenome *tg_model_genome(const TgModel *m, uint32_t size,
+    const char *label);
+
+#endif /* TG_MODEL_H */

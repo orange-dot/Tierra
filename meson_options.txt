@@ -5,3 +5,6 @@ option('tieaudio', type: 'boolean', value: false,
 option('hostcheck', type: 'boolean', value: false,
   description: 'Check every answer of the host cache against the full ' +
                'slicer-queue scan (Phase 3b, for gate runs)')
+option('gui', type: 'feature', value: 'auto',
+  description: 'Build tierra-gui, the GTK 4 and libadwaita observer ' +
+               '(Phase 5)')
