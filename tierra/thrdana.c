@@ -606,14 +606,14 @@ void ThrdAnaDatDump(void)
  */
 void AllocThrdAnaEvent(MemThrdAnaDat *memthrdanadat)
 {   ThrdAnaEvent *thrdanaevt;
-    int8_t *mn=&((id[is.di].mn)[0]);
+    enum MnId mnid = id[is.di].mnid;
     int32_t genetrn;
 
     if(!ce->c.c->fl.E)
         if(ChkInclEvntList(&genetrn))
             if(ThrdAnaCollTst())
-                if(!(((!strcmp((const char *)mn,(const char *)"surf"))||
-                    (!strcmp((const char *)mn,(const char *)"surff")))&&
+                if(((!(mnid == MN_surf)||
+                    (mnid == MN_surff))&&
                     (!(is.oi32a))))
                 {   thrdanaevt=(memthrdanadat->mtad_event.taea_event)[
                         AddDynArrEl((DynArr *)(&(memthrdanadat->mtad_event)),
@@ -642,7 +642,7 @@ void AllocThrdAnaEvent(MemThrdAnaDat *memthrdanadat)
  */
 static int32_t ChkInclEvntList(int32_t *genetrn)
 {   int32_t inclevnt=0;
-    int8_t *mn=&((id[is.di].mn)[0]);
+    enum MnId mnid = id[is.di].mnid;
     int32_t mgp=ce->d.mg.p;
     int32_t mgs=ce->d.mg.s;
 
@@ -652,21 +652,21 @@ static int32_t ChkInclEvntList(int32_t *genetrn)
             if((ce->c.c->curgene)!=(ce->c.c->prvgene))
                 (*genetrn)=1;
 
-    if( !strcmp((const char *)mn,(const char *)"call") ||
-        !strcmp((const char *)mn,(const char *)"csync")   ||
-        !strcmp((const char *)mn,(const char *)"divide")  ||
-        !strcmp((const char *)mn,(const char *)"getipp")  ||
-        !strcmp((const char *)mn,(const char *)"getippf") ||
-        !strcmp((const char *)mn,(const char *)"halt")    ||
-        !strcmp((const char *)mn,(const char *)"ifgrtr")  ||
-        !strcmp((const char *)mn,(const char *)"mal")     ||
-        !strcmp((const char *)mn,(const char *)"movdi4")  ||
-        !strcmp((const char *)mn,(const char *)"offAACD") ||
-        !strcmp((const char *)mn,(const char *)"offBBCD") ||
-        !strcmp((const char *)mn,(const char *)"ret")     ||
-        !strcmp((const char *)mn,(const char *)"split")   ||
-        !strcmp((const char *)mn,(const char *)"surf")    ||
-        !strcmp((const char *)mn,(const char *)"surff"))
+    if( (mnid == MN_call) ||
+        (mnid == MN_csync)   ||
+        (mnid == MN_divide)  ||
+        (mnid == MN_getipp)  ||
+        (mnid == MN_getippf) ||
+        (mnid == MN_halt)    ||
+        (mnid == MN_ifgrtr)  ||
+        (mnid == MN_mal)     ||
+        (mnid == MN_movdi4)  ||
+        (mnid == MN_offAACD) ||
+        (mnid == MN_offBBCD) ||
+        (mnid == MN_ret)     ||
+        (mnid == MN_split)   ||
+        (mnid == MN_surf)    ||
+        (mnid == MN_surff))
         inclevnt=1;
     else
         if(*genetrn)
@@ -2828,12 +2828,14 @@ static void Rpt_event(FILE *fp, Pgl g, int32_t i, int16_t *genelkup,
     uint8_t *nodebyte;
     int32_t eventcode, geneidx;
     int8_t *mn, *gdf_name;
+    enum MnId mnid;
 
     thdevntbuf=thdevntar[i];
     if(thdevntbuf)
     {   nodebyte=(uint8_t *)(&(thdevntbuf->taev_i32a));
         eventcode=thdevntbuf->taev_eventcode;
         mn=&((id[eventcode].mn)[0]);
+        mnid=id[eventcode].mnid;
 
         tfprintf(fp, "; %-7s", mn);
 
@@ -2844,7 +2846,7 @@ static void Rpt_event(FILE *fp, Pgl g, int32_t i, int16_t *genelkup,
         tfprintf(fp, " %4d", thdevntbuf->taev_thrd);
 
         if( (!(strncmp((const char *)mn, (const char *)"getipp",6)))||
-            (!strcmp((const char *)mn, (const char *)"movdi4"))||
+            (mnid == MN_movdi4)||
             (!(strncmp((const char *)mn, (const char *)"off",3))))
             Rpt_Event_List_Offset(fp,
                 (int32_t)(thdevntbuf->taev_dstoffsettype),
@@ -2853,7 +2855,7 @@ static void Rpt_event(FILE *fp, Pgl g, int32_t i, int16_t *genelkup,
             tfprintf(fp, " %9s", " ");
 
         if( (!strncmp((const char *)mn, (const char *)"getipp",6))||
-            (!strcmp((const char *)mn, (const char *)"movdi4"))||
+            (mnid == MN_movdi4)||
             (!strncmp((const char *)mn, (const char *)"surf",4)))
         {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),"%d.%d.%d.%d",
                 nodebyte[0], nodebyte[1],
@@ -2861,7 +2863,7 @@ static void Rpt_event(FILE *fp, Pgl g, int32_t i, int16_t *genelkup,
             tfprintf(fp, " %15s", &(Fbuf[0]));
         }
         else
-            if(!strcmp((const char *)mn, (const char *)"divide"))
+            if(mnid == MN_divide)
                 switch(thdevntbuf->taev_nodetype)
                 {   case 0:
                         tfprintf(fp, " %15s", "local");

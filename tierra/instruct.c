@@ -584,8 +584,7 @@ Pcells FindPutCell(Pcells cp, int32_t adre)
 {   Pcells lcp;
     int8_t md;
 
-    if (strcmp((const char *)(&(id[
-        soup[adre%InstNum]].mn[0])), (const char *)"get")
+    if ((id[soup[adre%InstNum]].mnid != MN_get)
         || adre < 0 || adre >= SoupSize || IsFree(adre))
         lcp = NULL;
     else

@@ -27,6 +27,41 @@ static void copy_label3(int8_t *dst, const int8_t *src)
         dst[i] = 0;
 }
 
+/*
+ * MnLookup - the number of a mnemonic (enum MnId, tierra.h), MN_OTHER for
+ *            one that the simulator never compares (Phase 3b, step 4)
+ */
+static enum MnId MnLookup(const int8_t *mn)
+{   static const char *const names[MN_COUNT] = { "",
+        "call",
+        "csync",
+        "divide",
+        "get",
+        "getipp",
+        "getippf",
+        "halt",
+        "ifgrtr",
+        "imal",
+        "mal",
+        "movdi4",
+        "nop0",
+        "nop1",
+        "offAACD",
+        "offBBCD",
+        "omal",
+        "ret",
+        "split",
+        "surf",
+        "surff",
+    };
+    int i;
+
+    for (i = 1; i < MN_COUNT; i++)
+        if (!strcmp((const char *)mn, names[i]))
+            return (enum MnId)i;
+    return MN_OTHER;
+}
+
 #if defined(TIERRA)||defined(ARGTIE)
 static void WriteGBGenome (head_t *head, Pgl gen, XDR *xdrhndl);
 static void WriteGBGenBits (head_t *head, Pgl gen, XDR *xdrhndl);
@@ -968,6 +1003,7 @@ void GetAMap(int8_t *file)
           defined(SOUPUPDTRC) */
                 id[opc].op = (int8_t)opc;
                 id[opc].cyc = cyc;
+                id[opc].mnid = MnLookup(&(id[opc].mn[0]));
                 for (j = 0; j < (int32_t)strlen((char *)(&(regs[0]))); j++)
                 {   if (regs[j] >= 'a' && regs[j] <= 'a' + NUMREG)
                         id[opc].re[j] = regs[j] - 'a';

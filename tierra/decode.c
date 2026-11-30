@@ -51,11 +51,9 @@ void dec1s(void)
         }
 #endif /* SHADOW */
         case 's':  /* surf(), surff() */
-        {   if (!strcmp((const char *)(
-                &(ce->c.d->mn[0])), (const char *)"surf"))
+        {   if (ce->c.d->mnid == MN_surf)
                 is.sval3=0;
-            else if (!strcmp((const char *)(
-                &(ce->c.d->mn[0])), (const char *)"surff"))
+            else if (ce->c.d->mnid == MN_surff)
                 is.sval3=1;
             break;
         }
@@ -148,11 +146,9 @@ void dec2s(void)
             break;
         }
         case 'r':  /* surf(), surff() */
-        {   if (!strcmp((const char *)(
-                &(ce->c.d->mn[0])), (const char *)"surf"))
+        {   if (ce->c.d->mnid == MN_surf)
                 is.sval3 = 0;
-            else if (!strcmp((const char *)(
-                &(ce->c.d->mn[0])), (const char *)"surff"))
+            else if (ce->c.d->mnid == MN_surff)
                 is.sval3 = 1;
             break;
         }
@@ -281,11 +277,9 @@ void dec1d(void)
             break;
         }
         case 'g':  /* getipp(), getippf() */
-        {   if (!strcmp((const char *)(
-                &(ce->c.d->mn[0])), (const char *)"getipp"))
+        {   if (ce->c.d->mnid == MN_getipp)
                 is.sval = 0;
-            else if (!strcmp((const char *)(
-                &(ce->c.d->mn[0])), (const char *)"getippf"))
+            else if (ce->c.d->mnid == MN_getippf)
                 is.sval = 1;
             break;
         }
@@ -478,8 +472,7 @@ void dec2d2s(void)
     is.sval = ce->c.c->re[mo(tval2, NUMREG)];
     is.sval2 = ce->c.c->re[mo(tval3, NUMREG)];
     is.dran = SoupSize;
-    if(!strcmp((const char *)(&(ce->c.d->mn[0])),
-        (const char *)"omal"))
+    if(ce->c.d->mnid == MN_omal)
     {   is.mode = (int8_t)MemModeProt;
         is.sval=ad(is.sval);
     }
@@ -532,8 +525,7 @@ void dec3d2s(void) /* decode 3 destination registers, 2 source values */
     is.sval = ce->c.c->re[mo(tval3, NUMREG)];
     is.sval2 = ce->c.c->re[mo(tval4, NUMREG)];
     is.dran = SoupSize;
-    if(!strcmp((const char *)(&(ce->c.d->mn[0])),
-        (const char *)"omal"))
+    if(ce->c.d->mnid == MN_omal)
     {   is.mode = (int8_t)MemModeProt;
         is.sval=ad(is.sval);
     }
@@ -581,10 +573,8 @@ void dec1d3s(void)
     is.sval3 = ce->c.c->re[mo(tval3, NUMREG)];
     is.dran = SoupSize;
 
-    if((!strcmp((const char *)(&(ce->c.d->mn[0])),
-        (const char *)"mal"))||
-        (!strcmp((const char *)(&(ce->c.d->mn[0])),
-        (const char *)"imal")))
+    if((ce->c.d->mnid == MN_mal)||
+        (ce->c.d->mnid == MN_imal))
     {   is.mode2=(int8_t)(((MalMode==6)&&(is.sval3<0))?1:MalMode);
         is.mode=(int8_t)MemModeProt;
     }

@@ -561,6 +561,34 @@ typedef struct
     unsigned C:1;   /* speCial */
 } IDflags;
 
+/* The mnemonics that the simulator compares at run time, as numbers
+ * (Phase 3b, step 4). GetAMap sets InstDef.mnid from the mnemonic
+ * (MnLookup, genio.c); every other mnemonic is MN_OTHER. */
+enum MnId : int16_t
+{   MN_OTHER = 0,
+    MN_call,
+    MN_csync,
+    MN_divide,
+    MN_get,
+    MN_getipp,
+    MN_getippf,
+    MN_halt,
+    MN_ifgrtr,
+    MN_imal,
+    MN_mal,
+    MN_movdi4,
+    MN_nop0,
+    MN_nop1,
+    MN_offAACD,
+    MN_offBBCD,
+    MN_omal,
+    MN_ret,
+    MN_split,
+    MN_surf,
+    MN_surff,
+    MN_COUNT
+};
+
 typedef struct /* structure for instruction set definitions */
 {   int8_t op;                     /* op code */
     int32_t cyc;                   /* the cost in cpu cycles of this instruct */
@@ -569,6 +597,7 @@ typedef struct /* structure for instruction set definitions */
     void (*decode) (void);  /* pointer to decode function */
     int8_t re[8];                  /* register assignments */
     IDflags idf;                /* flags usage */
+    enum MnId mnid;             /* the mnemonic as a number (Phase 3b) */
 } InstDef;
 #endif /* defined(TIERRA)||defined(ARGTIE)||
           defined(GENALIGN)||defined(THREADTREE)||

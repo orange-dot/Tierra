@@ -370,24 +370,24 @@ static void Deconstruct(int32_t di, int32_t lip, int32_t cellstrt, int32_t threa
             GenName(offset, (char *)(&(gbuf[0])));
             ooffset = loip - cellstrt;
             GenName(ooffset, (char *)(&(ogbuf[0])));
-            if (!strcmp((const char *)&(id[di].mn[0]),(const char *)"call") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"csync") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"divide") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"getipp") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"getippf") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"halt") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"ifgrtr") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"mal") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"movdi4") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"offAACD") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"offBBCD") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"ret") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"split") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"surf") ||
-                !strcmp((const char *)&(id[di].mn[0]),(const char *)"surff") ||
+            if ((id[di].mnid == MN_call) ||
+                (id[di].mnid == MN_csync) ||
+                (id[di].mnid == MN_divide) ||
+                (id[di].mnid == MN_getipp) ||
+                (id[di].mnid == MN_getippf) ||
+                (id[di].mnid == MN_halt) ||
+                (id[di].mnid == MN_ifgrtr) ||
+                (id[di].mnid == MN_mal) ||
+                (id[di].mnid == MN_movdi4) ||
+                (id[di].mnid == MN_offAACD) ||
+                (id[di].mnid == MN_offBBCD) ||
+                (id[di].mnid == MN_ret) ||
+                (id[di].mnid == MN_split) ||
+                (id[di].mnid == MN_surf) ||
+                (id[di].mnid == MN_surff) ||
                 strcmp((const char *)gbuf,(const char *)ogbuf))
             {   if (strcmp((const char *)gbuf,(const char *)ogbuf)&&
-                    strcmp((const char *)&(id[di].mn[0]),(const char *)"halt"))
+                    (id[di].mnid != MN_halt))
                     tsnprintf((char *)(&(tgbuf[0])), TARRAYSIZE(tgbuf),
                         " -> %d %s\n", offset, &(gbuf[0]));
                 else

@@ -1241,6 +1241,27 @@ over its last quarter.
     The profile after it: `ctemplate` 27 %, `strcmp` 22 %, `FetchDecode`
     9 %, `TimeSlice` 8 %, `AllocThrdAnaEvent` 4 %, `WhoIs` 3 %,
     `HostMapFind` 1 %. `FindHost` no longer shows.
+- **Step 3, a lazy foreign-cell lookup, was not needed** as its own step:
+  with the owner map, `WhoIs` and `HostMapFind` together take 4.5 %.
+- **Step 4, mnemonics as numbers.** 47 run-time comparisons of an
+  instruction's mnemonic with a string (`strcmp` against "call", "divide",
+  "surf", ...) in `TimeSlice` (`tierra.c`), the decoders (`decode.c`),
+  `instruct.c` and the thread analysis (`thrdana.c`, which compares on
+  every instruction even with thread analysis off) become integer
+  comparisons.
+  - `enum MnId` (`tierra.h`) names the 20 mnemonics that are compared,
+    and `GetAMap` sets the new `InstDef.mnid` from the mnemonic text
+    (`MnLookup`, `genio.c`) on both of its paths; every other mnemonic is
+    `MN_OTHER`. `InstDef` is not in the checkpoint or any data file.
+  - The tools (`genio.c`, `arg.c`, `threadtree.c`) keep their few
+    comparisons, which are not on the instruction path.
+  - **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17,
+    `tools/compare-resume --all` `IDENTICAL` for both, zero warnings with
+    GCC and Clang, `admo` test passes.
+  - **Measured: 0.925 MIPS total, 0.927 last quarter** (best 0.931 and
+    0.950): +6 % and +5 % over step 2. The profile after it: `ctemplate`
+    35 %, `FetchDecode` 11 %, `TimeSlice` 11 %, `WhoIs` 4 %, `dec1d1s` 3 %,
+    `decjmp` 3 %, `AllocThrdAnaEvent` 3 %. `strcmp` no longer shows.
 
 ## Data
 
