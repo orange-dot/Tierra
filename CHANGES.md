@@ -1203,7 +1203,8 @@ instructions per second of CPU time.
 | 2. Owner map | `b21ccec` | 654 | 3.123 | 3.4 |
 | 4. Mnemonics as numbers | `f5553a6` | 509 | 3.652 | 3.9 |
 | 5. `ctemplate` without division | `3b4376f` | 433 | 4.012 | 4.3 |
-| 6a. No division in the interpreter loop | see below | 377 | 4.409 | 4.8 |
+| 6a. No division in the interpreter loop | `eb72e5f` | 377 | 4.409 | 4.8 |
+| 6b. No signal masking without the audio server | see below | 347 | 8.642 | 9.3 |
 
 The cycle counts of five runs of the same build lie within about 2 %; the
 1 s clock lines vary up to 15 % on H1 and no longer separate steps of a
@@ -1326,6 +1327,31 @@ audio server and stand as recorded. The per-instruction clock check of
     with GCC and Clang.
   - **Measured: 377 cycles per instruction** (from 433), 4.8 times the
     baseline in CPU time.
+- **Step 6b, no signal masking without the audio server**
+  (`portable.c`). From step 6a on, `cyc` and `cpu` disagreed: 15 % of the
+  process time was system time. `strace -c` on R0-a counted 4.27 million
+  `rt_sigprocmask` calls in 20 million instructions, 98.6 % of the system
+  time. `strace -k` showed where they came from: `TSigBlock` and
+  `TSigRelease` around `tfree`, mostly the `tfree(NULL)` that
+  `CellMutBookeep` does after every `movii`, and around `tcalloc` in
+  `divide`.
+  - `SIGBLOCK` (`configur.h`) blocks SIGIO and SIGINT around about 100
+    heap, stdio, clock and file calls, so that a handler cannot run in
+    the middle of one. Only the audio server needs that: `TieSigIO`
+    calls `AcceptClient` with `TIEAUDIO` and does nothing without it,
+    and `T_sig_int` only sets `TC_Menu`.
+  - Without `TIEAUDIO`, `TSigBlock` and `TSigRelease` leave the mask
+    alone. With `-Dtieaudio=true` they block as before.
+  - **Checks:** `strace -c` on R0-a: no `rt_sigprocmask`, system time
+    from 7.9 s to about 0.06 s. `tools/compare-ref --all` `IDENTICAL` for
+    all 17, `tools/compare-resume --all` `IDENTICAL` for both, ASan+UBSan
+    `IDENTICAL` for R0-a, R1-si1..3 and R3, zero warnings with GCC and
+    Clang. The audio build (`-Dtieaudio=true`) on R0-a and R1-si1: every
+    output identical to the reference except `soup_out`, which lists its
+    three audio parameters (`AudioPopThresh`, `AudioPort`,
+    `AudConnProcFreq`), as it always did.
+  - **Measured: 347 cycles per instruction** (from 377) and **8.642
+    MIPS of CPU time** (from 4.409), 9.3 times the baseline.
 
 ## Data
 
