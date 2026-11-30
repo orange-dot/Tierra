@@ -981,6 +981,50 @@ Exit criterion for each step: G1 identical, with a measured before/after
 on the reference cases. A step with no measurable gain is reverted and
 recorded as declined.
 
+### Done (2026-11-30)
+
+R0-long, release build, median of five runs (`tools/bench`; the steps,
+numbers and checks are in `CHANGES.md`, Performance):
+
+| | Cycles per instruction | MIPS (CPU time) |
+| --- | ---: | ---: |
+| Baseline (`5033f83`) | 3003 | 0.93 |
+| After Phase 3b (`0b913e2`) | 289 | 10.77 |
+
+That is 11.6 times the baseline. Every step kept G1 and GR identical.
+
+- **Done:** step 1 (last-host cache, then replaced by the owner map of
+  step 2), step 2, step 3 for the thread analysis calls, step 4, and,
+  found by measuring, two steps not in the list: no division in the
+  interpreter loop (6a), and no signal masking without the audio server
+  (6b, the largest single gain after the owner map: 2.0 times).
+- **Declined, with measurements:** the lazy foreign-cell lookup of step 3
+  (its result is saved in the checkpoint), the AVX2 template search of
+  step 5 (searches are short and almost every slot is a nop; a word
+  comparison gave nothing either), the dispatch of step 6 (8 % of the
+  branch misses), and large pages (step 7, not at the default size).
+- **Measurement rules, changed.** The primary measure is now user-space
+  cycles per Tierra instruction (`perf stat`), which does not depend on
+  the clock frequency; at 10 MIPS a run of R0-long takes 15 s, and the
+  1 s clock lines of `run.out` no longer separate steps of a few percent.
+  The counters of the rules above are reported per Tierra instruction.
+  Builds that are compared must have the same options: the first numbers
+  of this phase came from a build with `-Dtieaudio=true` and were redone
+  (`CHANGES.md`).
+- **Found and fixed on the way:** the V6.02 crash with thread analysis or
+  gene definition files (an array indexed in the expression that grows
+  it), and a wrong condition from step 4 in the thread analysis event
+  filter, which no gate could see. `tools/fixtime.c` makes runs with
+  thread analysis comparable byte for byte.
+- **Where the time goes now** (R0-long): `ctemplate` about 25 %,
+  `FetchDecode` and `TimeSlice` together about 25 %, then the decoders,
+  `WhoIs` and `HostMapFind`. A Tierra instruction costs about 660 x86
+  instructions: the interpreter does much bookkeeping per instruction
+  (the `is` record, `Deconstruct`, `GenExExe`), which is the place to
+  look next, not the algorithm.
+- **Open:** `-Dtieaudio=true` still checks the clock and masks signals
+  after every instruction; Phase 8 deals with it.
+
 ## Phase 4: observer interface
 
 The simulator is the only authority over the run. The GUI observes it and
