@@ -280,7 +280,7 @@ int32_t mal(int32_t *sug_addr, int32_t sug_size, int32_t mode)
         MemDealloc(ce->md.p, ce->md.s);
         InitDeadMem(ce->md.p, ce->md.s, DeadMemInit);
         ce->d.MovOffMin = ce->d.MovOffMax = ce->d.mov_daught = ce->md.s = 0;
-        HostMapChanged();    /* host cache (Phase 3b) */
+        HostMapSync(ce);    /* hostmap.c (Phase 3b) */
     }
     switch (mode)
     {   case 0:    /* first fit */
@@ -339,7 +339,7 @@ int32_t mal(int32_t *sug_addr, int32_t sug_size, int32_t mode)
     ce->md.p = ad(padr);
     *sug_addr = ce->md.p;
     ce->md.s = size;
-    HostMapChanged();    /* host cache (Phase 3b) */
+    HostMapSync(ce);    /* hostmap.c (Phase 3b) */
     ce->c.c->fl.E = 0;
     DownReperIf(ce);
     return size;

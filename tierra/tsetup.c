@@ -3113,7 +3113,6 @@ void InitCell(int32_t ar, int32_t ci, Pcells cp)
     int32_t j;
 #endif /* SHADOW */
 
-    HostMapChanged();    /* host cache (Phase 3b) */
     FreeThrdAnaDatCell(cp);
     if (cp->c.sy.sy)
     {   tfree((void *) (cp->c.sy.sy), cp->c.sy.n * sizeof(Sync), 707);
@@ -3162,8 +3161,7 @@ void InitCell(int32_t ar, int32_t ci, Pcells cp)
         InitCpu(&(cp->c.ar[i]));
     }
     cp->c.c = &(cp->c.ar[0]);
-
-
+    HostMapQueue(cp, false);    /* a new cell owns nothing (hostmap.c) */
 }
 
 void InitCpu(Cpu *cpu)
@@ -3186,7 +3184,7 @@ void FreeDynMem(void)
 {  int32_t i, j;
    Pcells cp;
 
-    HostMapChanged();    /* host cache (Phase 3b) */
+    HostMapFree();    /* hostmap.c (Phase 3b) */
     FreeGB(&sl, &siz_sl);
     if (soup)
     {   thfree((void *) soup,InstrXdrWrdSize(SoupSize)*sizeof(xdrwrd),1906);

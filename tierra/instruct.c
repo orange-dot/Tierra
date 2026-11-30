@@ -1872,7 +1872,7 @@ void divide(void) /* cell division */
             {   nc = GetFreeCell();
                 nc->ld = 1;
                 nc->mm = ce->md;
-                HostMapChanged();    /* host cache (Phase 3b) */
+                HostMapSync(nc);    /* hostmap.c (Phase 3b) */
                 nc->d.dm = 1;
                 nc->d.genome = soup + nc->mm.p;
                 ce->d.ne = nc->q.htis;
@@ -1908,7 +1908,7 @@ void divide(void) /* cell division */
             {   nc = GetFreeCell();
                 nc->ld = 1;
                 nc->mm = ce->md;
-                HostMapChanged();    /* host cache (Phase 3b) */
+                HostMapSync(nc);    /* hostmap.c (Phase 3b) */
                 nc->d.dm = 1;
                 nc->d.genome = soup + nc->mm.p;
                 ce->d.ne = nc->q.htis;
@@ -1951,7 +1951,7 @@ void divide(void) /* cell division */
             {   nc = GetFreeCell();
                 nc->ld = 1;
                 nc->mm = ce->md;
-                HostMapChanged();    /* host cache (Phase 3b) */
+                HostMapSync(nc);    /* hostmap.c (Phase 3b) */
                 nc->d.mg.p = ce->d.MovOffMin;
                 nc->d.mg.s = DGenMemSiz;
                 nc->d.genome = soup + nc->mm.p;
@@ -1974,7 +1974,7 @@ void divide(void) /* cell division */
                 nc->d.is = 1;
             }
             ce->md.s = ce->md.p = 0;
-            HostMapChanged();    /* host cache (Phase 3b) */
+            HostMapSync(ce);    /* hostmap.c (Phase 3b) */
             ce->d.ne = ce->q.htis;  /* clean up if div 0 or 1 before 2 */
             nc->d.dm = 0;
 
@@ -2038,8 +2038,6 @@ Pcells GetFreeCell(void)
 void CheckCells(void)
 {   int32_t j;
     CellInd htis, mtis = { 0 };  /* mtis: set and used only with MicroSlice */
-
-    HostMapChanged();    /* host cache (Phase 3b) */
 
 
 #ifdef ERRORTIE

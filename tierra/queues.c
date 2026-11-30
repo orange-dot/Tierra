@@ -75,8 +75,6 @@ void EntBotSlicer(
 {   Pcells tc; /* ThisSlice cell (ce) */
     Pcells pc; /* previous slice cell */
 
-    HostMapChanged();    /* host cache (Phase 3b) */
-
     tc = ce;
     pc = &cells[tc->q.p_time.a][tc->q.p_time.i];
 #ifdef ERRORTIE
@@ -89,6 +87,7 @@ void EntBotSlicer(
     nc->q.p_time = tc->q.p_time;  /* nc points back at previous slice */
     nc->q.n_time = ce->q.htis;  /* nc points to this slice */
     tc->q.p_time = nc->q.htis;  /* this slice points back at nc */
+    HostMapQueue(nc, true);    /* hostmap.c (Phase 3b) */
 }
 
 /*
@@ -263,7 +262,7 @@ void RmvFrmSlicer(
 {   Pcells nc; /* next cell in slicer queue */
     Pcells pc; /* previous cell in slicer queue */
 
-    HostMapChanged();    /* host cache (Phase 3b) */
+    HostMapQueue(rc, false);    /* hostmap.c (Phase 3b) */
     nc = &cells[rc->q.n_time.a][rc->q.n_time.i];
     pc = &cells[rc->q.p_time.a][rc->q.p_time.i];
 #ifdef ERRORTIE

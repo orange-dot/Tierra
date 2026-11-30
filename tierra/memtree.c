@@ -567,7 +567,7 @@ int8_t IsFree(int32_t x)
 
 
 int32_t MemAlloc(int32_t size, int32_t pref, int32_t tol)
-{   HostMapChanged();    /* host cache (Phase 3b) */
+{
 
 
     Pmf a,                      /* Addr of memory node array */
@@ -917,7 +917,7 @@ int32_t MemAlloc(int32_t size, int32_t pref, int32_t tol)
 
 
 void MemDealloc(int32_t addr, int32_t size)
-{   HostMapChanged();    /* host cache (Phase 3b) */
+{
 
 
     Pmf a,                      /* Addr of memory node array */

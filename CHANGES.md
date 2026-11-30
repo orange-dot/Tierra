@@ -1217,6 +1217,30 @@ over its last quarter.
     `ctemplate` 16 %, `strcmp` 12 %, `FetchDecode` 6 %, `TimeSlice` 4 %,
     `AllocThrdAnaEvent` 3 %. The cache misses often enough that `FindHost`
     still leads, so step 2 (the owner map) follows.
+- **Step 2, the owner map** (new `tierra/hostmap.c`), in place of the cache
+  of step 1. `hmap[slot]` holds the cell that owns each soup slot, with
+  adult or daughter memory, or "free", and `WhoIs` looks the owner up
+  instead of walking the slicer queue.
+  - Only cells in the slicer queue own slots, because `FindHost` sees only
+    those, and a region is marked only up to `SoupSize`, because
+    `FindHost` does not wrap. The answer for a free slot is `ce` with type
+    0, as from `FindHost`. An address outside the soup still goes to
+    `FindHost`.
+  - **Kept up to date per cell:** `HostMapSync` takes back a cell's old
+    marks and sets its current ones. It is called where `mm` or `md`
+    changes (`mal`, the `divide` paths, inoculation), `HostMapQueue` where
+    a cell enters or leaves the slicer queue and at the end of
+    `InitCell`, and `HostMapRebuild` after the cells are loaded from a
+    checkpoint. The map is 4 bytes per slot (240 KB for 60,000 slots).
+  - **Checks.** With `-Dhostcheck=true`, which now compares every lookup
+    with the full scan: `tools/compare-ref --all` `IDENTICAL` for all 17,
+    `tools/compare-resume --all` `IDENTICAL` for both. With the normal
+    debug build: `IDENTICAL` for all 17.
+  - **Measured: 0.876 MIPS total, 0.884 last quarter** (best 0.882 and
+    0.884): +13 % and +7 % over step 1, +64 % and +35 % over the baseline.
+    The profile after it: `ctemplate` 27 %, `strcmp` 22 %, `FetchDecode`
+    9 %, `TimeSlice` 8 %, `AllocThrdAnaEvent` 4 %, `WhoIs` 3 %,
+    `HostMapFind` 1 %. `FindHost` no longer shows.
 
 ## Data
 

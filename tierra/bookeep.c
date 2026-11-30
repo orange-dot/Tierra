@@ -877,64 +877,6 @@ void CellsGarbageCollect(void)
 }
 
 /*
- * The host cache (Phase 3b, step 1).
- *
- * WhoIs asks FindHost for the cell that owns a soup address outside the
- * current cell. FindHost walks the slicer queue, which took about 77 % of
- * the run time. Cell memory never overlaps, so the owner is unique, and
- * the last answer stays right until a cell gets or loses memory or enters
- * or leaves the slicer queue. Every such change calls HostMapChanged,
- * which starts a new generation; a cached answer is used only in the
- * generation it was found in, and only while the address is still in that
- * cell's memory. With HOSTCHECK (meson -Dhostcheck=true) every cached
- * answer is compared with FindHost's, and a difference stops the run.
- */
-static uint64_t hostgen = 1;      /* generation of the ownership state */
-static uint64_t hostcachegen;     /* generation of the cached answer */
-static Pcells hostcachecell;
-static int32_t hostcachetype;     /* 1 = adult memory, 2 = daughter memory */
-
-/*
- * HostMapChanged - a cell got or lost soup memory, or entered or left the
- *                  slicer queue: forget the cached host
- */
-void HostMapChanged(void)
-{   hostgen++;
-}
-
-static Pcells FindHostCached(int32_t target, int32_t *hosttype)
-{   Pcells c = hostcachecell;
-
-    if (c && hostcachegen == hostgen &&
-        ((hostcachetype == 1 && target >= c->mm.p &&
-          target < c->mm.p + c->mm.s) ||
-         (hostcachetype == 2 && c->md.s && target >= c->md.p &&
-          target < c->md.p + c->md.s)))
-    {   *hosttype = hostcachetype;
-#ifdef HOSTCHECK
-        {   int32_t t;
-            Pcells f = FindHost(target, &t);
-
-            if (f != c || t != hostcachetype)
-            {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
-                    "Tierra host cache: address %d, cache %d, scan %d",
-                    target, hostcachetype, t);
-                FEError(-1460, EXIT, NOWRITE, (char *)(&(Fbuf[0])));
-            }
-        }
-#endif /* HOSTCHECK */
-        return c;
-    }
-    c = FindHost(target, hosttype);
-    if (*hosttype)
-    {   hostcachecell = c;
-        hostcachetype = *hosttype;
-        hostcachegen = hostgen;
-    }
-    return c;
-}
-
-/*
  * WhoIs - identify relation of given soup address to given cell
  *
  * input
@@ -981,7 +923,7 @@ uint32_t WhoIs(
         else
             notcurceldgtr=1;
         if(notcurceldgtr)
-        {   (*cp)=FindHostCached(target, &hosttype);
+        {   (*cp)=HostMapFind(target, &hosttype);    /* hostmap.c */
             switch(hosttype)
             {   case 1: /* adult */
                     hofsttyp=2;

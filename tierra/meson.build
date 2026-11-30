@@ -35,7 +35,7 @@ programs = {
     ['tierra.c', 'bookeep.c', 'diskbank.c', 'rambank.c'] + shared + [
      'decode.c', 'frontend.c', 'instruct.c', 'memalloc.c', 'memtree.c',
      'slicers.c', 'trand.c', 'tsetup.c', 'ttools.c', 'micromon.c',
-     'operator.c', 'tieaudsrv.c', 'checkpoint.c'],
+     'operator.c', 'tieaudsrv.c', 'checkpoint.c', 'hostmap.c'],
     ['-DTIERRA', '-DFRONTEND=0'], [libm, libcrypt]],
   'arg': [['arg.c'] + shared, ['-DARGTIE'], [libm]],
   'diffscan': [['diffscan.c'], ['-DDIFFSCAN', '-DANSI'], []],
