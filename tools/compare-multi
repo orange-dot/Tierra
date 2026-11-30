@@ -1,0 +1,100 @@
+#!/bin/bash
+# compare-multi: gate G7, a multi-soup run does not depend on CPU placement
+# (Phase 7).
+#
+#   tools/compare-multi [-t TIERRA] [-a ARG] [-n SOUPS] [-e EPOCHS]
+#                       [-m MIGRATE] [-T ring|full] CASE
+#
+# Sets SOUPS soups (default 2) up as copies of the reference case CASE
+# (tools/ref-setup), each seeded from the run seed and its index, and runs
+# them with tierra-multi four times, in runs/multi/<case>/<run> (local):
+#   pinned     soup i on CPU cpus[i]
+#   again      the same
+#   reversed   soup i on CPU cpus[SOUPS - 1 - i]
+#   free       no pinning
+# with EPOCHS epochs (default 1000) of 10,000 instructions, a MIGRATE of
+# 1 in N daughters (default 50) and the topology (default ring). cpus are
+# 0 and 2 for two soups (the two cores of H1), else 0 .. SOUPS-1. Every
+# soup of every run is hashed with tools/ref-hash and compared with the
+# same soup of the first run. One line per run and soup, then the
+# migrants of each run. Exit status 0 when all are identical.
+# tierra-multi is taken from the directory of TIERRA. Defaults:
+# build/meson-debug/tierra/{tierra,arg}.
+set -eu
+export LC_ALL=C
+root=$(cd "$(dirname "$0")/.." && pwd)
+tierra=$root/build/meson-debug/tierra/tierra
+arg=$root/build/meson-debug/tierra/arg
+n=2 epochs=1000 migrate=50 topology=ring
+while getopts t:a:n:e:m:T: o; do
+    case $o in
+    t) tierra=$OPTARG ;;
+    a) arg=$OPTARG ;;
+    n) n=$OPTARG ;;
+    e) epochs=$OPTARG ;;
+    m) migrate=$OPTARG ;;
+    T) topology=$OPTARG ;;
+    *) exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -eq 1 ] || { sed -n '2,22s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+id=$1
+tierra=$(realpath "$tierra")
+arg=$(realpath "$arg")
+multi=$(dirname "$tierra")/tierra-multi
+[ -x "$multi" ] || { echo "compare-multi: no $multi" >&2; exit 2; }
+
+work=$root/runs/multi/$id
+[ ! -d "$work" ] || find "$work" -delete
+mkdir -p "$work"
+"$root/tools/ref-setup" -a "$arg" "$id" "$work/setup" >/dev/null
+
+if [ "$n" -eq 2 ]; then cpus=(0 2); else cpus=($(seq 0 $((n - 1)))); fi
+fail=0
+for run in pinned again reversed free; do
+    d=$work/$run
+    mkdir -p "$d"
+    {
+        echo "seed 20261130"
+        echo "epochs $epochs"
+        echo "budget 10000"
+        echo "migrate $migrate"
+        echo "topology $topology"
+        for i in $(seq 0 $((n - 1))); do
+            case $run in
+            pinned|again) c=" cpu=${cpus[$i]}" ;;
+            reversed) c=" cpu=${cpus[$((n - 1 - i))]}" ;;
+            free) c="" ;;
+            esac
+            echo "soup s$i$c"
+        done
+    } > "$d/multi.conf"
+    for i in $(seq 0 $((n - 1))); do
+        cp -a "$work/setup" "$d/s$i"
+    done
+    if ! "$multi" -t "$tierra" "$d/multi.conf" > "$d/multi.out" 2>&1; then
+        echo "DIFFERS    $id  $run: tierra-multi failed"
+        sed 's/^/    /' "$d/multi.out"
+        fail=1
+        continue
+    fi
+    for i in $(seq 0 $((n - 1))); do
+        "$root/tools/ref-hash" -a "$arg" "$d/s$i" "$d/s$i-hash" >/dev/null
+        if [ $run = pinned ]; then
+            echo "FIRST      $id  $run soup $i"
+        elif cmp -s "$work/pinned/s$i-hash/expected.sha256" \
+            "$d/s$i-hash/expected.sha256"; then
+            echo "IDENTICAL  $id  $run soup $i"
+        else
+            what=$(paste -d' ' \
+                <(awk '{print $2, $1}' "$work/pinned/s$i-hash/expected.sha256") \
+                <(awk '{print $1}' "$d/s$i-hash/expected.sha256") |
+                awk '$2 != $3 {print $1; exit}')
+            echo "DIFFERS    $id  $run soup $i: ${what:-?}"
+            fail=1
+        fi
+    done
+    awk -v r=$run '/^soup/ {printf "    %s %s\n", r, $0}' "$d/multi.out"
+done
+exit $fail

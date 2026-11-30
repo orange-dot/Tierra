@@ -68,6 +68,9 @@ int main(int argc, char *argv[])
     FEStartup();
 
     ObsArgs(&argc, argv);    /* --observe[=PATH], observer.c */
+    MsArgs(&argc, argv);     /* --soup=I --shm=NAME, multisoup.c */
+    if (MsStart())
+        exit(2);
     GetSoup(argc, argv);
     if (argc > 2)
         FEMenu();
@@ -91,10 +94,14 @@ int main(int argc, char *argv[])
 void life(void)
 {
 
-    while((!alive)||(((AliveGen)&&(Generations<alive))||
-        ((!AliveGen)&&(InstExe.m<alive))))
+    /* a multi-soup run lasts a number of epochs, not "alive" */
+    while(MsOn() ? !MsDone() : ((!alive)||(((AliveGen)&&(Generations<alive))||
+        ((!AliveGen)&&(InstExe.m<alive)))))
     {
         ObsTick();    /* observer.c: nothing unless --observe */
+        MsTick();     /* multisoup.c: nothing unless --soup */
+        if (MsDone())
+            break;
         if (KEYHIT())
             FEMenu();
         else

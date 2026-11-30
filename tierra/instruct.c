@@ -1984,7 +1984,9 @@ void divide(void) /* cell division */
             nc->d.PExeSegSiz=ce->d.ExeSegSiz;
 #endif /* EXEINSTSIZTIMSLC */
 
-            if((is.mode==2)&&(EjectRate)&&(!(tlrand()%EjectRate)))
+            if((is.mode==2)&&MsEmigrate(nc))    /* multisoup.c, Phase 7 */
+                ReapCell(nc, REAP_MIGRATE);
+            else if((is.mode==2)&&(EjectRate)&&(!(tlrand()%EjectRate)))
                 ReapCell(nc, REAP_NON_NET_EJECT);
 #ifdef EXEINSTSIZTIMSLC
             else

@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+# merge-genebanks: one table of the genotypes of several soups (Phase 7,
+# P7-4).
+#
+#   tools/merge-genebanks [-a ARG] GENEBANK-DIR...
+#
+# Each soup keeps its own genebank and names; a name such as 0045aaa is
+# only unique within its soup. Identity across soups is the content: the
+# genome's opcodes, hashed (SHA-256, first 16 hex digits). For every
+# GENEBANK-DIR (a soup's gb/, with its *.gen and *.tmp archives and
+# opcode.map) this
+# runs `arg x` on copies in a temporary directory, never in the soup's
+# directory, and prints one tab-separated line per distinct genome:
+#   hash  size  soups  then, per soup: name and first appearance (InstExe
+#   millions,rest), or "-" where the soup never had it
+# sorted by the earliest appearance. "soups" counts the soups that had it.
+# ARG defaults to build/meson-debug/tierra/arg.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+args = sys.argv[1:]
+arg = os.path.join(root, 'build/meson-debug/tierra/arg')
+if args[:1] == ['-a'] and len(args) >= 2:
+    arg = os.path.realpath(args[1])
+    args = args[2:]
+if not args:
+    for line in open(__file__).read().splitlines()[1:]:
+        if not line.startswith('#'):
+            break
+        sys.stderr.write(line[2:] + '\n')
+    sys.exit(2)
+
+CODE = re.compile(r'^(\S+)\s*;\s*[0-9a-fA-F]+\s+([0-9a-fA-F]+)\s+\d+')
+
+
+def read_genotype(path):
+    name = origin = None
+    ops = bytearray()
+    code = False
+    for line in open(path, errors='replace'):
+        m = re.match(r'genotype: (\d{4}[a-z]{3})', line)
+        if m:
+            name = m.group(1)
+        m = re.match(r'Origin: InstExe: (\d+),(\d+)', line)
+        if m:
+            origin = (int(m.group(1)), int(m.group(2)))
+        if line.startswith('CODE'):
+            code = True
+        elif code:
+            m = CODE.match(line)
+            if m:
+                ops.append(int(m.group(2), 16) & 0xff)
+    return name, origin, bytes(ops)
+
+
+def read_bank(gb, tmp):
+    out = []
+    for f in sorted(os.listdir(gb)):
+        if not f.endswith(('.gen', '.tmp')):
+            continue
+        d = os.path.join(tmp, f)
+        os.mkdir(d)
+        shutil.copy(os.path.join(gb, f), d)
+        if os.path.exists(os.path.join(gb, 'opcode.map')):
+            shutil.copy(os.path.join(gb, 'opcode.map'), d)
+        subprocess.run([arg, 'x', f], cwd=d, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, check=False)
+        for g in sorted(os.listdir(d)):
+            if re.fullmatch(r'\d{4}[a-z]{3}', g):
+                name, origin, ops = read_genotype(os.path.join(d, g))
+                if name and ops:
+                    out.append((name, origin or (0, 0), ops))
+    return out
+
+
+table = {}
+with tempfile.TemporaryDirectory(prefix='merge-genebanks-') as tmp:
+    for i, gb in enumerate(args):
+        t = os.path.join(tmp, str(i))
+        os.mkdir(t)
+        for name, origin, ops in read_bank(gb, t):
+            h = hashlib.sha256(ops).hexdigest()[:16]
+            row = table.setdefault(h, {'size': len(ops), 'soups': {}})
+            prev = row['soups'].get(i)
+            if prev is None or origin < prev[1]:
+                row['soups'][i] = (name, origin)
+
+print('\t'.join(['hash', 'size', 'soups'] +
+                [f'soup{i} name\tsoup{i} first' for i in range(len(args))]))
+rows = sorted(table.items(),
+              key=lambda kv: (min(o for _, o in kv[1]['soups'].values()),
+                              kv[0]))
+for h, row in rows:
+    cols = [h, str(row['size']), str(len(row['soups']))]
+    for i in range(len(args)):
+        if i in row['soups']:
+            n, (m, r) = row['soups'][i]
+            cols += [n, f'{m},{r}']
+        else:
+            cols += ['-', '-']
+    print('\t'.join(cols))

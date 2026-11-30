@@ -24,6 +24,7 @@ xdrcodec = static_library('xdrcodec', 'xdr_codec.c',
   pic: false,
 )
 
+threads = dependency('threads')    # Phase 7: the epoch barrier
 shared = ['genio.c', 'portable.c', 'thrdana.c', 'queues.c']
 
 # Program: sources, macros, libraries. tieaudsrv.c is always part of tierra,
@@ -36,8 +37,8 @@ programs = {
      'decode.c', 'frontend.c', 'instruct.c', 'memalloc.c', 'memtree.c',
      'slicers.c', 'trand.c', 'tsetup.c', 'ttools.c', 'micromon.c',
      'operator.c', 'tieaudsrv.c', 'checkpoint.c', 'hostmap.c',
-     'observer.c'],
-    ['-DTIERRA', '-DFRONTEND=0'], [libm, libcrypt]],
+     'observer.c', 'multisoup.c'],
+    ['-DTIERRA', '-DFRONTEND=0'], [libm, libcrypt, threads]],
   'arg': [['arg.c'] + shared, ['-DARGTIE'], [libm]],
   'diffscan': [['diffscan.c'], ['-DDIFFSCAN', '-DANSI'], []],
   'reseq': [['reseq.c'], ['-DRESEQ', '-DANSI'], []],
@@ -49,6 +50,8 @@ programs = {
   'soupupdtrc': [['soupupdtrc.c'] + shared, ['-DSOUPUPDTRC'], []],
   # The observer's headless client (Phase 4): the protocol header only.
   'tierra-observe': [['tierra-observe.c'], [], []],
+  # The multi-soup launcher (Phase 7).
+  'tierra-multi': [['tierra-multi.c'], [], [threads]],
 }
 # The audio clients: one file each, no XDR (TIEAUDIO=yes in V6.02).
 if get_option('tieaudio')
@@ -62,7 +65,7 @@ foreach name, p : programs
   # diffscan and reseq use no XDR; V6.02 linked them without the XDR
   # objects.
   xdr = name in ['diffscan', 'reseq', 'tieaudcl', 'tie2pd',
-                 'tierra-observe'] ? [] : [xdrcodec]
+                 'tierra-observe', 'tierra-multi'] ? [] : [xdrcodec]
   executable(name, p[0],
     c_args: p[1],
     include_directories: inc,

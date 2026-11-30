@@ -1607,6 +1607,57 @@ It only observes. Use: `docs/gui.md`.
     flags to Meson joined by a comma, and both sanitizer builds failed to
     configure. The second script built them as the earlier phases did.
 
+## Multiple soups (Phase 7, model 7a)
+
+Several soups run side by side on one machine and exchange creatures,
+deterministically; this replaces network Tierra. Use: `docs/multisoup.md`.
+
+- **`tierra-multi CONFIG`** (`tierra/tierra-multi.c`) creates a POSIX
+  shared memory segment (`tierra/multisoup.h`), starts one `tierra` per
+  soup in its own directory with `--soup=I --shm=NAME`, optionally pinned
+  to a CPU and with an observer socket, waits for all, and reports each
+  soup's status and migrants. A soup that ends early stops the run.
+- **In the simulator** (`tierra/multisoup.c`), all inactive without
+  `--soup`, so a single soup runs exactly as before:
+  - the seed comes from the run seed and the soup index (`GetSoup`);
+  - the run is a number of epochs, each the soup's instruction budget,
+    ended at the next slice boundary, then a process-shared barrier
+    (`life`);
+  - island migration: at `divide`, mode 2, with probability 1 in
+    `migrate` the daughter's memory goes to a linked soup's mailbox and
+    the cell is reaped with the new reason `REAP_MIGRATE`, next to V6.02's
+    `EjectRate`;
+  - after the barrier, the immigrants are inserted by source soup and
+    sending order, where the soup's RNG chooses (`Inject`, the widest
+    tolerance `MemAlloc` accepts), the reaper making room if needed.
+- **`tools/compare-multi`**, gate G7: SOUPS copies of a reference case run
+  pinned, again, pinned in reverse and unpinned; every soup must be
+  identical to the first run (`tools/ref-hash`). **`tools/merge-genebanks`**
+  (P7-4) combines the soups' genebanks into one table by a hash of each
+  genome's opcodes.
+- **Found on the way:** `MemAlloc` refuses a tolerance of `SoupSize`
+  (error 905), so immigrants use `SoupSize - 1`; and `tierra-multi`
+  resolves a relative `-t` path before the soups change directory.
+- **Checks.**
+  - G7 on R0-a, 1,000 epochs of 10,000 instructions: 2 soups in a ring
+    (CPUs 0 and 2), 6 of 6 `IDENTICAL`, with 127 and 140 migrants; 4 soups
+    fully linked on all four threads, 12 of 12 `IDENTICAL`, 639 migrants
+    sent and 639 received.
+  - Two soups under ASan+UBSan, 50 epochs: no report, migrants matching
+    in both directions.
+  - Single soup: `tools/compare-ref --all` `IDENTICAL` for all 17,
+    `tools/compare-resume --all` `IDENTICAL` for both. No warnings with
+    GCC and Clang, also with `-Dwerror=true`.
+  - `tools/merge-genebanks` on the four G7 soups: 755 distinct genomes,
+    the ancestor in all four, 22 more in two to four soups.
+  - **Throughput** (release build, 50 million instructions per soup, wall
+    time with start-up): one soup 10.6 MIPS; two soups on the two
+    physical cores 17.8 MIPS together (8.9 each); four soups on all four
+    threads 18.8 MIPS together. Hyperthreading adds about 6 % for this
+    interpreter.
+- **Not done:** model 7b (the network instruction set), the multi-soup
+  views of the GUI, and resuming a multi-soup run.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

@@ -2779,6 +2779,9 @@ static void Rpt_thd_dat(FILE *fp, MemThrdAnaDat *memthrdanadat,
                             case REAP_SOUP_FULL:
                                 termcause=(uint8_t *)"no mem";
                                 break;
+                            case REAP_MIGRATE:
+                                termcause=(uint8_t *)"emigr";
+                                break;
                             default:
                                 termcause=(uint8_t *)" ";
                                 break;

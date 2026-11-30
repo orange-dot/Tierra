@@ -1290,6 +1290,20 @@ Decisions P7-1 to P7-4 were made on 2026-11-29.
   - population plots of all soups on one time axis;
   - tracking of a genome across soups by its content hash.
 
+### Done (2026-11-30): model 7a
+
+- `tierra-multi`, `tierra/multisoup.c`, gate G7 (`tools/compare-multi`) and
+  the genebank merge (`tools/merge-genebanks`), as above;
+  `docs/multisoup.md` describes them. G7 holds for 2 soups (ring) and 4
+  soups (full) across pinned, reversed and unpinned placements.
+- Choices the plan left open: an epoch ends at the slice boundary after
+  the budget; an empty soup ends its epoch at once; a migrant that does
+  not fit its 64 KB mailbox is lost and counted; immigrants are placed
+  with the widest tolerance `MemAlloc` accepts.
+- Measured: two soups on the two cores give 1.68 times one soup's
+  throughput; all four threads give 1.77 times.
+- Still open: model 7b, the GUI views, and resuming a multi-soup run.
+
 ## Phase 8: sound through the Mamut Analog line of tonewheel91 (sketch)
 
 D3 keeps the Tierra audio path and extends it. This phase is only an

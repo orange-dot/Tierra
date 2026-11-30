@@ -2027,6 +2027,7 @@ void GetSoup(int argc, char *argv[])
     {   tsnprintf((char *)(&(Buf85b[0])), TARRAYSIZE(Buf85b), "%s%s", GenebankPath, IMapFile);
         GetAMap((int8_t *)(&(Buf85b[0])));
     }
+    MsSeed(&seed);    /* multi-soup: from the run seed (multisoup.c) */
     if (!seed)
     {   seed = (int32_t) tietime(NULL);
         tsrand(seed);
