@@ -411,9 +411,12 @@ int32_t FetchDecode(void)
     Pcells cp;
 
     is.eins = &soup[ce->c.c->ip];
-    di = (*(is.eins)) % InstNum;
-    if (di < 0)
-        di = -di;
+    di = *(is.eins);
+    if (di < 0 || di >= InstNum)    /* only then does % change it */
+    {   di %= InstNum;
+        if (di < 0)
+            di = -di;
+    }
     is.oncpu = ce->c.n;
     is.oac = ce->c.ac;
     is.oip = ce->c.c->ip;

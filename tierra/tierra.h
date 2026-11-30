@@ -189,8 +189,12 @@ static inline int32_t tshl32(int32_t a, int32_t n)    /* 0 <= n < 32 */
 /* ad(A) maps an address into [0, SoupSize). For A < 0 it negates with
  * tneg32, so ad(INT32_MIN) is (SoupSize - (INT32_MIN % SoupSize)) %
  * SoupSize, as in V6.02: 23648 for a 60,000-slot soup, not the
- * mathematical 36352 (docs/semantics.md, section 2). */
-#define ad(A) ((A) >=0 ? ((A)%SoupSize) \
+ * mathematical 36352 (docs/semantics.md, section 2).
+ * An address already in [0, SoupSize) is returned as it is, which is what
+ * the division gives there, without dividing (Phase 3b, step 6). A is
+ * evaluated more than once, as before: no argument has side effects. */
+#define ad(A) (((A) >= 0 && (A) < SoupSize) ? (A) \
+               : (A) >=0 ? ((A)%SoupSize) \
                : ((SoupSize-(tneg32(A)%SoupSize))%SoupSize))
 /* TNULL: a null pointer or one of the small markers (1 = genotype on disk,
  * ...) that the genebank arrays hold in place of a pointer. V6.02 compared

@@ -1202,7 +1202,8 @@ instructions per second of CPU time.
 | 1. Last-host cache | `9ba9a2a` | 1147 | 2.108 | 2.3 |
 | 2. Owner map | `b21ccec` | 654 | 3.123 | 3.4 |
 | 4. Mnemonics as numbers | `f5553a6` | 509 | 3.652 | 3.9 |
-| 5. `ctemplate` without division | see below | 433 | 4.012 | 4.3 |
+| 5. `ctemplate` without division | `3b4376f` | 433 | 4.012 | 4.3 |
+| 6a. No division in the interpreter loop | see below | 377 | 4.409 | 4.8 |
 
 The cycle counts of five runs of the same build lie within about 2 %; the
 1 s clock lines vary up to 15 % on H1 and no longer separate steps of a
@@ -1305,6 +1306,26 @@ audio server and stand as recorded. The per-instruction clock check of
     baseline. The profile after it: `ctemplate` 22 %, `TimeSlice` 14 %,
     `FetchDecode` 14 %, `WhoIs` 5 %, `dec1d1s` 4 %, `decjmp` 4 %,
     `AllocThrdAnaEvent` 3 %.
+- **Step 6a, no division in the interpreter loop** (`tierra.h`,
+  `tierra.c`). `perf annotate` put the hot spots of `TimeSlice` and
+  `FetchDecode` on two divisions: `ad()` in `IncrementIp` (39 % of
+  `TimeSlice`) and `soup[ip] % InstNum` (32 % of `FetchDecode`).
+  - `ad(A)` returns an address already in `[0, SoupSize)` as it is,
+    which is what the division gives there, and divides only otherwise.
+    It stays a macro, so the value and the type are those of the old
+    expression for every argument type. All 96 uses were checked: no
+    argument has side effects, so evaluating it once more changes
+    nothing.
+  - `FetchDecode` takes `% InstNum` only for an opcode outside
+    `[0, InstNum)`.
+  - This is not the dispatch step of the plan (step 6 proper), which
+    starts from the `branch-misses` count.
+  - **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17,
+    `tools/compare-resume --all` `IDENTICAL` for both, ASan+UBSan
+    `IDENTICAL` for R0-a, R1-si1..3 and R3 with no report, zero warnings
+    with GCC and Clang.
+  - **Measured: 377 cycles per instruction** (from 433), 4.8 times the
+    baseline in CPU time.
 
 ## Data
 
