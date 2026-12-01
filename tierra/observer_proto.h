@@ -38,10 +38,13 @@ enum ObsType : uint16_t
     OBS_REQ_STATS = 0x04,        /* frame of kind OBS_FRAME_STATS */
     OBS_REQ_GENOME = 0x05,       /* + u32 size, 3 label bytes, 1 pad */
     OBS_SUB_SIZEPOP = 0x06,      /* subscribe to SIZEPOP frames; ACK */
+    OBS_REQ_VAR = 0x07,          /* + string name; VALUE, or ERROR 4 */
     OBS_CMD_PAUSE = 0x10,
     OBS_CMD_RESUME = 0x11,
     OBS_CMD_STEP = 0x12,         /* + u64 instructions */
     OBS_CMD_SAVE = 0x13,         /* WriteSoup(0), as the menu's "s" */
+    OBS_CMD_SET = 0x14,          /* + string "Name = value"; ACK or ERROR 4 */
+    OBS_CMD_QUIT = 0x15,         /* save and stop, as at the end of a run */
 
     /* simulator to client */
     OBS_HELLO = 0x80,            /* sent once, on connect */
@@ -50,6 +53,7 @@ enum ObsType : uint16_t
     OBS_FRAME_END = 0x83,
     OBS_ACK = 0x90,              /* u32 request id, u32 state, u64 InstExe */
     OBS_ERROR = 0x91,            /* u32 request id, u32 code, string */
+    OBS_VALUE = 0x92,            /* u32 request id, string name, string value */
 };
 
 /* frame kinds (OBS_FRAME_BEGIN) */
@@ -67,6 +71,7 @@ enum ObsError : uint32_t
 {   OBS_ERR_BADMSG = 1,          /* malformed or unknown message */
     OBS_ERR_NOGENOME = 2,        /* genome not in memory or not found */
     OBS_ERR_NOGENEBANK = 3,      /* the request needs GeneBnker = 1 */
+    OBS_ERR_NOVAR = 4,           /* not a soup_in variable, or not settable */
 };
 
 /* run state in OBS_ACK and OBS_HELLO */

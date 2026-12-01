@@ -61,6 +61,7 @@ static char sockpath[sizeof(((struct sockaddr_un *)0)->sun_path)];
 static ObsClient client[OBS_MAXCLIENTS];
 static uint64_t nextpoll;
 static bool paused;
+static bool quit;                /* CMD_QUIT: end the run (ObsQuit) */
 static bool stepping;
 static uint64_t steptarget;
 static uint32_t frameid;
@@ -568,6 +569,48 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             WriteSoup(0);
             ack(c, reqid);
             break;
+        case OBS_REQ_VAR:
+        case OBS_CMD_SET:
+        {   int8_t line[128];
+            uint16_t sl;
+
+            if (len < 6 || (sl = obs_get16(pay + 4)) > len - 6 ||
+                sl >= sizeof line)
+            {   obs_error(c, reqid, OBS_ERR_BADMSG, "bad string");
+                break;
+            }
+            memcpy(line, pay + 6, sl);
+            line[sl] = 0;
+            if (type == OBS_REQ_VAR)
+            {   if (!GetAVar(line, 0, 1, sizeof line))
+                    obs_error(c, reqid, OBS_ERR_NOVAR,
+                        "not a soup_in variable");
+                else
+                {   b32(&b, reqid);
+                    bstr(&b, (const char *)vqu.name);
+                    bstr(&b, (const char *)vqu.value);
+                    ctrl(c, OBS_VALUE, &b);
+                }
+            }
+            else if (!AlterVar(line, sizeof line))
+                obs_error(c, reqid, OBS_ERR_NOVAR,
+                    "not a soup_in variable that can change while running");
+            else
+            {   char what[160];
+
+                snprintf(what, sizeof what, "set %s", (const char *)line);
+                logcmd(what);
+                ack(c, reqid);
+            }
+            break;
+        }
+        case OBS_CMD_QUIT:
+            logcmd("quit");
+            quit = true;
+            paused = false;
+            ack(c, reqid);
+            flush(c);
+            break;
         default:
             obs_error(c, reqid, OBS_ERR_BADMSG, "unknown message type");
     }
@@ -643,6 +686,14 @@ static void wait_events(int ms)
                 ((client[i].nctrl || client[i].nframe) ? POLLOUT : 0);
         }
     poll(pf, (nfds_t)n, ms);
+}
+
+/*
+ * ObsQuit - a client asked to end the run: life() stops, and main saves
+ *           and exits as at the end of any run
+ */
+bool ObsQuit(void)
+{   return quit;
 }
 
 /*

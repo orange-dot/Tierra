@@ -2,6 +2,7 @@
  *
  *   tierra-gui [RECORDING | GENEBANK-DIRECTORY]
  *   tierra-gui --connect [SOCKET]
+ *   tierra-gui --new CASE [--seed N]
  *   tierra-gui ... [--select SIZELABEL] [--screenshot FILE [--size WxH]]
  *
  * RECORDING is a file from tierra-observe --record; a GENEBANK-DIRECTORY
@@ -9,7 +10,9 @@
  * tierra.log). arg is $TIERRA_ARG, or next to this program, or in the
  * build tree (../tierra/arg), or on the PATH. --connect watches a
  * running simulator (tierra si --observe); without SOCKET, the only socket
- * in $XDG_RUNTIME_DIR/tierra/. --screenshot renders the window into a PNG
+ * in $XDG_RUNTIME_DIR/tierra/. --new starts a simulator on a reference case
+ * (R0-a, R1-si1, R1-si2, R1-si3, R1-si8) in runs/live/, as the New run
+ * button does, and watches it. --screenshot renders the window into a PNG
  * once the data is in, and quits (for tests; works under GDK_BACKEND=
  * broadway). The GUI only observes: everything it shows comes from
  * observer frames (docs/observer.md).
@@ -19,6 +22,7 @@
  */
 
 #include <adwaita.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,6 +64,18 @@ typedef struct
     AdwStatusPage *nosoup;
     GtkColumnViewColumn *pop_col;
     GtkWidget *pause_btn, *step_btn, *mode_dd;
+    GtkWidget *save_btn, *stop_btn, *params_btn;
+
+    /* a simulator this GUI started (New run) */
+    GSubprocess *sim;
+    char *sim_sock;
+    guint conn_timer;
+    int conn_tries;
+
+    /* the Parameters dialog */
+    AdwDialog *params;
+    GHashTable *param_rows;      /* name -> AdwEntryRow */
+    AdwEntryRow *param_other;
     GListStore *genos;
     GtkSingleSelection *sel;
     GtkColumnView *table;
@@ -72,7 +88,9 @@ typedef struct
     TgColorMode mode;
 
     /* options */
-    char *open_path, *connect_path, *shot_path, *select_arg;
+    char *open_path, *connect_path, *shot_path, *select_arg, *new_case;
+    bool show_params;            /* tests: open Parameters after 2.5 s */
+    uint32_t new_seed;
     bool connect;
     int shot_w, shot_h;
     guint shot_timer;
@@ -417,6 +435,8 @@ static GtkWidget *build_table(App *a)
     return sw;
 }
 
+static void params_refresh(App *a);
+
 /* ---- updates from the model ---- */
 
 static void stats_update(App *a)
@@ -452,6 +472,10 @@ static void stats_update(App *a)
         state : "open a recording or connect to a simulator");
     gtk_widget_set_sensitive(a->pause_btn, tg_model_is_live(a->model));
     gtk_widget_set_sensitive(a->step_btn, tg_model_is_live(a->model));
+    gtk_widget_set_sensitive(a->save_btn, tg_model_is_live(a->model));
+    gtk_widget_set_sensitive(a->params_btn, tg_model_is_live(a->model));
+    gtk_widget_set_sensitive(a->stop_btn, tg_model_is_live(a->model) ||
+        a->sim != nullptr);
     gtk_button_set_icon_name(GTK_BUTTON(a->pause_btn),
         tg_model_is_paused(a->model) ? "media-playback-start-symbolic" :
         "media-playback-pause-symbolic");
@@ -501,6 +525,10 @@ static void on_model(TgModel *m, unsigned what, void *data)
     }
     if (what & (TG_CHANGED_GENOME | TG_CHANGED_FRAME))
         genome_update(a);
+    if (what & TG_CHANGED_VARS)
+        params_refresh(a);
+    if ((what & TG_CHANGED_ERROR) && tg_model_last_error(m))
+        toast(a, tg_model_last_error(m));
     stats_update(a);
 }
 
@@ -707,6 +735,435 @@ static void on_play(GtkButton *b, void *data)
     gtk_button_set_icon_name(b, "media-playback-pause-symbolic");
 }
 
+/* ---- running a simulator from the GUI ---- */
+
+typedef struct
+{   const char *id;              /* a case of ref/cases.tsv */
+    const char *label;
+} Template;
+
+static const Template templates[] = {
+    { "R0-a", "si0: 0080aaa, the 80-instruction ancestor (set 0)" },
+    { "R1-si1", "si1: 0095aaa (instruction set 1)" },
+    { "R1-si2", "si2: 0094aaa (instruction set 2)" },
+    { "R1-si3", "si3: 0082aaa (instruction set 3)" },
+    { "R1-si8", "si8: 0082aaa (instruction set 3)" },
+};
+
+/* the directory of this program */
+static char *self_dir(void)
+{   char *self = g_file_read_link("/proc/self/exe", nullptr), *d;
+
+    if (!self)
+        return nullptr;
+    d = g_path_get_dirname(self);
+    g_free(self);
+    return d;
+}
+
+/* the Tierra tree: $TIERRA_ROOT, or three levels above build/X/gui */
+static char *tierra_root(void)
+{   const char *env = g_getenv("TIERRA_ROOT");
+    char *d, *r, *t;
+
+    if (env && *env)
+        return g_strdup(env);
+    if (!(d = self_dir()))
+        return nullptr;
+    r = g_canonicalize_filename("../../..", d);
+    g_free(d);
+    t = g_build_filename(r, "tools", "ref-setup", nullptr);
+    if (!g_file_test(t, G_FILE_TEST_IS_EXECUTABLE))
+        g_clear_pointer(&r, g_free);
+    g_free(t);
+    return r;
+}
+
+/* a simulator program built next to this one, or on the PATH */
+static char *sim_program(const char *name)
+{   char *d = self_dir(), *p = d ? g_build_filename(d, "..", "tierra", name,
+        nullptr) : nullptr;
+
+    g_free(d);
+    if (p && g_file_test(p, G_FILE_TEST_IS_EXECUTABLE))
+        return p;
+    g_free(p);
+    return g_find_program_in_path(name);
+}
+
+static void sim_exited(GObject *src, GAsyncResult *res, void *data)
+{   App *a = data;
+    GSubprocess *p = G_SUBPROCESS(src);
+
+    g_subprocess_wait_finish(p, res, nullptr);
+    if (a->sim == p)
+    {   g_clear_object(&a->sim);
+        toast(a, "The simulator has ended");
+        stats_update(a);
+    }
+}
+
+static gboolean sim_connect_tick(void *data)
+{   App *a = data;
+
+    if (a->sim_sock && g_file_test(a->sim_sock, G_FILE_TEST_EXISTS))
+    {   a->conn_timer = 0;
+        connect_to(a, a->sim_sock);
+        return G_SOURCE_REMOVE;
+    }
+    if (!a->sim || ++a->conn_tries > 150)
+    {   a->conn_timer = 0;
+        toast(a, "The new simulator did not open its socket; see run.out "
+            "in its directory");
+        return G_SOURCE_REMOVE;
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+/* stop the simulator this GUI started, if any */
+static void sim_stop(App *a)
+{   if (!a->sim)
+        return;
+    if (tg_model_is_live(a->model) && a->sim_sock &&
+        !g_strcmp0(tg_model_source(a->model), a->sim_sock))
+        tg_model_quit(a->model);         /* saves, then exits */
+    else
+        g_subprocess_send_signal(a->sim, SIGTERM);
+}
+
+static void start_run(App *a, const char *case_id, uint32_t seed)
+{   char *root = tierra_root(), *tierra = sim_program("tierra"),
+        *arg = sim_program("arg"), *dir = nullptr, *si = nullptr,
+        *text = nullptr, *stamp = nullptr, *setup, *opt;
+    GDateTime *now = g_date_time_new_now_local();
+    GError *err = nullptr;
+    GSubprocessLauncher *l = nullptr;
+    GSubprocess *p;
+    GRegex *re;
+
+    if (!root || !tierra || !arg)
+    {   toast(a, "Cannot find the Tierra tree or its programs; set "
+            "TIERRA_ROOT");
+        goto out;
+    }
+    if (a->sim)
+    {   sim_stop(a);
+        g_clear_object(&a->sim);     /* its wait still holds it */
+    }
+    stamp = g_date_time_format(now, "%Y%m%d-%H%M%S");
+    dir = g_build_filename(root, "runs", "live", stamp, nullptr);
+    {   char *parent = g_path_get_dirname(dir);
+        g_mkdir_with_parents(parent, 0755);
+        g_free(parent);
+    }
+    /* the soup: a reference case set up by tools/ref-setup */
+    setup = g_build_filename(root, "tools", "ref-setup", nullptr);
+    p = g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_SILENCE, &err, setup,
+        "-a", arg, case_id, dir, nullptr);
+    g_free(setup);
+    if (!p || !g_subprocess_wait_check(p, nullptr, &err))
+    {   toast(a, err ? err->message : "tools/ref-setup failed");
+        g_clear_error(&err);
+        g_clear_object(&p);
+        goto out;
+    }
+    g_object_unref(p);
+    /* run until stopped, with this seed */
+    si = g_build_filename(dir, "si", nullptr);
+    if (g_file_get_contents(si, &text, nullptr, nullptr))
+    {   char *t2, seedline[64];
+
+        re = g_regex_new("^alive = .*$", G_REGEX_MULTILINE, 0, nullptr);
+        t2 = g_regex_replace_literal(re, text, -1, 0,
+            "alive = 0   run until stopped (tierra-gui)", 0, nullptr);
+        g_regex_unref(re);
+        g_snprintf(seedline, sizeof seedline, "seed = %u", seed);
+        re = g_regex_new("^seed = .*$", G_REGEX_MULTILINE, 0, nullptr);
+        g_free(text);
+        text = g_regex_replace_literal(re, t2, -1, 0, seedline, 0, nullptr);
+        g_regex_unref(re);
+        g_free(t2);
+        g_file_set_contents(si, text, -1, nullptr);
+    }
+    /* the simulator, with the observer */
+    g_free(a->sim_sock);
+    a->sim_sock = g_build_filename(dir, "observe.sock", nullptr);
+    opt = g_strdup_printf("--observe=%s", a->sim_sock);
+    l = g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_STDERR_MERGE);
+    g_subprocess_launcher_set_cwd(l, dir);
+    g_subprocess_launcher_setenv(l, "HOSTNAME", "localhost", true);
+    g_subprocess_launcher_set_stdin_file_path(l, "/dev/null");
+    {   char *out = g_build_filename(dir, "run.out", nullptr);
+        g_subprocess_launcher_set_stdout_file_path(l, out);
+        g_free(out);
+    }
+    p = g_subprocess_launcher_spawn(l, &err, tierra, "si", opt, nullptr);
+    g_free(opt);
+    if (!p)
+    {   toast(a, err->message);
+        g_clear_error(&err);
+        goto out;
+    }
+    a->sim = p;
+    g_subprocess_wait_async(p, nullptr, sim_exited, a);
+    a->conn_tries = 0;
+    if (!a->conn_timer)
+        a->conn_timer = g_timeout_add(100, sim_connect_tick, a);
+    {   char *msg = g_strdup_printf("New run in runs/live/%s (seed %u)",
+            stamp, seed);
+        toast(a, msg);
+        g_free(msg);
+    }
+out:
+    if (l)
+        g_object_unref(l);
+    g_date_time_unref(now);
+    g_free(root);
+    g_free(tierra);
+    g_free(arg);
+    g_free(dir);
+    g_free(si);
+    g_free(text);
+    g_free(stamp);
+    stats_update(a);
+}
+
+typedef struct
+{   App *a;
+    AdwDialog *dlg;
+    AdwComboRow *tmpl;
+    AdwSpinRow *seed;
+} NewRun;
+
+static void newrun_start(GtkButton *b, void *data)
+{   NewRun *n = data;
+    guint t = adw_combo_row_get_selected(n->tmpl);
+
+    (void)b;
+    if (t < G_N_ELEMENTS(templates))
+        start_run(n->a, templates[t].id,
+            (uint32_t)adw_spin_row_get_value(n->seed));
+    adw_dialog_close(n->dlg);
+}
+
+static void on_new_run(GtkButton *b, void *data)
+{   App *a = data;
+    NewRun *n = g_new0(NewRun, 1);
+    GtkWidget *tv = adw_toolbar_view_new(), *hb = adw_header_bar_new(),
+        *page = adw_preferences_page_new(), *grp = adw_preferences_group_new(),
+        *start = gtk_button_new_with_label("Start");
+    GtkStringList *names = gtk_string_list_new(nullptr);
+    size_t i;
+
+    (void)b;
+    n->a = a;
+    n->dlg = adw_dialog_new();
+    adw_dialog_set_title(n->dlg, "New run");
+    adw_dialog_set_content_width(n->dlg, 520);
+    for (i = 0; i < G_N_ELEMENTS(templates); i++)
+        gtk_string_list_append(names, templates[i].label);
+    n->tmpl = ADW_COMBO_ROW(adw_combo_row_new());
+    adw_preferences_row_set_title(ADW_PREFERENCES_ROW(n->tmpl),
+        "Starting soup");
+    adw_combo_row_set_model(n->tmpl, G_LIST_MODEL(names));
+    n->seed = ADW_SPIN_ROW(adw_spin_row_new_with_range(1, 2147483647, 1));
+    adw_preferences_row_set_title(ADW_PREFERENCES_ROW(n->seed), "Seed");
+    adw_action_row_set_subtitle(ADW_ACTION_ROW(n->seed),
+        "The same seed gives the same run");
+    adw_spin_row_set_value(n->seed, (double)g_random_int_range(1, 2147483647));
+    adw_preferences_group_set_description(ADW_PREFERENCES_GROUP(grp),
+        "The simulator runs in its own directory under runs/live/ until you "
+        "stop it, and the window follows it live.");
+    adw_preferences_group_add(ADW_PREFERENCES_GROUP(grp), GTK_WIDGET(n->tmpl));
+    adw_preferences_group_add(ADW_PREFERENCES_GROUP(grp), GTK_WIDGET(n->seed));
+    adw_preferences_page_add(ADW_PREFERENCES_PAGE(page),
+        ADW_PREFERENCES_GROUP(grp));
+    gtk_widget_add_css_class(start, "suggested-action");
+    g_signal_connect(start, "clicked", G_CALLBACK(newrun_start), n);
+    adw_header_bar_pack_end(ADW_HEADER_BAR(hb), start);
+    adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(tv), hb);
+    adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(tv), page);
+    adw_dialog_set_child(n->dlg, tv);
+    g_object_set_data_full(G_OBJECT(n->dlg), "newrun", n, g_free);
+    adw_dialog_present(n->dlg, GTK_WIDGET(a->win));
+}
+
+static void on_stop(GtkButton *b, void *data)
+{   App *a = data;
+
+    (void)b;
+    if (tg_model_is_live(a->model))
+    {   tg_model_quit(a->model);
+        toast(a, "The simulator saves the soup and stops");
+    }
+    else if (a->sim)
+        g_subprocess_send_signal(a->sim, SIGTERM);
+}
+
+static void on_save(GtkButton *b, void *data)
+{   App *a = data;
+
+    (void)b;
+    tg_model_save(a->model);
+    toast(a, "The simulator saves the soup (soup_out, core_out)");
+}
+
+/* ---- the Parameters dialog ---- */
+
+typedef struct
+{   const char *group;
+    const char *names[8];
+} ParamGroup;
+
+static const ParamGroup param_groups[] = {
+    { "Mutation", { "GenPerBkgMut", "GenPerMovMut", "GenPerDivMut",
+        "GenPerFlaw", "MutBitProp" } },
+    { "Time slicing", { "SliceSize", "SizDepSlice", "SlicePow",
+        "SlicRanFrac", "SlicFixFrac" } },
+    { "Reaper and memory", { "ReapRndProp", "MalMode", "MalTol",
+        "MinCellSize", "LazyTol", "DropDead" } },
+    { "Genebank and saving", { "GeneBnker", "SaveFreq" } },
+};
+
+/* show the values the simulator sent, where the field is not edited */
+static void params_refresh(App *a)
+{   GHashTableIter it;
+    void *k, *v;
+
+    if (!a->params)
+        return;
+    g_hash_table_iter_init(&it, a->param_rows);
+    while (g_hash_table_iter_next(&it, &k, &v))
+    {   const char *val = tg_model_var(a->model, k);
+        const char *shown = g_object_get_data(v, "shown");
+        const char *text = gtk_editable_get_text(GTK_EDITABLE(v));
+
+        if (val && (!shown || !strcmp(text, shown)))
+        {   gtk_editable_set_text(GTK_EDITABLE(v), val);
+            g_object_set_data_full(v, "shown", g_strdup(val), g_free);
+        }
+    }
+}
+
+static void params_query(App *a)
+{   size_t g, i;
+
+    for (g = 0; g < G_N_ELEMENTS(param_groups); g++)
+        for (i = 0; param_groups[g].names[i]; i++)
+            tg_model_query_var(a->model, param_groups[g].names[i]);
+}
+
+static void params_apply(GtkButton *b, void *data)
+{   App *a = data;
+    GHashTableIter it;
+    void *k, *v;
+    int n = 0;
+
+    (void)b;
+    g_hash_table_iter_init(&it, a->param_rows);
+    while (g_hash_table_iter_next(&it, &k, &v))
+    {   const char *shown = g_object_get_data(v, "shown");
+        const char *text = gtk_editable_get_text(GTK_EDITABLE(v));
+
+        if (*text && (!shown || strcmp(text, shown)))
+        {   char *line = g_strdup_printf("%s = %s", (const char *)k, text);
+            tg_model_set_var(a->model, line);
+            g_free(line);
+            n++;
+        }
+    }
+    {   const char *other = gtk_editable_get_text(
+            GTK_EDITABLE(a->param_other));
+
+        if (*other)
+        {   tg_model_set_var(a->model, other);
+            gtk_editable_set_text(GTK_EDITABLE(a->param_other), "");
+            n++;
+        }
+    }
+    if (n)
+    {   char *msg = g_strdup_printf("%d change%s sent; the simulator logs "
+            "each in tierra.log", n, n == 1 ? "" : "s");
+        toast(a, msg);
+        g_free(msg);
+        g_hash_table_iter_init(&it, a->param_rows);
+        while (g_hash_table_iter_next(&it, &k, &v))
+            g_object_set_data(v, "shown", nullptr);
+        params_query(a);
+    }
+}
+
+static void params_closed(AdwDialog *d, void *data)
+{   App *a = data;
+
+    (void)d;
+    a->params = nullptr;
+    g_clear_pointer(&a->param_rows, g_hash_table_unref);
+}
+
+static void on_params(GtkButton *b, void *data)
+{   App *a = data;
+    GtkWidget *tv = adw_toolbar_view_new(), *hb = adw_header_bar_new(),
+        *page = adw_preferences_page_new(),
+        *apply = gtk_button_new_with_label("Apply");
+    size_t g, i;
+
+    (void)b;
+    if (a->params)
+        return;
+    a->params = adw_dialog_new();
+    adw_dialog_set_title(a->params, "Parameters");
+    adw_dialog_set_content_width(a->params, 480);
+    adw_dialog_set_content_height(a->params, 640);
+    a->param_rows = g_hash_table_new(g_str_hash, g_str_equal);
+    for (g = 0; g < G_N_ELEMENTS(param_groups); g++)
+    {   GtkWidget *grp = adw_preferences_group_new();
+
+        adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(grp),
+            param_groups[g].group);
+        for (i = 0; param_groups[g].names[i]; i++)
+        {   GtkWidget *row = adw_entry_row_new();
+
+            adw_preferences_row_set_title(ADW_PREFERENCES_ROW(row),
+                param_groups[g].names[i]);
+            adw_preferences_group_add(ADW_PREFERENCES_GROUP(grp), row);
+            g_hash_table_insert(a->param_rows,
+                (void *)param_groups[g].names[i], row);
+        }
+        adw_preferences_page_add(ADW_PREFERENCES_PAGE(page),
+            ADW_PREFERENCES_GROUP(grp));
+    }
+    {   GtkWidget *grp = adw_preferences_group_new();
+
+        adw_preferences_group_set_title(ADW_PREFERENCES_GROUP(grp), "Other");
+        adw_preferences_group_set_description(ADW_PREFERENCES_GROUP(grp),
+            "Any soup_in variable that may change while running, as in the "
+            "si file: Name = value (Tierra.doc lists them).");
+        a->param_other = ADW_ENTRY_ROW(adw_entry_row_new());
+        adw_preferences_row_set_title(ADW_PREFERENCES_ROW(a->param_other),
+            "Name = value");
+        adw_preferences_group_add(ADW_PREFERENCES_GROUP(grp),
+            GTK_WIDGET(a->param_other));
+        adw_preferences_page_add(ADW_PREFERENCES_PAGE(page),
+            ADW_PREFERENCES_GROUP(grp));
+    }
+    gtk_widget_add_css_class(apply, "suggested-action");
+    g_signal_connect(apply, "clicked", G_CALLBACK(params_apply), a);
+    adw_header_bar_pack_end(ADW_HEADER_BAR(hb), apply);
+    adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(tv), hb);
+    adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(tv), page);
+    adw_dialog_set_child(a->params, tv);
+    g_signal_connect(a->params, "closed", G_CALLBACK(params_closed), a);
+    adw_dialog_present(a->params, GTK_WIDGET(a->win));
+    params_query(a);
+}
+
+static gboolean on_close_request(GtkWindow *w, void *data)
+{   (void)w;
+    sim_stop(data);              /* a simulator we started ends with us */
+    return false;
+}
+
 /* ---- screenshots, for tests ---- */
 
 static gboolean shot_now(void *data)
@@ -748,7 +1205,13 @@ static gboolean shot_now(void *data)
         gsk_render_node_unref(node);
     g_object_unref(r);
     g_object_unref(p);
+    sim_stop(a);
     g_application_quit(G_APPLICATION(a->app));
+    return G_SOURCE_REMOVE;
+}
+
+static gboolean open_params_later(void *data)
+{   on_params(nullptr, data);
     return G_SOURCE_REMOVE;
 }
 
@@ -812,6 +1275,10 @@ static void build_window(App *a)
     /* header bar */
     a->title = ADW_WINDOW_TITLE(adw_window_title_new("Tierra", ""));
     adw_header_bar_set_title_widget(ADW_HEADER_BAR(hb), GTK_WIDGET(a->title));
+    b = gtk_button_new_from_icon_name("list-add-symbolic");
+    gtk_widget_set_tooltip_text(b, "New run: start a simulator and watch it");
+    g_signal_connect(b, "clicked", G_CALLBACK(on_new_run), a);
+    adw_header_bar_pack_start(ADW_HEADER_BAR(hb), b);
     b = gtk_button_new_from_icon_name("document-open-symbolic");
     gtk_widget_set_tooltip_text(b, "Open a recording");
     g_signal_connect(b, "clicked", G_CALLBACK(on_open), a);
@@ -839,6 +1306,21 @@ static void build_window(App *a)
     gtk_widget_set_tooltip_text(a->mode_dd, "Colour of the soup map");
     g_signal_connect(a->mode_dd, "notify::selected", G_CALLBACK(on_mode), a);
     adw_header_bar_pack_end(ADW_HEADER_BAR(hb), a->mode_dd);
+    a->params_btn = gtk_button_new_from_icon_name(
+        "preferences-system-symbolic");
+    gtk_widget_set_tooltip_text(a->params_btn, "Parameters of the run");
+    g_signal_connect(a->params_btn, "clicked", G_CALLBACK(on_params), a);
+    adw_header_bar_pack_end(ADW_HEADER_BAR(hb), a->params_btn);
+    a->stop_btn = gtk_button_new_from_icon_name(
+        "media-playback-stop-symbolic");
+    gtk_widget_set_tooltip_text(a->stop_btn,
+        "Stop the run: the simulator saves the soup and exits");
+    g_signal_connect(a->stop_btn, "clicked", G_CALLBACK(on_stop), a);
+    adw_header_bar_pack_end(ADW_HEADER_BAR(hb), a->stop_btn);
+    a->save_btn = gtk_button_new_from_icon_name("document-save-symbolic");
+    gtk_widget_set_tooltip_text(a->save_btn, "Save the soup now");
+    g_signal_connect(a->save_btn, "clicked", G_CALLBACK(on_save), a);
+    adw_header_bar_pack_end(ADW_HEADER_BAR(hb), a->save_btn);
     adw_toolbar_view_add_top_bar(ADW_TOOLBAR_VIEW(tv), hb);
 
     /* left: statistics, soup map, population */
@@ -945,6 +1427,7 @@ static void build_window(App *a)
     adw_toolbar_view_set_content(ADW_TOOLBAR_VIEW(tv),
         GTK_WIDGET(a->toasts));
     adw_application_window_set_content(ADW_APPLICATION_WINDOW(a->win), tv);
+    g_signal_connect(a->win, "close-request", G_CALLBACK(on_close_request), a);
     if (a->select_arg && strlen(a->select_arg) >= 5)
     {   /* --select SIZELABEL also opens the genome view */
         adw_view_stack_set_visible_child_name(ADW_VIEW_STACK(stack),
@@ -968,6 +1451,9 @@ static void on_activate(GApplication *app, void *data)
         open_file(a, a->open_path);
     else if (a->connect)
         connect_to(a, a->connect_path);
+    else if (a->new_case)
+        start_run(a, a->new_case, a->new_seed ? a->new_seed :
+            (uint32_t)g_random_int_range(1, 2147483647));
     if (a->select_arg && strlen(a->select_arg) >= 5)
     {   TgKey k = { 0 };
 
@@ -975,9 +1461,11 @@ static void on_activate(GApplication *app, void *data)
         g_strlcpy(k.label, a->select_arg + strlen(a->select_arg) - 3, 4);
         on_pick(&k, a);
     }
+    if (a->show_params)
+        g_timeout_add(2500, open_params_later, a);
     if (a->shot_path)
-        a->shot_timer = g_timeout_add(a->connect ? 3000 : 1500, shot_freeze,
-            a);
+        a->shot_timer = g_timeout_add(a->connect || a->new_case ? 4000 :
+            1500, shot_freeze, a);
 }
 
 int main(int argc, char **argv)
@@ -998,12 +1486,18 @@ int main(int argc, char **argv)
         }
         else if (!strcmp(argv[i], "--select") && i + 1 < argc)
             a.select_arg = argv[++i];
+        else if (!strcmp(argv[i], "--new") && i + 1 < argc)
+            a.new_case = argv[++i];
+        else if (!strcmp(argv[i], "--show-params"))
+            a.show_params = true;
+        else if (!strcmp(argv[i], "--seed") && i + 1 < argc)
+            a.new_seed = (uint32_t)strtoul(argv[++i], nullptr, 10);
         else if (argv[i][0] != '-' && !a.open_path)
             a.open_path = argv[i];     /* a recording or a genebank */
         else
-        {   fprintf(stderr, "usage: tierra-gui [RECORDING | --connect "
-                "[SOCKET]] [--select SIZELABEL] [--screenshot FILE "
-                "[--size WxH]]\n");
+        {   fprintf(stderr, "usage: tierra-gui [RECORDING | GENEBANK-DIR | "
+                "--connect [SOCKET] | --new CASE [--seed N]] [--select "
+                "SIZELABEL] [--screenshot FILE [--size WxH]]\n");
             return 2;
         }
     a.app = adw_application_new("org.tierra.Observer",

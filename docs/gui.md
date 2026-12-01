@@ -19,6 +19,8 @@ tierra si --observe &                 # a simulator to watch
 tierra-gui --connect                  # the only socket in $XDG_RUNTIME_DIR/tierra/
 tierra-gui --connect /path/to.sock
 
+tierra-gui --new R0-a [--seed N]      # start a new run and watch it
+
 tierra-observe --record run.rec       # record a run (genomes included)
 tierra-gui run.rec                    # replay it
 
@@ -53,8 +55,17 @@ the `PATH`.
   in red the lines that have no counterpart in the other genome (a longest
   common subsequence of the two). A parasite's missing code shows red in
   the host column.
-- **Controls.** Pause and resume, and step one million instructions, for a
-  live simulator. A recording has a timeline and a play button.
+- **Controls**, for a live simulator: pause and resume, step one million
+  instructions, save the soup, stop (the simulator saves and exits), and
+  Parameters: the mutation, slicing, reaper and genebank variables read
+  from the simulator, editable, plus any other `Name = value`; each change
+  is logged in `tierra.log` and changes the run from then on. A recording
+  has a timeline and a play button.
+- **New run** (the + button, or `--new CASE`) starts a simulator on one of
+  the reference setups (`si0` with the 80-instruction ancestor, `si1`,
+  `si2`, `si3`, `si8`) with a seed of your choice, in its own directory
+  under `runs/live/`, until it is stopped, and watches it. Closing the
+  window stops a simulator the window started.
 
 A recording holds the genomes `tierra-observe --record` could get while
 the run went on. A genome only on disk is not available, live or recorded.

@@ -68,6 +68,8 @@ extern void tpingrec (void);
 extern int ObsStart (void);
 extern void ObsTick (void);
 extern void ObsSizePop (int32_t size);
+extern bool ObsQuit (void);
+extern int AlterVar (int8_t *line, int32_t buflen);
 extern void HostMapQueue (Pcells cp, bool inq);
 extern void HostMapRebuild (void);
 extern void HostMapFree (void);

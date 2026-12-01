@@ -535,55 +535,20 @@ void GoVariable(void)
 /*
  * GoAlter - Tierra parameter alteration
  */
-void GoAlter(void)
-{
-    int32_t TThreadAnalysis;
-    int getavarrtn;
-
+/*
+ * AlterVar - set a soup_in variable from a line "Name = value", where it
+ *            may change while running, as the menu does; 1 on success.
+ *            Also used by the observer (observer.c).
+ */
+int AlterVar(int8_t *line, int32_t buflen)
+{   int32_t TThreadAnalysis;
+    int ok;
 
     TGeneBnker = GeneBnker;
     TThreadAnalysis=ThreadAnalysis;
-
-    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
-        "To alter any global variable from soup_in, type\n");
-    FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
-    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
-        "the variable name (using proper case), a space,\n");
-    FEPrintf(PLN_X, PLN_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
-    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
-        "an equal sign, a space, and the new value.\n");
-    FEPrintf(PLN_X, PLN_Y + 2, 0, 0, (char *)(&(Fbuf[0])));
-    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
-        "Use no space at start of line.  Some examples:\n");
-    FEPrintf(PLN_X, PLN_Y + 3, 0, 0, (char *)(&(Fbuf[0])));
-    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "alive = 0\n");
-    FEPrintf(PLN_X, PLN_Y + 4, 0, 0, (char *)(&(Fbuf[0])));
-    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "DistProp = .6\n");
-    FEPrintf(PLN_X, PLN_Y + 5, 0, 0, (char *)(&(Fbuf[0])));
-    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "GenebankPath = newpath/\n");
-    FEPrintf(PLN_X, PLN_Y + 6, 0, 0, (char *)(&(Fbuf[0])));
-    FEGetStr(HLP_X, HLP_Y - 3);
-    if (!(getavarrtn=GetAVar(FGSbuf, 1, 0, sizeof(FGSbuf))))
-    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
-            "Tierra T_sig_int() Not a valid soup_in variable: %s\n",
-            FGSbuf);
-        FEError(-500, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
-    }
-    else
-    {   ToggleLog(TierraLog, &tfp_log,
-            (int8_t *)TIERRALOGNAME, &tielogpos);
-        tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
-            "FE: Var change @ %d,%.5d - %.30s\n",
-            InstExe.m, InstExe.i, FGSbuf);
-        FEPrintf(PLN_X, PLN_Y + 8, 0, 0, (char *)(&(Fbuf[0])));
-        FEBanner();
-        FEStats();
-        CtrBufStr((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), COLS, "hit any key to continue");
-        FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
-        (void)FEGetch(HLP_X+strlen(
-            (const char *)(&(Fbuf[0]))), HLP_Y);
-    }
-
+    if (!(ok=GetAVar(line, 1, 0, buflen)))
+        return 0;
+    ToggleLog(TierraLog, &tfp_log, (int8_t *)TIERRALOGNAME, &tielogpos);
     if(TGeneBnker!=GeneBnker)
     {   if((TGeneBnker)&&(!GeneBnker))
         {   GeneBnkerOvrd=0;
@@ -607,7 +572,6 @@ void GoAlter(void)
             }
         }
     }
-
 #ifdef TIERRA
     if(TierraSleep)
     {   CpuLoadLimitRunTime=(int32_t)(CpuLoadLimitProp*
@@ -616,6 +580,48 @@ void GoAlter(void)
             ((double)CpuLoadLimitPeriod));
     }
 #endif /* TIERRA */
+    return ok;
+}
+
+void GoAlter(void)
+{
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
+        "To alter any global variable from soup_in, type\n");
+    FEPrintf(PLN_X, PLN_Y, 0, 0, (char *)(&(Fbuf[0])));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
+        "the variable name (using proper case), a space,\n");
+    FEPrintf(PLN_X, PLN_Y + 1, 0, 0, (char *)(&(Fbuf[0])));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
+        "an equal sign, a space, and the new value.\n");
+    FEPrintf(PLN_X, PLN_Y + 2, 0, 0, (char *)(&(Fbuf[0])));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
+        "Use no space at start of line.  Some examples:\n");
+    FEPrintf(PLN_X, PLN_Y + 3, 0, 0, (char *)(&(Fbuf[0])));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "alive = 0\n");
+    FEPrintf(PLN_X, PLN_Y + 4, 0, 0, (char *)(&(Fbuf[0])));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "DistProp = .6\n");
+    FEPrintf(PLN_X, PLN_Y + 5, 0, 0, (char *)(&(Fbuf[0])));
+    tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), "GenebankPath = newpath/\n");
+    FEPrintf(PLN_X, PLN_Y + 6, 0, 0, (char *)(&(Fbuf[0])));
+    FEGetStr(HLP_X, HLP_Y - 3);
+    if (!AlterVar(FGSbuf, sizeof(FGSbuf)))
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
+            "Tierra T_sig_int() Not a valid soup_in variable: %s\n",
+            FGSbuf);
+        FEError(-500, NOEXIT, NOWRITE, (char *)(&(Fbuf[0])));
+    }
+    else
+    {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
+            "FE: Var change @ %d,%.5d - %.30s\n",
+            InstExe.m, InstExe.i, FGSbuf);
+        FEPrintf(PLN_X, PLN_Y + 8, 0, 0, (char *)(&(Fbuf[0])));
+        FEBanner();
+        FEStats();
+        CtrBufStr((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf), COLS, "hit any key to continue");
+        FEPrintf(HLP_X, HLP_Y, 1, 0, (char *)(&(Fbuf[0])));
+        (void)FEGetch(HLP_X+strlen(
+            (const char *)(&(Fbuf[0]))), HLP_Y);
+    }
 }
 
 /*

@@ -60,6 +60,8 @@ struct TgModel
     TgView view;
     GArray *pop;                 /* of TgPopSample */
     GHashTable *genomes;         /* "size:label" -> TgGenome* */
+    GHashTable *vars;            /* parameter name -> value, from VALUE */
+    char *last_error;
 };
 
 /* ---- decoding frame payloads; short payloads give nothing ---- */
@@ -332,6 +334,7 @@ TgModel *tg_model_new(TgNotify notify, void *data)
     m->pop = g_array_new(false, false, sizeof(TgPopSample));
     m->genomes = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
         free_genome);
+    m->vars = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
     return m;
 }
 
@@ -345,6 +348,8 @@ static void reset(TgModel *m)
     g_array_set_size(m->instants, 0);
     g_ptr_array_set_size(m->mnem, 0);
     g_hash_table_remove_all(m->genomes);
+    g_hash_table_remove_all(m->vars);
+    g_clear_pointer(&m->last_error, g_free);
     free_view(&m->view);
     free_pop(m);
     g_clear_pointer(&m->source, g_free);
@@ -362,6 +367,7 @@ void tg_model_free(TgModel *m)
     g_array_unref(m->instants);
     g_array_unref(m->pop);
     g_hash_table_unref(m->genomes);
+    g_hash_table_unref(m->vars);
     g_free(m);
 }
 
@@ -877,9 +883,28 @@ static void live_packet(TgModel *m, const uint8_t *b, size_t n)
         case OBS_ERROR:
             /* a genotype table without the genebank, or a genome not in
              * memory: the round still counts this request as answered */
-            if (m->pending)
+            if (len >= 10 && obs_get32(p + 4) == OBS_ERR_NOVAR)
+            {   uint16_t l = obs_get16(p + 8);
+
+                g_free(m->last_error);
+                m->last_error = g_strndup((const char *)p + 10,
+                    MIN(l, len - 10));
+                m->notify(m, TG_CHANGED_ERROR, m->data);
+            }
+            else if (m->pending)
                 round_done(m);
             break;
+        case OBS_VALUE:
+        {   uint16_t l1, l2;
+
+            if (len < 6 || (l1 = obs_get16(p + 4)) > len - 6 ||
+                len < 8u + l1 || (l2 = obs_get16(p + 6 + l1)) > len - 8 - l1)
+                break;
+            g_hash_table_replace(m->vars, g_strndup((const char *)p + 6, l1),
+                g_strstrip(g_strndup((const char *)p + 8 + l1, l2)));
+            m->notify(m, TG_CHANGED_VARS, m->data);
+            break;
+        }
     }
 }
 
@@ -967,6 +992,47 @@ void tg_model_disconnect(TgModel *m)
     }
     g_clear_pointer(&m->cur, g_free);
     m->pending = 0;
+}
+
+/* a request with a string after the request id */
+static void sendreq_str(TgModel *m, uint16_t type, const char *str)
+{   size_t n = strlen(str);
+    uint8_t *b;
+
+    if (!m->sock || n > 120)
+        return;
+    b = g_malloc(OBS_HDRSIZE + 6 + n);
+    obs_header(b, type, (uint32_t)(6 + n));
+    obs_put32(b + OBS_HDRSIZE, ++m->reqid);
+    obs_put16(b + OBS_HDRSIZE + 4, (uint16_t)n);
+    memcpy(b + OBS_HDRSIZE + 6, str, n);
+    g_socket_send(m->sock, (const char *)b, OBS_HDRSIZE + 6 + n, nullptr,
+        nullptr);
+    g_free(b);
+}
+
+void tg_model_save(TgModel *m)
+{   sendreq(m, OBS_CMD_SAVE, nullptr, 0);
+}
+
+void tg_model_quit(TgModel *m)
+{   sendreq(m, OBS_CMD_QUIT, nullptr, 0);
+}
+
+void tg_model_set_var(TgModel *m, const char *line)
+{   sendreq_str(m, OBS_CMD_SET, line);
+}
+
+void tg_model_query_var(TgModel *m, const char *name)
+{   sendreq_str(m, OBS_REQ_VAR, name);
+}
+
+const char *tg_model_var(const TgModel *m, const char *name)
+{   return g_hash_table_lookup(m->vars, name);
+}
+
+const char *tg_model_last_error(const TgModel *m)
+{   return m->last_error;
 }
 
 void tg_model_pause(TgModel *m)

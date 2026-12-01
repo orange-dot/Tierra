@@ -74,13 +74,20 @@ Every request starts with a `u32` request id, which the reply carries.
 | `0x04` | `REQ_STATS` | | frame `STATS` |
 | `0x05` | `REQ_GENOME` | `u32` size, label | frame `GENOME`, or `ERROR` 2 |
 | `0x06` | `SUB_SIZEPOP` | | `ACK`; then a `SIZEPOP` frame at every poll in which a population changed |
+| `0x07` | `REQ_VAR` | string: a soup_in variable name | `VALUE`, or `ERROR` 4 |
 | `0x10` | `CMD_PAUSE` | | `ACK` |
 | `0x11` | `CMD_RESUME` | | `ACK` |
 | `0x12` | `CMD_STEP` | `u64` instructions | `ACK` |
 | `0x13` | `CMD_SAVE` | | `ACK`, after `WriteSoup(0)` |
+| `0x14` | `CMD_SET` | string: `Name = value` | `ACK`, or `ERROR` 4 |
+| `0x15` | `CMD_QUIT` | | `ACK`; then the run ends: the simulator saves and exits as at the end of any run |
 
 Commands are written to `tierra.log` when it is on (`observer: pause at
-M,I`). `CMD_STEP` runs at least the given number of instructions and
+M,I`, `observer: set GenPerBkgMut = 16 at M,I`). `CMD_SET` goes through
+the same code as the menu's "alter variable" (`AlterVar`, `frontend.c`):
+only variables that may change while running are accepted, and turning
+the genebank or thread analysis on or off opens or closes them. Setting a
+variable changes the run from then on. `CMD_STEP` runs at least the given number of instructions and
 pauses at the next slice boundary; the simulator does not stop inside a
 slice. While paused, the simulator answers requests and nothing else.
 
@@ -93,7 +100,8 @@ slice. While paused, the simulator answers requests and nothing else.
 | `0x82` | `FRAME_CHUNK` | `u32` frame id, `u32` offset, then up to 16 KB of the frame payload |
 | `0x83` | `FRAME_END` | `u32` frame id |
 | `0x90` | `ACK` | `u32` request id, `u32` state, `u64` InstExe |
-| `0x91` | `ERROR` | `u32` request id, `u32` code (1 malformed, 2 no genome, 3 no genebank), string |
+| `0x91` | `ERROR` | `u32` request id, `u32` code (1 malformed, 2 no genome, 3 no genebank, 4 no such variable), string |
+| `0x92` | `VALUE` | `u32` request id, string name, string value |
 
 `HELLO` is sent once, on connect. A frame is a `FRAME_BEGIN`, its chunks in
 order and a `FRAME_END`. InstExe counts instructions: millions times

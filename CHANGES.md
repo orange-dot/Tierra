@@ -1746,6 +1746,34 @@ not designed yet (plan, Phase 8).
   network and ships its daughter with `divide` to an address, which is
   not ported; where it waits is not traced yet.
 
+## Controlling the simulator from the GUI
+
+At the user's request, `tierra-gui` starts and steers runs, not only
+watches them (`docs/gui.md`, `docs/observer.md`).
+
+- **New run** (+, or `tierra-gui --new CASE [--seed N]`): sets one of the
+  reference setups up with `tools/ref-setup` in `runs/live/<time>`, makes
+  it run until stopped with the chosen seed, starts `tierra` with the
+  observer and connects. Closing the window stops a simulator it started.
+- **Stop** (save and exit), **Save**, and **Parameters**: the mutation,
+  slicing, reaper and genebank variables, read from the simulator, and
+  any other `Name = value`.
+- **Observer:** `REQ_VAR` (reply `VALUE`), `CMD_SET`, `CMD_QUIT`, error 4.
+  `CMD_SET` goes through `AlterVar`, the core of the menu's "alter
+  variable" split out of `GoAlter` (`frontend.c`), so the menu and the
+  observer cannot differ; it is logged in `tierra.log`. `CMD_QUIT` ends
+  `life`, and `main` saves and exits as at the end of any run.
+  `tierra-observe` has `--set`, `--get` and `--cmd quit`.
+- **Checks:** under ASan+UBSan, `--get`, `--set`, an unknown variable
+  (error 4) and `--cmd quit` (exit status 0, soup saved, both commands in
+  `tierra.log`); headless (`--new R0-a --seed 4242 --show-params
+  --screenshot`): the run made with that seed, the Parameters dialog
+  filled from the simulator, the simulator stopped with the window.
+  `tools/compare-ref --all` `IDENTICAL` for all 17,
+  `tools/compare-resume --all` `IDENTICAL` for both,
+  `tools/compare-observe --all` `IDENTICAL` for all 48 runs. No warnings
+  with GCC and Clang, also with `-Dwerror=true`.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

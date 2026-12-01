@@ -83,6 +83,8 @@ typedef enum
 {   TG_CHANGED_FRAME = 1,        /* a new snapshot of some kind */
     TG_CHANGED_GENOME = 2,       /* a genome arrived */
     TG_CHANGED_STATE = 4,        /* connected, paused, ended ... */
+    TG_CHANGED_VARS = 8,         /* a parameter value arrived */
+    TG_CHANGED_ERROR = 16,       /* the simulator refused a command */
 } TgChange;
 
 typedef void (*TgNotify)(TgModel *m, unsigned changes, void *data);
@@ -106,6 +108,12 @@ void tg_model_pause(TgModel *m);
 void tg_model_resume(TgModel *m);
 void tg_model_step(TgModel *m, uint64_t n);
 void tg_model_request_genome(TgModel *m, uint32_t size, const char *label);
+void tg_model_save(TgModel *m);
+void tg_model_quit(TgModel *m);  /* save and end the run */
+void tg_model_set_var(TgModel *m, const char *line);  /* "Name = value" */
+void tg_model_query_var(TgModel *m, const char *name);
+const char *tg_model_var(const TgModel *m, const char *name);
+const char *tg_model_last_error(const TgModel *m);
 
 /* state */
 bool tg_model_is_live(const TgModel *m);

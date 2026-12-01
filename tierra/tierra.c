@@ -110,7 +110,7 @@ void life(void)
             LastAudConnProc = (int32_t)time(NULL);
         }
 #endif /* TIEAUDIO */
-        if (MsDone())
+        if (MsDone() || ObsQuit())    /* ObsQuit: a client ended the run */
             break;
         if (KEYHIT())
             FEMenu();

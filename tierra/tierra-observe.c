@@ -10,8 +10,11 @@
  *                     of every genotype and parent it sees, so that a
  *                     replay can show them
  *   --stall           request snapshots and never read anything (gate G5)
- *   --cmd pause|resume|save|step N
- *                     send one command, print the reply, exit
+ *   --cmd pause|resume|save|quit|step N
+ *                     send one command, print the reply, exit (quit: the
+ *                     simulator saves and stops)
+ *   --set "Name = value"   change a soup_in variable while running
+ *   --get Name        print a soup_in variable
  *   --genome SIZE LABEL
  *                     print the genome of a genotype, one mnemonic a line
  * Options for --dump, --record and --stall:
@@ -61,7 +64,10 @@ static bool stall;               /* --stall: never wait for the socket */
 /* send a request: true when it was sent; false when the simulator has
  * gone (the run ended) or, with --stall, the socket is full */
 static bool sendreq(uint16_t type, const uint8_t *extra, uint32_t n)
-{   uint8_t m[OBS_HDRSIZE + 32];
+{   uint8_t m[OBS_HDRSIZE + 4 + 128];
+
+    if (n > 128)
+        die("request too long");
 
     obs_header(m, type, 4 + n);
     obs_put32(m + OBS_HDRSIZE, ++reqid);
@@ -347,6 +353,11 @@ int main(int argc, char **argv)
                 stepn = atol(argv[++i]);
             }
         }
+        else if ((!strcmp(argv[i], "--set") || !strcmp(argv[i], "--get")) &&
+            i + 1 < argc)
+        {   mode = argv[i] + 2;
+            cmd = argv[++i];
+        }
         else if (!strcmp(argv[i], "--genome") && i + 2 < argc)
         {   mode = "genome";
             gsize = argv[++i];
@@ -359,7 +370,8 @@ int main(int argc, char **argv)
         }
     }
     if (!mode)
-        die("no mode: --dump, --record, --stall, --cmd or --genome");
+        die("no mode: --dump, --record, --stall, --cmd, --set, --get or "
+            "--genome");
     if (!path[0])
         findsocket(path, sizeof path);
     memcpy(sa.sun_path, path, strlen(path) + 1);
@@ -384,11 +396,45 @@ int main(int argc, char **argv)
         fwrite(m, 1, n, rec);
     hello(m + OBS_HDRSIZE, n - OBS_HDRSIZE, !strcmp(mode, "dump"));
 
+    if (!strcmp(mode, "set") || !strcmp(mode, "get"))
+    {   uint8_t x[130];
+        size_t sl = strlen(cmd);
+
+        if (sl > 120)
+            die("too long");
+        obs_put16(x, (uint16_t)sl);
+        memcpy(x + 2, cmd, sl);
+        if (!sendreq(!strcmp(mode, "set") ? OBS_CMD_SET : OBS_REQ_VAR, x,
+            (uint32_t)(2 + sl)))
+            die("the simulator has gone");
+        while ((t = recvmsg1(m, &n)))
+        {   const uint8_t *p = m + OBS_HDRSIZE;
+
+            if (t == OBS_ACK)
+            {   printf("ack: set %s\n", cmd);
+                return 0;
+            }
+            if (t == OBS_VALUE)
+            {   uint16_t l1 = obs_get16(p + 4), l2 = obs_get16(p + 6 + l1);
+
+                printf("%.*s = %.*s\n", (int)l1, (const char *)p + 6,
+                    (int)l2, (const char *)p + 8 + l1);
+                return 0;
+            }
+            if (t == OBS_ERROR)
+            {   printf("error %u: %.*s\n", obs_get32(p + 4),
+                    (int)obs_get16(p + 8), (const char *)p + 10);
+                return 1;
+            }
+        }
+        die("no reply");
+    }
     if (!strcmp(mode, "cmd"))
     {   uint8_t x[8];
         uint16_t ct = !strcmp(cmd, "pause") ? OBS_CMD_PAUSE :
             !strcmp(cmd, "resume") ? OBS_CMD_RESUME :
             !strcmp(cmd, "save") ? OBS_CMD_SAVE :
+            !strcmp(cmd, "quit") ? OBS_CMD_QUIT :
             !strcmp(cmd, "step") ? OBS_CMD_STEP : 0;
 
         if (!ct)
