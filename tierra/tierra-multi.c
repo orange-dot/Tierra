@@ -12,14 +12,19 @@
  *   migrate N           default: 1 in N daughters emigrates (0: never)
  *   topology ring|full|list
  *   link A B            with "list": soup A sends to soup B
- *   soup DIR [budget=N] [migrate=N] [cpu=N] [observe]
+ *   netdivide           divide takes a node address, as in V6.02's network
+ *                       version (model 7b; for network ancestors)
+ *   observe             every soup gets an observer socket
+ *   soup DIR [budget=N] [migrate=N] [cpu=N] [observe] [netdivide]
  * Soups are numbered from 0 in the order of their "soup" lines. DIR is
  * relative to the CONFIG file and holds the soup's si file and genebank,
  * as for a single tierra; its output goes to DIR/run.out. "observe" adds
  * --observe=DIR/observe.sock. cpu=N pins the soup to that CPU: only for
  * throughput, the results do not depend on it (gate G7).
  *
- * tierra-multi creates the shared memory (multisoup.h), starts one tierra
+ * tierra-multi writes soups.list next to CONFIG: one line per soup, index,
+ * directory and observer socket (or "-"), for tierra-gui --multi. It
+ * creates the shared memory (multisoup.h), starts one tierra
  * per soup with --soup=I --shm=NAME, waits for all of them, and reports
  * each soup's exit status and migrants. If one soup ends early, the others
  * would wait at the barrier for ever: they are stopped and the run fails.
@@ -69,6 +74,7 @@ int main(int argc, char **argv)
     unsigned budgets[MS_MAXSOUPS], migrates[MS_MAXSOUPS];
     int setb[MS_MAXSOUPS] = { 0 }, setm[MS_MAXSOUPS] = { 0 };
     char topology[16] = "ring";
+    bool netdiv = false, netdivs[MS_MAXSOUPS] = { false }, observe = false;
     uint8_t links[MS_MAXSOUPS][MS_MAXSOUPS] = { { 0 } };
     pthread_barrierattr_t ba;
     const char *config;
@@ -132,6 +138,10 @@ int main(int argc, char **argv)
         else if (!strcmp(w, "migrate") &&
             (w = strtok_r(nullptr, " \t\r\n", &save)))
             migrate = (unsigned)strtoul(w, nullptr, 10);
+        else if (!strcmp(w, "netdivide"))
+            netdiv = true;
+        else if (!strcmp(w, "observe"))
+            observe = true;
         else if (!strcmp(w, "topology") &&
             (w = strtok_r(nullptr, " \t\r\n", &save)))
             snprintf(topology, sizeof topology, "%s", w);
@@ -167,6 +177,8 @@ int main(int argc, char **argv)
                     x->cpu = (int)a;
                 else if (!strcmp(w, "observe"))
                     x->observe = true;
+                else if (!strcmp(w, "netdivide"))
+                    netdivs[nsoups] = true;
                 else
                     die("unknown soup option %s", w);
             nsoups++;
@@ -180,6 +192,23 @@ int main(int argc, char **argv)
     fclose(f);
     if (!nsoups || !epochs)
         die("the configuration needs soups and epochs%s", "");
+
+    /* the soup list, for tierra-gui --multi */
+    {   char lp[PATH_MAX + 16];
+        FILE *lf;
+
+        if (observe)
+            for (i = 0; i < nsoups; i++)
+                soup[i].observe = true;
+        snprintf(lp, sizeof lp, "%s/soups.list", base);
+        if ((lf = fopen(lp, "w")))
+        {   for (i = 0; i < nsoups; i++)
+                fprintf(lf, "%u\t%s\t%s%s\n", i, soup[i].dir,
+                    soup[i].observe ? soup[i].dir : "-",
+                    soup[i].observe ? "/observe.sock" : "");
+            fclose(lf);
+        }
+    }
 
     /* the shared memory */
     snprintf(name, sizeof name, "/tierra-multi-%d", (int)getpid());
@@ -200,6 +229,7 @@ int main(int argc, char **argv)
     for (i = 0; i < nsoups; i++)
     {   shm->budget[i] = setb[i] ? budgets[i] : budget;
         shm->migrate[i] = setm[i] ? migrates[i] : migrate;
+        shm->netdivide[i] = netdiv || netdivs[i];
         if (!shm->budget[i])
             shm->budget[i] = 1;
         for (j = 0; j < nsoups; j++)

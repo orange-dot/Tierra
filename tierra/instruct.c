@@ -1838,7 +1838,7 @@ void malchm(void) /* allocate space and protect it */
  */
 void divide(void) /* cell division */
 {   Pcells nc;                  /* pointer to the new cell */
-    int32_t i, DGenMemSiz, Thresh, index = -1, cpu;
+    int32_t i, DGenMemSiz, Thresh, index = -1, cpu, ship;
 
     DGenMemSiz = ce->d.MovOffMax - ce->d.MovOffMin + 1;
     Thresh = (int32_t) (ce->md.s * MovPropThrDiv * PLOIDY);
@@ -1861,6 +1861,15 @@ void divide(void) /* cell division */
         {   ce->c.c->fl.E = 1;
             return;
         }
+    }
+
+    /* divide with a node address (Phase 7b, soups run with netdivide):
+     * checked before anything changes, as in V6.02's network version; -2
+     * when not used, -1 for an address that is no node */
+    ship = (is.mode == 2) ? MsDivideTarget(is.sval) : -2;
+    if (ship == -1)
+    {   ce->c.c->fl.E = 1;
+        return;
     }
 
     switch (is.mode)
@@ -1984,7 +1993,9 @@ void divide(void) /* cell division */
             nc->d.PExeSegSiz=ce->d.ExeSegSiz;
 #endif /* EXEINSTSIZTIMSLC */
 
-            if((is.mode==2)&&MsEmigrate(nc))    /* multisoup.c, Phase 7 */
+            if((is.mode==2)&&(ship>=0)&&MsShipDaughter(nc, ship))
+                ReapCell(nc, REAP_MIGRATE);     /* shipped (7b) */
+            else if((is.mode==2)&&MsEmigrate(nc))    /* island (7a) */
                 ReapCell(nc, REAP_MIGRATE);
             else if((is.mode==2)&&(EjectRate)&&(!(tlrand()%EjectRate)))
                 ReapCell(nc, REAP_NON_NET_EJECT);

@@ -36,4 +36,24 @@ G_DECLARE_FINAL_TYPE(TgPopView, tg_pop_view, TG, POP_VIEW, GtkWidget)
 GtkWidget *tg_pop_view_new(void);
 void tg_pop_view_set(TgPopView *v, const TgModel *m, uint64_t now);
 
+/* multi-soup: the colour of soup i, the same in every view */
+void tg_soup_color(uint32_t i, float rgb[3]);
+
+/* cells of every soup over time, on one axis (multi-soup) */
+#define TG_TYPE_LINES_VIEW (tg_lines_view_get_type())
+G_DECLARE_FINAL_TYPE(TgLinesView, tg_lines_view, TG, LINES_VIEW, GtkWidget)
+
+GtkWidget *tg_lines_view_new(void);
+void tg_lines_view_set(TgLinesView *v, TgModel *const *models, uint32_t n,
+    int focus);
+
+/* migrants from soup i (row) to soup j (column) in the last interval */
+#define TG_TYPE_MATRIX_VIEW (tg_matrix_view_get_type())
+G_DECLARE_FINAL_TYPE(TgMatrixView, tg_matrix_view, TG, MATRIX_VIEW,
+    GtkWidget)
+
+GtkWidget *tg_matrix_view_new(void);
+void tg_matrix_view_set(TgMatrixView *v, uint32_t n, const double *vals,
+    int focus);
+
 #endif /* TG_VIEWS_H */

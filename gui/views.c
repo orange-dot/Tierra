@@ -421,3 +421,228 @@ void tg_pop_view_set(TgPopView *v, const TgModel *m, uint64_t now)
     g_free(px);
     gtk_widget_queue_draw(GTK_WIDGET(v));
 }
+
+/* ---- multi-soup: soup colours, population lines, migration matrix ---- */
+
+void tg_soup_color(uint32_t i, float rgb[3])
+{   /* well-separated hues, then the same at a lighter value */
+    static const float hue[8] = { 0.58f, 0.08f, 0.33f, 0.92f, 0.75f,
+        0.15f, 0.47f, 0.0f };
+
+    hsv(hue[i % 8], 0.70f, i < 8 ? 0.85f : 0.65f, rgb);
+}
+
+static void text_at(GtkWidget *w, GtkSnapshot *s, float x, float y,
+    const char *t, const GdkRGBA *c)
+{   PangoLayout *l = gtk_widget_create_pango_layout(w, t);
+
+    gtk_snapshot_save(s);
+    gtk_snapshot_translate(s, &GRAPHENE_POINT_INIT(x, y));
+    gtk_snapshot_append_layout(s, l, c);
+    gtk_snapshot_restore(s);
+    g_object_unref(l);
+}
+
+typedef struct
+{   uint32_t n;
+    float *x, *y;                /* million instructions, cells */
+} Series;
+
+struct _TgLinesView
+{   GtkWidget parent;
+    Series s[TG_MAXSOUPS];
+    uint32_t nser;
+    int focus;
+};
+
+G_DEFINE_FINAL_TYPE(TgLinesView, tg_lines_view, GTK_TYPE_WIDGET)
+
+static void lines_clear(TgLinesView *v)
+{   uint32_t i;
+
+    for (i = 0; i < v->nser; i++)
+    {   g_free(v->s[i].x);
+        g_free(v->s[i].y);
+    }
+    memset(v->s, 0, sizeof v->s);
+    v->nser = 0;
+}
+
+static void lines_snapshot(GtkWidget *w, GtkSnapshot *snap)
+{   TgLinesView *v = TG_LINES_VIEW(w);
+    float W = (float)gtk_widget_get_width(w),
+        H = (float)gtk_widget_get_height(w), xmax = 0, ymax = 1;
+    float L = 44, R = 8, T = 6, B = 20;
+    GdkRGBA fg, grid = { 0.5f, 0.5f, 0.5f, 0.3f };
+    uint32_t i, k;
+    char t[32];
+
+    gtk_widget_get_color(w, &fg);
+    for (i = 0; i < v->nser; i++)
+        for (k = 0; k < v->s[i].n; k++)
+        {   xmax = fmaxf(xmax, v->s[i].x[k]);
+            ymax = fmaxf(ymax, v->s[i].y[k]);
+        }
+    if (W < L + R + 20 || H < T + B + 20)
+        return;
+    ymax *= 1.1f;
+    gtk_snapshot_append_color(snap, &grid,
+        &GRAPHENE_RECT_INIT(L, H - B, W - L - R, 1));
+    gtk_snapshot_append_color(snap, &grid,
+        &GRAPHENE_RECT_INIT(L, T, 1, H - T - B));
+    g_snprintf(t, sizeof t, "%.0f", ymax);
+    text_at(w, snap, 2, T - 2, t, &fg);
+    text_at(w, snap, 2, H - B - 16, "cells", &fg);
+    g_snprintf(t, sizeof t, "%.0fM", xmax);
+    text_at(w, snap, W - R - 40, H - B + 2, t, &fg);
+    for (i = 0; i < v->nser; i++)
+    {   GskPathBuilder *pb;
+        GskPath *path;
+        GskStroke *st;
+        float rgb[3];
+        GdkRGBA c;
+
+        if (v->s[i].n < 2 || xmax <= 0)
+            continue;
+        pb = gsk_path_builder_new();
+        for (k = 0; k < v->s[i].n; k++)
+        {   float px = L + (W - L - R) * v->s[i].x[k] / xmax,
+                py = (H - B) - (H - T - B) * v->s[i].y[k] / ymax;
+            if (k)
+                gsk_path_builder_line_to(pb, px, py);
+            else
+                gsk_path_builder_move_to(pb, px, py);
+        }
+        path = gsk_path_builder_free_to_path(pb);
+        st = gsk_stroke_new((int)i == v->focus ? 2.5f : 1.2f);
+        tg_soup_color(i, rgb);
+        c = (GdkRGBA){ rgb[0], rgb[1], rgb[2], 1 };
+        gtk_snapshot_append_stroke(snap, path, st, &c);
+        gsk_stroke_free(st);
+        gsk_path_unref(path);
+    }
+}
+
+static void lines_dispose(GObject *o)
+{   lines_clear(TG_LINES_VIEW(o));
+    G_OBJECT_CLASS(tg_lines_view_parent_class)->dispose(o);
+}
+
+static void tg_lines_view_class_init(TgLinesViewClass *c)
+{   G_OBJECT_CLASS(c)->dispose = lines_dispose;
+    GTK_WIDGET_CLASS(c)->snapshot = lines_snapshot;
+}
+
+static void tg_lines_view_init(TgLinesView *v)
+{   v->focus = -1;
+    gtk_widget_set_hexpand(GTK_WIDGET(v), true);
+    gtk_widget_set_size_request(GTK_WIDGET(v), 300, 150);
+    gtk_widget_set_tooltip_text(GTK_WIDGET(v),
+        "Cells in every soup over time (million instructions)");
+}
+
+GtkWidget *tg_lines_view_new(void)
+{   return g_object_new(TG_TYPE_LINES_VIEW, nullptr);
+}
+
+void tg_lines_view_set(TgLinesView *v, TgModel *const *models, uint32_t n,
+    int focus)
+{   uint32_t i, k;
+
+    lines_clear(v);
+    v->focus = focus;
+    for (i = 0; i < n && i < TG_MAXSOUPS; i++)
+    {   uint32_t m = tg_model_nhist(models[i]);
+
+        v->s[i].n = m;
+        v->s[i].x = g_new(float, m ? m : 1);
+        v->s[i].y = g_new(float, m ? m : 1);
+        for (k = 0; k < m; k++)
+        {   const TgHistPoint *h = tg_model_hist(models[i], k);
+            v->s[i].x[k] = (float)((double)h->inst / 1e6);
+            v->s[i].y[k] = (float)h->ncells;
+        }
+    }
+    v->nser = n < TG_MAXSOUPS ? n : TG_MAXSOUPS;
+    gtk_widget_queue_draw(GTK_WIDGET(v));
+}
+
+struct _TgMatrixView
+{   GtkWidget parent;
+    uint32_t n;
+    double v[TG_MAXSOUPS * TG_MAXSOUPS];
+    int focus;
+};
+
+G_DEFINE_FINAL_TYPE(TgMatrixView, tg_matrix_view, GTK_TYPE_WIDGET)
+
+static void matrix_snapshot(GtkWidget *w, GtkSnapshot *snap)
+{   TgMatrixView *m = TG_MATRIX_VIEW(w);
+    float W = (float)gtk_widget_get_width(w),
+        H = (float)gtk_widget_get_height(w), L = 34, T = 40, cell;
+    double vmax = 0;
+    GdkRGBA fg, dim = { 0.5f, 0.5f, 0.5f, 0.25f };
+    uint32_t i, j;
+    char t[32];
+
+    if (!m->n)
+        return;
+    gtk_widget_get_color(w, &fg);
+    for (i = 0; i < m->n * m->n; i++)
+        vmax = fmax(vmax, m->v[i]);
+    cell = fminf((W - L - 4) / (float)m->n, (H - T - 4) / (float)m->n);
+    if (cell < 6)
+        return;
+    text_at(w, snap, 2, 2, "from ↓ to →", &fg);
+    for (i = 0; i < m->n; i++)
+    {   float rgb[3];
+        GdkRGBA c;
+
+        tg_soup_color(i, rgb);
+        c = (GdkRGBA){ rgb[0], rgb[1], rgb[2], 1 };
+        g_snprintf(t, sizeof t, "s%u", i);
+        text_at(w, snap, 4, T + cell * (float)i + cell / 2 - 9, t, &c);
+        text_at(w, snap, L + cell * (float)i + cell / 2 - 8, T - 18, t, &c);
+        for (j = 0; j < m->n; j++)
+        {   graphene_rect_t r = GRAPHENE_RECT_INIT(L + cell * (float)j + 1,
+                T + cell * (float)i + 1, cell - 2, cell - 2);
+            double x = m->v[i * m->n + j];
+
+            if (i == j)
+                gtk_snapshot_append_color(snap, &dim, &r);
+            else
+            {   float k = vmax > 0 ? (float)(x / vmax) : 0;
+                GdkRGBA a = { rgb[0], rgb[1], rgb[2], 0.12f + 0.78f * k };
+
+                gtk_snapshot_append_color(snap, &a, &r);
+                if (cell >= 22)
+                {   g_snprintf(t, sizeof t, "%.0f", x);
+                    text_at(w, snap, r.origin.x + 3, r.origin.y + 2, t, &fg);
+                }
+            }
+        }
+    }
+}
+
+static void tg_matrix_view_class_init(TgMatrixViewClass *c)
+{   GTK_WIDGET_CLASS(c)->snapshot = matrix_snapshot;
+}
+
+static void tg_matrix_view_init(TgMatrixView *v)
+{   v->focus = -1;
+    gtk_widget_set_size_request(GTK_WIDGET(v), 180, 150);
+    gtk_widget_set_tooltip_text(GTK_WIDGET(v),
+        "Migrants from soup (row) to soup (column) in the last interval");
+}
+
+GtkWidget *tg_matrix_view_new(void)
+{   return g_object_new(TG_TYPE_MATRIX_VIEW, nullptr);
+}
+
+void tg_matrix_view_set(TgMatrixView *v, uint32_t n, const double *vals,
+    int focus)
+{   v->n = n < TG_MAXSOUPS ? n : TG_MAXSOUPS;
+    v->focus = focus;
+    memcpy(v->v, vals, sizeof(double) * v->n * v->n);
+    gtk_widget_queue_draw(GTK_WIDGET(v));
+}

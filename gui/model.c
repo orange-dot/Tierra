@@ -61,6 +61,8 @@ struct TgModel
     GArray *pop;                 /* of TgPopSample */
     GHashTable *genomes;         /* "size:label" -> TgGenome* */
     GHashTable *vars;            /* parameter name -> value, from VALUE */
+    bool multi;                  /* ask for migration counts too */
+    GArray *hist;                /* of TgHistPoint */
     char *last_error;
 };
 
@@ -273,6 +275,25 @@ static void apply(TgModel *m, uint32_t kind, uint64_t inst, const uint8_t *p,
         case OBS_FRAME_GENOME:
             add_genome(m, p, n);
             break;
+        case OBS_FRAME_MIGRATION:
+        {   TgMigration *x;
+            uint32_t k, ns;
+
+            if (n < 12 || (ns = obs_get32(p)) > TG_MAXSOUPS ||
+                n < 12 + 16 * ns)
+                break;
+            x = g_new0(TgMigration, 1);
+            x->nsoups = ns;
+            x->self = obs_get32(p + 4);
+            x->epoch = obs_get32(p + 8);
+            for (k = 0; k < ns; k++)
+            {   x->sent[k] = obs_get64(p + 12 + 16 * k);
+                x->recvd[k] = obs_get64(p + 20 + 16 * k);
+            }
+            g_free(v->mig);
+            v->mig = x;
+            break;
+        }
     }
     if (inst > v->inst)
         v->inst = inst;
@@ -305,6 +326,7 @@ static void free_view(TgView *v)
     g_free(v->cells);
     g_free(v->genos);
     g_free(v->stats);
+    g_free(v->mig);
     memset(v, 0, sizeof *v);
 }
 
@@ -335,6 +357,7 @@ TgModel *tg_model_new(TgNotify notify, void *data)
     m->genomes = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
         free_genome);
     m->vars = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+    m->hist = g_array_new(false, false, sizeof(TgHistPoint));
     return m;
 }
 
@@ -349,6 +372,7 @@ static void reset(TgModel *m)
     g_ptr_array_set_size(m->mnem, 0);
     g_hash_table_remove_all(m->genomes);
     g_hash_table_remove_all(m->vars);
+    g_array_set_size(m->hist, 0);
     g_clear_pointer(&m->last_error, g_free);
     free_view(&m->view);
     free_pop(m);
@@ -368,6 +392,7 @@ void tg_model_free(TgModel *m)
     g_array_unref(m->pop);
     g_hash_table_unref(m->genomes);
     g_hash_table_unref(m->vars);
+    g_array_unref(m->hist);
     g_free(m);
 }
 
@@ -801,6 +826,10 @@ static void round_now(TgModel *m)
     {   sendreq(m, t, nullptr, 0);
         m->pending++;
     }
+    if (m->multi)
+    {   sendreq(m, OBS_REQ_MIGRATION, nullptr, 0);
+        m->pending++;
+    }
 }
 
 static gboolean round_timer(void *data)
@@ -823,6 +852,10 @@ static void live_frame_end(TgModel *m)
         add_pop(m, m->cur_inst, m->view.genos, m->view.ngenos);
     if (m->cur_kind == OBS_FRAME_STATS && m->view.stats)
     {   gint64 now = g_get_monotonic_time();
+        TgHistPoint h = { m->view.stats->inst, m->view.stats->ncells,
+            m->view.stats->avgsize, m->view.stats->ngeno };
+
+        g_array_append_val(m->hist, h);
 
         if (m->rate_time && m->view.stats->inst > m->rate_inst &&
             now > m->rate_time)
@@ -852,8 +885,16 @@ static void live_packet(TgModel *m, const uint8_t *b, size_t n)
             round_now(m);
             break;
         case OBS_FRAME_BEGIN:
+        {   uint32_t dropped;
+
             if (len < 28)
                 break;
+            /* frames the simulator dropped answered requests of this
+             * round too: count them, or the round would wait for ever
+             * (this frame is one more answer) */
+            dropped = obs_get32(p + 20);
+            while (dropped-- && m->pending > 1)
+                m->pending--;
             g_free(m->cur);
             m->cur_id = obs_get32(p);
             m->cur_kind = obs_get32(p + 8);
@@ -861,6 +902,7 @@ static void live_packet(TgModel *m, const uint8_t *b, size_t n)
             m->cur_len = obs_get32(p + 24);
             m->cur = g_malloc0(m->cur_len ? m->cur_len : 1);
             break;
+        }
         case OBS_FRAME_CHUNK:
         {   uint32_t at;
 
@@ -1083,6 +1125,17 @@ uint64_t tg_model_instant(const TgModel *m, uint32_t i)
 
 const TgPopSample *tg_model_pop(const TgModel *m, uint32_t i)
 {   return i < m->pop->len ? &g_array_index(m->pop, TgPopSample, i)
+        : nullptr;
+}
+
+void tg_model_set_multi(TgModel *m, bool multi)
+{   m->multi = multi;
+}
+
+uint32_t tg_model_nhist(const TgModel *m) { return m->hist->len; }
+
+const TgHistPoint *tg_model_hist(const TgModel *m, uint32_t i)
+{   return i < m->hist->len ? &g_array_index(m->hist, TgHistPoint, i)
         : nullptr;
 }
 

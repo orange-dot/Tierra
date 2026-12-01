@@ -1774,6 +1774,46 @@ watches them (`docs/gui.md`, `docs/observer.md`).
   `tools/compare-observe --all` `IDENTICAL` for all 48 runs. No warnings
   with GCC and Clang, also with `-Dwerror=true`.
 
+## Ray's network ancestor, and every soup in the GUI (Phase 7)
+
+- **Ray's `0960aad` reproduces.** The earlier test soup took `si0`'s
+  reproduction parameters; the ancestor allocates three times its size
+  for the daughter and needs `si-Net`'s `MovPropThrDiv = .3`,
+  `MaxCpuPerCell = 256` and `MaxMalMult = 3`, found with an instruction
+  trace (every `divide` failed on the copied share). **`tools/net-setup
+  DIR`** builds such a soup.
+- **`divide` with an address** (model 7b, `netdivide` in the
+  `tierra-multi` configuration or per soup): as in V6.02's network
+  version, another node's address ships the daughter there through the
+  mailboxes, 0 or the own node keeps it, a non-node makes `divide` fail,
+  checked before anything changes (`MsDivideTarget`, `MsShipDaughter`).
+  Off by default, so that ancestors that call `divide` with any register
+  value are unchanged; `MS_MAGIC` is now "TSM2".
+- **Stopping a multi-soup run:** an observer `quit` to any soup ends every
+  soup at the same epoch (the request is published before the barrier),
+  where before the other soups were left at the barrier.
+- **For the GUI:** `tierra-multi` writes `soups.list` and takes a global
+  `observe`; the observer sends a `MIGRATION` frame (migrants mailed to
+  and inserted from each soup); each client's frame queue holds 8 frames.
+- **`tierra-gui` shows every soup** (`--multi DIR/soups.list`, or New run
+  with several soups or the network ancestor): the soups' maps side by
+  side, the cells of all soups on one time axis, a matrix of migrants
+  from soup to soup in the last interval; clicking a map shows that soup
+  in the other views. New run takes the number of soups, the migration
+  and the topology.
+- **Found on the way:** a round of five requests overflowed the queue of
+  four frames whenever a soup map could not go out at once; the simulator
+  dropped the oldest waiting frame as the protocol says, but the GUI and
+  `tierra-observe` kept waiting for it, so a soup's view froze. Clients
+  now count dropped frames as answered, and the queue holds 8.
+- **Checks:** two `0960aad` soups with `netdivide`, 1,000 epochs: about
+  420 daughters shipped each way, identical pinned, again and reversed;
+  G7 on R0-a unchanged (6 of 6); `tools/compare-ref --all` 17 of 17,
+  `tools/compare-resume --all` 2 of 2, `tools/compare-observe --all` 48
+  of 48 `IDENTICAL`. Headless: New run with three soups, all three maps,
+  lines and matrix updated, Stop ended all three at epoch 2467. No
+  warnings with GCC and Clang, also with `-Dwerror=true`.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

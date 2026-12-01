@@ -58,8 +58,13 @@ extern bool MsOn (void);
 extern bool MsDone (void);
 extern void MsSeed (int32_t *seed);
 extern bool MsEmigrate (Pcells nc);
+extern int32_t MsDivideTarget (int32_t addr);
+extern bool MsShipDaughter (Pcells nc, int32_t to);
 extern void MsTick (void);
 extern void MsCellInit (Pcells cp);
+extern void MsRequestStop (void);
+extern uint32_t MsMigration (uint64_t *to, uint64_t *from, uint32_t *self,
+    uint32_t *ep);
 extern void getip (void);
 extern void getipp (void);
 extern void migrate (void);

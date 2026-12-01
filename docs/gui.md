@@ -65,7 +65,15 @@ the `PATH`.
   the reference setups (`si0` with the 80-instruction ancestor, `si1`,
   `si2`, `si3`, `si8`) with a seed of your choice, in its own directory
   under `runs/live/`, until it is stopped, and watches it. Closing the
-  window stops a simulator the window started.
+  window stops a simulator the window started. With more than one soup
+  (`--soups N`), or with Ray's network ancestor (`--new net`), it starts a
+  multi-soup run with `tierra-multi`, with the chosen migration and
+  topology.
+- **All soups**, for a multi-soup run (`--multi DIR/soups.list` or New
+  run): every soup's map side by side, the cells of all soups on one time
+  axis, and the migrants from soup (row) to soup (column) in the last
+  interval. Clicking a soup's map shows that soup in the other views;
+  Stop ends every soup at the same epoch, Save saves them all.
 
 A recording holds the genomes `tierra-observe --record` could get while
 the run went on. A genome only on disk is not available, live or recorded.

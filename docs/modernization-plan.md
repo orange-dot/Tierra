@@ -1309,9 +1309,12 @@ Decisions P7-1 to P7-4 were made on 2026-11-29.
 - The network instructions run on the transport, deterministically
   (`docs/multisoup.md`, `CHANGES.md`). Not ported: `divide` with an
   address, subnets, the cluster server map.
-- Ray's `0960aad` does not reproduce yet; the next step is to trace where
-  its copy and ping threads wait, and to decide how `divide` ships a
-  daughter.
+- Ray's `0960aad` reproduces with `si-Net`'s parameters
+  (`tools/net-setup`) and ships its daughters with `divide` to an address
+  (`netdivide`), deterministically (2026-12-01).
+- The GUI shows every soup: maps side by side, one time axis, the
+  migration matrix. Still open: tracking a genome across soups by its
+  content hash in the GUI (`tools/merge-genebanks` does it offline).
 
 ## Phase 8: sound through the Mamut Analog line of tonewheel91 (sketch)
 

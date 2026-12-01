@@ -2,7 +2,9 @@
  *
  *   tierra-gui [RECORDING | GENEBANK-DIRECTORY]
  *   tierra-gui --connect [SOCKET]
- *   tierra-gui --new CASE [--seed N]
+ *   tierra-gui --new CASE [--seed N] [--soups N]   (CASE "net": Ray's
+ *                                                  network ancestor)
+ *   tierra-gui --multi DIR/soups.list
  *   tierra-gui ... [--select SIZELABEL] [--screenshot FILE [--size WxH]]
  *
  * RECORDING is a file from tierra-observe --record; a GENEBANK-DIRECTORY
@@ -72,6 +74,17 @@ typedef struct
     guint conn_timer;
     int conn_tries;
 
+    /* multi-soup runs: one connection per soup */
+    TgModel *single_model;       /* the model outside multi-soup mode */
+    GPtrArray *soups;            /* of SoupEntry*, nullptr if not multi */
+    int focus;                   /* the soup the main views show */
+    GtkWidget *left_stack, *left_switcher, *soups_flow, *lines, *matrix;
+    uint64_t prev_sent[TG_MAXSOUPS][TG_MAXSOUPS];
+    double flow[TG_MAXSOUPS * TG_MAXSOUPS];
+    char *multi_list;            /* soups.list being waited for */
+    guint multi_timer;
+    int multi_tries;
+
     /* the Parameters dialog */
     AdwDialog *params;
     GHashTable *param_rows;      /* name -> AdwEntryRow */
@@ -90,6 +103,8 @@ typedef struct
     /* options */
     char *open_path, *connect_path, *shot_path, *select_arg, *new_case;
     bool show_params;            /* tests: open Parameters after 2.5 s */
+    char *multi_arg;             /* --multi soups.list */
+    int new_soups;               /* --new CASE --soups N */
     uint32_t new_seed;
     bool connect;
     int shot_w, shot_h;
@@ -436,6 +451,7 @@ static GtkWidget *build_table(App *a)
 }
 
 static void params_refresh(App *a);
+static void leave_multi(App *a);
 
 /* ---- updates from the model ---- */
 
@@ -541,6 +557,235 @@ static void on_pick(const TgKey *k, void *data)
         a->mode, &a->selected);
 }
 
+/* ---- multi-soup runs ---- */
+
+typedef struct
+{   App *a;
+    int index;
+    TgModel *m;
+    GtkWidget *box, *label, *map;
+    char *sock;
+} SoupEntry;
+
+static void soup_entry_free(void *p)
+{   SoupEntry *e = p;
+
+    tg_model_free(e->m);
+    g_free(e->sock);
+    g_free(e);
+}
+
+static void multi_overview(App *a)
+{   TgModel *ms[TG_MAXSOUPS] = { 0 };
+    uint32_t n = 0, i, j;
+
+    if (!a->soups)
+        return;
+    for (i = 0; i < a->soups->len && n < TG_MAXSOUPS; i++)
+        ms[n++] = ((SoupEntry *)g_ptr_array_index(a->soups, i))->m;
+    tg_lines_view_set(TG_LINES_VIEW(a->lines), ms, n, a->focus);
+    /* the matrix: migrants mailed since the last migration frame */
+    for (i = 0; i < n; i++)
+    {   const TgMigration *g = tg_model_view(ms[i])->mig;
+
+        if (!g)
+            continue;
+        for (j = 0; j < n && j < g->nsoups; j++)
+            if (g->sent[j] >= a->prev_sent[i][j])
+            {   if (g->sent[j] != a->prev_sent[i][j])
+                    a->flow[i * n + j] = (double)(g->sent[j] -
+                        a->prev_sent[i][j]);
+                a->prev_sent[i][j] = g->sent[j];
+            }
+    }
+    tg_matrix_view_set(TG_MATRIX_VIEW(a->matrix), n, a->flow, a->focus);
+}
+
+static void soup_label(SoupEntry *e)
+{   const TgStats *s = tg_model_view(e->m)->stats;
+    const TgMigration *g = tg_model_view(e->m)->mig;
+    char *t;
+
+    if (s)
+        t = g_strdup_printf("<b>soup %d</b>  %u cells · mean size %u · "
+            "epoch %u", e->index, s->ncells, s->avgsize, g ? g->epoch : 0);
+    else
+        t = g_strdup_printf("<b>soup %d</b>  %s", e->index,
+            tg_model_is_live(e->m) ? "connecting" : "waiting");
+    gtk_label_set_markup(GTK_LABEL(e->label), t);
+    g_free(t);
+}
+
+static void on_soup_model(TgModel *m, unsigned what, void *data)
+{   SoupEntry *e = data;
+    App *a = e->a;
+
+    if (a->frozen)
+        return;
+    if (what & TG_CHANGED_FRAME)
+    {   tg_soup_view_set(TG_SOUP_VIEW(e->map), tg_model_view(m), a->mode,
+            e->index == a->focus && a->selected.size ? &a->selected :
+            nullptr);
+        soup_label(e);
+        if (e->index == (int)a->soups->len - 1)   /* once per round */
+            multi_overview(a);
+    }
+    if (e->index == a->focus)
+        on_model(m, what, a);
+    else if (what & TG_CHANGED_STATE)
+        soup_label(e);
+}
+
+static void focus_soup(App *a, int i)
+{   SoupEntry *e;
+
+    if (!a->soups || i < 0 || i >= (int)a->soups->len)
+        return;
+    a->focus = i;
+    e = g_ptr_array_index(a->soups, i);
+    a->model = e->m;
+    a->selected.size = 0;
+    adw_window_title_set_title(a->title, "Tierra");
+    on_model(a->model, TG_CHANGED_FRAME | TG_CHANGED_STATE, a);
+    multi_overview(a);
+    {   char *t = g_strdup_printf("Showing soup %d", i);
+        toast(a, t);
+        g_free(t);
+    }
+}
+
+static void on_soup_pick(const TgKey *k, void *data)
+{   SoupEntry *e = data;
+    App *a = e->a;
+
+    if (e->index != a->focus)
+        focus_soup(a, e->index);
+    on_pick(k, a);
+}
+
+static void leave_multi(App *a)
+{   if (!a->soups)
+        return;
+    gtk_flow_box_remove_all(GTK_FLOW_BOX(a->soups_flow));
+    g_clear_pointer(&a->soups, g_ptr_array_unref);
+    a->model = a->single_model;
+    a->focus = 0;
+    memset(a->prev_sent, 0, sizeof a->prev_sent);
+    memset(a->flow, 0, sizeof a->flow);
+    gtk_widget_set_visible(a->left_switcher, false);
+    adw_view_stack_set_visible_child_name(ADW_VIEW_STACK(a->left_stack),
+        "soup");
+}
+
+/* try to connect every soup that is not connected yet; true when all are */
+static bool multi_connect_all(App *a)
+{   bool all = true;
+    guint i;
+
+    for (i = 0; i < a->soups->len; i++)
+    {   SoupEntry *e = g_ptr_array_index(a->soups, i);
+
+        if (tg_model_is_live(e->m) || !e->sock)
+            continue;
+        if (g_file_test(e->sock, G_FILE_TEST_EXISTS) &&
+            tg_model_connect(e->m, e->sock, nullptr))
+        {   tg_model_set_multi(e->m, true);
+            soup_label(e);
+        }
+        else
+            all = false;
+    }
+    return all;
+}
+
+static gboolean multi_tick(void *data)
+{   App *a = data;
+
+    if (!a->soups || multi_connect_all(a) || ++a->multi_tries > 200)
+    {   a->multi_timer = 0;
+        if (a->soups && a->multi_tries > 200)
+            toast(a, "Not every soup opened its observer socket");
+        return G_SOURCE_REMOVE;
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+/* open a multi-soup run from its soups.list (tierra-multi) */
+static bool open_multi(App *a, const char *list)
+{   char *text = nullptr, **lines;
+    int i, n = 0;
+
+    if (!g_file_get_contents(list, &text, nullptr, nullptr))
+        return false;
+    leave_multi(a);
+    tg_model_disconnect(a->single_model);
+    a->soups = g_ptr_array_new_with_free_func(soup_entry_free);
+    lines = g_strsplit(text, "\n", -1);
+    for (i = 0; lines[i] && n < TG_MAXSOUPS; i++)
+    {   char **f = g_strsplit(lines[i], "\t", 3);
+        SoupEntry *e;
+
+        if (g_strv_length(f) == 3)
+        {   e = g_new0(SoupEntry, 1);
+            e->a = a;
+            e->index = n++;
+            e->m = tg_model_new(on_soup_model, e);
+            tg_model_set_multi(e->m, true);
+            e->sock = strcmp(f[2], "-") ? g_strdup(f[2]) : nullptr;
+            e->box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+            e->label = gtk_label_new(nullptr);
+            gtk_label_set_xalign(GTK_LABEL(e->label), 0);
+            e->map = tg_soup_view_new();
+            gtk_widget_set_size_request(e->map, 240, 160);
+            tg_soup_view_on_pick(TG_SOUP_VIEW(e->map), on_soup_pick, e);
+            gtk_box_append(GTK_BOX(e->box), e->label);
+            gtk_box_append(GTK_BOX(e->box), e->map);
+            gtk_flow_box_append(GTK_FLOW_BOX(a->soups_flow), e->box);
+            g_ptr_array_add(a->soups, e);
+            soup_label(e);
+        }
+        g_strfreev(f);
+    }
+    g_strfreev(lines);
+    g_free(text);
+    if (!n)
+    {   leave_multi(a);
+        toast(a, "That soups.list names no soup");
+        return false;
+    }
+    a->focus = 0;
+    a->model = ((SoupEntry *)g_ptr_array_index(a->soups, 0))->m;
+    a->selected.size = 0;
+    gtk_widget_set_visible(a->left_switcher, true);
+    adw_view_stack_set_visible_child_name(ADW_VIEW_STACK(a->left_stack),
+        "soups");
+    a->multi_tries = 0;
+    if (!multi_connect_all(a) && !a->multi_timer)
+        a->multi_timer = g_timeout_add(100, multi_tick, a);
+    on_model(a->model, TG_CHANGED_STATE, a);
+    return true;
+}
+
+static gboolean multi_list_tick(void *data)
+{   App *a = data;
+
+    if (a->multi_list && g_file_test(a->multi_list, G_FILE_TEST_EXISTS))
+    {   char *l = a->multi_list;
+
+        a->multi_list = nullptr;
+        open_multi(a, l);
+        g_free(l);
+        return G_SOURCE_REMOVE;
+    }
+    if (!a->sim || ++a->multi_tries > 200)
+    {   g_clear_pointer(&a->multi_list, g_free);
+        toast(a, "tierra-multi did not start; see multi.out in its "
+            "directory");
+        return G_SOURCE_REMOVE;
+    }
+    return G_SOURCE_CONTINUE;
+}
+
 /* ---- sources ---- */
 
 static void replay_setup(App *a)
@@ -580,7 +825,13 @@ static char *find_arg(void)
 static void open_file(App *a, const char *path)
 {   GError *err = nullptr;
 
+    leave_multi(a);
     a->selected.size = 0;
+    if (g_str_has_suffix(path, "soups.list"))
+    {   if (!open_multi(a, path))
+            toast(a, "Cannot read that soups.list");
+        return;
+    }
     if (g_file_test(path, G_FILE_TEST_IS_DIR))
     {   char *arg = find_arg();
 
@@ -608,6 +859,8 @@ static void connect_to(App *a, const char *path)
 {   char *p = path ? g_strdup(path) : tg_model_find_socket();
     GError *err = nullptr;
 
+    if (a->soups && (!path || !a->sim_sock || strcmp(path, a->sim_sock)))
+        leave_multi(a);
     if (!p)
     {   toast(a, "No single simulator socket in $XDG_RUNTIME_DIR/tierra/: "
             "start one with tierra si --observe");
@@ -748,6 +1001,7 @@ static const Template templates[] = {
     { "R1-si2", "si2: 0094aaa (instruction set 2)" },
     { "R1-si3", "si3: 0082aaa (instruction set 3)" },
     { "R1-si8", "si8: 0082aaa (instruction set 3)" },
+    { "net", "Network: 0960aad, Ray's network ancestor (several soups)" },
 };
 
 /* the directory of this program */
@@ -824,7 +1078,9 @@ static gboolean sim_connect_tick(void *data)
 static void sim_stop(App *a)
 {   if (!a->sim)
         return;
-    if (tg_model_is_live(a->model) && a->sim_sock &&
+    if (a->soups && tg_model_is_live(a->model))
+        tg_model_quit(a->model);         /* every soup stops with it */
+    else if (tg_model_is_live(a->model) && a->sim_sock &&
         !g_strcmp0(tg_model_source(a->model), a->sim_sock))
         tg_model_quit(a->model);         /* saves, then exits */
     else
@@ -850,6 +1106,7 @@ static void start_run(App *a, const char *case_id, uint32_t seed)
     {   sim_stop(a);
         g_clear_object(&a->sim);     /* its wait still holds it */
     }
+    leave_multi(a);
     stamp = g_date_time_format(now, "%Y%m%d-%H%M%S");
     dir = g_build_filename(root, "runs", "live", stamp, nullptr);
     {   char *parent = g_path_get_dirname(dir);
@@ -928,21 +1185,124 @@ out:
     stats_update(a);
 }
 
+/* a multi-soup run: soups copies of a setup, run by tierra-multi */
+static void start_multi(App *a, const char *case_id, bool net, int soups,
+    uint32_t seed, int migrate, bool full)
+{   char *root = tierra_root(), *multi = sim_program("tierra-multi"),
+        *arg = sim_program("arg"), *dir = nullptr, *stamp = nullptr,
+        *conf = nullptr;
+    GDateTime *now = g_date_time_new_now_local();
+    GString *c = g_string_new(nullptr);
+    GError *err = nullptr;
+    GSubprocessLauncher *l = nullptr;
+    GSubprocess *p;
+    int i;
+
+    if (!root || !multi || !arg)
+    {   toast(a, "Cannot find the Tierra tree or tierra-multi; set "
+            "TIERRA_ROOT");
+        goto out;
+    }
+    if (a->sim)
+    {   sim_stop(a);
+        g_clear_object(&a->sim);
+    }
+    leave_multi(a);
+    stamp = g_date_time_format(now, "%Y%m%d-%H%M%S");
+    dir = g_build_filename(root, "runs", "live", stamp, nullptr);
+    g_mkdir_with_parents(dir, 0755);
+    for (i = 0; i < soups; i++)
+    {   char *sd = g_strdup_printf("%s/s%d", dir, i),
+            *tool = g_build_filename(root, "tools",
+                net ? "net-setup" : "ref-setup", nullptr);
+
+        p = net ? g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_SILENCE, &err,
+                tool, "-a", arg, sd, nullptr)
+            : g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_SILENCE, &err,
+                tool, "-a", arg, case_id, sd, nullptr);
+        g_free(tool);
+        g_free(sd);
+        if (!p || !g_subprocess_wait_check(p, nullptr, &err))
+        {   toast(a, err ? err->message : "setting a soup up failed");
+            g_clear_error(&err);
+            g_clear_object(&p);
+            goto out;
+        }
+        g_object_unref(p);
+    }
+    g_string_append_printf(c, "# written by tierra-gui\nseed %u\n"
+        "epochs 4000000000\nbudget 10000\nmigrate %d\ntopology %s\n"
+        "observe\n%s", seed, migrate, full ? "full" : "ring",
+        net ? "netdivide\n" : "");
+    for (i = 0; i < soups; i++)
+        g_string_append_printf(c, "soup s%d\n", i);
+    conf = g_build_filename(dir, "multi.conf", nullptr);
+    g_file_set_contents(conf, c->str, -1, nullptr);
+    l = g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_STDERR_MERGE);
+    g_subprocess_launcher_set_cwd(l, dir);
+    g_subprocess_launcher_set_stdin_file_path(l, "/dev/null");
+    {   char *out = g_build_filename(dir, "multi.out", nullptr);
+        g_subprocess_launcher_set_stdout_file_path(l, out);
+        g_free(out);
+    }
+    if (!(p = g_subprocess_launcher_spawn(l, &err, multi, conf, nullptr)))
+    {   toast(a, err->message);
+        g_clear_error(&err);
+        goto out;
+    }
+    a->sim = p;
+    g_subprocess_wait_async(p, nullptr, sim_exited, a);
+    g_clear_pointer(&a->sim_sock, g_free);
+    g_free(a->multi_list);
+    a->multi_list = g_build_filename(dir, "soups.list", nullptr);
+    a->multi_tries = 0;
+    g_timeout_add(100, multi_list_tick, a);
+    {   char *msg = g_strdup_printf("New run of %d soups in runs/live/%s "
+            "(seed %u)", soups, stamp, seed);
+        toast(a, msg);
+        g_free(msg);
+    }
+out:
+    if (l)
+        g_object_unref(l);
+    g_string_free(c, true);
+    g_date_time_unref(now);
+    g_free(root);
+    g_free(multi);
+    g_free(arg);
+    g_free(dir);
+    g_free(stamp);
+    g_free(conf);
+    stats_update(a);
+}
+
 typedef struct
 {   App *a;
     AdwDialog *dlg;
     AdwComboRow *tmpl;
     AdwSpinRow *seed;
+    AdwSpinRow *soups;
+    AdwSpinRow *migrate;
+    AdwComboRow *topology;
 } NewRun;
 
 static void newrun_start(GtkButton *b, void *data)
 {   NewRun *n = data;
     guint t = adw_combo_row_get_selected(n->tmpl);
+    int soups = (int)adw_spin_row_get_value(n->soups);
+    uint32_t seed = (uint32_t)adw_spin_row_get_value(n->seed);
+    bool net;
 
     (void)b;
     if (t < G_N_ELEMENTS(templates))
-        start_run(n->a, templates[t].id,
-            (uint32_t)adw_spin_row_get_value(n->seed));
+    {   net = !strcmp(templates[t].id, "net");
+        if (soups > 1 || net)
+            start_multi(n->a, templates[t].id, net, soups < 1 ? 1 : soups,
+                seed, net ? 0 : (int)adw_spin_row_get_value(n->migrate),
+                adw_combo_row_get_selected(n->topology) == 1);
+        else
+            start_run(n->a, templates[t].id, seed);
+    }
     adw_dialog_close(n->dlg);
 }
 
@@ -976,6 +1336,33 @@ static void on_new_run(GtkButton *b, void *data)
         "stop it, and the window follows it live.");
     adw_preferences_group_add(ADW_PREFERENCES_GROUP(grp), GTK_WIDGET(n->tmpl));
     adw_preferences_group_add(ADW_PREFERENCES_GROUP(grp), GTK_WIDGET(n->seed));
+    n->soups = ADW_SPIN_ROW(adw_spin_row_new_with_range(1, 8, 1));
+    adw_preferences_row_set_title(ADW_PREFERENCES_ROW(n->soups), "Soups");
+    adw_action_row_set_subtitle(ADW_ACTION_ROW(n->soups),
+        "More than one: soups side by side that exchange creatures");
+    adw_spin_row_set_value(n->soups, 1);
+    n->migrate = ADW_SPIN_ROW(adw_spin_row_new_with_range(0, 100000, 10));
+    adw_preferences_row_set_title(ADW_PREFERENCES_ROW(n->migrate),
+        "Migration: 1 daughter in");
+    adw_action_row_set_subtitle(ADW_ACTION_ROW(n->migrate),
+        "Island model; 0 = none. The network ancestor ships its own");
+    adw_spin_row_set_value(n->migrate, 50);
+    {   GtkStringList *tl = gtk_string_list_new(nullptr);
+
+        gtk_string_list_append(tl, "Ring: each soup sends to the next");
+        gtk_string_list_append(tl, "Full: every soup sends to every other");
+        n->topology = ADW_COMBO_ROW(adw_combo_row_new());
+        adw_preferences_row_set_title(ADW_PREFERENCES_ROW(n->topology),
+            "Topology");
+        adw_combo_row_set_model(n->topology, G_LIST_MODEL(tl));
+        adw_combo_row_set_selected(n->topology, 1);
+    }
+    adw_preferences_group_add(ADW_PREFERENCES_GROUP(grp),
+        GTK_WIDGET(n->soups));
+    adw_preferences_group_add(ADW_PREFERENCES_GROUP(grp),
+        GTK_WIDGET(n->migrate));
+    adw_preferences_group_add(ADW_PREFERENCES_GROUP(grp),
+        GTK_WIDGET(n->topology));
     adw_preferences_page_add(ADW_PREFERENCES_PAGE(page),
         ADW_PREFERENCES_GROUP(grp));
     gtk_widget_add_css_class(start, "suggested-action");
@@ -1002,9 +1389,14 @@ static void on_stop(GtkButton *b, void *data)
 
 static void on_save(GtkButton *b, void *data)
 {   App *a = data;
+    guint i;
 
     (void)b;
-    tg_model_save(a->model);
+    if (a->soups)
+        for (i = 0; i < a->soups->len; i++)
+            tg_model_save(((SoupEntry *)g_ptr_array_index(a->soups, i))->m);
+    else
+        tg_model_save(a->model);
     toast(a, "The simulator saves the soup (soup_out, core_out)");
 }
 
@@ -1392,7 +1784,57 @@ static void build_window(App *a)
         adw_overlay_split_view_set_sidebar(ADW_OVERLAY_SPLIT_VIEW(split),
             right);
     }
-    adw_overlay_split_view_set_content(ADW_OVERLAY_SPLIT_VIEW(split), left);
+    {   GtkWidget *ov = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6),
+            *sw2 = gtk_scrolled_window_new(), *bottom, *lv,
+            *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+
+        a->soups_flow = gtk_flow_box_new();
+        gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(a->soups_flow),
+            GTK_SELECTION_NONE);
+        gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(a->soups_flow),
+            4);
+        gtk_flow_box_set_homogeneous(GTK_FLOW_BOX(a->soups_flow), true);
+        gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw2),
+            a->soups_flow);
+        gtk_widget_set_vexpand(sw2, true);
+        a->lines = tg_lines_view_new();
+        a->matrix = tg_matrix_view_new();
+        bottom = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+        lv = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+        {   GtkWidget *cap = gtk_label_new("Cells in every soup over time. "
+                "Click a soup map to show that soup.");
+            gtk_label_set_xalign(GTK_LABEL(cap), 0);
+            gtk_widget_add_css_class(cap, "caption");
+            gtk_widget_add_css_class(cap, "dim-label");
+            gtk_box_append(GTK_BOX(lv), a->lines);
+            gtk_box_append(GTK_BOX(lv), cap);
+        }
+        gtk_widget_set_hexpand(lv, true);
+        gtk_box_append(GTK_BOX(bottom), lv);
+        gtk_box_append(GTK_BOX(bottom), a->matrix);
+        gtk_box_append(GTK_BOX(ov), sw2);
+        gtk_box_append(GTK_BOX(ov), bottom);
+        gtk_widget_set_margin_start(ov, 12);
+        gtk_widget_set_margin_end(ov, 6);
+        gtk_widget_set_margin_bottom(ov, 6);
+
+        a->left_stack = adw_view_stack_new();
+        adw_view_stack_add_titled_with_icon(ADW_VIEW_STACK(a->left_stack),
+            left, "soup", "Soup", "view-grid-symbolic");
+        adw_view_stack_add_titled_with_icon(ADW_VIEW_STACK(a->left_stack),
+            ov, "soups", "All soups", "view-app-grid-symbolic");
+        a->left_switcher = adw_inline_view_switcher_new();
+        adw_inline_view_switcher_set_stack(
+            ADW_INLINE_VIEW_SWITCHER(a->left_switcher),
+            ADW_VIEW_STACK(a->left_stack));
+        gtk_widget_set_halign(a->left_switcher, GTK_ALIGN_CENTER);
+        gtk_widget_set_margin_top(a->left_switcher, 6);
+        gtk_widget_set_visible(a->left_switcher, false);
+        gtk_widget_set_vexpand(a->left_stack, true);
+        gtk_box_append(GTK_BOX(col), a->left_switcher);
+        gtk_box_append(GTK_BOX(col), a->left_stack);
+        adw_overlay_split_view_set_content(ADW_OVERLAY_SPLIT_VIEW(split), col);
+    }
     adw_overlay_split_view_set_sidebar_position(ADW_OVERLAY_SPLIT_VIEW(split),
         GTK_PACK_END);
     adw_overlay_split_view_set_min_sidebar_width(
@@ -1444,6 +1886,7 @@ static void on_activate(GApplication *app, void *data)
         return;
     }
     a->model = tg_model_new(on_model, a);
+    a->single_model = a->model;
     build_window(a);
     gtk_window_present(a->win);
     stats_update(a);
@@ -1452,8 +1895,18 @@ static void on_activate(GApplication *app, void *data)
     else if (a->connect)
         connect_to(a, a->connect_path);
     else if (a->new_case)
-        start_run(a, a->new_case, a->new_seed ? a->new_seed :
-            (uint32_t)g_random_int_range(1, 2147483647));
+    {   uint32_t seed = a->new_seed ? a->new_seed :
+            (uint32_t)g_random_int_range(1, 2147483647);
+        bool net = !strcmp(a->new_case, "net");
+
+        if (a->new_soups > 1 || net)
+            start_multi(a, a->new_case, net, a->new_soups > 1 ?
+                a->new_soups : 2, seed, net ? 0 : 50, true);
+        else
+            start_run(a, a->new_case, seed);
+    }
+    else if (a->multi_arg)
+        open_multi(a, a->multi_arg);
     if (a->select_arg && strlen(a->select_arg) >= 5)
     {   TgKey k = { 0 };
 
@@ -1464,8 +1917,8 @@ static void on_activate(GApplication *app, void *data)
     if (a->show_params)
         g_timeout_add(2500, open_params_later, a);
     if (a->shot_path)
-        a->shot_timer = g_timeout_add(a->connect || a->new_case ? 4000 :
-            1500, shot_freeze, a);
+        a->shot_timer = g_timeout_add(a->connect || a->new_case ||
+            a->multi_arg ? 4000 : 1500, shot_freeze, a);
 }
 
 int main(int argc, char **argv)
@@ -1490,6 +1943,10 @@ int main(int argc, char **argv)
             a.new_case = argv[++i];
         else if (!strcmp(argv[i], "--show-params"))
             a.show_params = true;
+        else if (!strcmp(argv[i], "--multi") && i + 1 < argc)
+            a.multi_arg = argv[++i];
+        else if (!strcmp(argv[i], "--soups") && i + 1 < argc)
+            a.new_soups = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--seed") && i + 1 < argc)
             a.new_seed = (uint32_t)strtoul(argv[++i], nullptr, 10);
         else if (argv[i][0] != '-' && !a.open_path)
@@ -1504,8 +1961,10 @@ int main(int argc, char **argv)
         G_APPLICATION_NON_UNIQUE);
     g_signal_connect(a.app, "activate", G_CALLBACK(on_activate), &a);
     rc = g_application_run(G_APPLICATION(a.app), 1, argv);
-    if (a.model)
-        tg_model_free(a.model);
+    if (a.soups)
+        g_ptr_array_unref(a.soups);
+    if (a.single_model)
+        tg_model_free(a.single_model);
     g_object_unref(a.app);
     return rc;
 }

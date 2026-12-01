@@ -20,6 +20,7 @@
 #include "tierra.h"
 #include "globals.h"
 #include "observer_proto.h"
+#include "multisoup.h"           /* MS_MAXSOUPS */
 
 #include <errno.h>
 #include <fcntl.h>
@@ -32,7 +33,7 @@
 #define OBS_POLL_INSTR 100000    /* instructions between two polls */
 #define OBS_MAXCLIENTS 8
 #define OBS_CTRLMAX 64           /* queued replies; more disconnects */
-#define OBS_FRAMEMAX 4           /* queued frames; more drops the oldest */
+#define OBS_FRAMEMAX 8           /* queued frames; more drops the oldest */
 
 typedef struct
 {   uint8_t *buf;
@@ -520,6 +521,24 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             snap_stats(&b);
             obs_frame(c, reqid, OBS_FRAME_STATS, &b);
             break;
+        case OBS_REQ_MIGRATION:
+        {   /* u32 soups, u32 this soup, u32 epoch, then per soup u64
+             * migrants mailed to it and u64 inserted from it; 0 soups
+             * outside a multi-soup run */
+            uint64_t to[MS_MAXSOUPS], from[MS_MAXSOUPS];
+            uint32_t self = 0, ep = 0, n, k;
+
+            n = MsMigration(to, from, &self, &ep);
+            b32(&b, n);
+            b32(&b, self);
+            b32(&b, ep);
+            for (k = 0; k < n && k < MS_MAXSOUPS; k++)
+            {   b64(&b, to[k]);
+                b64(&b, from[k]);
+            }
+            obs_frame(c, reqid, OBS_FRAME_MIGRATION, &b);
+            break;
+        }
         case OBS_REQ_GENOME:
         {   int8_t label[4] = { 0 };
 

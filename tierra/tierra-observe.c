@@ -481,6 +481,19 @@ int main(int argc, char **argv)
                 fkind = obs_get32(p + 8);
                 freq = obs_get32(p + 4);     /* 0: not asked for */
                 flen = obs_get32(p + 24);
+                /* dropped frames were answers too; this one, if asked
+                 * for, is one more */
+                {   uint32_t d = obs_get32(p + 20);
+
+                    while (d-- && pending > (freq ? 1u : 0u))
+                        pending--;
+                    if (!freq && !pending && what)
+                    {   if (--rounds == 0)
+                            goto done;
+                        sleepms(interval);
+                        pending = round1(what);
+                    }
+                }
                 free(frame);
                 frame = malloc(flen ? flen : 1);
                 if (!rec)

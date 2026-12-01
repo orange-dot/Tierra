@@ -66,6 +66,19 @@ typedef struct
     uint32_t *pop;
 } TgPopSample;
 
+/* multi-soup: the migrants this soup mailed to and received from each */
+#define TG_MAXSOUPS 16
+typedef struct
+{   uint32_t nsoups, self, epoch;
+    uint64_t sent[TG_MAXSOUPS], recvd[TG_MAXSOUPS];
+} TgMigration;
+
+/* one point of the history of the statistics, for a common time axis */
+typedef struct
+{   uint64_t inst;
+    uint32_t ncells, avgsize, ngeno;
+} TgHistPoint;
+
 /* the latest state of each kind, as of one instant of the run */
 typedef struct
 {   uint64_t inst;
@@ -75,6 +88,7 @@ typedef struct
     TgGeno *genos;
     uint32_t ngenos;
     TgStats *stats;
+    TgMigration *mig;            /* multi-soup runs only */
 } TgView;
 
 typedef struct TgModel TgModel;
@@ -136,5 +150,10 @@ uint32_t tg_model_npop(const TgModel *m);
 const TgPopSample *tg_model_pop(const TgModel *m, uint32_t i);
 const TgGenome *tg_model_genome(const TgModel *m, uint32_t size,
     const char *label);
+
+/* multi-soup: ask for migration counts each round; the statistics history */
+void tg_model_set_multi(TgModel *m, bool multi);
+uint32_t tg_model_nhist(const TgModel *m);
+const TgHistPoint *tg_model_hist(const TgModel *m, uint32_t i);
 
 #endif /* TG_MODEL_H */

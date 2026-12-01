@@ -27,7 +27,7 @@
 #include <pthread.h>
 #include <stdint.h>
 
-#define MS_MAGIC 0x314d5354u     /* "TSM1" */
+#define MS_MAGIC 0x324d5354u     /* "TSM2": with netdivide */
 #define MS_MAXSOUPS 16
 #define MS_BOX 65536             /* bytes of migrants per mailbox and epoch */
 
@@ -60,6 +60,7 @@ typedef struct
     int32_t fecundavg;
     int32_t ageavg;
     int32_t soupsize;
+    int32_t stop;                /* a client asked this soup to stop */
 } MsPub;
 
 typedef struct
@@ -69,6 +70,7 @@ typedef struct
     uint32_t seed;               /* run seed; each soup mixes in its index */
     uint32_t budget[MS_MAXSOUPS];    /* instructions per epoch */
     uint32_t migrate[MS_MAXSOUPS];   /* 1 in N daughters emigrates; 0 never */
+    uint8_t netdivide[MS_MAXSOUPS];  /* divide takes a node address (7b) */
     uint8_t link[MS_MAXSOUPS][MS_MAXSOUPS];  /* link[a][b]: a sends to b */
     pthread_barrier_t barrier;
     MsState state[MS_MAXSOUPS];

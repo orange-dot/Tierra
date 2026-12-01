@@ -1,0 +1,42 @@
+#!/bin/bash
+# net-setup: a soup directory for Ray's network ancestor (Phase 7b).
+#
+#   tools/net-setup [-a ARG] DIR
+#
+# Creates DIR with an si and a genebank gb/ for gb-Net9/0960aad, the
+# 960-instruction ancestor with a copy thread and eight ping threads. The si
+# is tierra/si0 with what that ancestor needs from si-Net: MovPropThrDiv = .3
+# (it allocates three times its size for the daughter), MaxCpuPerCell = 256,
+# MaxMalMult = 3, size-dependent slices (SizDepSlice = 1, SlicePow = .6), a
+# 100,000-slot soup and the genebank on. si-Net itself is a V6.02 network
+# configuration this build does not read. Run DIR with tierra-multi and
+# "netdivide" (docs/multisoup.md). ARG defaults to
+# build/meson-debug/tierra/arg.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+arg=$root/build/meson-debug/tierra/arg
+while getopts a: o; do
+    case $o in
+    a) arg=$OPTARG ;;
+    *) exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -eq 1 ] || { sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+dir=$1
+arg=$(realpath "$arg")
+[ ! -e "$dir" ] || { echo "net-setup: $dir exists" >&2; exit 2; }
+mkdir -p "$dir/gb"
+cp "$root/tierra/gb-Net9/"* "$dir/gb/"
+(cd "$dir/gb" && "$arg" c 0960.gen 0960aad.tie >/dev/null)
+sed -e 's#^GenebankPath = .*#GenebankPath = gb/  path for genebanker output#' \
+    -e 's#^SoupSize = .*#SoupSize = 100000 size of soup in instructions#' \
+    -e 's#^SizDepSlice = .*#SizDepSlice = 1  set slice size by size of creature#' \
+    -e 's#^SlicePow = .*#SlicePow = .6    set power for slice size (si-Net)#' \
+    -e 's#^GeneBnker = .*#GeneBnker = 1   turn genebanker on and off#' \
+    -e 's#^MovPropThrDiv = .*#MovPropThrDiv = .3   as si-Net#' \
+    -e 's#^MaxCpuPerCell = .*#MaxCpuPerCell = 256   as si-Net#' \
+    -e 's#^0080aaa$#0960aad#' \
+    "$root/tierra/si0" > "$dir/si"
+grep -q '^MaxMalMult' "$dir/si" ||
+    sed -i '/^MaxCpuPerCell/a MaxMalMult = 3   as si-Net' "$dir/si"

@@ -2,9 +2,9 @@
 
 Phase 7 of `docs/modernization-plan.md`: several soups run side by side
 and exchange creatures, deterministically. This replaces network Tierra,
-which Phase 1 removed. Model 7a, the island model, is done. For model 7b,
-Ray's network instruction set, the instructions run on this transport;
-Ray's network ancestor does not reproduce in it yet (below).
+which Phase 1 removed. Model 7a, the island model, and model 7b, Ray's
+network instruction set with his network ancestor, both run on this
+transport.
 
 ## Running
 
@@ -24,6 +24,11 @@ soup a cpu=0           # soup 0, in directory a/, pinned to CPU 0
 soup b cpu=2 migrate=0 # soup 1: receives, never sends
 soup c budget=20000 observe
 ```
+
+Also `observe` on a line of its own (every soup gets an observer socket)
+and `netdivide` (model 7b, below). `tierra-multi` writes `soups.list` next
+to the configuration: index, directory and observer socket of each soup,
+which `tierra-gui --multi` opens.
 
 Each soup directory is set up as for a single `tierra`: an `si` file and
 its genebank directory. Its output goes to `run.out` there, and its
@@ -63,6 +68,9 @@ each soup's status, epochs, instructions, cells and migrants.
   `MinSpeed` would end the process and leave the others waiting at the
   barrier. An empty or sterile soup keeps running its epochs and can be
   recolonized.
+- **Stopping.** An observer `quit` to any soup ends every soup at the end
+  of the same epoch: each publishes the request before the barrier and
+  all read the same slot after it. Each soup saves as at the end of a run.
 
 ## Model 7b: the network instructions
 
@@ -94,16 +102,23 @@ instruction table for any opcode map that names them (`gb-Net9`); without
 - **Determinism.** What one soup publishes is written into one of two
   slots by epoch parity and read from the other, so no soup can change
   what another senses within an epoch.
-- **Not ported:** `divide` with an address (V6.02 shipped the daughter to
-  that node); subnets (`EmigSubNetChk`); the cluster server map.
+- **`divide` with an address** (`netdivide`, in the configuration or per
+  soup): as in V6.02's network version, the daughter of a `divide` whose
+  address register holds another node is shipped there through the
+  mailboxes and leaves this soup; address 0 or this soup's node keeps it;
+  an address that is no node makes `divide` fail. It is off by default,
+  because ordinary ancestors call `divide` with whatever their register
+  holds: with it off nothing changes and no random number is drawn.
+- **Not ported:** subnets (`EmigSubNetChk`); the cluster server map.
 
-**Ray's ancestor `gb-Net9/0960aad` does not reproduce yet**, alone or in
-two soups: no birth in 5 million instructions. It splits into a copy
-thread and eight ping threads, which compare the speed and cell count of
-the nodes to choose where to ship the daughter. It was written for a real
-network of many nodes and answers within milliseconds; here the map has
-one or two nodes and answers arrive after a barrier, and `divide` does not
-ship. Where it waits is not traced yet.
+**Ray's ancestor `gb-Net9/0960aad` reproduces and ships its daughters.**
+It allocates three times its size for the daughter (room for its ping
+data) and needs `si-Net`'s parameters: `MovPropThrDiv = .3`,
+`MaxCpuPerCell = 256`, `MaxMalMult = 3`. `tools/net-setup DIR` builds such
+a soup (from `si0`, with those parameters, a 100,000-slot soup and the
+`gb-Net9` genebank). Two such soups with `netdivide`, 1,000 epochs: about
+45 cells each and some 420 daughters shipped each way, identical across
+CPU placements.
 
 ## Gate G7
 
@@ -123,11 +138,13 @@ with `arg` (on copies) and prints one table: each distinct genome by a
 hash of its opcodes, its size, and its name and first appearance in each
 soup.
 
-## Not yet
+## In the GUI
 
-- Model 7b: a network ancestor that reproduces on this transport (see
-  above), and `divide` with an address.
-- Multi-soup views in `tierra-gui` (small multiples, a migration matrix,
-  common time axis). Each soup can already be watched on its own.
+`tierra-gui --multi DIR/soups.list`, or New run with more than one soup or
+the network ancestor, shows every soup: their maps side by side, cells of
+all soups on one time axis, and a matrix of the migrants from soup to soup
+in the last interval (`docs/gui.md`).
+
+## Not yet
 - Resuming a multi-soup run from its checkpoints: the mailboxes and the
   epoch count are not saved.

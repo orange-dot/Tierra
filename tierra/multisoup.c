@@ -36,6 +36,9 @@ static char shmname[256];
 static uint32_t epoch;
 static uint64_t epoch_end;
 static bool done;
+static bool stopreq;              /* MsRequestStop: end at the next epoch */
+static uint64_t sent[MS_MAXSOUPS];   /* migrants mailed to each soup */
+static uint64_t recvd[MS_MAXSOUPS];  /* and inserted from each soup */
 
 static uint64_t instexe(void)
 {   return (uint64_t)InstExe.m * 1000000u + (uint64_t)InstExe.i;
@@ -102,8 +105,32 @@ bool MsOn(void)
 {   return shm != nullptr;
 }
 
+/*
+ * MsMigration - for the observer: the number of soups (0 if this is not
+ *               a multi-soup run), this soup's index and epoch, and the
+ *               migrants mailed to and inserted from each soup so far
+ */
+uint32_t MsMigration(uint64_t *to, uint64_t *from, uint32_t *self,
+    uint32_t *ep)
+{   if (!shm)
+        return 0;
+    memcpy(to, sent, sizeof sent);
+    memcpy(from, recvd, sizeof recvd);
+    *self = (uint32_t)me;
+    *ep = epoch;
+    return shm->nsoups;
+}
+
 bool MsDone(void)
 {   return done;
+}
+
+/*
+ * MsRequestStop - a client asked to end the run (observer): every soup
+ *                 stops at the end of the next epoch, together
+ */
+void MsRequestStop(void)
+{   stopreq = true;
 }
 
 /*
@@ -164,6 +191,7 @@ bool MsEmigrate(Pcells nc)
     }
     b->used += need;
     b->count++;
+    sent[to]++;
     return true;
 }
 
@@ -186,6 +214,7 @@ static void immigrate(const uint8_t *g, uint32_t size, Mem mg, uint32_t from)
     if (cp)
     {   cp->d.birthtime = (int32_t)tietime(NULL);   /* as for a daughter */
         shm->state[me].immigrants++;
+        recvd[from]++;
     }
 }
 
@@ -421,6 +450,7 @@ void migrate(void)
     }
     b->used += need;
     b->count++;
+    sent[to]++;
     shm->state[me].emigrants++;
     ce->c.c->fl.E = 0;
     is.oi32a = (int32_t)to + 1;
@@ -429,6 +459,58 @@ void migrate(void)
     CellHalt = 1;
     ThrdAnaDatColl(1, 1, is.oip);
     ReapCell(ce, REAP_MIGRATE);
+}
+
+/*
+ * MsDivideTarget - divide with an address, as in V6.02's network version,
+ *                  for soups run with "netdivide": the soup index of node
+ *                  addr (this soup: the daughter stays), -1 if addr is no
+ *                  node (divide fails), -2 if not used here (not a
+ *                  multi-soup run, netdivide off, or address 0)
+ */
+int32_t MsDivideTarget(int32_t addr)
+{   uint32_t map[MS_MAXSOUPS];
+    int32_t index;
+
+    if (!shm || !shm->netdivide[me] || !addr)
+        return -2;
+    if ((index = choose_ip((uint32_t)addr, STRICTIP)) < 0)
+        return -1;
+    nodemap(map);
+    return (int32_t)map[index];
+}
+
+/*
+ * MsShipDaughter - send the new daughter nc to soup to (from
+ *                  MsDivideTarget); false if to is this soup or the
+ *                  mailbox is full, and the daughter stays
+ */
+bool MsShipDaughter(Pcells nc, int32_t to)
+{   MsBox *b;
+    uint32_t need;
+
+    if (!shm || to < 0 || to == me)
+        return false;
+    b = &shm->box[me][to][epoch & 1];
+    need = 12 + (uint32_t)nc->mm.s;
+    if (nc->mm.s <= 0 || b->used + need > MS_BOX)
+    {   b->lost++;
+        shm->state[me].lost++;
+        return false;
+    }
+    {   uint8_t *p = b->data + b->used;
+
+        memcpy(p, &(uint32_t){ (uint32_t)nc->mm.s }, 4);
+        memcpy(p + 4, &(uint32_t){ (uint32_t)nc->d.mg.p }, 4);
+        memcpy(p + 8, &(uint32_t){ (uint32_t)nc->d.mg.s }, 4);
+        soup_copy(p + 12, nc->mm.p, nc->mm.s);
+    }
+    b->used += need;
+    b->count++;
+    sent[to]++;
+    shm->state[me].emigrants++;
+    is.oi32a = to + 1;
+    return true;
 }
 
 /* tpings (tpingsnd) - ping the soup of node is.sval; the reply comes after
@@ -500,7 +582,7 @@ static void boundary(void)
     shm->pub[me][p] = (MsPub){ .inst = st->inst, .epoch = epoch + 1,
         .ncells = NumCells, .budget = shm->budget[me],
         .fecundavg = (int32_t)FecundityAvg, .ageavg = AgeAvg,
-        .soupsize = SoupSize };
+        .soupsize = SoupSize, .stop = stopreq };
     pthread_barrier_wait(&shm->barrier);
     for (from = 0; from < shm->nsoups; from++)
     {   MsBox *b = &shm->box[from][me][p];
@@ -525,6 +607,16 @@ static void boundary(void)
     epoch++;                    /* the replies see this boundary's data */
     deliver_pings();
     st->epoch = epoch;
+    /* a stop asked of any soup ends every soup at this same epoch: all
+     * read the same published slot */
+    {   uint32_t k;
+
+        for (k = 0; k < shm->nsoups; k++)
+            if (shm->pub[k][p].stop)
+                done = true;
+    }
+    if (done)
+        st->done = 1;
     if (epoch >= shm->epochs)
     {   done = true;
         st->done = 1;

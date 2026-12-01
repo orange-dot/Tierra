@@ -39,6 +39,7 @@ enum ObsType : uint16_t
     OBS_REQ_GENOME = 0x05,       /* + u32 size, 3 label bytes, 1 pad */
     OBS_SUB_SIZEPOP = 0x06,      /* subscribe to SIZEPOP frames; ACK */
     OBS_REQ_VAR = 0x07,          /* + string name; VALUE, or ERROR 4 */
+    OBS_REQ_MIGRATION = 0x08,    /* frame of kind OBS_FRAME_MIGRATION */
     OBS_CMD_PAUSE = 0x10,
     OBS_CMD_RESUME = 0x11,
     OBS_CMD_STEP = 0x12,         /* + u64 instructions */
@@ -64,6 +65,7 @@ enum ObsFrameKind : uint32_t
     OBS_FRAME_STATS = 4,
     OBS_FRAME_GENOME = 5,
     OBS_FRAME_SIZEPOP = 6,       /* sizes whose population changed */
+    OBS_FRAME_MIGRATION = 7,     /* multi-soup: migrants to and from */
 };
 
 /* error codes (OBS_ERROR) */

@@ -31,9 +31,11 @@ socket in `$XDG_RUNTIME_DIR/tierra/`. The socket is removed at exit.
   allocator of the simulator. A genome that is only on disk is not
   available.
 - **A client cannot slow the run down or change it.**
-  - Each client has a queue of up to 4 frames. When it is full, the
+  - Each client has a queue of up to 8 frames. When it is full, the
     oldest frame that has not started sending is dropped as a whole, and
-    the next frame that starts sending states how many were dropped.
+    the next frame that starts sending states how many were dropped. A
+    client that counts its replies must count dropped frames as answered,
+    or it waits for ever.
   - A frame that has started sending is completed, or abandoned with the
     client.
   - Command replies (`ACK`, `ERROR`) use a separate queue of up to 64,
@@ -75,6 +77,7 @@ Every request starts with a `u32` request id, which the reply carries.
 | `0x05` | `REQ_GENOME` | `u32` size, label | frame `GENOME`, or `ERROR` 2 |
 | `0x06` | `SUB_SIZEPOP` | | `ACK`; then a `SIZEPOP` frame at every poll in which a population changed |
 | `0x07` | `REQ_VAR` | string: a soup_in variable name | `VALUE`, or `ERROR` 4 |
+| `0x08` | `REQ_MIGRATION` | | frame `MIGRATION` |
 | `0x10` | `CMD_PAUSE` | | `ACK` |
 | `0x11` | `CMD_RESUME` | | `ACK` |
 | `0x12` | `CMD_STEP` | `u64` instructions | `ACK` |
@@ -148,6 +151,11 @@ the size classes whose population changed since the last poll. These are
 the events the audio server (`-Dtieaudio=true`) sends one by one at every
 birth and death, gathered per poll; they need the genebank on. A client
 that counts its replies ignores frames with request id 0.
+
+**`MIGRATION` (kind 7)**, multi-soup runs: `u32` number of soups (0
+outside a multi-soup run), `u32` this soup, `u32` epoch, then per soup
+`u64` migrants mailed to it and `u64` migrants inserted from it, since
+the start.
 
 **`GENOME` (kind 5).** `u32` size, label, `u32` n, then n opcodes, one
 byte each. The mnemonics come from `HELLO`, the same table `arg` decodes
