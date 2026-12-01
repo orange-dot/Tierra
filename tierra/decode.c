@@ -422,7 +422,7 @@ void dec1d2s(void) /* decode one destination register, two source values */
     is.sval2 = ce->c.c->re[mo(tval2, NUMREG)];
     switch (ce->c.d->mn[0])
     {   case 's':  /* sub() */
-        {   is.sval2 = -is.sval2;
+        {   is.sval2 = tneg32(is.sval2);    /* wraps (semantics.md 2) */
             break;
         }
         default:   /* add(), mul(), div(), and(), ior(), xor() ok as is */

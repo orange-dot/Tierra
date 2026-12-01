@@ -96,8 +96,12 @@ No UB was reported for `si0`, `si8` or any R2 case.
   - `ad()` and `mo()` negate with `tneg32`. Every argument of both is an
     `int32_t` (checked at compile time over every call site), so the
     macros keep their form.
-  - `add`, `mul`, `shl` and the `2 * sval` of `idiv` on division by zero
-    use them. `sub`, `inc` and `dec` are `add` with a decoded second
+  - `add`, `mul`, `shl`, `offset` (`offAACD`, `offBBCD`: `a + b * c`,
+    added 2026-12-01 after UBSan reported it under Ray's network
+    ancestor) and the `2 * sval` of `idiv` on division by zero use them,
+    and so do the negated second value of `sub` (`decode.c`, the same
+    day, same ancestor: `-INT32_MIN`) and the `2s` and `2s + 1` that
+    `split` gives its two threads. `sub`, `inc` and `dec` are `add` with a decoded second
     value.
   - Every register read that adds `flaw()` (154 in `decode.c`, 16 in
     `instruct.c`) and the address sums of `pmovid` and `pmovii` use
@@ -136,7 +140,27 @@ R1 `si1`-`si3` (recovery mode, every report collected).
   `ad()`, as every later step of the search does. That changes evolution in
   R1 `si1` and `si3` and needs the regenerated reference.
 
-## 4. Not covered here
+## 4. The wall clock (`ttime`, 2026-12-01)
+
+- **V6.02.** `ttime` puts `gettimeofday()` seconds into a register. It is
+  in every opcode map, and Ray's network ancestor `0960aad` descends into
+  creatures that execute it, for instance as the elapsed time of two
+  `ttime`. Such a creature depends on the speed and the load of the host.
+- **Found** analysing a three-soup run of `0960aad`: two runs of the same
+  setup parted after 55-115 million instructions, also in a single soup.
+  With the clock pinned to a constant (any value) two runs stayed
+  identical, and a clock that advanced one second per call parted from
+  the pinned one at 69.4 million instructions, in one slice of one cell:
+  five soup bytes held `1` and `36` instead of `0`.
+- **C23 semantics (D15).** `ttime` returns the soup's own clock,
+  `InstExe.m`: millions of instructions executed, about seconds on the
+  machines V6.02 ran on, and the same in every run.
+- Other wall-clock reads stay as V6.02 had them, because no creature can
+  see them: the `Speed` statistic, the genebank's `clock` field, the
+  cells' `birthtime` (read only by thread analysis) and the CPU load
+  limit.
+
+## 5. Not covered here
 
 - **Uninitialized reads.** UBSan does not detect them. They are checked in
   Phase 3 (gate G4), with Valgrind or MSan.

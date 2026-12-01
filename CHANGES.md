@@ -1774,6 +1774,37 @@ watches them (`docs/gui.md`, `docs/observer.md`).
   `tools/compare-observe --all` `IDENTICAL` for all 48 runs. No warnings
   with GCC and Clang, also with `-Dwerror=true`.
 
+## `ttime` reads the soup's clock (D15)
+
+- **Runs of Ray's network ancestor could not be repeated.** Found
+  analysing a three-soup run: two runs of the same setup parted after
+  55-115 million instructions, also in a single plain soup; the island
+  model with R0-a stayed identical. The cause is `ttime`, which put the
+  wall clock in seconds into a register: descendants of `0960aad` use it,
+  for instance as the time between two calls, and that depends on the
+  speed and the load of the machine. With the clock pinned to any
+  constant two runs stayed identical; a clock that ran faster parted from
+  them at 69.4 million instructions, in one slice of one cell.
+- **`ttime` now returns `InstExe.m`**, millions of instructions executed:
+  about seconds on the machines of V6.02, and the same in every run
+  (`docs/semantics.md`, section 4). Other wall-clock reads (the `Speed`
+  statistic, genebank clock fields, `birthtime`, the CPU load limit) no
+  creature can sense, and they stay.
+- **Gate G7 runs a fifth time under a wall clock of one second per call**
+  (`tools/fastclock.c`), and has a case `net` for the network ancestor:
+  `tools/compare-multi -n 3 -e 8000 net`, about 90 million instructions in
+  each soup. The four placements could not show the bug: they ran at the
+  same speed.
+- **Three more signed overflows** that only the network ancestor reaches,
+  reported by UBSan: `offset` (`a + b * c`), the negated operand of `sub`
+  (`-INT32_MIN`) and the `2s`, `2s + 1` of `split`; they wrap now, as the
+  other register arithmetic does.
+- **Checks:** G1 17 of 17, GR 2 of 2, G5 48 of 48, G7 R0-a 8 of 8 and G7
+  net 12 of 12 `IDENTICAL`; a pinned against a fast clock, 300 of 300
+  reports the same; ASan and UBSan (recovering) on the network ancestor
+  for 300 million instructions: no report. No warnings with GCC and
+  Clang, also with `-Dwerror=true`.
+
 ## The GUI on a wide screen, and its bugs
 
 - **Wide layout** (from 1,800 px, measured on a 2560×1080 screen): the

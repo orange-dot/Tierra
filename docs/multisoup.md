@@ -120,7 +120,7 @@ data) and needs `si-Net`'s parameters: `MovPropThrDiv = .3`,
 a soup (from `si0`, with those parameters, a 100,000-slot soup and the
 `gb-Net9` genebank). Two such soups with `netdivide`, 1,000 epochs: about
 45 cells each and some 420 daughters shipped each way, identical across
-CPU placements.
+CPU placements and of the wall clock.
 
 ## Gate G7
 
@@ -128,9 +128,23 @@ CPU placements.
 tools/compare-multi [-n SOUPS] [-e EPOCHS] [-m MIGRATE] [-T ring|full] CASE
 ```
 
-runs SOUPS copies of a reference case four times, pinned to CPUs, again,
-pinned in reverse order, and unpinned, and compares every soup of every
-run with the first run (`tools/ref-hash`).
+runs SOUPS copies of a reference case five times: pinned to CPUs, again,
+pinned in reverse order, unpinned, and unpinned under a wall clock that
+runs one second per call (`tools/fastclock.c`), and compares every soup of
+every run with the first run (`tools/ref-hash`). CASE `net` runs Ray's
+network ancestor with `netdivide`; it needs a long run, because its
+descendants take tens of millions of instructions to evolve the habits
+that would show a wall clock:
+
+```
+tools/compare-multi -n 3 -e 8000 net      # about 90 million each soup
+```
+
+The fast clock run exists because of D15: until 2026-12-01 `ttime` read
+the wall clock, and runs of the network ancestor parted after 55-115
+million instructions with the load of the machine (`docs/semantics.md`,
+section 4). The four placements did not show it, since they ran at the
+same speed.
 
 ## Genebanks across soups
 

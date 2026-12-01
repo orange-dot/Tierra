@@ -766,17 +766,18 @@ void togsr(void) /* toggle source registers */
     ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
 }
 
-/* 
+/*
  * ttime - *(is.dreg) = time
  *
  * is.dreg = destination register, where time will be placed
  *
+ * The time is the soup's own clock, in millions of instructions executed
+ * (D15, docs/semantics.md section 4). V6.02 read the wall clock in
+ * seconds: a creature that timed itself with two ttime then depended on
+ * the speed and load of the host, and no run could be repeated.
  */
 void ttime(void)
-{   struct timeval now;
-
-    tgettimeofday(&now, NULL);
-    *(is.dreg) = now.tv_sec;
+{   *(is.dreg) = (Reg)InstExe.m;
     DoFlags();
 }
 
@@ -922,13 +923,15 @@ void split(void) /* create a new processor */
     (ncpu->ip)++;
     ncpu->ip = ad(ncpu->ip);
     ncpu->curcallvlcell=ce->c.c->curcallvlcell;
-    ce->c.c->re[is.dval] = is.sval * 2;
+    /* the two threads get 2s and 2s + 1, wrapping (semantics.md 2) */
+    ce->c.c->re[is.dval] = tmul32(is.sval, 2);
 #ifdef SHADOW
     if (ce->c.d->idf.H)
-        ncpu->re[ncpu->re[NUMREG + is.dval]] = (is.sval * 2) + 1;
+        ncpu->re[ncpu->re[NUMREG + is.dval]] =
+            tadd32(tmul32(is.sval, 2), 1);
     else
 #endif /* SHADOW */
-        ncpu->re[is.dval] = (is.sval * 2) + 1;
+        ncpu->re[is.dval] = tadd32(tmul32(is.sval, 2), 1);
     if (ce->c.c->sy.G > -1)
     {   ce->c.sy.sy[ce->c.c->sy.G].ncpu++;
         if (ce->c.sy.sy[ce->c.c->sy.G].sync)
@@ -1300,7 +1303,8 @@ void offset(void)
 {   int32_t dreg;
     Pcells cp;
 
-    *(is.dreg) = is.sval + (is.sval2 * is.sval3) + flaw();
+    *(is.dreg) = tadd32(tadd32(is.sval, tmul32(is.sval2, is.sval3)),
+        flaw());                 /* wraps modulo 2^32 (semantics.md 2) */
     dreg=*(is.dreg);
     is.odstoffsettype=(uint8_t)WhoIs(&cp, dreg, &(is.odstoffset));
     DoMods();
