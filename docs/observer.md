@@ -36,6 +36,9 @@ socket in `$XDG_RUNTIME_DIR/tierra/`. The socket is removed at exit.
     the next frame that starts sending states how many were dropped. A
     client that counts its replies must count dropped frames as answered,
     or it waits for ever.
+  - A client that closes its socket right after a command (`quit`) has
+    that command done: once a reply cannot be sent, the simulator sends
+    nothing more to that client but reads what it sent before it closed.
   - A frame that has started sending is completed, or abandoned with the
     client.
   - Command replies (`ACK`, `ERROR`) use a separate queue of up to 64,

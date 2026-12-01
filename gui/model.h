@@ -99,6 +99,7 @@ typedef enum
     TG_CHANGED_STATE = 4,        /* connected, paused, ended ... */
     TG_CHANGED_VARS = 8,         /* a parameter value arrived */
     TG_CHANGED_ERROR = 16,       /* the simulator refused a command */
+    TG_CHANGED_ROUND = 32,       /* live: every request of a round answered */
 } TgChange;
 
 typedef void (*TgNotify)(TgModel *m, unsigned changes, void *data);
@@ -150,6 +151,21 @@ uint32_t tg_model_npop(const TgModel *m);
 const TgPopSample *tg_model_pop(const TgModel *m, uint32_t i);
 const TgGenome *tg_model_genome(const TgModel *m, uint32_t size,
     const char *label);
+
+/* a genome the simulator no longer has in memory (ERROR 2) */
+bool tg_model_genome_missing(const TgModel *m, uint32_t size,
+    const char *label);
+
+/* live: a soup map every n-th round (rounds are 10 a second); the
+ * statistics, cells and genotypes come every round */
+void tg_model_set_map_every(TgModel *m, uint32_t n);
+
+/* manual rounds (multi-soup: the GUI starts the rounds of every soup
+ * together); tg_model_round_busy is true while replies are awaited */
+void tg_model_set_manual(TgModel *m, bool manual);
+void tg_model_round(TgModel *m);
+bool tg_model_round_busy(const TgModel *m);
+void tg_model_round_abandon(TgModel *m);   /* replies that never came */
 
 /* multi-soup: ask for migration counts each round; the statistics history */
 void tg_model_set_multi(TgModel *m, bool multi);

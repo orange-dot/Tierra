@@ -35,10 +35,12 @@ the `PATH`.
 
 ## What it shows
 
-- **Statistics** of the last report: instructions, generations, cells,
-  genotypes, sizes, births and deaths, the most common genotype, and, when
-  live, the speed of the simulator.
-- **Soup map.** Every slot of the soup in a grid of about 3:2, coloured by
+- **Statistics**, a row of tiles: instructions (with the generation and,
+  live, the speed), cells (with births and deaths), genotypes, mean size
+  and the most common genotype. Cells, genotypes and mean size have a
+  sparkline of their history up to the instant shown.
+- **Soup map.** Every slot of the soup in a grid of the shape of its space,
+  so that it fills a wide window as well as a narrow one; coloured by
   genotype (a colour from the size and the label, the same in every run
   and view) or by genome size. Daughter memory is darker, free memory
   grey. Hovering over a slot shows its genotype and cell; clicking selects
@@ -46,34 +48,46 @@ the `PATH`.
 - **Population over time.** A heatmap of the population by genome size,
   time to the right, on a log scale: hosts and parasites show as bands at
   their sizes. For a genebank, it shows the archived genotypes by origin
-  time and size instead, weighted by their largest population.
+  time and size instead, weighted by their largest population. The divider
+  between the soup map and the heatmap can be dragged.
 - **Genotypes.** A table of the genotypes in the soup, sortable by
   population, size, memory, origin and parent. Selecting one selects it
-  everywhere.
+  everywhere. The table keeps its scroll position as it refreshes.
+- **Layout.** In a window 1,800 px wide or more (a 21:9 screen) the table
+  and the genome view stand side by side, next to the soup; in a narrower
+  window a toggle switches between them.
 - **Genome.** The selected genotype next to its parent, one instruction a
   line: `nop` templates in blue, their complement targets in orange, and
   in red the lines that have no counterpart in the other genome (a longest
   common subsequence of the two). A parasite's missing code shows red in
-  the host column.
+  the host column. Live, a genome the simulator no longer holds says so
+  instead of waiting.
 - **Controls**, for a live simulator: pause and resume, step one million
   instructions, save the soup, stop (the simulator saves and exits), and
   Parameters: the mutation, slicing, reaper and genebank variables read
   from the simulator, editable, plus any other `Name = value`; each change
-  is logged in `tierra.log` and changes the run from then on. A recording
-  has a timeline and a play button.
+  is logged in `tierra.log` and changes the run from then on. The soup
+  map menu sets how often the map is fetched (10, 3 or 1 a second, 3 by
+  default): the map costs the simulator most, the rest comes 10 times a
+  second. A recording has a timeline and a play button.
 - **New run** (the + button, or `--new CASE`) starts a simulator on one of
   the reference setups (`si0` with the 80-instruction ancestor, `si1`,
   `si2`, `si3`, `si8`) with a seed of your choice, in its own directory
   under `runs/live/`, until it is stopped, and watches it. Closing the
-  window stops a simulator the window started. With more than one soup
+  window stops a simulator the window started: it asks it to save and
+  stop, waits up to 10 s, then terminates it. With more than one soup
   (`--soups N`), or with Ray's network ancestor (`--new net`), it starts a
   multi-soup run with `tierra-multi`, with the chosen migration and
   topology.
 - **All soups**, for a multi-soup run (`--multi DIR/soups.list` or New
-  run): every soup's map side by side, the cells of all soups on one time
-  axis, and the migrants from soup (row) to soup (column) in the last
-  interval. Clicking a soup's map shows that soup in the other views;
-  Stop ends every soup at the same epoch, Save saves them all.
+  run): every soup's map in a grid that fills the page, each with its
+  colour, cells, genotypes, mean size, epoch and speed; the cells of all
+  soups on one time axis; and the migrants from soup (row) to soup
+  (column) in the last interval. The GUI asks every soup at the same time
+  and starts the next round when all have answered (or after 3 s), so the
+  page shows one moment of the run. Clicking a soup's map shows that soup
+  in the other views; Stop ends every soup at the same epoch, Save saves
+  them all.
 
 A recording holds the genomes `tierra-observe --record` could get while
 the run went on. A genome only on disk is not available, live or recorded.
@@ -87,9 +101,19 @@ GDK_BACKEND=broadway BROADWAY_DISPLAY=:7 \
 ```
 
 `--screenshot FILE` renders the window into a PNG once the data is in
-(1.5 s for a recording, 3 s live) and quits. `--select SIZELABEL` selects
-a genotype and opens the genome view. `--size WxH` sets the window size
-(Broadway may cap it at its screen).
+(1.5 s for a recording, 4 s live) and quits. `--select SIZELABEL` selects
+a genotype and opens the genome view. `--size WxH` sets the window size.
+Broadway caps it at about 1,024 px; for a wide window, a virtual KWin
+session works:
+
+```
+kwin_wayland --virtual --no-lockscreen --width 2560 --height 1080 \
+    --socket wayland-test &
+WAYLAND_DISPLAY=wayland-test GDK_BACKEND=wayland \
+    tierra-gui run.rec --size 2560x1040 --screenshot wide.png
+```
+
+Without `--no-lockscreen` the session may lock, and nothing is drawn.
 
 ## Not yet
 

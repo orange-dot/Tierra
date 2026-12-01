@@ -18,7 +18,7 @@ typedef enum
 void tg_genotype_color(uint32_t size, const char *label, TgColorMode mode,
     uint32_t minsize, uint32_t maxsize, float rgb[3]);
 
-/* the soup map: one square per slot, a grid of about 3:2 */
+/* the soup map: one square per slot, in a grid of the widget's shape */
 #define TG_TYPE_SOUP_VIEW (tg_soup_view_get_type())
 G_DECLARE_FINAL_TYPE(TgSoupView, tg_soup_view, TG, SOUP_VIEW, GtkWidget)
 
@@ -55,5 +55,12 @@ G_DECLARE_FINAL_TYPE(TgMatrixView, tg_matrix_view, TG, MATRIX_VIEW,
 GtkWidget *tg_matrix_view_new(void);
 void tg_matrix_view_set(TgMatrixView *v, uint32_t n, const double *vals,
     int focus);
+
+/* a sparkline: a series of values, the last one at the right */
+#define TG_TYPE_SPARK (tg_spark_get_type())
+G_DECLARE_FINAL_TYPE(TgSpark, tg_spark, TG, SPARK, GtkWidget)
+
+GtkWidget *tg_spark_new(void);
+void tg_spark_set(TgSpark *v, const float *y, uint32_t n);
 
 #endif /* TG_VIEWS_H */

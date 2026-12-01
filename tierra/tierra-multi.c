@@ -67,6 +67,13 @@ static unsigned nsoups;
     exit(2);
 }
 
+/* SIGTERM, SIGINT, SIGHUP: the soups are stopped too, not left running */
+static volatile sig_atomic_t stopsig;
+
+static void on_stop_signal(int s)
+{   stopsig = s;
+}
+
 int main(int argc, char **argv)
 {   char tierra[PATH_MAX] = "", line[1024], base[PATH_MAX], name[64];
     unsigned budget = 10000, migrate = 0, epochs = 0, seed = 1, i, j;
@@ -298,13 +305,28 @@ int main(int argc, char **argv)
     }
 
     /* wait; one soup ending badly stops the run */
+    {   struct sigaction sa = { 0 };
+
+        sa.sa_handler = on_stop_signal;     /* no SA_RESTART: wait returns */
+        sigemptyset(&sa.sa_mask);
+        sigaction(SIGTERM, &sa, nullptr);
+        sigaction(SIGINT, &sa, nullptr);
+        sigaction(SIGHUP, &sa, nullptr);
+    }
     for (running = nsoups; running; )
     {   int st;
         pid_t p = wait(&st);
 
         if (p < 0)
         {   if (errno == EINTR)
+            {   if (stopsig)
+                {   for (j = 0; j < nsoups; j++)
+                        if (!soup[j].ended)
+                            kill(soup[j].pid, SIGTERM);
+                    stopsig = 0;
+                }
                 continue;
+            }
             break;
         }
         for (i = 0; i < nsoups; i++)

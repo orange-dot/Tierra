@@ -71,6 +71,8 @@ each soup's status, epochs, instructions, cells and migrants.
 - **Stopping.** An observer `quit` to any soup ends every soup at the end
   of the same epoch: each publishes the request before the barrier and
   all read the same slot after it. Each soup saves as at the end of a run.
+  SIGTERM, SIGINT or SIGHUP to `tierra-multi` terminates every soup (no
+  save), rather than leaving them running.
 
 ## Model 7b: the network instructions
 

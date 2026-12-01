@@ -54,6 +54,7 @@ typedef struct
     uint32_t nframe;
     uint32_t dropped;            /* frames dropped since the last begun */
     bool sizepop;                /* subscribed to SIZEPOP frames */
+    bool gone;                   /* sending failed: read what is left */
 } ObsClient;
 
 static bool obson;
@@ -272,12 +273,33 @@ fail:
 }
 
 /* send what the socket takes now: replies first, then frames */
+/* the client has closed its end: send nothing more, but keep reading,
+ * so that a quit it sent before closing is still done (service drops it
+ * at the end of what it sent) */
+static void gone(ObsClient *c)
+{   uint32_t i, j;
+
+    c->gone = true;
+    for (i = 0; i < c->nctrl; i++)
+        free(c->ctrl[i].buf);
+    for (i = 0; i < c->nframe; i++)
+    {   for (j = 0; j < c->frame[i].npkt; j++)
+            free(c->frame[i].pkt[j].buf);
+        free(c->frame[i].pkt);
+    }
+    c->nctrl = c->nframe = 0;
+}
+
 static void flush(ObsClient *c)
-{   while (c->fd >= 0 && c->nctrl)
+{   if (c->gone)
+    {   gone(c);
+        return;
+    }
+    while (c->fd >= 0 && c->nctrl)
     {   if (send(c->fd, c->ctrl[0].buf, c->ctrl[0].len,
             MSG_DONTWAIT | MSG_NOSIGNAL) < 0)
         {   if (errno != EAGAIN && errno != EWOULDBLOCK)
-                dropclient(c);
+                gone(c);
             return;
         }
         free(c->ctrl[0].buf);
@@ -294,7 +316,7 @@ static void flush(ObsClient *c)
         {   if (send(c->fd, f->pkt[f->next].buf, f->pkt[f->next].len,
                 MSG_DONTWAIT | MSG_NOSIGNAL) < 0)
             {   if (errno != EAGAIN && errno != EWOULDBLOCK)
-                    dropclient(c);
+                    gone(c);
                 return;
             }
             f->next++;
@@ -685,7 +707,7 @@ static void service(void)
             if (c->fd >= 0)
                 flush(c);
         }
-        if (c->fd >= 0 && n == 0)
+        if (c->fd >= 0 && (n == 0 || c->gone))
             dropclient(c);
         if (c->fd >= 0)
             flush(c);
@@ -702,7 +724,8 @@ static void wait_events(int ms)
         if (client[i].fd >= 0)
         {   pf[n].fd = client[i].fd;
             pf[n++].events = POLLIN |
-                ((client[i].nctrl || client[i].nframe) ? POLLOUT : 0);
+                ((!client[i].gone && (client[i].nctrl || client[i].nframe)) ?
+                POLLOUT : 0);
         }
     poll(pf, (nfds_t)n, ms);
 }

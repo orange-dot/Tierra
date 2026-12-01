@@ -1774,6 +1774,38 @@ watches them (`docs/gui.md`, `docs/observer.md`).
   `tools/compare-observe --all` `IDENTICAL` for all 48 runs. No warnings
   with GCC and Clang, also with `-Dwerror=true`.
 
+## The GUI on a wide screen, and its bugs
+
+- **Wide layout** (from 1,800 px, measured on a 2560×1080 screen): the
+  soup, the genotype table and the genome view side by side instead of
+  tabs. Narrower windows keep a toggle; the side takes up to 40 %.
+- **The soup map fills its space**: the grid takes the shape of the area
+  instead of a fixed 3:2, with a draggable divider to the heatmap.
+- **Statistics tiles** in place of the line of text, with sparklines for
+  cells, genotypes and mean size (from the recording too).
+- **All soups**: the maps in a grid that fills the page, each labelled
+  with its colour, genotypes and speed; a taller chart and matrix.
+- **Bugs.** B1: the table kept jumping to the top at each refresh. B2: a
+  genome the simulator no longer holds stayed "waiting". B3: the
+  population axis read "0M" in the first million instructions. B4: the
+  soup map was fetched 10 times a second; a menu now sets 10, 3 (the
+  default) or 1. B5: the soups of a multi-soup run were asked at
+  different times, so their labels showed different epochs; now every
+  soup is asked at once and the next round waits for all (or 3 s).
+- **Found on the way:** a simulator the GUI started could outlive it. The
+  GUI sent `quit` and closed the socket; the simulator first answered the
+  requests before it, found the socket closed and dropped the client
+  without reading `quit`. It now reads what a closed client sent; the GUI
+  waits up to 10 s for the simulator before it terminates it; and
+  `tierra-multi` passes SIGTERM, SIGINT and SIGHUP on to its soups, which
+  were left running.
+- Also: changing the side layout while the window was being laid out
+  crashed GTK (a view stack lost a page during its transition); the side
+  now shows or hides its panes instead of moving them.
+- **Checks:** screenshots at 1280, 1920 and 2560 px with GTK criticals
+  fatal, recorded and live, one and four soups, also with ASan and UBSan;
+  six GUI runs and a SIGTERM to `tierra-multi` left no simulator running.
+
 ## Ray's network ancestor, and every soup in the GUI (Phase 7)
 
 - **Ray's `0960aad` reproduces.** The earlier test soup took `si0`'s

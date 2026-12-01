@@ -63,10 +63,15 @@ typedef struct
     AdwWindowTitle *title;
     TgModel *model;
     GtkWidget *soup, *pop, *stats, *legend, *soup_stack;
+    /* statistics tiles: caption, value, detail and an optional sparkline */
+    GtkWidget *tile_val[5], *tile_sub[5], *spark[5];
+    /* the wide layout: the genome pane beside the table, not in a tab */
+    GtkWidget *rstack, *rswitcher, *genome_page, *split;
+    bool wide, want_wide;
     AdwStatusPage *nosoup;
     GtkColumnViewColumn *pop_col;
     GtkWidget *pause_btn, *step_btn, *mode_dd;
-    GtkWidget *save_btn, *stop_btn, *params_btn;
+    GtkWidget *save_btn, *stop_btn, *params_btn, *rate_dd;
 
     /* a simulator this GUI started (New run) */
     GSubprocess *sim;
@@ -78,10 +83,13 @@ typedef struct
     TgModel *single_model;       /* the model outside multi-soup mode */
     GPtrArray *soups;            /* of SoupEntry*, nullptr if not multi */
     int focus;                   /* the soup the main views show */
-    GtkWidget *left_stack, *left_switcher, *soups_flow, *lines, *matrix;
+    GtkWidget *left_stack, *left_switcher, *soups_grid, *lines, *matrix;
     uint64_t prev_sent[TG_MAXSOUPS][TG_MAXSOUPS];
     double flow[TG_MAXSOUPS * TG_MAXSOUPS];
     char *multi_list;            /* soups.list being waited for */
+    guint sync_timer;            /* the next round of every soup */
+    guint sync_watch;            /* a round that does not finish */
+    uint32_t map_every;          /* refresh: a soup map every n rounds */
     guint multi_timer;
     int multi_tries;
 
@@ -92,6 +100,8 @@ typedef struct
     GListStore *genos;
     GtkSingleSelection *sel;
     GtkColumnView *table;
+    GtkWidget *table_sw;
+    double table_scroll;
     GtkTextView *gtext[2];
     GtkLabel *glabel[2];
     GtkWidget *replay_bar, *scale, *play_btn;
@@ -251,16 +261,19 @@ static void genome_update(App *a)
     mine = tg_model_genome(a->model, a->selected.size, a->selected.label);
     if (g && g->psize)
         par = tg_model_genome(a->model, g->psize, g->plabel);
-    {   const char *absent = tg_model_is_live(a->model) ?
-            " (waiting, or no longer in memory)" :
+    {   bool live = tg_model_is_live(a->model);
+        const char *absent = live ? " (waiting for the simulator)" :
             tg_model_is_genebank(a->model) ? " (not in the genebank)" :
-            " (not in the recording)";
+            " (not in the recording)",
+            *gone = " (no longer in the simulator's memory)";
 
         g_snprintf(head[0], sizeof head[0], "%04u%s%s", a->selected.size,
-            a->selected.label, mine ? "" : absent);
+            a->selected.label, mine ? "" : live && tg_model_genome_missing(
+            a->model, a->selected.size, a->selected.label) ? gone : absent);
         if (g && g->psize)
             g_snprintf(head[1], sizeof head[1], "parent %04u%s%s", g->psize,
-                g->plabel, par ? "" : absent);
+                g->plabel, par ? "" : live && tg_model_genome_missing(
+                a->model, g->psize, g->plabel) ? gone : absent);
         else
             g_snprintf(head[1], sizeof head[1], "parent unknown");
     }
@@ -282,6 +295,16 @@ static void select_genotype(App *a, const TgKey *k)
 
 /* ---- the genotype table ---- */
 
+/* the table is refilled at every frame: put the scroll position back
+ * once the new rows are laid out (B1) */
+static void table_scroll_back(void *data)
+{   App *a = data;
+    GtkAdjustment *adj = gtk_scrolled_window_get_vadjustment(
+        GTK_SCROLLED_WINDOW(a->table_sw));
+
+    gtk_adjustment_set_value(adj, a->table_scroll);
+}
+
 static void table_update(App *a)
 {   const TgView *v = tg_model_view(a->model);
     GPtrArray *items = g_ptr_array_new_with_free_func(g_object_unref);
@@ -290,6 +313,12 @@ static void table_update(App *a)
 
     for (i = 0; i < v->ngenos; i++)
         g_ptr_array_add(items, geno_item_new(&v->genos[i]));
+    if (a->table_sw)
+    {   a->table_scroll = gtk_adjustment_get_value(
+            gtk_scrolled_window_get_vadjustment(
+            GTK_SCROLLED_WINDOW(a->table_sw)));
+        g_idle_add_once(table_scroll_back, a);
+    }
     a->updating = true;
     g_list_store_splice(a->genos, 0,
         g_list_model_get_n_items(G_LIST_MODEL(a->genos)), items->pdata,
@@ -444,6 +473,7 @@ static GtkWidget *build_table(App *a)
     gtk_column_view_sort_by_column(a->table, pop_col, GTK_SORT_DESCENDING);
     a->pop_col = pop_col;            /* keeps the reference */
     sw = gtk_scrolled_window_new();
+    a->table_sw = sw;
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw),
         GTK_WIDGET(a->table));
     gtk_widget_set_vexpand(sw, true);
@@ -455,6 +485,80 @@ static void leave_multi(App *a);
 
 /* ---- updates from the model ---- */
 
+static void tile_set(App *a, int i, const char *val, const char *sub)
+{   gtk_label_set_text(GTK_LABEL(a->tile_val[i]), val);
+    gtk_label_set_text(GTK_LABEL(a->tile_sub[i]), sub ? sub : "");
+}
+
+/* the sparklines: the statistics history up to the instant shown,
+ * at most 300 points */
+static void sparks_update(App *a, const TgView *v)
+{   uint32_t n = tg_model_nhist(a->model), cnt = 0, i, k = 0, stride;
+    uint64_t now = tg_model_is_live(a->model) ? UINT64_MAX : v->inst;
+    float *y[3];
+    int j;
+
+    while (cnt < n && tg_model_hist(a->model, cnt)->inst <= now)
+        cnt++;
+    stride = cnt > 300 ? (cnt + 299) / 300 : 1;
+    for (j = 0; j < 3; j++)
+        y[j] = g_new(float, cnt / stride + 1);
+    for (i = 0; i < cnt; i += stride, k++)
+    {   const TgHistPoint *h = tg_model_hist(a->model, i);
+
+        y[0][k] = (float)h->ncells;
+        y[1][k] = (float)h->ngeno;
+        y[2][k] = (float)h->avgsize;
+    }
+    tg_spark_set(TG_SPARK(a->spark[1]), y[0], k);
+    tg_spark_set(TG_SPARK(a->spark[2]), y[1], k);
+    tg_spark_set(TG_SPARK(a->spark[3]), y[2], k);
+    for (j = 0; j < 3; j++)
+        g_free(y[j]);
+}
+
+static void tiles_update(App *a, const TgView *v, const char *inst)
+{   const TgStats *s = v->stats;
+    char b[64], c[96];
+    bool gb = tg_model_is_genebank(a->model);
+    double rate = tg_model_is_live(a->model) ? tg_model_rate(a->model) : 0;
+
+    if (!s)
+    {   tile_set(a, 0, inst, rate > 0 ? "" : nullptr);
+        for (int i = 1; i < 5; i++)
+            tile_set(a, i, "–", "");
+        sparks_update(a, v);
+        return;
+    }
+    if (rate > 0)
+        g_snprintf(c, sizeof c, "generation %.0f · %.1f MIPS",
+            s->generations, rate);
+    else
+        g_snprintf(c, sizeof c, "generation %.0f", s->generations);
+    tile_set(a, 0, inst, c);
+    g_snprintf(b, sizeof b, "%u", s->ncells);
+    if (gb)
+        g_snprintf(c, sizeof c, "%s", "");
+    else
+        g_snprintf(c, sizeof c, "births %u · deaths %u", s->births,
+            s->deaths);
+    tile_set(a, 1, b, c);
+    g_snprintf(b, sizeof b, "%u", s->ngeno);
+    g_snprintf(c, sizeof c, "%u sizes", s->nsizes);
+    tile_set(a, 2, b, c);
+    g_snprintf(b, sizeof b, "%u", s->avgsize);
+    tile_set(a, 3, b, "instructions");
+    if (s->maxgenpop_size)
+    {   g_snprintf(b, sizeof b, "%04u%s", s->maxgenpop_size,
+            s->maxgenpop_label);
+        g_snprintf(c, sizeof c, "%u cells", s->maxpop);
+        tile_set(a, 4, b, c);
+    }
+    else
+        tile_set(a, 4, "–", nullptr);
+    sparks_update(a, v);
+}
+
 static void stats_update(App *a)
 {   const TgView *v = tg_model_view(a->model);
     const TgStats *s = v->stats;
@@ -464,32 +568,18 @@ static void stats_update(App *a)
         tg_model_has_ended(a->model) && tg_model_ninstants(a->model) ?
         "recording" : tg_model_source(a->model) ? "ended" : "no run";
 
-    if (s && tg_model_is_genebank(a->model))
-        t = g_strdup_printf("%s instructions  ·  generation %.0f  ·  %u "
-            "cells  ·  %u genotypes  ·  %u sizes  (the last report in "
-            "tierra.log)", inst, s->generations, s->ncells, s->ngeno,
-            s->nsizes);
-    else if (s)
-    {   char rate[32] = "";
-
-        if (tg_model_is_live(a->model) && tg_model_rate(a->model) > 0)
-            g_snprintf(rate, sizeof rate, "  ·  %.1f MIPS",
-                tg_model_rate(a->model));
-        t = g_strdup_printf("%s instructions  ·  generation %.0f  ·  %u "
-            "cells  ·  %u genotypes  ·  %u sizes  ·  births %u  ·  deaths "
-            "%u  ·  most common %04u%s (%u)%s", inst, s->generations,
-            s->ncells, s->ngeno, s->nsizes, s->births, s->deaths,
-            s->maxgenpop_size, s->maxgenpop_label, s->maxpop, rate);
-    }
-    else
-        t = g_strdup_printf("%s instructions", inst);
+    t = g_strdup(s && tg_model_is_genebank(a->model) ? "The last report "
+        "in tierra.log; births and deaths are not in a genebank." : "");
     gtk_label_set_text(GTK_LABEL(a->stats), t);
+    gtk_widget_set_visible(a->stats, *t != 0);
+    tiles_update(a, v, inst);
     adw_window_title_set_subtitle(a->title, tg_model_source(a->model) ?
         state : "open a recording or connect to a simulator");
     gtk_widget_set_sensitive(a->pause_btn, tg_model_is_live(a->model));
     gtk_widget_set_sensitive(a->step_btn, tg_model_is_live(a->model));
     gtk_widget_set_sensitive(a->save_btn, tg_model_is_live(a->model));
     gtk_widget_set_sensitive(a->params_btn, tg_model_is_live(a->model));
+    gtk_widget_set_visible(a->rate_dd, tg_model_is_live(a->model));
     gtk_widget_set_sensitive(a->stop_btn, tg_model_is_live(a->model) ||
         a->sim != nullptr);
     gtk_button_set_icon_name(GTK_BUTTON(a->pause_btn),
@@ -606,20 +696,79 @@ static void soup_label(SoupEntry *e)
     const TgMigration *g = tg_model_view(e->m)->mig;
     char *t;
 
+    float rgb[3];
+    char dot[96];
+
+    tg_soup_color((uint32_t)e->index, rgb);
+    g_snprintf(dot, sizeof dot, "<span foreground=\"#%02x%02x%02x\">●</span>"
+        " <b>soup %d</b>", (int)(rgb[0] * 255), (int)(rgb[1] * 255),
+        (int)(rgb[2] * 255), e->index);
     if (s)
-        t = g_strdup_printf("<b>soup %d</b>  %u cells · mean size %u · "
-            "epoch %u", e->index, s->ncells, s->avgsize, g ? g->epoch : 0);
+        t = g_strdup_printf("%s  %u cells · %u genotypes · mean size %u · "
+            "epoch %u · %.1f MIPS", dot, s->ncells, s->ngeno, s->avgsize,
+            g ? g->epoch : 0, tg_model_rate(e->m));
     else
-        t = g_strdup_printf("<b>soup %d</b>  %s", e->index,
+        t = g_strdup_printf("%s  %s", dot,
             tg_model_is_live(e->m) ? "connecting" : "waiting");
     gtk_label_set_markup(GTK_LABEL(e->label), t);
     g_free(t);
+}
+
+/* B5: every soup's next round starts together, once all have answered,
+ * so that the overview shows one moment of the run */
+static gboolean sync_watchdog(void *data);
+
+static gboolean sync_round(void *data)
+{   App *a = data;
+    guint i;
+
+    a->sync_timer = 0;
+    if (a->sync_watch)
+        g_source_remove(a->sync_watch);
+    a->sync_watch = a->soups ? g_timeout_add(3000, sync_watchdog, a) : 0;
+    if (a->soups && !a->frozen)
+        multi_overview(a);
+    if (a->soups)
+        for (i = 0; i < a->soups->len; i++)
+            tg_model_round(((SoupEntry *)g_ptr_array_index(a->soups, i))->m);
+    return G_SOURCE_REMOVE;
+}
+
+/* a soup that has not answered in 3 s (a lost reply) does not hold the
+ * others back for ever */
+static gboolean sync_watchdog(void *data)
+{   App *a = data;
+    guint i;
+
+    a->sync_watch = 0;
+    if (!a->soups || a->sync_timer)
+        return G_SOURCE_REMOVE;
+    for (i = 0; i < a->soups->len; i++)
+        tg_model_round_abandon(
+            ((SoupEntry *)g_ptr_array_index(a->soups, i))->m);
+    sync_round(a);
+    return G_SOURCE_REMOVE;
+}
+
+static void sync_check(App *a)
+{   guint i;
+
+    if (!a->soups || a->sync_timer)
+        return;
+    for (i = 0; i < a->soups->len; i++)
+    {   TgModel *m = ((SoupEntry *)g_ptr_array_index(a->soups, i))->m;
+        if (tg_model_is_live(m) && tg_model_round_busy(m))
+            return;
+    }
+    a->sync_timer = g_timeout_add(100, sync_round, a);
 }
 
 static void on_soup_model(TgModel *m, unsigned what, void *data)
 {   SoupEntry *e = data;
     App *a = e->a;
 
+    if (what & TG_CHANGED_ROUND)
+        sync_check(a);
     if (a->frozen)
         return;
     if (what & TG_CHANGED_FRAME)
@@ -627,8 +776,6 @@ static void on_soup_model(TgModel *m, unsigned what, void *data)
             e->index == a->focus && a->selected.size ? &a->selected :
             nullptr);
         soup_label(e);
-        if (e->index == (int)a->soups->len - 1)   /* once per round */
-            multi_overview(a);
     }
     if (e->index == a->focus)
         on_model(m, what, a);
@@ -666,8 +813,20 @@ static void on_soup_pick(const TgKey *k, void *data)
 static void leave_multi(App *a)
 {   if (!a->soups)
         return;
-    gtk_flow_box_remove_all(GTK_FLOW_BOX(a->soups_flow));
+    {   GtkWidget *c;
+
+        while ((c = gtk_widget_get_first_child(a->soups_grid)))
+            gtk_grid_remove(GTK_GRID(a->soups_grid), c);
+    }
     g_clear_pointer(&a->soups, g_ptr_array_unref);
+    if (a->sync_timer)
+    {   g_source_remove(a->sync_timer);
+        a->sync_timer = 0;
+    }
+    if (a->sync_watch)
+    {   g_source_remove(a->sync_watch);
+        a->sync_watch = 0;
+    }
     a->model = a->single_model;
     a->focus = 0;
     memset(a->prev_sent, 0, sizeof a->prev_sent);
@@ -731,16 +890,19 @@ static bool open_multi(App *a, const char *list)
             e->index = n++;
             e->m = tg_model_new(on_soup_model, e);
             tg_model_set_multi(e->m, true);
+            tg_model_set_manual(e->m, true);
+            tg_model_set_map_every(e->m, a->map_every);
             e->sock = strcmp(f[2], "-") ? g_strdup(f[2]) : nullptr;
             e->box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
             e->label = gtk_label_new(nullptr);
             gtk_label_set_xalign(GTK_LABEL(e->label), 0);
+            gtk_label_set_ellipsize(GTK_LABEL(e->label),
+                PANGO_ELLIPSIZE_END);
+            gtk_widget_add_css_class(e->label, "numeric");
             e->map = tg_soup_view_new();
-            gtk_widget_set_size_request(e->map, 240, 160);
             tg_soup_view_on_pick(TG_SOUP_VIEW(e->map), on_soup_pick, e);
             gtk_box_append(GTK_BOX(e->box), e->label);
             gtk_box_append(GTK_BOX(e->box), e->map);
-            gtk_flow_box_append(GTK_FLOW_BOX(a->soups_flow), e->box);
             g_ptr_array_add(a->soups, e);
             soup_label(e);
         }
@@ -752,6 +914,17 @@ static bool open_multi(App *a, const char *list)
     {   leave_multi(a);
         toast(a, "That soups.list names no soup");
         return false;
+    }
+    /* the maps in a grid that fills the page: up to 3 in a row, then two
+     * rows, then rows of four */
+    {   int cols = n <= 3 ? n : n <= 8 ? (n + 1) / 2 : 4;
+
+        if (cols > 4)
+            cols = 4;
+        for (i = 0; i < n; i++)
+            gtk_grid_attach(GTK_GRID(a->soups_grid), ((SoupEntry *)
+                g_ptr_array_index(a->soups, i))->box, i % cols, i / cols,
+                1, 1);
     }
     a->focus = 0;
     a->model = ((SoupEntry *)g_ptr_array_index(a->soups, 0))->m;
@@ -942,6 +1115,21 @@ static void on_step(GtkButton *b, void *data)
     tg_model_step(((App *)data)->model, 1000000);
 }
 
+static void on_rate(GObject *o, GParamSpec *ps, void *data)
+{   App *a = data;
+    static const uint32_t every[] = { 1, 3, 10 };
+    guint s = gtk_drop_down_get_selected(GTK_DROP_DOWN(o)), i;
+
+    (void)ps;
+    a->map_every = every[s < 3 ? s : 1];
+    tg_model_set_map_every(a->single_model, a->map_every);
+    if (a->soups)
+        for (i = 0; i < a->soups->len; i++)
+            tg_model_set_map_every(
+                ((SoupEntry *)g_ptr_array_index(a->soups, i))->m,
+                a->map_every);
+}
+
 static void on_mode(GObject *o, GParamSpec *ps, void *data)
 {   App *a = data;
 
@@ -1078,8 +1266,21 @@ static gboolean sim_connect_tick(void *data)
 static void sim_stop(App *a)
 {   if (!a->sim)
         return;
-    if (a->soups && tg_model_is_live(a->model))
-        tg_model_quit(a->model);         /* every soup stops with it */
+    if (a->soups)
+    {   /* one quit stops every soup; to every soup, in case one is lost */
+        bool any = false;
+
+        for (guint i = 0; i < a->soups->len; i++)
+        {   TgModel *m = ((SoupEntry *)g_ptr_array_index(a->soups, i))->m;
+
+            if (tg_model_is_live(m))
+            {   tg_model_quit(m);
+                any = true;
+            }
+        }
+        if (!any)
+            g_subprocess_send_signal(a->sim, SIGTERM);
+    }
     else if (tg_model_is_live(a->model) && a->sim_sock &&
         !g_strcmp0(tg_model_source(a->model), a->sim_sock))
         tg_model_quit(a->model);         /* saves, then exits */
@@ -1550,9 +1751,25 @@ static void on_params(GtkButton *b, void *data)
     params_query(a);
 }
 
+/* a simulator we started ends with us: ask it to save and stop, wait
+ * up to 10 s, then terminate it */
+static void sim_stop_wait(App *a)
+{   gint64 until;
+
+    if (!a->sim)
+        return;
+    sim_stop(a);
+    until = g_get_monotonic_time() + 10 * G_USEC_PER_SEC;
+    while (a->sim && g_get_monotonic_time() < until)
+        if (!g_main_context_iteration(nullptr, false))
+            g_usleep(20000);
+    if (a->sim)
+        g_subprocess_send_signal(a->sim, SIGTERM);
+}
+
 static gboolean on_close_request(GtkWindow *w, void *data)
 {   (void)w;
-    sim_stop(data);              /* a simulator we started ends with us */
+    sim_stop_wait(data);
     return false;
 }
 
@@ -1597,7 +1814,7 @@ static gboolean shot_now(void *data)
         gsk_render_node_unref(node);
     g_object_unref(r);
     g_object_unref(p);
-    sim_stop(a);
+    sim_stop_wait(a);
     g_application_quit(G_APPLICATION(a->app));
     return G_SOURCE_REMOVE;
 }
@@ -1647,11 +1864,64 @@ static GtkWidget *genome_pane(App *a, int side)
     return box;
 }
 
+/* the side: the table and the genome pane next to each other in a wide
+ * window, else one of them, as the toggle says */
+static void side_update(App *a)
+{   const char *n = adw_toggle_group_get_active_name(
+        ADW_TOGGLE_GROUP(a->rswitcher));
+    bool genome = n && !strcmp(n, "genome");
+
+    gtk_widget_set_visible(a->rswitcher, !a->wide);
+    gtk_widget_set_visible(a->rstack, a->wide || !genome);
+    gtk_widget_set_visible(a->genome_page, a->wide || genome);
+    gtk_widget_set_hexpand(a->rstack, !a->wide);
+    gtk_widget_set_size_request(a->rstack, a->wide ? 560 : -1, -1);
+    adw_overlay_split_view_set_max_sidebar_width(
+        ADW_OVERLAY_SPLIT_VIEW(a->split), a->wide ? 1600 : 900);
+    adw_overlay_split_view_set_sidebar_width_fraction(
+        ADW_OVERLAY_SPLIT_VIEW(a->split), a->wide ? 0.5 : 0.4);
+}
+
+static void set_wide(App *a, bool wide)
+{   a->wide = wide;
+    side_update(a);
+}
+
+static void on_side_toggle(GObject *o, GParamSpec *ps, void *data)
+{   (void)o;
+    (void)ps;
+    side_update(data);
+}
+
+/* a breakpoint applies during the size allocation: change the layout
+ * once it is done */
+static void wide_later(void *data)
+{   App *a = data;
+
+    set_wide(a, a->want_wide);
+}
+
+static void on_wide_apply(AdwBreakpoint *bp, void *data)
+{   App *a = data;
+
+    (void)bp;
+    a->want_wide = true;
+    g_idle_add_once(wide_later, a);
+}
+
+static void on_wide_unapply(AdwBreakpoint *bp, void *data)
+{   App *a = data;
+
+    (void)bp;
+    a->want_wide = false;
+    g_idle_add_once(wide_later, a);
+}
+
 static void build_window(App *a)
 {   GtkWidget *tv = adw_toolbar_view_new(), *hb = adw_header_bar_new();
     GtkWidget *split = adw_overlay_split_view_new();
     GtkWidget *left = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    GtkWidget *stack = adw_view_stack_new(), *sw = adw_view_switcher_new();
+    GtkWidget *sw = adw_toggle_group_new();
     GtkWidget *gbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 
     gtk_box_set_homogeneous(GTK_BOX(gbox), true);
@@ -1694,6 +1964,18 @@ static void build_window(App *a)
         "Run one million instructions, then pause");
     g_signal_connect(a->step_btn, "clicked", G_CALLBACK(on_step), a);
     adw_header_bar_pack_start(ADW_HEADER_BAR(hb), a->step_btn);
+    {   static const char *rates[] = { "Soup map 10/s", "Soup map 3/s",
+            "Soup map 1/s", nullptr };
+        GtkWidget *rd = gtk_drop_down_new_from_strings(rates);
+
+        gtk_drop_down_set_selected(GTK_DROP_DOWN(rd), 1);
+        gtk_widget_set_tooltip_text(rd, "How often the soup map is fetched: "
+            "the map is the costly part for a live simulator. Statistics "
+            "come 10 times a second");
+        g_signal_connect(rd, "notify::selected", G_CALLBACK(on_rate), a);
+        a->rate_dd = rd;
+        adw_header_bar_pack_end(ADW_HEADER_BAR(hb), rd);
+    }
     a->mode_dd = gtk_drop_down_new_from_strings(modes);
     gtk_widget_set_tooltip_text(a->mode_dd, "Colour of the soup map");
     g_signal_connect(a->mode_dd, "notify::selected", G_CALLBACK(on_mode), a);
@@ -1719,7 +2001,8 @@ static void build_window(App *a)
     a->stats = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(a->stats), 0);
     gtk_label_set_wrap(GTK_LABEL(a->stats), true);
-    gtk_widget_add_css_class(a->stats, "numeric");
+    gtk_widget_add_css_class(a->stats, "caption");
+    gtk_widget_add_css_class(a->stats, "dim-label");
     a->soup = tg_soup_view_new();
     tg_soup_view_on_pick(TG_SOUP_VIEW(a->soup), on_pick, a);
     a->pop = tg_pop_view_new();
@@ -1739,18 +2022,91 @@ static void build_window(App *a)
     gtk_stack_set_visible_child(GTK_STACK(a->soup_stack),
         GTK_WIDGET(a->nosoup));
     gtk_widget_set_vexpand(a->soup_stack, true);
-    gtk_box_append(GTK_BOX(left), a->stats);
-    gtk_box_append(GTK_BOX(left), a->soup_stack);
-    gtk_box_append(GTK_BOX(left), a->pop);
-    gtk_box_append(GTK_BOX(left), a->legend);
+    {   static const char *caps[5] = { "Instructions", "Cells",
+            "Genotypes", "Mean size", "Most common" };
+        /* one row of five tiles, whatever the width */
+        GtkWidget *tiles = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6),
+            *paned, *popbox;
+
+        gtk_box_set_homogeneous(GTK_BOX(tiles), true);
+        for (int i = 0; i < 5; i++)
+        {   GtkWidget *t = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0),
+                *cap = gtk_label_new(caps[i]);
+
+            gtk_widget_add_css_class(t, "card");
+            gtk_widget_add_css_class(cap, "caption");
+            gtk_widget_add_css_class(cap, "dim-label");
+            gtk_label_set_xalign(GTK_LABEL(cap), 0);
+            a->tile_val[i] = gtk_label_new("–");
+            gtk_widget_add_css_class(a->tile_val[i], "title-3");
+            gtk_widget_add_css_class(a->tile_val[i], "numeric");
+            gtk_label_set_xalign(GTK_LABEL(a->tile_val[i]), 0);
+            gtk_label_set_ellipsize(GTK_LABEL(a->tile_val[i]),
+                PANGO_ELLIPSIZE_END);
+            a->tile_sub[i] = gtk_label_new("");
+            gtk_widget_add_css_class(a->tile_sub[i], "caption");
+            gtk_widget_add_css_class(a->tile_sub[i], "dim-label");
+            gtk_label_set_xalign(GTK_LABEL(a->tile_sub[i]), 0);
+            gtk_box_append(GTK_BOX(t), cap);
+            gtk_box_append(GTK_BOX(t), a->tile_val[i]);
+            gtk_label_set_ellipsize(GTK_LABEL(a->tile_sub[i]),
+                PANGO_ELLIPSIZE_END);
+            if (i >= 1 && i <= 3)
+            {   a->spark[i] = tg_spark_new();
+                gtk_widget_set_margin_top(a->spark[i], 2);
+                gtk_box_append(GTK_BOX(t), a->spark[i]);
+            }
+            gtk_box_append(GTK_BOX(t), a->tile_sub[i]);
+            gtk_widget_set_margin_start(t, 0);
+            for (GtkWidget *c = gtk_widget_get_first_child(t); c;
+                c = gtk_widget_get_next_sibling(c))
+            {   gtk_widget_set_margin_start(c, 10);
+                gtk_widget_set_margin_end(c, 10);
+            }
+            gtk_widget_set_margin_top(gtk_widget_get_first_child(t), 6);
+            gtk_widget_set_margin_bottom(gtk_widget_get_last_child(t), 6);
+            gtk_label_set_ellipsize(GTK_LABEL(cap), PANGO_ELLIPSIZE_END);
+            gtk_box_append(GTK_BOX(tiles), t);
+        }
+        /* the soup map and the heatmap share the height: drag the
+         * divider to give either more */
+        popbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+        gtk_widget_set_vexpand(a->pop, true);
+        gtk_box_append(GTK_BOX(popbox), a->pop);
+        gtk_box_append(GTK_BOX(popbox), a->legend);
+        gtk_widget_set_margin_top(popbox, 4);
+        paned = gtk_paned_new(GTK_ORIENTATION_VERTICAL);
+        gtk_paned_set_wide_handle(GTK_PANED(paned), true);
+        gtk_paned_set_start_child(GTK_PANED(paned), a->soup_stack);
+        gtk_paned_set_end_child(GTK_PANED(paned), popbox);
+        gtk_paned_set_resize_start_child(GTK_PANED(paned), true);
+        gtk_paned_set_shrink_start_child(GTK_PANED(paned), false);
+        gtk_paned_set_resize_end_child(GTK_PANED(paned), false);
+        gtk_paned_set_shrink_end_child(GTK_PANED(paned), false);
+        gtk_widget_set_vexpand(paned, true);
+        gtk_box_append(GTK_BOX(left), tiles);
+        gtk_box_append(GTK_BOX(left), a->stats);
+        gtk_box_append(GTK_BOX(left), paned);
+    }
     gtk_widget_set_margin_start(left, 12);
     gtk_widget_set_margin_end(left, 6);
     gtk_widget_set_margin_top(left, 6);
     gtk_widget_set_margin_bottom(left, 6);
 
     /* right: genotypes and genomes */
-    adw_view_stack_add_titled_with_icon(ADW_VIEW_STACK(stack),
-        build_table(a), "genotypes", "Genotypes", "view-list-symbolic");
+    GtkWidget *stack = build_table(a);
+    {   AdwToggle *t1 = adw_toggle_new(), *t2 = adw_toggle_new();
+
+        adw_toggle_set_name(t1, "genotypes");
+        adw_toggle_set_label(t1, "Genotypes");
+        adw_toggle_set_icon_name(t1, "view-list-symbolic");
+        adw_toggle_set_name(t2, "genome");
+        adw_toggle_set_label(t2, "Genome");
+        adw_toggle_set_icon_name(t2, "text-x-generic-symbolic");
+        adw_toggle_group_add(ADW_TOGGLE_GROUP(sw), t1);
+        adw_toggle_group_add(ADW_TOGGLE_GROUP(sw), t2);
+        adw_toggle_group_set_active_name(ADW_TOGGLE_GROUP(sw), "genotypes");
+    }
     gtk_box_append(GTK_BOX(gbox), genome_pane(a, 0));
     gtk_box_append(GTK_BOX(gbox), genome_pane(a, 1));
     {   GtkWidget *gv = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
@@ -1771,32 +2127,45 @@ static void build_window(App *a)
         gtk_widget_set_margin_end(gv, 12);
         gtk_widget_set_margin_top(gv, 6);
         gtk_widget_set_margin_bottom(gv, 6);
-        adw_view_stack_add_titled_with_icon(ADW_VIEW_STACK(stack), gv,
-            "genome", "Genome", "text-x-generic-symbolic");
+        gtk_widget_set_hexpand(gv, true);
+        gtk_widget_set_vexpand(gv, true);
+        a->genome_page = gv;
     }
-    adw_view_switcher_set_stack(ADW_VIEW_SWITCHER(sw), ADW_VIEW_STACK(stack));
-    {   GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    a->rstack = stack;
+    a->rswitcher = sw;
+    a->split = split;
+    {   GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6),
+            *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+
         gtk_widget_set_halign(sw, GTK_ALIGN_CENTER);
+        gtk_widget_set_hexpand(stack, true);
+        gtk_widget_set_vexpand(stack, true);
+        gtk_widget_set_vexpand(row, true);
+        gtk_box_append(GTK_BOX(row), stack);
+        gtk_box_append(GTK_BOX(row), a->genome_page);
+        g_signal_connect(sw, "notify::active-name",
+            G_CALLBACK(on_side_toggle), a);
         gtk_box_append(GTK_BOX(right), sw);
-        gtk_box_append(GTK_BOX(right), stack);
+        gtk_box_append(GTK_BOX(right), row);
         gtk_widget_set_margin_top(right, 6);
-        /* the table and genomes on the right, 360 to 560 px wide */
+        /* the table and genomes on the right; in a wide window the genome
+         * pane is a column of its own (set_wide) */
         adw_overlay_split_view_set_sidebar(ADW_OVERLAY_SPLIT_VIEW(split),
             right);
     }
     {   GtkWidget *ov = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6),
-            *sw2 = gtk_scrolled_window_new(), *bottom, *lv,
+            *sw2, *bottom, *lv,
             *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 
-        a->soups_flow = gtk_flow_box_new();
-        gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(a->soups_flow),
-            GTK_SELECTION_NONE);
-        gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(a->soups_flow),
-            4);
-        gtk_flow_box_set_homogeneous(GTK_FLOW_BOX(a->soups_flow), true);
-        gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(sw2),
-            a->soups_flow);
+        /* the soups' maps fill the page (open_multi places them) */
+        a->soups_grid = gtk_grid_new();
+        gtk_grid_set_row_homogeneous(GTK_GRID(a->soups_grid), true);
+        gtk_grid_set_column_homogeneous(GTK_GRID(a->soups_grid), true);
+        gtk_grid_set_row_spacing(GTK_GRID(a->soups_grid), 10);
+        gtk_grid_set_column_spacing(GTK_GRID(a->soups_grid), 10);
+        sw2 = a->soups_grid;
         gtk_widget_set_vexpand(sw2, true);
+        gtk_widget_set_margin_top(sw2, 6);
         a->lines = tg_lines_view_new();
         a->matrix = tg_matrix_view_new();
         bottom = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
@@ -1840,9 +2209,9 @@ static void build_window(App *a)
     adw_overlay_split_view_set_min_sidebar_width(
         ADW_OVERLAY_SPLIT_VIEW(split), 360);
     adw_overlay_split_view_set_max_sidebar_width(
-        ADW_OVERLAY_SPLIT_VIEW(split), 560);
+        ADW_OVERLAY_SPLIT_VIEW(split), 900);
     adw_overlay_split_view_set_sidebar_width_fraction(
-        ADW_OVERLAY_SPLIT_VIEW(split), 0.42);
+        ADW_OVERLAY_SPLIT_VIEW(split), 0.4);
     gtk_widget_set_vexpand(split, true);
 
     /* bottom: the timeline of a recording */
@@ -1870,11 +2239,21 @@ static void build_window(App *a)
         GTK_WIDGET(a->toasts));
     adw_application_window_set_content(ADW_APPLICATION_WINDOW(a->win), tv);
     g_signal_connect(a->win, "close-request", G_CALLBACK(on_close_request), a);
+    /* a wide window (a 21:9 screen): table and genomes side by side */
+    gtk_widget_set_size_request(GTK_WIDGET(a->win), 800, 560);
+    {   AdwBreakpoint *bp = adw_breakpoint_new(
+            adw_breakpoint_condition_parse("min-width: 1800px"));
+
+        g_signal_connect(bp, "apply", G_CALLBACK(on_wide_apply), a);
+        g_signal_connect(bp, "unapply", G_CALLBACK(on_wide_unapply), a);
+        adw_application_window_add_breakpoint(
+            ADW_APPLICATION_WINDOW(a->win), bp);
+    }
     if (a->select_arg && strlen(a->select_arg) >= 5)
     {   /* --select SIZELABEL also opens the genome view */
-        adw_view_stack_set_visible_child_name(ADW_VIEW_STACK(stack),
-            "genome");
+        adw_toggle_group_set_active_name(ADW_TOGGLE_GROUP(sw), "genome");
     }
+    side_update(a);
 }
 
 static void on_activate(GApplication *app, void *data)
@@ -1887,6 +2266,8 @@ static void on_activate(GApplication *app, void *data)
     }
     a->model = tg_model_new(on_model, a);
     a->single_model = a->model;
+    a->map_every = 3;
+    tg_model_set_map_every(a->model, a->map_every);
     build_window(a);
     gtk_window_present(a->win);
     stats_update(a);

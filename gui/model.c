@@ -62,6 +62,10 @@ struct TgModel
     GHashTable *genomes;         /* "size:label" -> TgGenome* */
     GHashTable *vars;            /* parameter name -> value, from VALUE */
     bool multi;                  /* ask for migration counts too */
+    bool manual;                 /* rounds started by the GUI */
+    uint32_t map_every, rounds;  /* a soup map every map_every rounds */
+    GHashTable *genreq;          /* request id -> "size:label" asked */
+    GHashTable *missing;         /* "size:label" the simulator lacks */
     GArray *hist;                /* of TgHistPoint */
     char *last_error;
 };
@@ -358,6 +362,11 @@ TgModel *tg_model_new(TgNotify notify, void *data)
         free_genome);
     m->vars = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
     m->hist = g_array_new(false, false, sizeof(TgHistPoint));
+    m->map_every = 3;
+    m->genreq = g_hash_table_new_full(g_direct_hash, g_direct_equal, nullptr,
+        g_free);
+    m->missing = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
+        nullptr);
     return m;
 }
 
@@ -373,6 +382,9 @@ static void reset(TgModel *m)
     g_hash_table_remove_all(m->genomes);
     g_hash_table_remove_all(m->vars);
     g_array_set_size(m->hist, 0);
+    g_hash_table_remove_all(m->genreq);
+    g_hash_table_remove_all(m->missing);
+    m->rounds = 0;
     g_clear_pointer(&m->last_error, g_free);
     free_view(&m->view);
     free_pop(m);
@@ -393,6 +405,8 @@ void tg_model_free(TgModel *m)
     g_hash_table_unref(m->genomes);
     g_hash_table_unref(m->vars);
     g_array_unref(m->hist);
+    g_hash_table_unref(m->genreq);
+    g_hash_table_unref(m->missing);
     g_free(m);
 }
 
@@ -483,6 +497,18 @@ bool tg_model_open_recording(TgModel *m, const char *path, GError **err)
     for (i = 0; i < m->frames->len; i++)
     {   RecFrame *r = g_ptr_array_index(m->frames, i);
 
+        if (r->kind == OBS_FRAME_STATS)
+        {   uint8_t *pl = rec_payload(m, r);
+            TgStats *st = dec_stats(pl, r->len);
+
+            if (st)
+            {   TgHistPoint h = { st->inst, st->ncells, st->avgsize,
+                    st->ngeno };
+                g_array_append_val(m->hist, h);
+                g_free(st);
+            }
+            g_free(pl);
+        }
         if (r->kind == OBS_FRAME_GENOTYPES || r->kind == OBS_FRAME_GENOME)
         {   uint8_t *pl = rec_payload(m, r);
             uint32_t c = 0;
@@ -823,9 +849,15 @@ static void round_now(TgModel *m)
 
     m->pending = 0;
     for (t = OBS_REQ_SOUPMAP; t <= OBS_REQ_STATS; t++)
-    {   sendreq(m, t, nullptr, 0);
+    {   /* the soup map is the costly one for the simulator: not every
+         * round (B4) */
+        if (t == OBS_REQ_SOUPMAP && m->map_every > 1 &&
+            m->rounds % m->map_every)
+            continue;
+        sendreq(m, t, nullptr, 0);
         m->pending++;
     }
+    m->rounds++;
     if (m->multi)
     {   sendreq(m, OBS_REQ_MIGRATION, nullptr, 0);
         m->pending++;
@@ -842,8 +874,11 @@ static gboolean round_timer(void *data)
 }
 
 static void round_done(TgModel *m)
-{   if (m->pending && --m->pending == 0 && !m->timer)
-        m->timer = g_timeout_add(ROUND_MS, round_timer, m);
+{   if (m->pending && --m->pending == 0)
+    {   if (!m->timer && !m->manual)
+            m->timer = g_timeout_add(ROUND_MS, round_timer, m);
+        m->notify(m, TG_CHANGED_ROUND, m->data);
+    }
 }
 
 static void live_frame_end(TgModel *m)
@@ -925,7 +960,18 @@ static void live_packet(TgModel *m, const uint8_t *b, size_t n)
         case OBS_ERROR:
             /* a genotype table without the genebank, or a genome not in
              * memory: the round still counts this request as answered */
-            if (len >= 10 && obs_get32(p + 4) == OBS_ERR_NOVAR)
+            if (len >= 8 && obs_get32(p + 4) == OBS_ERR_NOGENOME)
+            {   char *k = g_hash_table_lookup(m->genreq,
+                    GUINT_TO_POINTER(obs_get32(p)));
+
+                if (k)
+                {   g_hash_table_add(m->missing, g_strdup(k));
+                    g_hash_table_remove(m->genreq, GUINT_TO_POINTER(
+                        obs_get32(p)));
+                    m->notify(m, TG_CHANGED_GENOME, m->data);
+                }
+            }
+            else if (len >= 10 && obs_get32(p + 4) == OBS_ERR_NOVAR)
             {   uint16_t l = obs_get16(p + 8);
 
                 g_free(m->last_error);
@@ -1094,10 +1140,43 @@ void tg_model_step(TgModel *m, uint64_t n)
 
 void tg_model_request_genome(TgModel *m, uint32_t size, const char *label)
 {   uint8_t x[8] = { 0 };
+    char *k = genome_key(size, label);
 
     obs_put32(x, size);
     memcpy(x + 4, label, strnlen(label, 3));
+    g_hash_table_remove(m->missing, k);
     sendreq(m, OBS_REQ_GENOME, x, 8);
+    g_hash_table_replace(m->genreq, GUINT_TO_POINTER(m->reqid), k);
+}
+
+bool tg_model_genome_missing(const TgModel *m, uint32_t size,
+    const char *label)
+{   char *k = genome_key(size, label);
+    bool r = g_hash_table_contains(m->missing, k);
+
+    g_free(k);
+    return r;
+}
+
+void tg_model_set_map_every(TgModel *m, uint32_t n)
+{   m->map_every = n ? n : 1;
+}
+
+void tg_model_set_manual(TgModel *m, bool manual)
+{   m->manual = manual;
+}
+
+void tg_model_round(TgModel *m)
+{   if (m->sock && !m->pending)
+        round_now(m);
+}
+
+void tg_model_round_abandon(TgModel *m)
+{   m->pending = 0;
+}
+
+bool tg_model_round_busy(const TgModel *m)
+{   return m->pending > 0;
 }
 
 /* ---- queries ---- */
