@@ -1,0 +1,152 @@
+# S0: measure plain Tierra (docs/self-improvement-sketch.md, section 8).
+# Pre-registration. Written before any run of this experiment. Changing a
+# configuration, a seed, the budget, a measure or a decision rule after
+# seeing results starts a new experiment ID.
+
+[experiment]
+id = "S0-si0"
+status = "approved by the user 2026-12-07; phase 1 first"
+written = "2026-12-07"
+host = "H1"   # i7-4600U, 2 cores / 4 threads, 8 GB; results compare within H1 only
+milestone = "M1"
+
+[question]
+text = """
+How much improvement does plain Tierra (instruction set 0, si0) produce,
+of which kind, and how fast? This is a descriptive baseline. It tests no
+hypothesis; later experiments (S1 and on) compare against its numbers.
+"Improvement" means an assay win under the protocol below, and nothing
+more."""
+
+# ---------------------------------------------------------------------------
+# Step 1. Evolution runs
+
+[evolution]
+soup_file = "tierra/si0"          # unchanged; only the run keys below are set
+set = { GenebankPath = "gb/", GeneBnker = 1, TierraLog = 1, AliveGen = 0 }
+budget = 700_000_000              # instructions per run (alive = 700)
+seeds = [20261129, 20261130, 20261131, 20261201, 20261202]
+# Phase 1 (decided 2026-12-07): seed 20261129 alone, with the replication
+# check, through every step. The user decides on the other four seeds
+# after phase 1; their protocol is this file, unchanged.
+phase1_seeds = [20261129]
+census_interval = 1_000_000       # observer, --observe-paused (tools/soup.py)
+binary = "build/meson-release/tierra/tierra"   # -O2, -Dtieaudio=false
+note = """
+The first three seeds are the R0 reference seeds. Every run records, besides
+its genebank, the genotypes alive at every census with their parents
+(samples.tsv), which fills lineage gaps the genebank leaves."""
+
+[evolution.replication_check]
+# runs/2026-11-29-gb1 is si0 with seed 20261129, made with the old gnu89
+# binary and stopped by a wall-clock timeout at about 714 M instructions.
+# The fresh run with that seed must reproduce it: every genotype of gb1
+# with origin below 700 M must exist in the fresh genebank under the same
+# name, with the same genome hash, parent and origin.
+reference = "runs/2026-11-29-gb1/gb"
+seed = 20261129
+compare_below_origin = 700_000_000
+on_failure = "stop and report; S0 continues only after the user decides"
+
+# ---------------------------------------------------------------------------
+# Step 2. Lineage (X6)
+
+[lineage]
+tool = "tools/lineage"
+sources = ["genebank", "genebank + census samples"]   # both are reported
+main_lineages = 10                # chains of the 10 genotypes with the largest MaxPop
+
+# ---------------------------------------------------------------------------
+# Step 3. Classification (X7 L0-L2), every saved genotype of every run
+
+[classification]
+tool = "tools/classify"
+genotypes = "all saved (.gen and .tmp)"
+budget = 10_000_000
+census_interval = 1_000_000
+seed = 1001
+mode = "fixed"                    # every genetic operator off
+l2_hosts = "parent if it breeds true alone; 3 most populous earlier true breeders; ancestor"
+
+# ---------------------------------------------------------------------------
+# Step 4. Competition assays (X5), protocol SI-Q2 (decided 2026-12-07)
+
+[assay]
+tool = "tools/assay"
+mode = "fixed"
+layout = "cluster"
+budget = 50_000_000
+census_interval = 1_000_000
+ratios = ["1:1", "1:9", "9:1"]    # A:B, A is always the child or the later genotype
+seeds = "1001-1020"               # the same 20 seeds for every assay (paired design)
+test = "two-sided exact sign test over the seeds, ties excluded"
+alpha = 0.05
+
+[assay.pairs]
+child_vs_parent = """
+Every step of the 10 main lineages (step 2, genebank + census samples)
+where both child and parent are saved: child (A) against parent (B)."""
+vs_ancestor = "Each of the 10 main-lineage end genotypes (A) against 0080aaa (B)."
+duplicates = "a pair that occurs in several lineages is assayed once"
+
+# ---------------------------------------------------------------------------
+# Measures and decision rules
+
+[measure.outcome]
+per_run = """
+The share of A's lineage in the cells of both lineages at the last census,
+against A's initial share a/(a+b): above is a win for A, below a win for
+B, equal or both extinct a tie (tools/assay)."""
+
+[decision]
+beneficial = "A gains at 1:1 with p < 0.05"
+deleterious = "B gains at 1:1 with p < 0.05"
+no_difference = "otherwise"
+invades_when_rare = "A gains at 1:9 with p < 0.05"
+frequency_dependent = "significant in opposite directions at 1:9 and 9:1"
+multiple_comparisons = """  # Holm approved by the user 2026-12-07
+Raw p-values are reported. Counts of beneficial and deleterious steps are
+also given after a Holm correction over all child-vs-parent assays at 1:1
+within one evolution run."""
+
+[measures]
+M1 = "steps per class (classifier) over every saved genotype with a saved parent, per run"
+M2 = "share of main-lineage steps that are beneficial, deleterious, no difference (raw and Holm)"
+M3 = "cost per daughter (genebank: 2nd daughter, else 1st) along the main lineages, against origin"
+M4 = "number of frequency-dependent and invading steps"
+M5 = "lineage gap share and chains reaching 0080aaa: genebank alone vs genebank + census"
+M6 = "main-lineage end genotypes against 0080aaa: wins per ratio"
+trajectory = "M3 and M6 against origin InstExe (plot per run)"
+across_runs = "every measure per run, then median and range over the 5 runs; no pooling of assays across runs"
+
+# ---------------------------------------------------------------------------
+
+[exit]
+criterion = """
+exp/S0-si0/README.md reports M1-M6 per run and across runs, names every
+run directory and manifest it took a number from, and states the baseline
+numbers later experiments compare against."""
+negative_results = "reported with the same care as positive ones"
+
+[artifacts]
+runs = "runs/S0-si0/<seed>/{evolution,lineage,classify,assays/<A>-<B>}"
+tracked = "exp/S0-si0/{exp.toml,README.md} and the soup file actually used"
+
+[tools.needed]
+# small additions before the runs, each one committed and checked first
+evolve = "tools/evolve: one evolution run through tools/soup.py, census of every genotype, no sides"
+lineage_samples = "tools/lineage --samples FILE: parent links from census samples fill genebank gaps"
+driver = "tools/s0: steps 1-4 for one seed, one gate at a time, systemd-inhibit, resumable per step"
+measures = "tools/s0-report: M1-M6 from the artifacts into tables and plots"
+
+[estimate]
+# from M0 measurements on H1 (release build, ~10 MIPS, 2 jobs)
+evolution = "about 12-15 min per run, 5 runs"
+classification = "about 30-40 min per run (about 1,250 genotypes each)"
+assays = "about 3 min per assay of 60 runs; pairs of non-replicators end early by DropDead; roughly 1-2 h per run"
+total = "about 10-15 h on H1, in sequence; H2 could run the 5 seeds in parallel"
+
+[deviations_from_sketch]
+census = "from the observer every 1 M instructions, not from the birth and death log (SI-Q2 decision)"
+layout = "cells adjacent from the middle of the soup, not spread: spread cells cannot interact"
+inputs = "fresh runs with the current binary instead of the gnu89 run gb1, which a timeout stopped; gb1 is the replication check"
