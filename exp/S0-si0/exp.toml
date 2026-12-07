@@ -113,6 +113,19 @@ deleterious = "B gains at 1:1 with p < 0.05"
 no_difference = "otherwise"
 invades_when_rare = "A gains at 1:9 with p < 0.05"
 frequency_dependent = "significant in opposite directions at 1:9 and 9:1"
+# Added 2026-12-07 with the user's approval, after 6 of the 27 assays of
+# seed 20261129 had finished, so it is a deviation (see
+# [deviations_from_sketch].not_assayable). In 2 of those 6 pairs no cell
+# was ever born: the soup stops after DropDead (5 M instructions), at 1:1
+# the "winner" is the last cell the reaper kills, and 1:9 and 9:1 are all
+# ties. Such a pair measures nothing about fitness.
+not_assayable = """
+A run without reproduction is one whose Births in run.out, summed over the
+run, equal the cells inoculated (Tierra counts inoculated cells as births).
+A pair in which every run, at every ratio and seed, is without
+reproduction is "not assayable": it is left out of M2, M4 and M6 and
+listed apart with its raw wins and ties. M2 is also reported under the
+original rule, which counts such pairs as "no difference"."""
 multiple_comparisons = """  # Holm approved by the user 2026-12-07
 Raw p-values are reported. Counts of beneficial and deleterious steps are
 also given after a Holm correction over all child-vs-parent assays at 1:1
@@ -158,4 +171,5 @@ total = "about 10-15 h on H1, in sequence; H2 could run the 5 seeds in parallel"
 [deviations_from_sketch]
 census = "from the observer every 1 M instructions, not from the birth and death log (SI-Q2 decision)"
 layout = "cells adjacent from the middle of the soup, not spread: spread cells cannot interact"
+not_assayable = "decision rule added 2026-12-07 after the first assays of phase 1, approved by the user; M2 reported under both rules"
 inputs = "fresh runs with the current binary instead of the gnu89 run gb1, which a timeout stopped; gb1 is the replication check"
