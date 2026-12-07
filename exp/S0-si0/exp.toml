@@ -47,6 +47,15 @@ reference = "runs/2026-11-29-gb1/gb"
 seed = 20261129
 compare_below_origin = 700_000_000
 on_failure = "stop and report; S0 continues only after the user decides"
+# Clarified 2026-12-07, before any S0 run, after 30 M test runs: a
+# genotype is first written to a .tmp archive and moved to .gen when it
+# reaches the saving thresholds, which can happen after the end of a
+# shorter run; and .tmp records depend on when a run ends. So the check
+# matches genotypes by name in either archive. In the test (origin below
+# 29 M) all 36 shared genotypes agreed; 3 that gb1 had moved to .gen were
+# still in .tmp in the 30 M run, with the same hash, parent and origin.
+permanent = "a name in a .gen archive of one run must be in the other run, in .gen or .tmp"
+temporary = "a name in both runs, in any archive: the same hash, parent and origin"
 
 # ---------------------------------------------------------------------------
 # Step 2. Lineage (X6)

@@ -146,6 +146,32 @@ tools/classify [-k K | -n NAMES] [-b 10000000] [-s 1001] [-j 2] GENEBANK-DIR OUT
   saved the genotype.
 - L3 (canonical blocks) and L4 (proof) are not part of M0.
 
+## Evolution runs: `tools/evolve`
+
+```
+tools/evolve [-s SEED] [-b 700000000] [-i 1000000] [-S tierra/si0] OUTDIR
+```
+
+One run of a soup file with its own inoculation list, set up as
+`tools/ref-setup` does it, counted at every census like the soups above
+(no sides: every genotype is `other`). `samples.tsv` then holds every
+genotype alive at every census with its parent, which `tools/lineage
+--samples` uses to continue chains through genotypes that were never
+saved.
+
+## Experiment S0: `tools/s0`
+
+```
+tools/s0 [-j 2] SEED
+```
+
+Runs every step of `exp/S0-si0/exp.toml` for one pre-registered seed in
+`runs/S0-si0/<SEED>/`: evolution, the replication check against
+`runs/2026-11-29-gb1` (seed 20261129 only), lineage with and without the
+census, classification of every saved genotype, and the assays of the
+main lineages. Each step leaves `<step>.done`; the tool resumes after an
+interruption, the assays pair by pair.
+
 ## Tool modules
 
 | Module | Role |

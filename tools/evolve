@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+# evolve: one evolution run of a soup file, counted through the observer
+# (experiment S0, exp/S0-si0/exp.toml).
+#
+#   tools/evolve [options] OUTDIR
+#
+#   -s SEED      seed (default 20261129)
+#   -b BUDGET    instructions (default 700000000)
+#   -i INTERVAL  instructions between two censuses (default 1000000)
+#   -S SOUPFILE  soup file (default tierra/si0); its inoculation list and
+#                every variable are kept, apart from GenebankPath = gb/,
+#                GeneBnker = 1, TierraLog = 1, AliveGen = 0, alive and seed
+#   -g GENEBANK  directory with opcode.map and the .tie of every inoculated
+#                genotype (default tierra/gb0)
+#   -H HOST      host name for the manifest (default H1)
+#   -t TIERRA, -a ARG  binaries (default build/meson-release/tierra/...)
+#
+# The genebank is set up as tools/ref-setup does it: each inoculated .tie
+# assembled with `arg c` into gb/, and NNNN.gen copied to NNNNgen.vir.
+# The run starts paused and is stepped to every census (tools/soup.py);
+# OUTDIR holds si, gb/ (the run's genebank), run.out, census.tsv,
+# samples.tsv (every genotype alive at every census, with its parent) and
+# manifest.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import gbank  # noqa: E402
+import soup  # noqa: E402
+
+
+def usage():
+    for line in open(__file__).read().splitlines()[1:]:
+        if not line.startswith('#'):
+            break
+        sys.stderr.write(line[2:] + '\n')
+    sys.exit(2)
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 's:b:i:S:g:H:t:a:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 1:
+    usage()
+outdir = os.path.realpath(rest[0])
+seed = int(o.get('-s', 20261129))
+budget = int(o.get('-b', 700000000))
+interval = int(o.get('-i', 1000000))
+base = os.path.realpath(o.get('-S', os.path.join(expkit.ROOT, 'tierra/si0')))
+gbsrc = os.path.realpath(o.get('-g', os.path.join(expkit.ROOT, 'tierra/gb0')))
+host = o.get('-H', 'H1')
+tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+if seed <= 0:
+    sys.exit('evolve: the seed must be positive (0 takes the time)')
+if os.path.exists(outdir):
+    sys.exit('evolve: %s exists' % outdir)
+
+# the inoculation list of the soup file, unchanged
+inoc, started = [], False
+for ln in open(base).read().split('\n'):
+    if re.match(r'(\d|space|center)', ln):
+        started = True
+    if started and ln.strip():
+        inoc.append(ln.strip())
+names = [x for x in inoc if gbank.NAME.fullmatch(x)]
+if not names:
+    sys.exit('evolve: no genotype in the inoculation list of %s' % base)
+
+parent = os.path.dirname(outdir)
+os.makedirs(parent, exist_ok=True)
+with tempfile.TemporaryDirectory(prefix='evolve-', dir=parent) as tmp:
+    template = os.path.join(tmp, 'gb')
+    os.makedirs(template)
+    shutil.copy(os.path.join(gbsrc, 'opcode.map'), template)
+    hashes = {}
+    for n in sorted(set(names)):
+        shutil.copy(os.path.join(gbsrc, n + '.tie'), template)
+        hashes[n] = gbank.parse_tie(
+            open(os.path.join(template, n + '.tie')).read())['hash']
+    for size in sorted({n[:4] for n in names}):
+        ties = sorted(n + '.tie' for n in set(names) if n[:4] == size)
+        subprocess.run([arg, 'c', size + '.gen'] + ties, cwd=template,
+                       check=True, stdout=subprocess.DEVNULL)
+        shutil.copy(os.path.join(template, size + '.gen'),
+                    os.path.join(template, size + 'gen.vir'))
+    settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 1,
+                'AliveGen': 0, 'alive': budget // 1000000 + 2, 'seed': seed}
+    manifest = [('host', host), ('commit', expkit.commit()),
+                ('tierra', tierra), ('tierra sha256', expkit.sha256(tierra)),
+                ('arg', arg), ('soup file', base),
+                ('soup file sha256', expkit.sha256(base)),
+                ('opcode.map sha256',
+                 expkit.sha256(os.path.join(template, 'opcode.map'))),
+                ('inoculated', ' '.join('%s %s' % (n, hashes[n])
+                                        for n in sorted(hashes))),
+                ('seed', seed), ('budget', budget), ('interval', interval)]
+    rc, last, _ = soup.run(outdir, template, base, settings, inoc, {},
+                           budget, interval, tierra, manifest)
+sys.stdout.write('evolve: exit status %d, end %s, %s cells, %s genotypes\n'
+                 % (rc, last['instexe'] if last else '-',
+                    last['cells'] if last else '-',
+                    last['genotypes'] if last else '-'))
+sys.exit(0 if last else 1)

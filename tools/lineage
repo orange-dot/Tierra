@@ -2,27 +2,46 @@
 # lineage: the parent tree of the genotypes in a run's genebank (X6 of
 # docs/self-improvement-sketch.md).
 #
-#   tools/lineage [-a ARG] [-k K] GENEBANK-DIR OUTDIR
+#   tools/lineage [-a ARG] [-k K] [--samples FILE] GENEBANK-DIR OUTDIR
 #
 # Reads every genotype of GENEBANK-DIR (its *.gen and *.tmp archives, see
 # tools/gbank.py) and follows the parent names. A genotype whose parent
 # was never saved starts a gap: its chain ends there. 0666god is the
-# parent the simulator gives the inoculated ancestors. Writes:
-#   OUTDIR/genotypes.tsv  one row per genotype, by origin: the .tie header
-#                         fields, the depth (known ancestors), the root of
-#                         the known chain, whether the parent is missing,
-#                         and the clade: saved descendants and the largest
-#                         population any of them reached (a proxy of the
+# parent the simulator gives the inoculated ancestors.
+#
+# --samples FILE takes the census samples of the same run (samples.tsv of
+# tools/evolve or tools/soup.py): every genotype alive at a census, with
+# its origin and parent. A chain that reaches a parent that was never
+# saved continues through the census record of that parent, if it was
+# alive at a census. Labels of genotypes that were not saved are used
+# again, so a genotype is identified by its name and its origin, and a
+# parent name is resolved to the latest genotype of that name that arose
+# before the child.
+#
+# Writes:
+#   OUTDIR/genotypes.tsv  one row per saved genotype, by origin: the .tie
+#                         header fields; pgap (the parent is not found),
+#                         depth (known ancestors), root of the known
+#                         chain and gap (the chain ends at a parent that
+#                         is not found), from the genebank alone
+#                         and, with --samples, also through the census
+#                         (columns *_s; unsaved_s counts the ancestors in
+#                         the chain that were never saved); the clade:
+#                         saved descendants and the largest population any
+#                         of them reached (a proxy of the
 #                         clade-metaproductivity measure of the
 #                         Huxley-Godel Machine)
-#   OUTDIR/lineages.tsv   the chains of the K genotypes with the largest
-#                         population (default 10), root first
-#   OUTDIR/summary.txt    counts, the share of gaps, conflicts, the roots
-# The summary is also printed. ARG defaults to
-# build/meson-release/tierra/arg.
+#   OUTDIR/lineages.tsv   the chains of the K saved genotypes with the
+#                         largest population (default 10), root first,
+#                         through the census when --samples is given;
+#                         column saved tells which steps are in the
+#                         genebank
+#   OUTDIR/summary.txt    counts, gaps, conflicts, roots; also printed
+# ARG defaults to build/meson-release/tierra/arg.
 #
 # Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
 # all of it, under the terms of the Tierra license in tierra/license.h.
+import bisect
 import collections
 import getopt
 import os
@@ -43,7 +62,7 @@ def usage():
 
 
 try:
-    opts, rest = getopt.getopt(sys.argv[1:], 'a:k:')
+    opts, rest = getopt.getopt(sys.argv[1:], 'a:k:', ['samples='])
 except getopt.GetoptError:
     usage()
 o = dict(opts)
@@ -52,21 +71,68 @@ if len(rest) != 2:
 gb, outdir = rest
 arg = os.path.realpath(o.get('-a', gbank.ARG))
 k = int(o.get('-k', 10))
+samples_file = o.get('--samples')
 os.makedirs(outdir, exist_ok=True)
 
 bank = gbank.read_bank(gb, arg)
 if not bank:
     sys.exit('lineage: no genotypes in %s' % gb)
 
+# census records: name -> sorted [(origin, parent name, peak population)]
+census = collections.defaultdict(dict)
+if samples_file:
+    with open(samples_file) as f:
+        head = f.readline().rstrip('\n').split('\t')
+        col = {c: i for i, c in enumerate(head)}
+        for ln in f:
+            x = ln.rstrip('\n').split('\t')
+            name = '%04d%s' % (int(x[col['size']]), x[col['label']])
+            pname = '%04d%s' % (int(x[col['psize']]), x[col['plabel']])
+            org = int(x[col['origin']])
+            pop = int(x[col['pop']])
+            prev = census[name].get(org)
+            census[name][org] = (pname, max(pop, prev[1] if prev else 0))
+cindex = {n: sorted(d) for n, d in census.items()}
 
-def chain(name):
-    """name, its parent, ... up to the last saved ancestor."""
+
+def resolve(pname, before):
+    """The node (name, origin, saved) of the parent PNAME of a genotype
+    that arose at BEFORE, or None."""
+    r = bank.get(pname)
+    if r is not None and r.get('origin', 0) <= before:
+        return (pname, r.get('origin', 0), True)
+    if samples_file and pname in cindex:
+        lst = cindex[pname]
+        i = bisect.bisect_right(lst, before) - 1
+        if i >= 0:
+            return (pname, lst[i], False)
+    return None
+
+
+def parent_name(node):
+    name, org, saved = node
+    if saved:
+        return bank[name].get('parent')
+    return census[name][org][0]
+
+
+def chain(name, use_census):
+    """[(name, origin, saved)] from NAME up to the last known ancestor;
+    and whether it ended at a gap."""
+    node = (name, bank[name].get('origin', 0), True)
     out, seen = [], set()
-    while name in bank and name not in seen:
-        out.append(name)
-        seen.add(name)
-        name = bank[name].get('parent')
-    return out
+    while node and node not in seen:
+        out.append(node)
+        seen.add(node)
+        p = parent_name(node)
+        if p == GOD:
+            return out, False
+        nxt = (resolve(p, node[1]) if use_census else
+               ((p, bank[p].get('origin', 0), True) if p in bank else None))
+        if nxt is None:
+            return out, True
+        node = nxt
+    return out, False
 
 
 children = collections.defaultdict(list)
@@ -90,64 +156,94 @@ def clade(name):
 
 cols = ['name', 'size', 'parent', 'origin', 'maxpop', 'maxproppop',
         'inst1', 'inst2', 'true1', 'true2', 'flags1', 'flags2',
-        'depth', 'root', 'gap', 'clade', 'clade_maxpop', 'hash', 'source']
+        'pgap', 'depth', 'root', 'gap', 'pgap_s', 'depth_s', 'root_s',
+        'gap_s', 'unsaved_s',
+        'clade', 'clade_maxpop', 'hash', 'source']
 rows = []
 for n, r in bank.items():
-    ch = chain(n)
-    root = ch[-1]
-    parent = r.get('parent', '?')
-    gap = int(parent != GOD and parent not in bank)
+    ch, gap = chain(n, False)
+    chs, gaps = chain(n, True) if samples_file else (ch, gap)
     cl, cb = clade(n)
-    rows.append([n, r['size'], parent, r.get('origin', -1),
-                 r.get('maxpop', 0), r.get('maxproppop', 0.0),
-                 r.get('1st_inst', -1), r.get('2nd_inst', -1),
-                 r.get('1st_true', -1), r.get('2nd_true', -1),
-                 r.get('1st_flags', -1), r.get('2nd_flags', -1),
-                 len(ch) - 1, root, gap, cl, cb, r['hash'],
-                 r['source'] + ('!' + r['conflict'] if 'conflict' in r
-                                else '')])
-rows.sort(key=lambda x: (x[3], x[0]))
+    p = r.get('parent')
+    pgap = int(p != GOD and p not in bank)
+    pgap_s = (int(p != GOD and resolve(p, r.get('origin', 0)) is None)
+              if samples_file else pgap)
+    rows.append(dict(
+        name=n, size=r['size'], parent=r.get('parent', '?'),
+        origin=r.get('origin', -1), maxpop=r.get('maxpop', 0),
+        maxproppop=r.get('maxproppop', 0.0), inst1=r.get('1st_inst', -1),
+        inst2=r.get('2nd_inst', -1), true1=r.get('1st_true', -1),
+        true2=r.get('2nd_true', -1), flags1=r.get('1st_flags', -1),
+        flags2=r.get('2nd_flags', -1), pgap=pgap, depth=len(ch) - 1,
+        root=ch[-1][0], gap=int(gap), pgap_s=pgap_s,
+        depth_s=len(chs) - 1, root_s=chs[-1][0],
+        gap_s=int(gaps), unsaved_s=sum(1 for x in chs if not x[2]),
+        clade=cl, clade_maxpop=cb, hash=r['hash'],
+        source=r['source'] + ('!' + r['conflict'] if 'conflict' in r
+                              else '')))
+rows.sort(key=lambda x: (x['origin'], x['name']))
 with open(os.path.join(outdir, 'genotypes.tsv'), 'w') as f:
     f.write('\t'.join(cols) + '\n')
     for x in rows:
-        f.write('\t'.join(str(v) for v in x) + '\n')
+        f.write('\t'.join(str(x[c]) for c in cols) + '\n')
 
 top = sorted(bank, key=lambda n: (-bank[n].get('maxpop', 0), n))[:k]
 with open(os.path.join(outdir, 'lineages.tsv'), 'w') as f:
-    f.write('rank\ttarget\tstep\tname\tsize\torigin\tmaxpop\tinst1\tinst2'
-            '\ttrue1\ttrue2\n')
+    f.write('rank\ttarget\tstep\tname\torigin\tsaved\tsize\tmaxpop\tinst1'
+            '\tinst2\ttrue1\ttrue2\n')
     for i, t in enumerate(top, 1):
-        for j, n in enumerate(reversed(chain(t))):
-            r = bank[n]
-            f.write('%d\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n' % (
-                i, t, j, n, r['size'], r.get('origin', -1),
-                r.get('maxpop', 0), r.get('1st_inst', -1),
-                r.get('2nd_inst', -1), r.get('1st_true', -1),
-                r.get('2nd_true', -1)))
+        ch, _ = chain(t, bool(samples_file))
+        for j, (n, org, saved) in enumerate(reversed(ch)):
+            if saved:
+                r = bank[n]
+                v = (r['size'], r.get('maxpop', 0), r.get('1st_inst', -1),
+                     r.get('2nd_inst', -1), r.get('1st_true', -1),
+                     r.get('2nd_true', -1))
+            else:
+                v = (int(n[:4]), census[n][org][1], -1, -1, -1, -1)
+            f.write('%d\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n' % (
+                (i, t, j, n, org, int(saved)) + v))
 
-gaps = sum(x[14] for x in rows)
-roots = collections.Counter(x[13] for x in rows)
-lines = [
-    'genebank: %s' % os.path.abspath(gb),
-    'genotypes: %d (%d from .tmp archives only)' % (
-        len(rows), sum(1 for x in rows if x[18].split('!')[0].endswith(
-            '.tmp'))),
-    'parent missing (gaps): %d, %.1f %%' % (gaps, 100.0 * gaps / len(rows)),
-    'name in .gen and .tmp with different content: %d %s' % (
-        sum(1 for x in rows if '!' in x[18]),
-        ' '.join(x[0] for x in rows if '!' in x[18])),
-    'roots of known chains: %d; largest: %s' % (
-        len(roots), ', '.join('%s (%d)' % rc for rc in roots.most_common(5))),
-    'reaching the inoculum without a gap: %d' % sum(
-        1 for x in rows if bank[x[13]].get('parent') == GOD),
-    'top %d by largest population (lineages.tsv):' % len(top),
-]
+
+def part(prefix, label):
+    pg = sum(x['pgap' + prefix] for x in rows)
+    g = sum(x['gap' + prefix] for x in rows)
+    roots = collections.Counter(x['root' + prefix] for x in rows)
+    reach = sum(1 for x in rows if not x['gap' + prefix] and
+                bank.get(x['root' + prefix], {}).get('parent') == GOD)
+    return [
+        '%s: parent not found: %d, %.1f %%' % (
+            label, pg, 100.0 * pg / len(rows)),
+        '%s: chains ending at a missing parent: %d, %.1f %%' % (
+            label, g, 100.0 * g / len(rows)),
+        '%s: roots of known chains: %d; largest: %s' % (
+            label, len(roots), ', '.join('%s (%d)' % rc
+                                         for rc in roots.most_common(5))),
+        '%s: chains reaching the inoculum without a gap: %d' % (label, reach),
+    ]
+
+
+lines = ['genebank: %s' % os.path.abspath(gb),
+         'census samples: %s' % (os.path.abspath(samples_file)
+                                 if samples_file else '-'),
+         'genotypes: %d (%d from .tmp archives only)' % (
+             len(rows), sum(1 for x in rows
+                            if x['source'].split('!')[0].endswith('.tmp'))),
+         'name in .gen and .tmp with different content: %d %s' % (
+             sum(1 for x in rows if '!' in x['source']),
+             ' '.join(x['name'] for x in rows if '!' in x['source']))]
+lines += part('', 'genebank')
+if samples_file:
+    lines += part('_s', 'genebank + census')
+    lines.append('genebank + census: unsaved ancestors used in chains: %d' %
+                 sum(x['unsaved_s'] for x in rows))
+lines.append('top %d by largest population (lineages.tsv):' % len(top))
 for i, t in enumerate(top, 1):
-    ch = list(reversed(chain(t)))
+    ch, gap = chain(t, bool(samples_file))
     r = bank[t]
-    lines.append('  %2d %s  maxpop %d  depth %d  root %s  inst1 %s -> %s' % (
-        i, t, r.get('maxpop', 0), len(ch) - 1, ch[0],
-        bank[ch[0]].get('1st_inst', '?'), r.get('1st_inst', '?')))
+    lines.append('  %2d %s  maxpop %d  depth %d (%d unsaved)  root %s%s' % (
+        i, t, r.get('maxpop', 0), len(ch) - 1,
+        sum(1 for x in ch if not x[2]), ch[-1][0], '  gap' if gap else ''))
 text = '\n'.join(lines) + '\n'
 open(os.path.join(outdir, 'summary.txt'), 'w').write(text)
 sys.stdout.write(text)
