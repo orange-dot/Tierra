@@ -5,7 +5,9 @@
  * observer_proto.h).
  *
  * - Enabled with --observe or --observe=PATH. The default path is
- *   $XDG_RUNTIME_DIR/tierra/<pid>.sock.
+ *   $XDG_RUNTIME_DIR/tierra/<pid>.sock. --observe-paused[=PATH] starts
+ *   paused, before the first slice, so that a client can sample the run
+ *   at instruction counts that do not depend on timing.
  * - ObsTick runs between slices, in the simulator's only thread. It
  *   touches the socket only every OBS_POLL_INSTR instructions, or at every
  *   slice while a step is running, and blocks only while paused.
@@ -66,6 +68,8 @@ static bool paused;
 static bool quit;                /* CMD_QUIT: end the run (ObsQuit) */
 static bool stepping;
 static uint64_t steptarget;
+static ObsClient *stepper;       /* asked for the running step, or null */
+static uint32_t stepreq;         /* its request id, for STEP_DONE */
 static uint32_t frameid;
 
 /* sizes whose population changed since the last poll (Phase 8): the
@@ -161,6 +165,8 @@ static bool packet(ObsPacket *pk, uint16_t type, const uint8_t *pay,
 static void dropclient(ObsClient *c)
 {   uint32_t i, j;
 
+    if (c == stepper)
+        stepper = nullptr;
     if (c->sizepop)
         nsubs--;
     if (c->fd >= 0)
@@ -585,12 +591,14 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
         case OBS_CMD_PAUSE:
             paused = true;
             stepping = false;
+            stepper = nullptr;
             logcmd("pause");
             ack(c, reqid);
             break;
         case OBS_CMD_RESUME:
             paused = false;
             stepping = false;
+            stepper = nullptr;
             logcmd("resume");
             ack(c, reqid);
             break;
@@ -602,6 +610,8 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             steptarget = instexe() + obs_get64(pay + 4);
             stepping = true;
             paused = false;
+            stepper = c;
+            stepreq = reqid;
             logcmd("step");
             ack(c, reqid);
             break;
@@ -649,6 +659,8 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             logcmd("quit");
             quit = true;
             paused = false;
+            stepping = false;
+            stepper = nullptr;
             ack(c, reqid);
             flush(c);
             break;
@@ -815,8 +827,9 @@ static void obs_cleanup(void)
 }
 
 /*
- * ObsArgs - take --observe[=PATH] out of the command line, so that the
- *           rest of it means what it meant before
+ * ObsArgs - take --observe[=PATH] and --observe-paused[=PATH] out of the
+ *           command line, so that the rest of it means what it meant
+ *           before
  */
 void ObsArgs(int *argc, char *argv[])
 {   int i, j;
@@ -827,6 +840,12 @@ void ObsArgs(int *argc, char *argv[])
         else if (!strncmp(argv[i], "--observe=", 10))
         {   obson = true;
             tsnprintf(sockpath, sizeof sockpath, "%s", argv[i] + 10);
+        }
+        else if (!strcmp(argv[i], "--observe-paused"))
+            obson = paused = true;
+        else if (!strncmp(argv[i], "--observe-paused=", 17))
+        {   obson = paused = true;
+            tsnprintf(sockpath, sizeof sockpath, "%s", argv[i] + 17);
         }
         else
             argv[j++] = argv[i];
@@ -900,6 +919,15 @@ void ObsTick(void)
     {   stepping = false;
         paused = true;
         logcmd("step done");
+        if (stepper)
+        {   Buf b = { 0 };
+
+            b32(&b, stepreq);
+            b64(&b, now);
+            ctrl(stepper, OBS_STEP_DONE, &b);
+            free(b.p);
+            stepper = nullptr;
+        }
     }
     if (!paused && now < nextpoll)
         return;

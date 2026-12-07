@@ -11,7 +11,14 @@ and send a few commands. This document describes the protocol;
 ```
 tierra si --observe                 # $XDG_RUNTIME_DIR/tierra/<pid>.sock
 tierra si --observe=/path/to.sock   # an explicit path
+tierra si --observe-paused[=PATH]   # the same, but start paused
 ```
+
+`--observe-paused` stops the run before its first slice, at instruction 0,
+until a client resumes or steps it. A client that only steps the run then
+samples it at instruction counts that depend on the run alone, not on when
+it connected or how fast it reads: each `CMD_STEP` starts from the pause
+point of the one before. Without a client the run waits for ever.
 
 The flag is taken out of the command line before anything else reads it,
 so `tierra si --observe` does not open the menu, as `tierra si x` does.
@@ -48,8 +55,11 @@ socket in `$XDG_RUNTIME_DIR/tierra/`. The socket is removed at exit.
     and the run continues.
   - At most 8 clients; more are closed on connect.
 - **Gate G5** (`tools/compare-observe`) runs every soup case with no
-  client, with a client that reads as fast as it can, and with one that
-  asks and never reads. All three must give the G1 reference outputs.
+  client, with a client that reads as fast as it can, with one that
+  asks and never reads, and started paused with a client that steps it
+  1,000,000 instructions at a time (`tools/obs-sample`). All four must
+  give the G1 reference outputs; for the stepping client, after the
+  `observer:` lines its commands add to `tierra.log` are removed.
 
 ## Messages
 
@@ -95,7 +105,12 @@ only variables that may change while running are accepted, and turning
 the genebank or thread analysis on or off opens or closes them. Setting a
 variable changes the run from then on. `CMD_STEP` runs at least the given number of instructions and
 pauses at the next slice boundary; the simulator does not stop inside a
-slice. While paused, the simulator answers requests and nothing else.
+slice. When it pauses, the client that asked for the step gets
+`STEP_DONE` with the step's request id. A pause, resume, quit or newer step
+cancels the notice. While running, requests are read only every 100,000
+instructions, so a client that wants a snapshot at the pause point waits
+for `STEP_DONE` before it asks. While paused, the simulator answers
+requests and nothing else.
 
 ### Simulator to client
 
@@ -108,6 +123,7 @@ slice. While paused, the simulator answers requests and nothing else.
 | `0x90` | `ACK` | `u32` request id, `u32` state, `u64` InstExe |
 | `0x91` | `ERROR` | `u32` request id, `u32` code (1 malformed, 2 no genome, 3 no genebank, 4 no such variable), string |
 | `0x92` | `VALUE` | `u32` request id, string name, string value |
+| `0x93` | `STEP_DONE` | `u32` request id of the `CMD_STEP`, `u64` InstExe at the pause |
 
 `HELLO` is sent once, on connect. A frame is a `FRAME_BEGIN`, its chunks in
 order and a `FRAME_END`. InstExe counts instructions: millions times

@@ -6,3 +6,6 @@
 /tierra/gb0/*.vir
 /tierra/gb0/[0-9][0-9][0-9][0-9][a-z][a-z][a-z]
 /tierra/gb0/instrec
+
+# Python bytecode of the tools in tools/
+__pycache__/

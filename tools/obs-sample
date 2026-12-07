@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+# obs-sample: sample a run at fixed instruction counts through the
+# observer, until the run ends.
+#
+#   tools/obs-sample -s SOCKET [-n STEP] [-o FILE]
+#
+# The simulator must have been started with --observe-paused=SOCKET. Every
+# STEP instructions (default 1000000) the run pauses at the next slice
+# boundary, and one line per genotype with a population is written:
+#   instexe  size  label  population  origin  parent-size  parent-label
+# then a line "stats instexe cells genotypes births deaths". FILE defaults
+# to standard output. The run is resumed after every sample; when it
+# reaches its end the simulator closes the socket and this tool exits 0.
+# Used by gate G5 (tools/compare-observe, run "stepper").
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import tobs  # noqa: E402
+
+
+def usage():
+    for line in open(__file__).read().splitlines()[1:]:
+        if not line.startswith('#'):
+            break
+        sys.stderr.write(line[2:] + '\n')
+    sys.exit(2)
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 's:n:o:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if rest or '-s' not in o:
+    usage()
+step = int(o.get('-n', 1000000))
+out = open(o['-o'], 'w') if '-o' in o else sys.stdout
+c = tobs.Client(o['-s'])
+try:
+    while True:
+        ie = c.step(step)
+        _, gs = c.genotypes()
+        for g in sorted(gs, key=lambda g: (g['size'], g['label'])):
+            out.write('%d\t%d\t%s\t%d\t%d\t%d\t%s\n' % (
+                ie, g['size'], g['label'], g['pop'], g['origin'],
+                g['psize'], g['plabel']))
+        _, st = c.stats()
+        out.write('stats\t%d\t%d\t%d\t%d\t%d\n' % (
+            ie, st['cells'], st['genotypes'], st['births'], st['deaths']))
+        out.flush()
+except tobs.Closed:
+    pass

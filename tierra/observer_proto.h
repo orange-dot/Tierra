@@ -55,6 +55,7 @@ enum ObsType : uint16_t
     OBS_ACK = 0x90,              /* u32 request id, u32 state, u64 InstExe */
     OBS_ERROR = 0x91,            /* u32 request id, u32 code, string */
     OBS_VALUE = 0x92,            /* u32 request id, string name, string value */
+    OBS_STEP_DONE = 0x93,        /* u32 request id of the step, u64 InstExe */
 };
 
 /* frame kinds (OBS_FRAME_BEGIN) */

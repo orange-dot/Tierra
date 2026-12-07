@@ -1877,6 +1877,30 @@ watches them (`docs/gui.md`, `docs/observer.md`).
   lines and matrix updated, Stop ended all three at epoch 2467. No
   warnings with GCC and Clang, also with `-Dwerror=true`.
 
+## Observer: paused start and the end of a step
+
+For the experiment tools, which sample a run at fixed instruction counts
+(`docs/self-improvement-sketch.md`, X5; `docs/observer.md`).
+
+- **`--observe-paused[=PATH]`** starts the observer as `--observe` does,
+  with the run paused before its first slice. Before, a client could only
+  pause the run where its request happened to be read, every 100,000
+  instructions, so a sample point depended on timing.
+- **`STEP_DONE` (`0x93`)**, sent to the client that asked for a step when
+  the step ends: the request id and InstExe at the pause. Before, a client
+  could not tell when a step had ended, and a request sent during the step
+  was answered at the next poll, inside the step. A pause, resume, quit or
+  newer step cancels the notice. Existing clients ignore the new type.
+- **Gate G5** has a fourth run per case, `stepper`: the run starts paused
+  and `tools/obs-sample` steps it a million instructions at a time and
+  asks for genotypes and statistics at every pause. The `observer:` lines
+  its commands add to `tierra.log` are removed before hashing.
+- **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17,
+  `tools/compare-resume --all` `IDENTICAL` for both,
+  `tools/compare-observe --all` `IDENTICAL` for all 64 runs (16 of them
+  stepped). No warnings with GCC and Clang, debug and release, also with
+  `-Dwerror=true`.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

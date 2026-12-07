@@ -3,13 +3,17 @@
 #
 #   tools/compare-observe [-t TIERRA] [-a ARG] [-H HOST] (--all | CASE...)
 #
-# Runs every soup case three times with --observe, in
+# Runs every soup case four times with --observe, in
 # runs/observe/<HOST>/<case>/<run> (local, replaced on every call):
 #   none     no client connects
 #   reader   tierra-observe --dump asks for every snapshot kind and reads
 #            them as fast as the simulator answers
 #   stalled  tierra-observe --stall asks for snapshots every 10 ms and
 #            never reads anything
+#   stepper  the run starts paused (--observe-paused), and tools/obs-sample
+#            steps it 1,000,000 instructions at a time, asking for
+#            genotypes and stats at every pause. The "observer:" lines
+#            its commands add to tierra.log are removed before hashing.
 # Each run is hashed with tools/ref-hash and compared with
 # ref/<HOST>/<case>/expected.sha256, the G1 reference. One line per case
 # and run, with the frames the client saw. Exit status 0 when every run is
@@ -29,13 +33,13 @@ while [ $# -gt 0 ]; do
     -a) arg=$2; shift 2 ;;
     -H) host=$2; shift 2 ;;
     --all) all=yes; shift ;;
-    -*) sed -n '2,19s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    -*) sed -n '2,23s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
     *) break ;;
     esac
 done
 [ $all = no ] || set -- $(awk -F'\t' '!/^#/ && $7 != "fixpoint" {print $1}' \
     "$root/ref/cases.tsv")
-[ $# -ge 1 ] || { sed -n '2,19s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,23s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 tierra=$(realpath "$tierra")
 arg=$(realpath "$arg")
 observe=$(dirname "$tierra")/tierra-observe
@@ -45,7 +49,7 @@ fail=0
 for id in "$@"; do
     ref=$root/ref/$host/$id/expected.sha256
     [ -f "$ref" ] || { echo "DIFFERS    $id  no reference in ref/$host"; fail=1; continue; }
-    for run in none reader stalled; do
+    for run in none reader stalled stepper; do
         work=$root/runs/observe/$host/$id
         sock=$work/$run.sock
         mkdir -p "$work"
@@ -53,7 +57,9 @@ for id in "$@"; do
             [ ! -d "$p" ] || find "$p" -delete
         done
         rm -f "$sock" "$work/$run.client"
-        "$root/tools/ref-run" -t "$tierra" -a "$arg" -e "--observe=$sock" \
+        flag=--observe
+        [ $run != stepper ] || flag=--observe-paused
+        "$root/tools/ref-run" -t "$tierra" -a "$arg" -e "$flag=$sock" \
             "$id" "$work/$run" &
         sim=$!
         client=
@@ -66,6 +72,9 @@ for id in "$@"; do
             if [ -S "$sock" ]; then
                 if [ $run = reader ]; then
                     "$observe" -s "$sock" --dump >"$work/$run.client" 2>&1 &
+                elif [ $run = stepper ]; then
+                    "$root/tools/obs-sample" -s "$sock" \
+                        >"$work/$run.client" 2>&1 &
                 else
                     "$observe" -s "$sock" --stall >"$work/$run.client" 2>&1 &
                 fi
@@ -89,6 +98,17 @@ for id in "$@"; do
         none) seen="no client" ;;
         reader) seen="client read ${frames:-0} frames, $dropped dropped" ;;
         stalled) seen="client never read" ;;
+        stepper)
+            seen="client sampled $(grep -c '^stats' "$work/$run.client" \
+                2>/dev/null || true) times"
+            log=$(find "$work/$run" -name tierra.log -print -quit)
+            [ -z "$log" ] || python3 -c '
+import re, sys
+p = sys.argv[1]
+t = open(p, encoding="latin-1").read()
+open(p, "w", encoding="latin-1").write(
+    re.sub(r"\nobserver: [^\n]*\n", "", t))' "$log"
+            ;;
         esac
         if [ $run != none ] && [ -z "$client" ]; then
             seen="client could not connect"
