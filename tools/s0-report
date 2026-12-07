@@ -1,0 +1,458 @@
+#!/usr/bin/env python3
+# s0-report: the measures of experiment S0-si0 (exp/S0-si0/exp.toml) from
+# the artifacts tools/s0 leaves.
+#
+#   tools/s0-report [-c CONFIG] [-o DIR] RUNDIR...
+#
+# RUNDIR is runs/S0-si0/<seed>. For each one the report goes to
+# RUNDIR/report/: report.md (every measure, with the directories and
+# manifests each number comes from), m1.tsv, pairs.tsv (one row per assay
+# pair and ratio), m3.tsv and trajectory.svg. With more than one RUNDIR,
+# DIR (default runs/S0-si0/report) gets across.md: every scalar measure
+# per run, then median and range over the runs. Assays are never pooled
+# across runs.
+#
+# Rules, as exp.toml states them:
+#   - an assay result at a ratio is "A gains" or "B gains" when the
+#     two-sided sign test over the seeds, ties left out, has p < alpha;
+#   - a run reproduces when its Births in run.out, summed, exceed the
+#     cells inoculated (Tierra counts those as births), or a census holds
+#     more cells than were inoculated; a pair none of whose runs
+#     reproduces is "not assayable" (rule added 2026-12-07);
+#   - Holm over the child-vs-parent assays at 1:1 of one run: under the
+#     original rule over all of them, under the not-assayable rule over
+#     the assayable ones.
+# A pair whose assay has not finished is reported as pending.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import math
+import os
+import re
+import statistics
+import sys
+import tomllib
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+
+ROOT = expkit.ROOT
+ANCESTOR = '0080aaa'
+CLASSES = ('degradation', 'exploitation', 'innovation', 'optimization',
+           'neutral', 'same')
+BEHAVIOURS = ('self', 'self-variant', 'dependent', 'none', 'error')
+BIRTHS = re.compile(r'^\s*Births\s+(\d+)', re.M)
+
+
+def usage():
+    for line in open(__file__).read().splitlines()[1:]:
+        if not line.startswith('#'):
+            break
+        sys.stderr.write(line[2:] + '\n')
+    sys.exit(2)
+
+
+def tsv(path):
+    with open(path) as f:
+        head = f.readline().rstrip('\n').split('\t')
+        return [dict(zip(head, ln.rstrip('\n').split('\t'))) for ln in f]
+
+
+def sign_test(wins, losses):
+    """Two-sided exact sign test, as tools/assay computes it."""
+    n = wins + losses
+    if n == 0:
+        return 1.0
+    k = min(wins, losses)
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2.0 ** n)
+
+
+def holm(ps, alpha):
+    """Indices rejected by Holm's step-down procedure."""
+    order = sorted(range(len(ps)), key=lambda i: ps[i])
+    out = set()
+    for j, i in enumerate(order):
+        if ps[i] >= alpha / (len(ps) - j):
+            break
+        out.add(i)
+    return out
+
+
+def reproduces(rundir, cells):
+    text = open(os.path.join(rundir, 'run.out'), errors='replace').read()
+    if sum(int(x) for x in BIRTHS.findall(text)) > cells:
+        return True
+    for r in tsv(os.path.join(rundir, 'census.tsv')):
+        n = sum(int(v) for k, v in r.items()
+                if k.startswith('lin_') or k == 'other')
+        if n > cells:
+            return True
+    return False
+
+
+def assay(d, ratios, alpha):
+    """Per ratio: wins, ties, p, result, median share; and whether any run
+    reproduced. None while the assay has not finished."""
+    if not os.path.exists(os.path.join(d, 'report.txt')):
+        return None
+    rows = tsv(os.path.join(d, 'results.tsv'))
+    out, any_rep = {}, False
+    for ratio in ratios:
+        a, b = (int(x) for x in ratio.split(':'))
+        rs = [r for r in rows if r['ratio'] == ratio]
+        wa = sum(1 for r in rs if r['outcome'] == 'A')
+        wb = sum(1 for r in rs if r['outcome'] == 'B')
+        shares = [float(r['final']) for r in rs if r['final'] != 'nan']
+        rep = sum(1 for r in rs if reproduces(
+            os.path.join(d, ratio.replace(':', '-'), r['seed']), a + b))
+        any_rep = any_rep or rep > 0
+        p = sign_test(wa, wb)
+        out[ratio] = dict(
+            wa=wa, wb=wb, ties=len(rs) - wa - wb, p=p, reproducing=rep,
+            runs=len(rs),
+            median=statistics.median(shares) if shares else float('nan'),
+            result=('A' if wa > wb else 'B') if p < alpha else '=')
+    return dict(ratios=out, assayable=any_rep)
+
+
+def fmt_p(p):
+    return '%.2g' % p
+
+
+def svg_plot(path, panels):
+    """panels: [(title, ylabel, [(x, y, label)], log y)] side by side."""
+    W, H, M = 460, 320, 55
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"'
+             ' font-family="sans-serif" font-size="11">' % (W * len(panels), H),
+             '<rect width="100%" height="100%" fill="white"/>']
+    for k, (title, ylabel, pts, logy) in enumerate(panels):
+        ox = k * W
+        parts.append('<text x="%d" y="16" font-size="13">%s</text>'
+                     % (ox + M, title))
+        if not pts:
+            parts.append('<text x="%d" y="%d">no data</text>'
+                         % (ox + M, H // 2))
+            continue
+
+        def fy(y):
+            return math.log10(y) if logy else y
+        xs = [p[0] for p in pts]
+        ys = [fy(p[1]) for p in pts]
+        x0, x1 = 0, max(xs) or 1
+        y0, y1 = min(ys), max(ys)
+        if y0 == y1:
+            y0, y1 = y0 - 1, y1 + 1
+        pad = (y1 - y0) * 0.05
+        y0, y1 = y0 - pad, y1 + pad
+
+        def px(x):
+            return ox + M + (x - x0) / (x1 - x0) * (W - M - 15)
+
+        def py(y):
+            return H - 35 - (fy(y) - y0) / (y1 - y0) * (H - 70)
+        parts.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#888"/>'
+                     % (ox + M, H - 35, ox + W - 15, H - 35))
+        parts.append('<line x1="%d" y1="35" x2="%d" y2="%d" stroke="#888"/>'
+                     % (ox + M, ox + M, H - 35))
+        for i in range(5):
+            xv = x0 + (x1 - x0) * i / 4
+            parts.append('<text x="%.0f" y="%d" text-anchor="middle">%dM'
+                         '</text>' % (px(xv), H - 20, xv / 1e6))
+            yv = y0 + (y1 - y0) * i / 4
+            parts.append('<text x="%d" y="%.0f" text-anchor="end">%s</text>'
+                         % (ox + M - 4, H - 35 - (H - 70) * i / 4 + 4,
+                            '%.0f' % (10 ** yv) if logy else '%.2f' % yv))
+        parts.append('<text x="%d" y="%d" text-anchor="middle">origin '
+                     '(instructions)</text>' % (ox + W // 2, H - 4))
+        parts.append('<text x="12" y="%d" transform="rotate(-90 %d %d)" '
+                     'text-anchor="middle">%s</text>'
+                     % (H // 2, ox + 12, H // 2, ylabel)
+                     if k == 0 else
+                     '<text x="%d" y="30">%s</text>' % (ox + M, ylabel))
+        for x, y, label in pts:
+            parts.append('<circle cx="%.1f" cy="%.1f" r="3" fill="#2a6fb0" '
+                         'fill-opacity="0.7"><title>%s</title></circle>'
+                         % (px(x), py(y), label))
+    parts.append('</svg>')
+    open(path, 'w').write('\n'.join(parts) + '\n')
+
+
+def report(top, cfg):
+    alpha = cfg['assay']['alpha']
+    ratios = cfg['assay']['ratios']
+    out = os.path.join(top, 'report')
+    os.makedirs(out, exist_ok=True)
+    m = {}
+    src = []
+
+    # M1: classifier
+    cdir = os.path.join(top, 'classify')
+    classes = tsv(os.path.join(cdir, 'classes.tsv'))
+    byname = {r['name']: r for r in classes}
+    steps = [r for r in classes if r['class'] != '-']
+    for c in CLASSES:
+        m['M1 ' + c] = sum(1 for r in steps if r['class'] == c)
+    m['M1 steps'] = len(steps)
+    for b in BEHAVIOURS:
+        m['M1 behaviour ' + b] = sum(1 for r in classes
+                                     if r['behaviour'] == b)
+    m['M1 genotypes'] = len(classes)
+    with open(os.path.join(out, 'm1.tsv'), 'w') as f:
+        f.write('class\t' + '\t'.join(BEHAVIOURS) + '\ttotal\n')
+        for c in CLASSES + ('-',):
+            rs = [r for r in classes if r['class'] == c]
+            f.write('%s\t%s\t%d\n' % (c, '\t'.join(
+                str(sum(1 for r in rs if r['behaviour'] == b))
+                for b in BEHAVIOURS), len(rs)))
+    src.append('classifier: %s (classify.txt)' % cdir)
+
+    # assays
+    adir = os.path.join(top, 'assays')
+    pairs = tsv(os.path.join(adir, 'pairs.tsv'))
+    for p in pairs:
+        p['dir'] = os.path.join(adir, '%s-%s' % (p['A'], p['B']))
+        p['res'] = assay(p['dir'], ratios, alpha)
+    done = [p for p in pairs if p['res']]
+    pending = [p for p in pairs if not p['res']]
+    with open(os.path.join(out, 'pairs.tsv'), 'w') as f:
+        f.write('A\tB\tkind\tclass\tbehaviour_A\tbehaviour_B\tassayable'
+                '\tratio\twins_A\twins_B\tties\treproducing_runs\tp'
+                '\tmedian_share\tresult\n')
+        for p in pairs:
+            ca = byname.get(p['A'], {})
+            cb = byname.get(p['B'], {})
+            if not p['res']:
+                f.write('%s\t%s\t%s\t%s\t%s\t%s\tpending\t-\t-\t-\t-\t-\t-'
+                        '\t-\t-\n' % (p['A'], p['B'], p['kind'],
+                                      ca.get('class', '?'),
+                                      ca.get('behaviour', '?'),
+                                      cb.get('behaviour', '?')))
+                continue
+            for ratio in ratios:
+                x = p['res']['ratios'][ratio]
+                f.write('%s\t%s\t%s\t%s\t%s\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%s'
+                        '\t%.4f\t%s\n' % (
+                            p['A'], p['B'], p['kind'], ca.get('class', '?'),
+                            ca.get('behaviour', '?'), cb.get('behaviour', '?'),
+                            int(p['res']['assayable']), ratio, x['wa'],
+                            x['wb'], x['ties'], x['reproducing'],
+                            fmt_p(x['p']), x['median'], x['result']))
+    src.append('assays: %s/<A>-<B>/ (assay.txt and per-run manifest)' % adir)
+
+    # M2 and M4: child against parent
+    cvp = [p for p in done if p['kind'] == 'child-vs-parent']
+    m['M2 pairs'] = len([p for p in pairs if p['kind'] == 'child-vs-parent'])
+    m['M2 pending'] = m['M2 pairs'] - len(cvp)
+    m['M2 not assayable'] = sum(1 for p in cvp if not p['res']['assayable'])
+
+    def m2(family, tag):
+        ps = [p['res']['ratios']['1:1']['p'] for p in family]
+        rej = holm(ps, alpha)
+        for kind, sym in (('beneficial', 'A'), ('deleterious', 'B')):
+            m['M2 %s %s raw' % (tag, kind)] = sum(
+                1 for p in family if p['res']['ratios']['1:1']['result'] == sym)
+            m['M2 %s %s Holm' % (tag, kind)] = sum(
+                1 for i, p in enumerate(family) if i in rej and
+                p['res']['ratios']['1:1']['result'] == sym)
+        m['M2 %s no difference raw' % tag] = len(family) - \
+            m['M2 %s beneficial raw' % tag] - m['M2 %s deleterious raw' % tag]
+        m['M2 %s no difference Holm' % tag] = len(family) - \
+            m['M2 %s beneficial Holm' % tag] - \
+            m['M2 %s deleterious Holm' % tag]
+        m['M2 %s family' % tag] = len(family)
+
+    m2(cvp, 'original')
+    assayable = [p for p in cvp if p['res']['assayable']]
+    m2(assayable, 'assayable')
+    if '1:9' in ratios and '9:1' in ratios:
+        m['M4 invades when rare'] = sum(
+            1 for p in assayable if p['res']['ratios']['1:9']['result'] == 'A')
+        m['M4 frequency dependent'] = sum(
+            1 for p in assayable
+            if {p['res']['ratios']['1:9']['result'],
+                p['res']['ratios']['9:1']['result']} == {'A', 'B'})
+
+    # M6: main-lineage ends against the ancestor
+    eva = [p for p in done if p['kind'] == 'end-vs-ancestor']
+    m['M6 ends'] = len([p for p in pairs if p['kind'] == 'end-vs-ancestor'])
+    m['M6 pending'] = m['M6 ends'] - len(eva)
+    m['M6 not assayable'] = sum(1 for p in eva if not p['res']['assayable'])
+    for ratio in ratios:
+        for sym, word in (('A', 'end gains'), ('B', 'ancestor gains')):
+            m['M6 %s %s' % (ratio, word)] = sum(
+                1 for p in eva if p['res']['assayable'] and
+                p['res']['ratios'][ratio]['result'] == sym)
+
+    # M3: cost along the main lineages
+    ldir = os.path.join(top, 'lineage')
+    lin = tsv(os.path.join(ldir, 'lineages.tsv'))
+    src.append('lineage, genebank + census: %s' % ldir)
+    traj = []
+    with open(os.path.join(out, 'm3.tsv'), 'w') as f:
+        f.write('rank\ttarget\tstep\tname\torigin\tsize\tcost\tbehaviour'
+                '\tclass\n')
+        for r in lin:
+            c = byname.get(r['name'])
+            if r['saved'] != '1' or not c:
+                continue
+            cost = int(c['cost'])
+            f.write('%s\t%s\t%s\t%s\t%s\t%s\t%d\t%s\t%s\n' % (
+                r['rank'], r['target'], r['step'], r['name'], r['origin'],
+                r['size'], cost, c['behaviour'], c['class']))
+            if cost > 0:
+                traj.append((int(r['origin']), cost, r['name']))
+    traj = sorted(set(traj))
+    anc = byname.get(ANCESTOR)
+    m['M3 ancestor cost'] = int(anc['cost']) if anc else -1
+    ends = [byname[t]['cost'] for t in {r['target'] for r in lin}
+            if t in byname and int(byname[t]['cost']) > 0]
+    m['M3 main-lineage end cost median'] = (
+        statistics.median(int(x) for x in ends) if ends else -1)
+
+    # M5: lineage gaps
+    for tag, d in (('genebank', 'lineage-gb'), ('genebank + census',
+                                                'lineage')):
+        text = open(os.path.join(top, d, 'summary.txt')).read()
+        prefix = 'genebank + census' if d == 'lineage' else 'genebank'
+        for key, pat in (('parent not found %', 'parent not found: \\d+, '),
+                         ('chains with a gap %',
+                          'chains ending at a missing parent: \\d+, '),
+                         ('chains reaching the ancestor',
+                          'chains reaching the inoculum without a gap: ')):
+            mm = re.search('^' + re.escape(prefix) + ': ' + pat +
+                           r'([\d.]+)', text, re.M)
+            m['M5 %s: %s' % (tag, key)] = float(mm.group(1)) if mm else -1
+    src.append('lineage, genebank alone: %s' % os.path.join(top, 'lineage-gb'))
+    src.append('evolution: %s (manifest)' % os.path.join(top, 'evolution'))
+
+    m6pts = [(int(byname[p['A']]['origin']), p['res']['ratios']['1:1']
+              ['median'], p['A']) for p in eva
+             if p['A'] in byname and p['res']['assayable'] and
+             not math.isnan(p['res']['ratios']['1:1']['median'])]
+    svg_plot(os.path.join(out, 'trajectory.svg'), [
+        ('M3: cost per daughter, main lineages', 'instructions (log)',
+         traj, True),
+        ('M6: end vs ancestor, median share at 1:1', 'share of the end',
+         m6pts, False)])
+
+    # report.md
+    L = ['# S0-si0, seed %s' % os.path.basename(top.rstrip('/')), '',
+         'Made by `tools/s0-report` from the artifacts below; rules as in '
+         '`exp/S0-si0/exp.toml`.', '']
+    if pending:
+        L += ['**Partial: %d of %d assays not finished:** %s' % (
+            len(pending), len(pairs),
+            ', '.join('%s-%s' % (p['A'], p['B']) for p in pending)), '']
+    L += ['## M1: classifier', '',
+          '%d genotypes, %d steps with a saved parent (`m1.tsv`).' % (
+              m['M1 genotypes'], m['M1 steps']), '',
+          '| class | steps |', '|---|---:|']
+    L += ['| %s | %d |' % (c, m['M1 ' + c]) for c in CLASSES]
+    L += ['', '| behaviour | genotypes |', '|---|---:|']
+    L += ['| %s | %d |' % (b, m['M1 behaviour ' + b]) for b in BEHAVIOURS]
+    L += ['', '## M2: child against parent at 1:1, main lineages', '',
+          '%d pairs, %d pending, %d not assayable.' % (
+              m['M2 pairs'], m['M2 pending'], m['M2 not assayable']), '',
+          '| rule | family | beneficial | deleterious | no difference |',
+          '|---|---:|---:|---:|---:|']
+    for tag in ('original', 'assayable'):
+        for corr in ('raw', 'Holm'):
+            L.append('| %s, %s | %d | %d | %d | %d |' % (
+                'all pairs (original rule)' if tag == 'original'
+                else 'assayable pairs', corr, m['M2 %s family' % tag],
+                m['M2 %s beneficial %s' % (tag, corr)],
+                m['M2 %s deleterious %s' % (tag, corr)],
+                m['M2 %s no difference %s' % (tag, corr)]))
+    L += ['', '| child | parent | class | behaviour child/parent | 1:1 | 1:9 '
+          '| 9:1 | reproducing runs |', '|---|---|---|---|---|---|---|---:|']
+    for p in [p for p in pairs if p['kind'] == 'child-vs-parent']:
+        ca, cb = byname.get(p['A'], {}), byname.get(p['B'], {})
+        if not p['res']:
+            cells = ['pending'] * 3 + ['-']
+        else:
+            cells = ['%s %d:%d p %s' % (
+                p['res']['ratios'][r]['result'], p['res']['ratios'][r]['wa'],
+                p['res']['ratios'][r]['wb'], fmt_p(p['res']['ratios'][r]['p']))
+                for r in ratios]
+            cells.append(str(sum(p['res']['ratios'][r]['reproducing']
+                                 for r in ratios)) +
+                         ('' if p['res']['assayable'] else
+                          ' (not assayable)'))
+        L.append('| %s | %s | %s | %s/%s | %s |' % (
+            p['A'], p['B'], ca.get('class', '?'), ca.get('behaviour', '?'),
+            cb.get('behaviour', '?'), ' | '.join(cells)))
+    L += ['', 'Cells: result (A child gains, B parent gains, = no difference)'
+          ', wins A:B, sign-test p. Ties are left out.', '',
+          '## M3: cost per daughter along the main lineages', '',
+          'Ancestor %s: %d instructions; median over the main-lineage ends: '
+          '%s. Every saved step in `m3.tsv`, plotted in `trajectory.svg`.' % (
+              ANCESTOR, m['M3 ancestor cost'],
+              m['M3 main-lineage end cost median']), '',
+          '## M4: frequency', '',
+          '- invades when rare (child gains at 1:9): %s' % m.get(
+              'M4 invades when rare', '-'),
+          '- frequency dependent (significant in opposite directions at 1:9 '
+          'and 9:1): %s' % m.get('M4 frequency dependent', '-'), '',
+          '## M5: lineage gaps', '', '| source | parent not found | chains '
+          'with a gap | chains reaching the ancestor |', '|---|---:|---:|---:|']
+    for tag in ('genebank', 'genebank + census'):
+        L.append('| %s | %.1f %% | %.1f %% | %d |' % (
+            tag, m['M5 %s: parent not found %%' % tag],
+            m['M5 %s: chains with a gap %%' % tag],
+            m['M5 %s: chains reaching the ancestor' % tag]))
+    L += ['', '## M6: main-lineage ends against the ancestor', '',
+          '%d ends, %d pending, %d not assayable.' % (
+              m['M6 ends'], m['M6 pending'], m['M6 not assayable']), '',
+          '| end | origin | cost | behaviour | 1:1 | 1:9 | 9:1 |',
+          '|---|---:|---:|---|---|---|---|']
+    for p in [p for p in pairs if p['kind'] == 'end-vs-ancestor']:
+        c = byname.get(p['A'], {})
+        cells = (['pending'] * 3 if not p['res'] else [
+            '%s %d:%d med %.2f' % (
+                p['res']['ratios'][r]['result'], p['res']['ratios'][r]['wa'],
+                p['res']['ratios'][r]['wb'], p['res']['ratios'][r]['median'])
+            for r in ratios])
+        if p['res'] and not p['res']['assayable']:
+            cells[0] += ' (not assayable)'
+        L.append('| %s | %s | %s | %s | %s |' % (
+            p['A'], c.get('origin', '?'), c.get('cost', '?'),
+            c.get('behaviour', '?'), ' | '.join(cells)))
+    L += ['', '## Sources', ''] + ['- ' + s for s in src] + ['']
+    open(os.path.join(out, 'report.md'), 'w').write('\n'.join(L))
+    return m, pending
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 'c:o:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if not rest:
+    usage()
+cfg = tomllib.load(open(o.get('-c', os.path.join(ROOT, 'exp/S0-si0/exp.toml')),
+                        'rb'))
+results = []
+for top in rest:
+    top = os.path.realpath(top)
+    m, pending = report(top, cfg)
+    results.append((os.path.basename(top), m))
+    sys.stdout.write('%s: %s/report/report.md%s\n' % (
+        top, top, ' (partial: %d assays pending)' % len(pending)
+        if pending else ''))
+if len(results) > 1:
+    d = os.path.realpath(o.get('-o', os.path.join(
+        ROOT, 'runs', cfg['experiment']['id'], 'report')))
+    os.makedirs(d, exist_ok=True)
+    keys = list(results[0][1])
+    L = ['# S0-si0 across runs', '',
+         '| measure | ' + ' | '.join(r[0] for r in results) +
+         ' | median | range |',
+         '|---|' + '---:|' * (len(results) + 2)]
+    for k in keys:
+        vs = [r[1].get(k, float('nan')) for r in results]
+        L.append('| %s | %s | %g | %g-%g |' % (
+            k, ' | '.join('%g' % v for v in vs), statistics.median(vs),
+            min(vs), max(vs)))
+    open(os.path.join(d, 'across.md'), 'w').write('\n'.join(L) + '\n')
+    sys.stdout.write('across runs: %s/across.md\n' % d)

@@ -172,6 +172,16 @@ census, classification of every saved genotype, and the assays of the
 main lineages. Each step leaves `<step>.done`; the tool resumes after an
 interruption, the assays pair by pair.
 
+```
+tools/s0-report RUNDIR...
+```
+
+Measures M1-M6 of `exp.toml` into `RUNDIR/report/` (`report.md`, TSV
+tables, `trajectory.svg`), with the not-assayable rule and Holm; with
+several run directories also `runs/S0-si0/report/across.md` (median and
+range over the runs). It runs on a partial run too and lists the pending
+assays.
+
 ## Tool modules
 
 | Module | Role |
