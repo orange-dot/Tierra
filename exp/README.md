@@ -1,0 +1,157 @@
+# Experiments
+
+This directory holds the experiments of
+[`docs/self-improvement-sketch.md`](../docs/self-improvement-sketch.md),
+one directory per experiment ID. The tools below are milestone M0 of that
+document: the experiment layout (X1), the competition assay (X5),
+lineage reconstruction (X6) and the classifier levels L0-L2 (X7). They run
+on the unchanged simulator. The only simulator change they need is the
+paused start and the step notice of the observer (`--observe-paused`,
+`STEP_DONE`, [`docs/observer.md`](../docs/observer.md)), which gate G5
+checks.
+
+## Layout (X1)
+
+- **Tracked:** `exp/<id>/`
+  - `exp.toml`: the pre-registration, written before the runs: question,
+    configurations, seeds, budget, metric, comparison and decision rule.
+    Changing any of them after seeing results starts a new ID.
+  - the soup files and genebank inputs the experiment uses;
+  - `README.md`: the result, written after the runs. Every number in it
+    is copied from an artifact and names its run.
+- **Untracked:** `runs/<id>/...`, the artifacts. Every run directory holds
+  a `manifest`:
+  - host, commit (with `+dirty` when tracked files had changes), the
+    `tierra` and `arg` binaries and the hash of `tierra`;
+  - the base soup file and its hash, the hash of the opcode map, the hash
+    of the run's `si`;
+  - the genotypes and their genome hashes, mode, budget, census interval,
+    ratio, seed;
+  - the exact command, exit status, InstExe at the start and the end,
+    wall seconds;
+  - the hash of every output file (`si`, `run.out`, `census.tsv`,
+    `samples.tsv`).
+- **Names:** new instruction sets use genebank directories `gb-SI<n>/` and
+  soup files `si-SI<n>-<variant>`. Existing names are never reused.
+
+## Building
+
+The tools use the release build:
+
+```
+meson setup build/meson-release --buildtype=release -Doptimization=2
+ninja -C build/meson-release
+```
+
+`-Dtieaudio` must stay `false` for any run whose speed matters
+(`docs/modernization-plan.md`, Phase 3b). Python 3.11 or later, standard
+library only.
+
+## How a soup is run and counted
+
+`tools/soup.py` runs every soup of the tools the same way:
+
+- a fresh soup from a base soup file (default `tierra/si0`) with these
+  variables replaced: `GenebankPath = gb/`, `GeneBnker = 1`,
+  `TierraLog = 1`, `AliveGen = 0`, `alive` above the budget, `seed`,
+  `NumCells`, and in fixed mode every `GenPer...` operator `= 0`;
+- the cells next to each other from the middle of the soup (layout
+  `cluster`, the default), two genotypes interleaved (Bresenham steps).
+  Spaced far apart (`-l spread`), a parasite cannot reach its host's
+  templates within `SearchLimit` and dies before the host's daughters
+  come near;
+- every inoculated genotype is renamed to label `aaa` (or `aab` for a
+  second one of the same size). Tierra V6.02 keeps an injected
+  genotype's label only below index 20 and gives others, such as
+  `0029adp`, a new label in a fresh soup. The manifest records the
+  original name, the genome hash and the name in the soup;
+- the simulator is started with `--observe-paused` and stepped to every
+  multiple of the census interval, then to the budget. At every pause the
+  genotypes with a population are counted (`GENOTYPES` frame). The sample
+  points depend on the run alone, so two runs of the same setup give the
+  same files;
+- every inoculated genotype names a side. A genotype that appears later
+  belongs to the side of its parent if the parent was seen in an earlier
+  or the same census, else to `other`. A genotype born and dead between
+  two censuses is never seen, so its descendants count as `other`;
+- `census.tsv`: per census, the cells of each side's lineage, of `other`,
+  of each inoculated genotype itself, the memory of each side, all cells
+  and genotypes. `samples.tsv`: every genotype at every census, with its
+  origin, its parent and the side it was given.
+
+## Competition assay (X5): `tools/assay`
+
+```
+tools/assay [-m fixed|evolving] [-r 1:1,1:9,9:1] [-s 1001-1020]
+            [-b 50000000] [-i 1000000] [-j 2] GENEBANK-A:NAME GENEBANK-B:NAME OUTDIR
+```
+
+The defaults are the protocol of SI-Q2, decided by the user on
+2026-12-07: soup `si0` (60,000 cells), 50 million instructions, 20 seeds,
+ratios 1:1, 1:9 and 9:1, a two-sided sign test at 0.05, census from the
+observer every million instructions.
+
+- **Fixed** mode (default) turns every genetic operator off: the genotypes
+  compete. **Evolving** mode keeps the operators of the base file: the
+  lineages compete.
+- On even seeds the inoculation order is reversed, so neither side always
+  gets the first slice.
+- `run.out` holds wall-clock fields, so its hash differs between two runs
+  of the same setup; `census.tsv` and `samples.tsv` do not.
+- **Measure:** the share of A's lineage in the cells of both lineages at
+  the last census, against A's initial share `a/(a+b)`. Above is a win for
+  A, below a win for B, equal or both extinct a tie.
+- **Output:** `OUTDIR/assay.txt` (parameters), `results.tsv` (one line per
+  run), `report.txt` (per ratio: wins, ties, median and interquartile
+  range of the final share, the sign test over the runs without ties),
+  and `OUTDIR/<a>-<b>/<seed>/` per run.
+- A and B must differ in name and in genome. A genotype against itself
+  needs a renamed copy, which the tool does not make.
+
+## Lineage (X6): `tools/lineage`
+
+```
+tools/lineage [-k 10] GENEBANK-DIR OUTDIR
+```
+
+Reads every saved genotype (`*.gen` and `*.tmp`) and follows the parent
+names. A genotype whose parent was never saved starts a gap. Writes
+`genotypes.tsv` (header fields, depth, root of the known chain, gap,
+clade: saved descendants and their largest population), `lineages.tsv`
+(the chains of the K most populous genotypes) and `summary.txt`.
+
+The clade columns are a proxy of the clade-metaproductivity measure of
+the Huxley-Godel Machine (Wang et al., ICLR 2026): a genotype is credited
+with what its descendants reached, not only with its own population.
+
+## Classifier L0-L2 (X7): `tools/classify`
+
+```
+tools/classify [-k K | -n NAMES] [-b 10000000] [-s 1001] [-j 2] GENEBANK-DIR OUTDIR
+```
+
+- **L0:** edit distance to the parent's genome (substitutions,
+  insertions, deletions).
+- **L1:** one cell alone, operators off. Behaviour `self` (breeds true),
+  `self-variant` (replicates, not true) or neither.
+- **L2:** a genotype that does not replicate alone runs next to a host.
+  Tried in order until one works: the parent if it breeds true alone, the
+  three most populous classified genotypes that breed true alone and arose
+  earlier, the ancestor. Behaviour `dependent` if it then replicates
+  itself, else `none`.
+- **Class against the parent:** `degradation`, `exploitation`,
+  `innovation`, `optimization`, `neutral`, `same` (cost not recorded),
+  by the rules in the tool's header. The cost per daughter comes from the
+  genebank record (second daughter, else first), measured in the run that
+  saved the genotype.
+- L3 (canonical blocks) and L4 (proof) are not part of M0.
+
+## Tool modules
+
+| Module | Role |
+| --- | --- |
+| `tools/tobs.py` | observer client: step, `STEP_DONE`, genotypes, stats, genome, quit |
+| `tools/gbank.py` | read a genebank directory through `arg x` on copies |
+| `tools/soup.py` | build a genebank of chosen genotypes, run a soup, count it |
+| `tools/expkit.py` | soup files, hashes, manifests |
+| `tools/obs-sample` | sample any observed run; used by gate G5 |

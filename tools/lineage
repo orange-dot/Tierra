@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+# lineage: the parent tree of the genotypes in a run's genebank (X6 of
+# docs/self-improvement-sketch.md).
+#
+#   tools/lineage [-a ARG] [-k K] GENEBANK-DIR OUTDIR
+#
+# Reads every genotype of GENEBANK-DIR (its *.gen and *.tmp archives, see
+# tools/gbank.py) and follows the parent names. A genotype whose parent
+# was never saved starts a gap: its chain ends there. 0666god is the
+# parent the simulator gives the inoculated ancestors. Writes:
+#   OUTDIR/genotypes.tsv  one row per genotype, by origin: the .tie header
+#                         fields, the depth (known ancestors), the root of
+#                         the known chain, whether the parent is missing,
+#                         and the clade: saved descendants and the largest
+#                         population any of them reached (a proxy of the
+#                         clade-metaproductivity measure of the
+#                         Huxley-Godel Machine)
+#   OUTDIR/lineages.tsv   the chains of the K genotypes with the largest
+#                         population (default 10), root first
+#   OUTDIR/summary.txt    counts, the share of gaps, conflicts, the roots
+# The summary is also printed. ARG defaults to
+# build/meson-release/tierra/arg.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import collections
+import getopt
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import gbank  # noqa: E402
+
+GOD = '0666god'
+
+
+def usage():
+    for line in open(__file__).read().splitlines()[1:]:
+        if not line.startswith('#'):
+            break
+        sys.stderr.write(line[2:] + '\n')
+    sys.exit(2)
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 'a:k:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 2:
+    usage()
+gb, outdir = rest
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+k = int(o.get('-k', 10))
+os.makedirs(outdir, exist_ok=True)
+
+bank = gbank.read_bank(gb, arg)
+if not bank:
+    sys.exit('lineage: no genotypes in %s' % gb)
+
+
+def chain(name):
+    """name, its parent, ... up to the last saved ancestor."""
+    out, seen = [], set()
+    while name in bank and name not in seen:
+        out.append(name)
+        seen.add(name)
+        name = bank[name].get('parent')
+    return out
+
+
+children = collections.defaultdict(list)
+for n, r in bank.items():
+    children[r.get('parent')].append(n)
+
+
+def clade(name):
+    """Saved descendants of NAME and the largest population among them."""
+    count, best, todo, seen = 0, 0, list(children.get(name, [])), {name}
+    while todo:
+        c = todo.pop()
+        if c in seen:
+            continue
+        seen.add(c)
+        count += 1
+        best = max(best, bank[c].get('maxpop', 0))
+        todo.extend(children.get(c, []))
+    return count, best
+
+
+cols = ['name', 'size', 'parent', 'origin', 'maxpop', 'maxproppop',
+        'inst1', 'inst2', 'true1', 'true2', 'flags1', 'flags2',
+        'depth', 'root', 'gap', 'clade', 'clade_maxpop', 'hash', 'source']
+rows = []
+for n, r in bank.items():
+    ch = chain(n)
+    root = ch[-1]
+    parent = r.get('parent', '?')
+    gap = int(parent != GOD and parent not in bank)
+    cl, cb = clade(n)
+    rows.append([n, r['size'], parent, r.get('origin', -1),
+                 r.get('maxpop', 0), r.get('maxproppop', 0.0),
+                 r.get('1st_inst', -1), r.get('2nd_inst', -1),
+                 r.get('1st_true', -1), r.get('2nd_true', -1),
+                 r.get('1st_flags', -1), r.get('2nd_flags', -1),
+                 len(ch) - 1, root, gap, cl, cb, r['hash'],
+                 r['source'] + ('!' + r['conflict'] if 'conflict' in r
+                                else '')])
+rows.sort(key=lambda x: (x[3], x[0]))
+with open(os.path.join(outdir, 'genotypes.tsv'), 'w') as f:
+    f.write('\t'.join(cols) + '\n')
+    for x in rows:
+        f.write('\t'.join(str(v) for v in x) + '\n')
+
+top = sorted(bank, key=lambda n: (-bank[n].get('maxpop', 0), n))[:k]
+with open(os.path.join(outdir, 'lineages.tsv'), 'w') as f:
+    f.write('rank\ttarget\tstep\tname\tsize\torigin\tmaxpop\tinst1\tinst2'
+            '\ttrue1\ttrue2\n')
+    for i, t in enumerate(top, 1):
+        for j, n in enumerate(reversed(chain(t))):
+            r = bank[n]
+            f.write('%d\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n' % (
+                i, t, j, n, r['size'], r.get('origin', -1),
+                r.get('maxpop', 0), r.get('1st_inst', -1),
+                r.get('2nd_inst', -1), r.get('1st_true', -1),
+                r.get('2nd_true', -1)))
+
+gaps = sum(x[14] for x in rows)
+roots = collections.Counter(x[13] for x in rows)
+lines = [
+    'genebank: %s' % os.path.abspath(gb),
+    'genotypes: %d (%d from .tmp archives only)' % (
+        len(rows), sum(1 for x in rows if x[18].split('!')[0].endswith(
+            '.tmp'))),
+    'parent missing (gaps): %d, %.1f %%' % (gaps, 100.0 * gaps / len(rows)),
+    'name in .gen and .tmp with different content: %d %s' % (
+        sum(1 for x in rows if '!' in x[18]),
+        ' '.join(x[0] for x in rows if '!' in x[18])),
+    'roots of known chains: %d; largest: %s' % (
+        len(roots), ', '.join('%s (%d)' % rc for rc in roots.most_common(5))),
+    'reaching the inoculum without a gap: %d' % sum(
+        1 for x in rows if bank[x[13]].get('parent') == GOD),
+    'top %d by largest population (lineages.tsv):' % len(top),
+]
+for i, t in enumerate(top, 1):
+    ch = list(reversed(chain(t)))
+    r = bank[t]
+    lines.append('  %2d %s  maxpop %d  depth %d  root %s  inst1 %s -> %s' % (
+        i, t, r.get('maxpop', 0), len(ch) - 1, ch[0],
+        bank[ch[0]].get('1st_inst', '?'), r.get('1st_inst', '?')))
+text = '\n'.join(lines) + '\n'
+open(os.path.join(outdir, 'summary.txt'), 'w').write(text)
+sys.stdout.write(text)

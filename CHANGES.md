@@ -1901,6 +1901,37 @@ For the experiment tools, which sample a run at fixed instruction counts
   stepped). No warnings with GCC and Clang, debug and release, also with
   `-Dwerror=true`.
 
+## Experiment tools (self-improvement sketch, M0)
+
+Milestone M0 of `docs/self-improvement-sketch.md`, described in
+`exp/README.md`. The tools are new programs; the simulator is unchanged
+apart from the observer above.
+
+- `tools/assay`: competition assay of two genotypes (X5), with the
+  protocol the user decided for SI-Q2 as its defaults: soup `si0`,
+  50 million instructions, 20 seeds, ratios 1:1, 1:9 and 9:1, a census
+  from the observer every million instructions, a two-sided sign test at
+  0.05.
+- `tools/lineage`: the parent tree of a genebank, with gaps, roots, the
+  chains of the most populous genotypes and a clade measure (X6).
+- `tools/classify`: classifier levels L0-L2 (X7): edit distance to the
+  parent, behaviour alone, dependence on a host, and the class against
+  the parent.
+- `tools/tobs.py`, `tools/gbank.py`, `tools/soup.py`, `tools/expkit.py`:
+  the observer client, the genebank reader, the soup runner with its
+  census, manifests.
+- **Found while building them**, both in V6.02 and kept:
+  - a genotype injected into a fresh soup keeps its label only when the
+    label's index is below 20 (`a_num` starts at 20, `rambank.c`); others,
+    such as `0029adp`, get a new label. The tools therefore rename every
+    genotype they inoculate to `aaa` or `aab` and record the original name
+    and genome hash in the manifest;
+  - cells spaced far apart cannot interact: a parasite 30,000 cells from
+    its host does not reach the host's templates within `SearchLimit` and
+    dies. The tools place inoculated cells next to each other by default.
+- **Checks:** two runs of the same assay and of the same classification
+  give identical census, sample and class files.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's
@@ -1921,3 +1952,4 @@ For the experiment tools, which sample a run at fixed instruction counts
 - `README.md`: a section on building with Fedora 44.
 - `docs/modernization-plan.md`: the plan for a C23 core, a new GUI and the
   later extensions, with the Phase 0 reference results.
+- `exp/README.md`: the experiment layout and the M0 tools.

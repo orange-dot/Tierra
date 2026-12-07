@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+# classify: levels L0-L2 of the semantic classifier (X7 of
+# docs/self-improvement-sketch.md) for the genotypes of a run's genebank.
+#
+#   tools/classify [options] GENEBANK-DIR OUTDIR
+#
+#   -n NAMES     classify these genotypes (comma-separated); default: all
+#   -k K         only the K genotypes with the largest population, and
+#                their parents
+#   -b BUDGET    instructions per run (default 10000000)
+#   -i INTERVAL  instructions between two censuses (default 1000000)
+#   -s SEED      seed of every run (default 1001)
+#   -S SOUPFILE  base soup file (default tierra/si0)
+#   -j JOBS      runs at the same time (default 2)
+#   -H HOST      host name for the manifests (default H1)
+#   -t TIERRA, -a ARG  binaries (default build/meson-release/tierra/...)
+#
+# L0, syntax: the edit distance to the parent's genome (substitutions,
+#     insertions, deletions), when the parent was saved.
+# L1, alone: one cell in a fresh soup, every genetic operator off, for
+#     BUDGET instructions or until the simulator stops (DropDead). It
+#     replicates when its lineage reaches 2 cells at a census, and breeds
+#     true when the genotype itself does.
+# L2, dependence: a genotype that does not replicate alone runs again,
+#     one cell next to one cell of a host (adjacent, from the middle of
+#     the soup, so that templates are within reach). Hosts are tried in
+#     this order until one works: the parent, if it breeds true alone;
+#     the three classified genotypes with the largest population that
+#     breed true alone and arose before it; the inoculated ancestor
+#     (parent 0666god). It depends on a host when it then reaches 2 cells
+#     itself. Column l2_host names the host that worked, or every host
+#     tried, joined by +.
+# Behaviour: self (breeds true alone), self-variant (replicates alone but
+# not true), dependent, none. Cost per daughter: instructions for the
+# second daughter from the genebank record, or the first when the second
+# is not recorded.
+# Class against the parent, when both were classified:
+#   degradation   the child does not replicate; or breeds true no longer
+#   exploitation  the child depends on a host and the parent did not
+#   innovation    any other change of behaviour
+#   optimization, neutral, degradation
+#                 the same behaviour at lower, equal, higher cost
+#   same          the same behaviour, the cost of one is not recorded
+# Writes OUTDIR/classes.tsv, OUTDIR/summary.txt (also printed), and the
+# runs in OUTDIR/runs/<name>/{l1,l2-<host>}/ (tools/soup.py: census.tsv,
+# samples.tsv, manifest).
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import collections
+import concurrent.futures
+import getopt
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import gbank  # noqa: E402
+import soup  # noqa: E402
+
+GOD = '0666god'
+
+
+def usage():
+    for line in open(__file__).read().splitlines()[1:]:
+        if not line.startswith('#'):
+            break
+        sys.stderr.write(line[2:] + '\n')
+    sys.exit(2)
+
+
+def edits(a, b):
+    """(substitutions, insertions, deletions) of a shortest edit script
+    from genome A to genome B."""
+    n, m = len(a), len(b)
+    d = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        d[i][0] = i
+    for j in range(m + 1):
+        d[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1,
+                          d[i - 1][j - 1] + (a[i - 1] != b[j - 1]))
+    sub = ins = dele = 0
+    i, j = n, m
+    while i or j:
+        if i and j and d[i][j] == d[i - 1][j - 1] + (a[i - 1] != b[j - 1]):
+            sub += a[i - 1] != b[j - 1]
+            i, j = i - 1, j - 1
+        elif j and d[i][j] == d[i][j - 1] + 1:
+            ins += 1
+            j -= 1
+        else:
+            dele += 1
+            i -= 1
+    return sub, ins, dele
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 'n:k:b:i:s:S:j:H:t:a:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 2:
+    usage()
+gb = os.path.realpath(rest[0])
+outdir = os.path.realpath(rest[1])
+budget = int(o.get('-b', 10000000))
+interval = int(o.get('-i', 1000000))
+seed = int(o.get('-s', 1001))
+base = os.path.realpath(o.get('-S', os.path.join(expkit.ROOT, 'tierra/si0')))
+jobs = int(o.get('-j', 2))
+host = o.get('-H', 'H1')
+tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+if seed <= 0:
+    sys.exit('classify: the seed must be positive (0 takes the time)')
+if os.path.exists(outdir):
+    sys.exit('classify: %s exists' % outdir)
+
+bank = gbank.read_bank(gb, arg)
+if '-n' in o:
+    names = o['-n'].split(',')
+    for n in names:
+        if n not in bank:
+            sys.exit('classify: %s not in %s' % (n, gb))
+elif '-k' in o:
+    top = sorted(bank, key=lambda n: (-bank[n].get('maxpop', 0), n))
+    top = top[:int(o['-k'])]
+    names = sorted(set(top) | {bank[n]['parent'] for n in top
+                               if bank[n].get('parent') in bank})
+else:
+    names = sorted(bank)
+ancestors = sorted(n for n, r in bank.items() if r.get('parent') == GOD)
+
+settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 1,
+            'AliveGen': 0, 'alive': budget // 1000000 + 2, 'seed': seed}
+for k in expkit.OPERATORS:
+    settings[k] = 0
+soupsize = soup.soupsize_of(base)
+common = [('host', host), ('commit', expkit.commit()),
+          ('tierra', tierra), ('tierra sha256', expkit.sha256(tierra)),
+          ('arg', arg), ('base soup file', base),
+          ('base soup file sha256', expkit.sha256(base)),
+          ('genebank', gb), ('budget', budget), ('interval', interval),
+          ('seed', seed), ('mode', 'fixed')]
+os.makedirs(os.path.join(outdir, 'runs'))
+with open(os.path.join(outdir, 'classify.txt'), 'w') as f:
+    f.write('command: %s\n' % ' '.join(sys.argv))
+    for k, v in common:
+        f.write('%s: %s\n' % (k, v))
+    f.write('genotypes: %d\n' % len(names))
+
+
+def solo(name):
+    d = os.path.join(outdir, 'runs', name)
+    try:
+        _, sn = soup.build_template(os.path.join(d, 'inputs-l1'),
+                                    [(gb, name)], arg)
+    except (ValueError, OSError) as e:
+        sys.stderr.write('classify: %s: %s\n' % (name, e))
+        return name, -1, None, []
+    rc, last, allc = soup.run(
+        os.path.join(d, 'l1'), os.path.join(d, 'inputs-l1'), base, settings,
+        soup.inoculum(soupsize, [(sn[name], 1)]), {sn[name]: 'X'}, budget,
+        interval, tierra, common + [('level', 'L1'), ('genotype', name)])
+    return name, rc, last, allc
+
+
+def paired(name, hostname):
+    d = os.path.join(outdir, 'runs', name)
+    try:
+        _, sn = soup.build_template(os.path.join(d, 'inputs-l2-' + hostname),
+                                    [(gb, name), (gb, hostname)], arg)
+    except (ValueError, OSError) as e:
+        sys.stderr.write('classify: %s with %s: %s\n' % (name, hostname, e))
+        return name, -1, None, []
+    rc, last, allc = soup.run(
+        os.path.join(d, 'l2-' + hostname), os.path.join(d, 'inputs-l2-' +
+                                                         hostname),
+        base, settings,
+        soup.inoculum(soupsize, [(sn[name], 1), (sn[hostname], 1)]),
+        {sn[name]: 'X', sn[hostname]: 'H'}, budget, interval, tierra,
+        common + [('level', 'L2'), ('genotype', name), ('host', hostname)])
+    return name, rc, last, allc
+
+
+def peak(allc, col):
+    return max((c[col] for c in allc), default=0)
+
+
+l1 = {}
+with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+    for f in concurrent.futures.as_completed(
+            [ex.submit(solo, n) for n in names]):
+        name, rc, last, allc = f.result()
+        l1[name] = dict(rc=rc, end=last['instexe'] if last else 0,
+                        lin=peak(allc, 'lin_X'), exact=peak(allc, 'exact_X'),
+                        final=last['exact_X'] if last else 0)
+
+
+def hosts_for(name):
+    r = bank[name]
+    out = []
+    p = r.get('parent')
+    if p in l1 and l1[p]['exact'] >= 2:
+        out.append(p)
+    selfs = sorted((n for n in l1 if n != name and l1[n]['exact'] >= 2 and
+                    bank[n].get('origin', 0) <= r.get('origin', 0)),
+                   key=lambda n: (-bank[n].get('maxpop', 0), n))
+    out += [n for n in selfs if n not in out][:3]
+    out += [a for a in ancestors if a != name and a not in out]
+    return out
+
+
+def dependence(name):
+    """(host that worked or the last tried, peak cells of NAME, rc)"""
+    res, tried = (None, 0, 0), []
+    for h in hosts_for(name):
+        _, rc, last, allc = paired(name, h)
+        tried.append(h)
+        res = (h, peak(allc, 'exact_X'), rc)
+        if rc == -1 or res[1] >= 2:
+            break
+    if res[0] and res[1] < 2:
+        res = ('+'.join(tried), res[1], res[2])
+    return name, res
+
+
+l2 = {}
+need = [n for n in names if l1[n]['lin'] < 2 and l1[n]['rc'] != -1]
+with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+    for f in concurrent.futures.as_completed(
+            [ex.submit(dependence, n) for n in need]):
+        name, (h, ex_peak, rc) = f.result()
+        if h:
+            l2[name] = dict(rc=rc, exact=ex_peak, host=h)
+
+
+def behaviour(n):
+    if n not in l1:
+        return None
+    if l1[n]['rc'] == -1 or (n in l2 and l2[n]['rc'] == -1):
+        return 'error'
+    if l1[n]['exact'] >= 2:
+        return 'self'
+    if l1[n]['lin'] >= 2:
+        return 'self-variant'
+    if n in l2 and l2[n]['exact'] >= 2:
+        return 'dependent'
+    return 'none'
+
+
+def cost(n):
+    r = bank[n]
+    c = r.get('2nd_inst', 0) or r.get('1st_inst', 0)
+    return c or None
+
+
+def klass(n):
+    p = bank[n].get('parent')
+    if p not in l1:
+        return '-'
+    bc, bp = behaviour(n), behaviour(p)
+    if 'error' in (bc, bp):
+        return '-'
+    if bc == 'none' and bp != 'none':
+        return 'degradation'
+    if bc == 'dependent' and bp in ('self', 'self-variant'):
+        return 'exploitation'
+    if bc == 'self-variant' and bp == 'self':
+        return 'degradation'
+    if bc != bp:
+        return 'innovation'
+    cc, cp = cost(n), cost(p)
+    if cc is None or cp is None:
+        return 'same'
+    return ('optimization' if cc < cp else 'degradation' if cc > cp
+            else 'neutral')
+
+
+cols = ['name', 'size', 'parent', 'origin', 'maxpop', 'sub', 'ins', 'del',
+        'l1_rc', 'l1_end', 'l1_peak_lineage', 'l1_peak_exact',
+        'l2_host', 'l2_peak_exact', 'behaviour', 'cost', 'parent_cost',
+        'flags1', 'flags2', 'class']
+counts = collections.Counter()
+beh = collections.Counter()
+with open(os.path.join(outdir, 'classes.tsv'), 'w') as f:
+    f.write('\t'.join(cols) + '\n')
+    for n in sorted(names, key=lambda n: (bank[n].get('origin', 0), n)):
+        r = bank[n]
+        p = r.get('parent')
+        e = edits(bank[p]['ops'], r['ops']) if p in bank else ('-',) * 3
+        k = klass(n)
+        counts[k] += 1
+        beh[behaviour(n)] += 1
+        row = [n, r['size'], p, r.get('origin', -1), r.get('maxpop', 0),
+               *e, l1[n]['rc'], l1[n]['end'], l1[n]['lin'], l1[n]['exact'],
+               l2[n]['host'] if n in l2 else '-',
+               l2[n]['exact'] if n in l2 else '-', behaviour(n),
+               cost(n) or '-', (cost(p) or '-') if p in bank else '-',
+               r.get('1st_flags', '-'), r.get('2nd_flags', '-'), k]
+        f.write('\t'.join(str(x) for x in row) + '\n')
+
+lines = ['genebank: %s' % gb,
+         'genotypes classified: %d (L2 runs: %d)' % (len(names), len(l2)),
+         'behaviour: ' + ', '.join('%s %d' % kv for kv in sorted(
+             beh.items(), key=lambda kv: str(kv[0]))),
+         'class against the parent: ' + ', '.join(
+             '%s %d' % kv for kv in sorted(counts.items()))]
+text = '\n'.join(lines) + '\n'
+open(os.path.join(outdir, 'summary.txt'), 'w').write(text)
+sys.stdout.write(text)

@@ -192,9 +192,10 @@ a new opcode and store it. Other sets in this repository can: `gb1`,
 register); `gb1` also has `get` and `puticc` for communication between
 cells; `gb8` is a 64-instruction set that fills its slots partly with
 duplicates such as a second `not0` and `ifz`. The full network set in
-`tierra/opcode.map` (64 instructions) contains `ttime`, which reads the
-wall clock (`tierra/instruct.c:950`) and is not deterministic. No
-experiment here may use it.
+`tierra/opcode.map` (64 instructions) contains `ttime`. In V6.02 it read
+the wall clock; since D15 of the modernization plan (2026-12-01) it
+returns `InstExe.m`, so it is deterministic (`docs/semantics.md`,
+section 4).
 
 ### 3.4 Allocation, division, protection
 
@@ -346,11 +347,15 @@ relative to the current ecology.
 
 ## 4. This fork: state, build, gates
 
-### 4.1 State (2026-11-29)
+### 4.1 State (updated 2026-12-07)
 
 - Public fork `orange-dot/Tierra`, branch `fedora-build`.
-- **Phase 0 is complete**: references, determinism, semantics of undefined
-  behaviour, and gates. Phase 1 (the scope cut) has started locally.
+- **Phases 0-8 of the modernization plan are done** (Phase 7 with models
+  7a and 7b), and the first release is tagged locally (`c23-r1`), not yet
+  published. The C23 core, the observer (Phase 4), the GTK GUI and
+  multi-soup runs exist. Phase 9 (diploid) has not started.
+- **M0 of this document is done** (2026-12-07): `exp/README.md` describes
+  the tools.
 - The modernization plan is in `docs/modernization-plan.md`. It is a
   separate track with its own rules, and its goal is bit-identical
   evolution in C23. This document is **outside** that plan. The plan
@@ -362,9 +367,10 @@ relative to the current ecology.
 
 ### 4.2 Build and reference
 
-- Reference build: `./build-fedora.sh` (gnu89, `-DSHADOW`, `-g`, no
-  optimization, GCC 16, libtirpc, the `compat/termio.h` shim). `SHADOW` is
-  the only reference configuration.
+- Builds are Meson (`README.md`): `build/meson-debug` for the gates,
+  `build/meson-release` (`-O2`, `-Dtieaudio=false`) for experiments. Both
+  give the G1 reference results. The gnu89 build and `build-fedora.sh` no
+  longer exist. `SHADOW` stays the only reference configuration.
 - Phase 0 tools:
 
   | Tool | Role |
@@ -677,11 +683,13 @@ are fixed and documented. Sham instructions make the same draws.
   median and interquartile range of the final share, and a two-sided sign
   test across seeds. A difference counts only if the pre-registered
   decision rule says so.
-- **Census source.** A periodic count of cells by genotype. Until the
-  Phase 4 observer exists, it comes from the birth and death log
-  (`TierraLog = 1`) or from `soup_out` at save points. The tool records
-  which one it used. Whether the log carries enough to attribute
-  descendants is an implementation check (SI-Q2).
+- **Census source.** A periodic count of cells by genotype, from the
+  observer: the run starts paused (`--observe-paused`) and is stepped to
+  every million instructions, so the sample points depend on the run
+  alone (decided 2026-12-07). `tierra.log` does not record single births,
+  only genotypes saved and lost, so it cannot be the source. Descendants
+  are attributed through the parent of each genotype; one born and dead
+  between two censuses is not seen (`exp/README.md`).
 - **Tool:** `tools/assay`, which writes into `runs/<id>/assay/`.
 
 ### X6. Lineage reconstruction and event logs
@@ -1320,7 +1328,7 @@ Each question has a proposed default. The user decides.
 | ID | Question | Proposed default |
 | --- | --- | --- |
 | SI-Q1 | How strong the S1 operator may be | S1-A (`movix`, `rndD`); S1-B only after S1-A |
-| SI-Q2 | Assay protocol: soup size, budget, seeds, ratios, census source, decision threshold | 60,000 cells, 50 M work units, 20 seeds, ratios 1:1/1:9/9:1, sign test at 0.05 pre-registered per experiment, census from the birth and death log until the observer exists |
+| SI-Q2 | Assay protocol: soup size, budget, seeds, ratios, census source, decision threshold | 60,000 cells, 50 M work units, 20 seeds, ratios 1:1/1:9/9:1, sign test at 0.05 pre-registered per experiment, census from the birth and death log until the observer exists. **Decided 2026-12-07:** this default, with the census from the observer every 1 M instructions |
 | SI-Q3 | Layout of the 64-entry map: which slots hold new instructions, and what fills the rest | 00-1f set 0; new instructions from 20 upward; the remaining slots filled with a fixed, documented set of set 0 duplicates in the style of `gb8` |
 | SI-Q4 | What the S1b learning signal may read | only the S1c internal senses |
 | SI-Q5 | Which internal senses exist, and what each costs | readings 0-5 of section 11.1, at cost 1 each |

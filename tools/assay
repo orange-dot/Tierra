@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+# assay: competition assay of two genotypes in fresh soups (X5 of
+# docs/self-improvement-sketch.md), the operational definition of
+# improvement.
+#
+#   tools/assay [options] GENEBANK-A:NAME-A GENEBANK-B:NAME-B OUTDIR
+#
+#   -m fixed|evolving  fixed (default): every genetic operator off, so the
+#                      genotypes themselves compete; evolving: operators as
+#                      in the base soup file, so lineages compete
+#   -r RATIOS          initial cell ratios A:B (default 1:1,1:9,9:1)
+#   -s SEEDS           seeds, a list (1,2,5) or a range (1001-1020);
+#                      default 1001-1020 (20 seeds)
+#   -b BUDGET          instructions per run (default 50000000)
+#   -i INTERVAL        instructions between two censuses (default 1000000)
+#   -S SOUPFILE        base soup file (default tierra/si0)
+#   -l LAYOUT          cluster (default): the cells next to each other
+#                      from the middle of the soup; spread: evenly spaced
+#   -p ALPHA           level of the two-sided sign test (default 0.05)
+#   -j JOBS            runs at the same time (default 2)
+#   -H HOST            host name for the manifests (default H1)
+#   -t TIERRA, -a ARG  binaries (default build/meson-release/tierra/...)
+#
+# Every run is a fresh soup of the base file, with seed, the genebank
+# (GeneBnker = 1) and alive set, inoculated with a cells of A and b cells
+# of B, A and B interleaved; on even seeds the order is reversed, so
+# neither side always gets the first slice. The cells sit next to each
+# other by default: a parasite spaced far from its host cannot reach the
+# host's templates and dies before the host's daughters come near. The
+# simulator starts paused (--observe-paused) and is stepped INTERVAL
+# instructions at a time; at every pause the genotypes with a population
+# are counted (tools/tobs.py). A genotype is attributed to the side of its
+# parent, when its parent was seen before; otherwise it is "other". The
+# run ends at BUDGET, or earlier when the simulator stops (DropDead,
+# extinction).
+#
+# Per run, OUTDIR/<a>-<b>/<seed>/ holds si, gb/, run.out, census.tsv,
+# samples.tsv and manifest. OUTDIR holds assay.txt (the parameters),
+# results.tsv (one line per run) and report.txt. The measure is the share
+# of A's lineage in the cells of both lineages at the last census, against
+# its initial share a/(a+b): above is a win for A, below a win for B, equal
+# (or both extinct) a tie. Per ratio the report gives the wins, the median
+# and interquartile range of the final share, and a two-sided sign test
+# over the seeds without ties.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import concurrent.futures
+import getopt
+import math
+import os
+import statistics
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import gbank  # noqa: E402
+import soup  # noqa: E402
+
+
+def usage():
+    for line in open(__file__).read().splitlines()[1:]:
+        if not line.startswith('#'):
+            break
+        sys.stderr.write(line[2:] + '\n')
+    sys.exit(2)
+
+
+def seeds_of(s):
+    out = []
+    for part in s.split(','):
+        if '-' in part:
+            lo, hi = part.split('-')
+            out += range(int(lo), int(hi) + 1)
+        else:
+            out.append(int(part))
+    if any(x <= 0 for x in out):
+        sys.exit('assay: seeds must be positive (0 takes the time)')
+    return out
+
+
+def sign_test(wins, losses):
+    """Two-sided exact sign test; 1.0 without decisive runs."""
+    n = wins + losses
+    if n == 0:
+        return 1.0
+    k = min(wins, losses)
+    p = sum(math.comb(n, i) for i in range(k + 1)) / 2.0 ** n
+    return min(1.0, 2 * p)
+
+
+def quartiles(xs):
+    if len(xs) < 2:
+        return (xs[0], xs[0]) if xs else (float('nan'), float('nan'))
+    q = statistics.quantiles(xs, n=4, method='inclusive')
+    return q[0], q[2]
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 'm:r:s:b:i:S:l:p:j:H:t:a:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 3:
+    usage()
+mode = o.get('-m', 'fixed')
+if mode not in ('fixed', 'evolving'):
+    usage()
+ratios = []
+for r in o.get('-r', '1:1,1:9,9:1').split(','):
+    a, b = r.split(':')
+    ratios.append((int(a), int(b)))
+seeds = seeds_of(o.get('-s', '1001-1020'))
+budget = int(o.get('-b', 50000000))
+interval = int(o.get('-i', 1000000))
+base = os.path.realpath(o.get('-S', os.path.join(expkit.ROOT, 'tierra/si0')))
+layout = o.get('-l', 'cluster')
+if layout not in ('cluster', 'spread'):
+    usage()
+alpha = float(o.get('-p', 0.05))
+jobs = int(o.get('-j', 2))
+host = o.get('-H', 'H1')
+tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+outdir = os.path.realpath(rest[2])
+sides = []
+for spec in rest[:2]:
+    gb, _, name = spec.rpartition(':')
+    if not gb or not gbank.NAME.fullmatch(name):
+        usage()
+    sides.append((os.path.realpath(gb), name))
+(gba, na), (gbb, nb) = sides
+if na == nb:
+    sys.exit('assay: A and B have the same name %s' % na)
+if os.path.exists(outdir):
+    sys.exit('assay: %s exists' % outdir)
+
+os.makedirs(outdir)
+template = os.path.join(outdir, 'inputs')
+try:
+    hashes, soupname = soup.build_template(template, sides, arg)
+except ValueError as e:
+    sys.exit('assay: %s' % e)
+soupsize = soup.soupsize_of(base)
+settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 1,
+            'AliveGen': 0, 'alive': budget // 1000000 + 2}
+if mode == 'fixed':
+    for k in expkit.OPERATORS:
+        settings[k] = 0
+common = [('host', host), ('commit', expkit.commit()),
+          ('tierra', tierra), ('tierra sha256', expkit.sha256(tierra)),
+          ('arg', arg), ('base soup file', base),
+          ('base soup file sha256', expkit.sha256(base)),
+          ('opcode.map sha256',
+           expkit.sha256(os.path.join(template, 'opcode.map'))),
+          ('A', '%s %s %s, in the soup %s' % (na, hashes[na], gba,
+                                              soupname[na])),
+          ('B', '%s %s %s, in the soup %s' % (nb, hashes[nb], gbb,
+                                              soupname[nb])),
+          ('mode', mode), ('layout', layout), ('budget', budget),
+          ('interval', interval)]
+with open(os.path.join(outdir, 'assay.txt'), 'w') as f:
+    f.write('command: %s\n' % ' '.join(sys.argv))
+    for k, v in common:
+        f.write('%s: %s\n' % (k, v))
+    f.write('ratios: %s\nseeds: %s\nalpha: %s\njobs: %d\n' % (
+        ','.join('%d:%d' % r for r in ratios),
+        ','.join(map(str, seeds)), alpha, jobs))
+
+
+def run(a, b, seed):
+    d = os.path.join(outdir, '%d-%d' % (a, b), str(seed))
+    sa, sb = soupname[na], soupname[nb]
+    inoc = soup.inoculum(soupsize, [(sa, a), (sb, b)],
+                         reverse=seed % 2 == 0, layout=layout)
+    rc, last, _ = soup.run(d, template, base, dict(settings, seed=seed),
+                           inoc, {sa: 'A', sb: 'B'}, budget, interval,
+                           tierra, common + [('ratio', '%d:%d' % (a, b)),
+                                             ('seed', seed)])
+    return a, b, seed, rc, last
+
+
+results = []
+with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+    futs = [ex.submit(run, a, b, s) for (a, b) in ratios for s in seeds]
+    for f in concurrent.futures.as_completed(futs):
+        a, b, seed, rc, last = f.result()
+        results.append((a, b, seed, rc, last))
+        sys.stderr.write('assay: %d:%d seed %d done, rc %d, end %s\n' % (
+            a, b, seed, rc, last['instexe'] if last else '-'))
+results.sort()
+
+rows = []
+with open(os.path.join(outdir, 'results.tsv'), 'w') as f:
+    f.write('ratio\tseed\trc\tend\tinitial\tfinal\tlinA\tlinB\tother'
+            '\texactA\texactB\toutcome\n')
+    for a, b, seed, rc, last in results:
+        init = a / (a + b)
+        la = last['lin_A'] if last else 0
+        lb = last['lin_B'] if last else 0
+        if la + lb > 0:
+            share = la / (la + lb)
+            out = 'A' if share > init else 'B' if share < init else 'tie'
+        else:
+            share = float('nan')
+            out = 'tie'
+        rows.append((a, b, seed, share, out))
+        f.write('%d:%d\t%d\t%d\t%d\t%.4f\t%.4f\t%d\t%d\t%d\t%d\t%d\t%s\n' % (
+            a, b, seed, rc, last['instexe'] if last else 0, init, share,
+            la, lb, last['other'] if last else 0,
+            last['exact_A'] if last else 0, last['exact_B'] if last else 0,
+            out))
+
+lines = ['A: %s (%s)' % (na, gba), 'B: %s (%s)' % (nb, gbb),
+         'mode %s, layout %s, budget %d, census every %d, %d seeds, '
+         'alpha %s' % (mode, layout, budget, interval, len(seeds), alpha),
+         '',
+         'ratio  wins A  wins B  ties  median  IQR            p        result']
+for a, b in ratios:
+    rs = [r for r in rows if r[0] == a and r[1] == b]
+    wa = sum(1 for r in rs if r[4] == 'A')
+    wb = sum(1 for r in rs if r[4] == 'B')
+    ties = len(rs) - wa - wb
+    shares = [r[3] for r in rs if not math.isnan(r[3])]
+    med = statistics.median(shares) if shares else float('nan')
+    q1, q3 = quartiles(shares)
+    p = sign_test(wa, wb)
+    res = ('A gains' if wa > wb else 'B gains') if p < alpha else 'no difference'
+    lines.append('%-5s  %6d  %6d  %4d  %.4f  %.4f-%.4f  %-7.2g  %s' % (
+        '%d:%d' % (a, b), wa, wb, ties, med, q1, q3, p, res))
+text = '\n'.join(lines) + '\n'
+open(os.path.join(outdir, 'report.txt'), 'w').write(text)
+sys.stdout.write(text)
