@@ -632,7 +632,7 @@ prototype stands.
 | step | state | date | commit | note |
 | --- | --- | --- | --- | --- |
 | plan | written | 2026-12-08 | | this file; ED1-ED12 decided by the user |
-| E0 | sketch written, awaiting approval | 2026-12-08 | | `docs/ecology-sketch.md`; Q1-Q8 answered (ED20-ED27) |
+| E0 | done | 2026-12-08 | 0669f94 | `docs/ecology-sketch.md` approved by the user; Q1-Q8 answered (ED20-ED27) |
 | E1 | not started | | | |
 | E2 | not started | | | |
 | E3 | not started | | | |
