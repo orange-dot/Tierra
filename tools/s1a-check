@@ -4,7 +4,8 @@
 #
 # usage: s1a-check [-t TIERRA] [-a ARG] [-s SEED] [-b BUDGET] OUTDIR
 #
-# Three variants of the ancestor 0080aaa (tools/s1a.py), each run alone in a fresh soup with
+# Three variants of the ancestor 0080aaa (tools/s1a.py) and the S1
+# ancestor, each run alone in a fresh soup with
 # every genetic operator off, in the sham-64 and the treat-64 map
 # (tierra/gb-SI1-sham64, tierra/gb-SI1-treat64):
 #
@@ -17,6 +18,8 @@
 #           experiment.c); in sham-64 rndD makes dx 0
 #   rndD0   0081aaa: rndD, then dx = 0 before the copy loop, so movix
 #           copies faithfully in both maps
+#   S1      0080aab, the S1 ancestor of tierra/gb-SI1-*: it must breed
+#           true in both maps (check L1)
 #
 # After BUDGET instructions (default 2 M) the soup is read from core_out.
 # A configuration passes when the copies of every genome of interest are
@@ -27,7 +30,7 @@
 #   treat-64  movix, rndD: at least 1 copy of genome XOR m for the
 #             expected m (4, or the predicted mask), and no daughter that
 #             is an exact copy (exactly 1 exact copy, the mother);
-#             rndD0 breeds true, as in sham-64
+#             rndD0 and S1 breed true, as in sham-64
 #
 # Exit status 0 when every check passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
@@ -73,7 +76,9 @@ vt = s1a.variants()
 mask = (s1a.stream_first(seed) >> 32) & 63
 # variant: (genotype, .tie text, expected treat-64 mask; 0 = breeds true)
 variants = {'movix': vt['movix'] + (4,), 'rndD': vt['rndD'] + (mask,),
-            'rndD0': vt['rndD0'] + (0,)}
+            'rndD0': vt['rndD0'] + (0,),
+            'S1': ('0080aab', open(os.path.join(
+                expkit.ROOT, 'tierra/gb-SI1-treat64/0080aab.tie')).read(), 0)}
 
 os.makedirs(outdir)
 report = []
