@@ -149,6 +149,8 @@ void TimeSlice(int32_t size_slice)
     int8_t a = 0, b = 0;
          END FOR DEBUGGING PURPOSES */
 
+    if (WorldOn)    /* world.c: the merit of the cell (world W) */
+        size_slice = WorldSlice(size_slice);
     ce->c.ib += (int32_t)size_slice;
     for (is.ts = ce->c.ib; is.ts > 0;)  /* do each inst of the slice */
     {   CellHalt=0;

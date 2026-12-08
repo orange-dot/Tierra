@@ -203,12 +203,15 @@ class Client:
 
     def exp(self):
         """(InstExe, dict) of the experiment state (REQ_EXP): active,
-        work units and the use counters movix, movixnz, rndd."""
+        work units and the use counters movix, movixnz, rndd, and those
+        of world W (inp, out, the first credits of each task)."""
         rid = self._send(REQ_EXP)
         kind, ie, d = self._wait(rid, 'frame')
         active, n = struct.unpack_from('<II', d)
         v = struct.unpack_from('<%dQ' % n, d, 8)
-        names = ('work', 'movix', 'movixnz', 'rndd')
+        names = ('work', 'movix', 'movixnz', 'rndd', 'inp', 'out',
+                 'task_NOT', 'task_NAND', 'task_AND', 'task_ORN', 'task_OR',
+                 'task_ANDN', 'task_NOR', 'task_XOR', 'task_EQU')
         return ie, dict(dict(zip(names, v)), active=active)
 
     def genome(self, size, lab):

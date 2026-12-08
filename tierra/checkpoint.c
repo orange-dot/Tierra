@@ -28,10 +28,15 @@
  *            (%f), so a resumed run went on from rounded values (K3, found
  *            by gate GSR). Applied over the soup_out values. Version 2;
  *            a version 1 checkpoint has no sums section and is still read.
+ *   world    only with world W on (world.c): "WRLD", a uint32 count of
+ *            records, then per live cell with world state, in slot
+ *            order: uint32 array, element, in[0..2], then uint8 next,
+ *            outs, and uint32 done. Version 4.
  *   exp      only with an experiment active (experiment.c, X8): "EXPR",
  *            a uint32 count n, then n uint64: the work-unit counter, the
  *            experiment stream state and the use counters (ExpCount).
- *            Version 2 had no n and only the first two. Without an
+ *            Version 2 had no n and only the first two; version 3 had
+ *            three counters (counters missing from a file read as 0). Without an
  *            experiment the file ends after stats, as before, and a
  *            checkpoint is refused if its exp section does not match the
  *            opcode map.
@@ -48,8 +53,9 @@
 #endif /* EXEINSTSIZTIMSLC */
 
 #define CK_MAGIC "TIERRACK"
-#define CK_VERSION 3         /* 1: without the sums section;
-                                2: experiment section without counters */
+#define CK_VERSION 4         /* 1: without the sums section;
+                                2: experiment section without counters;
+                                3: without the world section */
 #define CK_HEADER_LEN 48     /* magic 8, then 10 uint32 */
 
 static FILE *ckf;            /* the open checkpoint */
@@ -665,6 +671,27 @@ void CheckpointWrite(const char *name)
     put_stats();
     put_f64(AvgPop); put_f64(Generations);
     put_f64(RepInstEffSum); put_f64(TimePop);
+    if (WorldOn)
+    {   uint32_t n = 0;
+        WCell *w;
+
+        for (i = 0; i < NumCelAr; i++)
+            for (j = 0; j < CelArSiz; j++)
+                if (cells[i][j].ld && (w = WorldCell((uint32_t)i,
+                    (uint32_t)j)) && w->used)
+                    n++;
+        put_bytes("WRLD", 4);
+        put_u32(n);
+        for (i = 0; i < NumCelAr; i++)
+            for (j = 0; j < CelArSiz; j++)
+                if (cells[i][j].ld && (w = WorldCell((uint32_t)i,
+                    (uint32_t)j)) && w->used)
+                {   put_u32((uint32_t)i); put_u32((uint32_t)j);
+                    for (k = 0; k < 3; k++)
+                        put_u32(w->in[k]);
+                    put_u8(w->next); put_u8(w->outs); put_u32(w->done);
+                }
+    }
     if (ExpOn)
     {   put_bytes("EXPR", 4);
         put_u32(2 + EXP_NCOUNT);
@@ -739,19 +766,44 @@ void CheckpointRead(const char *name)
     {   AvgPop = get_f64(); Generations = get_f64();
         RepInstEffSum = get_f64(); TimePop = get_f64();
     }
+    if (WorldOn)
+    {   char tag[4];
+        uint32_t n, a, e;
+        WCell *w;
+
+        if (ckversion < 4 || fread(tag, 1, 4, ckf) != 4 ||
+            memcmp(tag, "WRLD", 4))
+            ckfail("no world state, but the opcode map names inp or out");
+        n = get_u32();
+        for (; n; n--)
+        {   a = get_u32(); e = get_u32();
+            if (a >= (uint32_t)NumCelAr || e >= (uint32_t)CelArSiz ||
+                !cells[a][e].ld)
+                ckfail("world state for a slot without a live cell");
+            w = WorldCellNew(a, e);
+            for (k = 0; k < 3; k++)
+                w->in[k] = get_u32();
+            w->next = get_u8(); w->outs = get_u8();
+            w->done = (uint16_t)get_u32();
+            w->used = 1;
+        }
+    }
     if (ExpOn)
     {   char tag[4];
         uint64_t work;
+        uint32_t n = 2 + 3;     /* version 3 */
 
         if (fread(tag, 1, 4, ckf) != 4 || memcmp(tag, "EXPR", 4))
             ckfail("no experiment state, but the opcode map names an"
                 " experiment instruction");
-        if (ckversion >= 3 && get_u32() != 2 + EXP_NCOUNT)
+        if (ckversion >= 3 && ((n = get_u32()) < 2 ||
+            n > 2 + EXP_NCOUNT || (ckversion >= 4 && n != 2 + EXP_NCOUNT)))
             ckfail("unexpected size of the experiment section");
         work = get_u64();
         ExpSetState(work, get_u64());
         for (i = 0; i < EXP_NCOUNT; i++)
-            ExpCount[i] = ckversion >= 3 ? get_u64() : 0;
+            ExpCount[i] = ckversion >= 3 && (uint32_t)i < n - 2 ?
+                get_u64() : 0;
     }
     if (fgetc(ckf) != EOF)
         ckfail(ExpOn ? "unexpected data after the end" :

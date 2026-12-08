@@ -243,6 +243,10 @@ InstDef idt[] =
      * (s1a.c, experiment.c) */
     {0, 1, "movix", movix, pmovii, "", {0}},  /* "rr" */
     {0, 1, "rndD", rndD, prndD, "", {0}},  /* "r" */
+    {0, 1, "nand", nand, dec1d2s, "", {0}},  /* "rrr" (world.c) */
+    {0, 1, "inp", inp, prndD, "", {0}},  /* "r" */
+    {0, 1, "out", out, prndD, "", {0}},  /* "r" */
+    {0, 1, "nopX", nop, pnop, "", {0}},  /* no decode args */
 #ifdef IO
     {0, 1, "get", get, dec1d1s, "", {0}},  /* "r" */
     {0, 1, "put", put, dec1d1s, "", {0}},  /* "rr" */

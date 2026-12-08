@@ -51,8 +51,8 @@ So the world works with **`WorldBits`-bit values** (*default 18*):
   sum of two values also survives the range rule (checked at start-up,
   error otherwise). At 1M, 18 bits pass; 19 do not.
 
-W2 lists every decoder that applies the rule, and `tools/w-check` covers
-the instructions a task solution is likely to use.
+`tools/w-check` builds every task from `inp`, `nand` and the stack, and
+checks the results (section 14).
 
 ## 3. Processor W: the opcode map
 
@@ -81,9 +81,13 @@ The sham map differs only in flag `N` on `out` (section 7).
 Examples of what the instructions can build (register use as in the
 map above):
 
-- NOT: `inp`, `movBA`, `nand` (`cx = ~(x & x) = ~x`), `out`.
-- NAND: `inp`, `movBA`, `inp`, `nand`, `out`.
-- AND: NAND, then `pushC`, `popB`, `movBA`, `nand`, `out`.
+- NOT: `inp`, `pushB`, `popA`, `nand` (`cx = ~(x & x) = ~x`), `out`.
+- NAND: `inp`, `pushB`, `popA`, `inp`, `nand`, `out`.
+- AND: NAND, then `pushC`, `pushC`, `popA`, `popB`, `nand`, `out`.
+
+`movBA` is `bx = ax` (as in `0080aab`), so `ax = bx` goes through the
+stack. `tools/wgen.py` has a routine for each of the nine tasks; the
+longest, EQU, takes 26 instructions.
 
 ## 4. New instructions
 
@@ -108,8 +112,18 @@ Every cell has three inputs `in[0..2]` and a read position `next`.
   at `divide` for the daughter, at inoculation, and at the arrival of an
   immigrant (section 10). A mother keeps her inputs for life.
 - **How.** Three values drawn from the experiment stream (X4), each
-  uniform in `[1, 2^WorldBits − 2]`, drawn again until the three differ.
-  `next = 0`.
+  uniform in `[1, 2^WorldBits − 2]`, drawn again, all three, until they
+  are **in general position**: the result of every task on every choice
+  of operands (54 values) differs from every input and from the result of
+  every other task. `next = 0`.
+- **Why general position** (found by `tools/w-check` in W2). Two random
+  values often have one's bits inside the other's: with 18 bits a pair
+  does so with probability (3/4)^18 ≈ 0.6 %, with 14 bits 1.8 %. Then
+  different tasks give the same value (`~x = ~(x & y)` when `x ⊆ y`), and
+  a cell that does NOT is also credited NAND. With inputs in general
+  position a value offered by `out` belongs to one task only, so a task
+  is earned only by computing it. A draw is rejected a few times in a
+  hundred at 18 bits.
 - **Order of draws.** The stream is drawn at the events above in the
   order the simulator meets them, so the run stays deterministic and
   resumable (the stream state is in the checkpoint).
@@ -152,6 +166,8 @@ Why these rules:
   to equal an input.
 - **Different inputs.** `x` and `y` must differ, because `f(x, x)` is
   trivial or equal to an input.
+- **General position** of the inputs (section 5) makes every credited
+  task one the cell computed.
 
 ## 7. Reward
 
@@ -179,9 +195,10 @@ every cell's reward at once, with no extra state.
 A daughter starts with none and must do them itself, so the reward
 selects genomes that compute and not lucky mothers.
 
-**Sham (`out` with flag `N`):** the check runs and the counters count,
-but the cell is never credited, so merit stays 1. This is the W-sham
-control of the plan: the same work, no reward.
+**Sham (`out` with flag `N`):** the check runs, the tasks are recorded as
+done and the counters count, exactly as in the world map, but merit stays
+1. This is the W-sham control of the plan: the same work and the same
+measures, no reward.
 
 ## 8. The changing world
 
@@ -220,23 +237,29 @@ typedef struct
     uint8_t  next;    /* next input for inp */
     uint8_t  outs;    /* out checks used */
     uint16_t done;    /* bit t: task t done */
+    uint8_t  used;    /* the record belongs to a live cell */
 } WCell;
 ```
 
-- **Grows** where the cell arrays grow; one function `WorldBirth(ce)` at
-  every event that gives a cell a genome of its own (section 5), one
-  function `WorldDeath(ce)` at every reaping or killing path. W2 lists
-  these paths in the code and adds a debug check that every live cell has
-  initialised world state.
-- **Checkpoint version 4.** A world section after the experiment section:
-  tag `WRLD`, `u32` count of fields, the world parameters it was written
-  with, then one record per live cell, in cell-array order (array,
-  element, `in[3]`, `next`, `outs`, `done`). The reader of version 4
-  checks that the records match the live cells. Versions 1-3 are still
-  read (no world section).
+- **Where it is set** (as built in W2). Cells never move between array
+  slots, and an array is freed only when it is empty, so the table is a
+  flat array indexed by `a * CelArSiz + i` that grows on demand. Every
+  cell, at inoculation, immigration or division, gets its slot from
+  `GetFreeCell`, which calls `WorldBirth` for it: one place covers every
+  birth. No death hook is needed: a dead cell's record is never read, and
+  the next cell in its slot rewrites it. `inp` and `out` stop the
+  simulator if the current cell has no record.
+- **Checkpoint version 4.** A world section **before** the experiment
+  section, so that the experiment section stays the last 136 bytes, where
+  the tools look for it: tag `WRLD`, `u32` count of records, then one
+  record of 26 bytes per live cell, in slot order (`u32` array, element,
+  `in[0..2]`, then `u8` `next`, `outs`, then `u32` `done`). The reader
+  refuses a record for a slot without a live cell. The world parameters
+  are in `soup_out`. Versions 1-3 are still read (no world section).
 - **Experiment section.** The counter list grows (`EXP_INP`, `EXP_OUT`,
-  `EXP_TASK0`-`EXP_TASK8`); the section already starts with its count of
-  values, so older files read as before.
+  `EXP_TASK0`-`EXP_TASK8`, 14 counters); the section starts with its
+  count of values, and a version 3 file, with three counters, reads with
+  the others at 0.
 
 ## 10. Multi-soup
 
@@ -286,8 +309,8 @@ ancestor computes includes the filler. W3 checks that it breeds true
 alone in both maps (`tools/s1a-check` in the manner of S1).
 
 **Fallback (D6).** If the W3 probe (one 1M soup, 20 G instructions)
-shows no credited task, the ancestor gets a NOT routine (`inp`, `movBA`,
-`nand`, `out`, called once per life), and the probe is repeated.
+shows no credited task, the ancestor gets the NOT routine of `tools/wgen.py`
+(once per reproduction cycle), and the probe is repeated.
 
 ## 13. Parameters
 
@@ -304,22 +327,29 @@ Soup-file variables (read only with `WorldOn`):
 | `SoupSize` | 1000000 | (existing) |
 
 The soup files `si-W`, `si-W-sham`, `si-W-static` hold them, with the
-genebank paths of `gb-W` and `gb-W-sham`. Every value is written to
-`tierra.log` at start, as other variables are.
+genebank paths of `gb-W` and `gb-W-sham`. With world W on, `soup_out`
+holds every value after `SoupSize`, so a resumed run keeps them; without
+it `soup_out` is unchanged.
 
 ## 14. Tests and gates
 
-`tools/w-check` runs hand-written creatures in a small soup and checks:
+`tools/w-check` (as built in W2) runs the genomes of `tools/wgen.py` in
+a soup of 60,000 with `WorldBits` 14 and every genetic operator off, and
+reads the counters and the copies from `core_out`:
 
-- each of the nine tasks is credited for a creature that computes it, and
-  only that task;
-- the echo rule, the different-inputs rule, the output limit;
-- merit and slice size against the expected values, in each phase, and
-  the change at the phase boundary;
-- the sham credits nothing and counts the same;
-- an immigrant and a newborn get fresh inputs; a mother keeps hers;
-- `WorldBits` and `SoupSize` that break the width rule stop the
-  simulator with an error.
+- each of the nine task routines breeds true and is credited its task and
+  no other;
+- the sham records and counts the same;
+- the echo rule; the output limit (with `WorldOutMax` 2 a NOT after two
+  echoes is never credited, with 3 it is);
+- the reward, the phases and the sham, by competition from one cell each
+  over 20 M: in phase A XOR takes the soup from EQU and from the
+  ancestor, in phase B EQU takes it from XOR, and in the sham XOR does
+  not take it from the ancestor;
+- a `WorldBits` too wide for `SoupSize` stops the simulator at start.
+
+The routines are checked first against a register model in Python (the
+check that found that `movBA` is `bx = ax`).
 
 Gates:
 
@@ -327,8 +357,8 @@ Gates:
 | --- | --- |
 | G1, GR, G5, G3 | as before: world code changes nothing in old configurations |
 | GS0, GSR | as before, on the four S1 cases |
-| GW0 | a world case and its sham are identical on two runs (soup, RNG, experiment and world sections) |
-| GWR | a world case stopped halfway and resumed is identical to an uninterrupted run |
+| GW0 | a world case and its sham are identical on two runs (soup, RNG, experiment and world sections): `tools/compare-exp -g GS0 W-anc W-xor W-sham-xor` |
+| GWR | a world case stopped halfway and resumed is identical to an uninterrupted run: `tools/compare-exp -g GSR` on the same cases |
 | G7 | multi-soup determinism, with a world case added |
 
 ## 15. Decisions of the review

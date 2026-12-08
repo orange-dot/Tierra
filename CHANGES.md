@@ -2134,6 +2134,59 @@ The first step of world W (`docs/world-plan.md`, design in
   took 1 GB of memory; `docs/world-plan.md` section 8 has the numbers
   and what they mean for the pilot.
 
+## World W, step W2: processor W, tasks and reward
+
+World W as designed in `docs/world-sketch.md`. It is on only when the
+opcode map names `inp` or `out`; every other configuration runs as
+before.
+
+- **Instructions** (`tierra/world.c`, entries in `soup_in.h`):
+  - `nand`: `cx = ~(ax & bx)`, kept to `WorldBits` bits;
+  - `inp`: the cell's next input into `bx`;
+  - `out`: offer `cx` to the world;
+  - `nopX`: a no-op that is not a template.
+
+  `add` and `shr` are the V6.02 instructions, newly placed in the map.
+  The maps `tierra/gb-W` and `gb-W-sham` (flag `N` on `out`) put them in
+  slots 0x22-0x27; slots 0x00-0x21 and 0x28-0x3f are those of the S1
+  maps.
+- **Inputs and tasks.** Every cell gets three inputs from the experiment
+  stream when `GetFreeCell` gives it a slot: at inoculation, immigration
+  or division. The inputs are drawn again until they are in general
+  position, so that every value `out` can earn belongs to one task only.
+  `out` checks the value against nine logic functions of the inputs, with
+  an echo rule and a limit of `WorldOutMax` checks per life. A task done
+  counts for the cell's life.
+- **Reward.** `TimeSlice` multiplies the slice by the product of the
+  factors of the done tasks that the current phase rewards, capped at
+  `WorldMeritMax`. The phase is `(ExpWork + WorldOffset) / WorldPeriod`;
+  even phases reward set A, odd ones set B. In the sham the tasks are
+  recorded and counted, but merit stays 1.
+- **State and checkpoint.** The per-cell state is a side table indexed
+  by cell slot, because `struct cell` is written raw into `core_out`.
+  Checkpoint version 4 adds a world section before the experiment
+  section. The experiment counters grow to 14 (`inp`, `out` and the
+  first credit of each task); version 3 files read with the new counters
+  at 0. The world variables are written to `soup_out` only with world W
+  on.
+- **Soup files and ancestor.**
+  - `tierra/si-W`, `si-W-sham` and `si-W-static` (1M, `WorldPeriod` 0 for
+    the static control).
+  - `0120aaa` in both genebanks: `0080aab` with 40 `nopX` before the end
+    template.
+- **Checks.**
+  - `tools/w-check`: 19 cases. Every task routine is credited its task
+    and no other; the rules hold; and by competition the rewarded task
+    takes the soup in its phase and not in the sham.
+  - `tools/compare-exp` gained the world cases `W-anc`, `W-xor` and
+    `W-sham-xor` (gates GW0 and GWR). They compare the world section
+    too.
+- **Found on the way.** Random inputs often have one's bits inside the
+  other's, and then different tasks give the same value, so a cell was
+  credited tasks it did not compute (5-15 % of the credits in
+  `w-check`). General position removed it. Also, `movBA` is `bx = ax`,
+  which the first task routines had backwards.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

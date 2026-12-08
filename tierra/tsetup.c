@@ -1780,6 +1780,10 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         break;
     case 'W':
+        if (!strncmp((char *)data, (char *)"World", 5))
+        {   rtncode = WorldVar(data, alterflag, MonReq);  /* world.c */
+            break;
+        }
         if (!strncmp((char *)data, (char *)"WatchExe", 8))
         {   if (MonReq)
             {   tstrcpy(((char *)&(vqu.name[0])),
@@ -2770,6 +2774,7 @@ void WriteSoup(int32_t close_disk)
     tfprintf(ouf, "SouUpdTrk = %d\n", SouUpdTrk);
     tfprintf(ouf, "DeadMemInit = %d\n", DeadMemInit);
     tfprintf(ouf, "SoupSize = %d\n", SoupSize);
+    WorldWriteVars(ouf);    /* world.c: only with world W on */
 #ifdef TIEAUDIO
     tfprintf(ouf, "AudioPopThresh = %d\n", AudioPopThresh);
     tfprintf(ouf, "AudioPort = %d\n", AudioPort);

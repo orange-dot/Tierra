@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+# w-check: a functional check of world W (docs/world-sketch.md, section
+# 14): the instructions nand, inp, out and nopX, the nine tasks, the
+# echo rule and the output limit, the reward in CPU time, the phases and
+# the sham.
+#
+# usage: w-check [-t TIERRA] [-a ARG] [-s SEED] OUTDIR
+#
+# Every case runs in a fresh soup with every genetic operator off, from
+# tierra/si-W (or si-W-sham) with SoupSize 60000 and WorldBits 14 (the
+# width rule needs 2^(WorldBits+1) <= SoupSize). The genomes are those of
+# tools/wgen.py: the ancestor 0120aaa, and variants that run one task
+# routine once per reproduction cycle. The experiment counters are read
+# from the experiment section of core_out at the end, and the copies of
+# each genome from its soup.
+#
+#   breed      the ancestor alone, in the world map and in the sham: it
+#              breeds true (at least 2 exact copies), and executes no inp
+#              or out (2 M)
+#   task-T     each task routine alone, world map, static world: breeds
+#              true, task T is credited, and no other task is (the
+#              inputs are in general position, so a value belongs to one
+#              task only) (2 M)
+#   sham-XOR   the XOR routine in the sham map: credited and counted as
+#              in the world map (2 M)
+#   echo       outputs an input: out runs, no task is credited (2 M)
+#   limit      two echoes, then NOT, with WorldOutMax 2: NOT is never
+#              credited; with WorldOutMax 3 it is (2 M)
+#   reward-A   XOR against EQU, one cell each, phase A (static world):
+#              XOR holds at least 90 % of the two at the end (20 M)
+#   reward-B   the same in phase B (WorldOffset = WorldPeriod): EQU
+#              holds at least 90 % (20 M)
+#   reward-anc XOR against the ancestor, phase A: XOR at least 90 % (20 M)
+#   sham-anc   XOR against the ancestor in the sham map: XOR below 90 %,
+#              since there it only pays the cost of its routine (20 M)
+#   width      SoupSize 60000 with WorldBits 15 is refused at start
+#
+# Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
+# exist; it keeps the runs and check.txt.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import shutil
+import struct
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import gbank  # noqa: E402
+import soup  # noqa: E402
+import wgen  # noqa: E402
+
+CK_HEADER_LEN = 48
+SOUP = 60000
+BITS = 14
+NAMES = ('work', 'stream', 'movix', 'movixnz', 'rndd', 'inp', 'out') + \
+    tuple('task_' + t for t in wgen.TASKS)
+
+
+def usage():
+    sys.exit('usage: w-check [-t TIERRA] [-a ARG] [-s SEED] OUTDIR')
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 1:
+    usage()
+tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+seed = int(o.get('-s', 20261209))
+outdir = os.path.realpath(rest[0])
+if os.path.exists(outdir):
+    sys.exit('w-check: %s exists' % outdir)
+
+GENOMES = dict([wgen.ancestor()] + [wgen.variant(t) for t in
+                                    wgen.TASKS + tuple(wgen.EXTRA)])
+BYNAME = {t: wgen.variant(t)[0] for t in wgen.TASKS + tuple(wgen.EXTRA)}
+BYNAME['anc'] = wgen.ANCESTOR
+
+
+def counters(d):
+    c = open(os.path.join(d, 'gb', 'core_out'), 'rb').read()
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    n = struct.unpack_from('<I', c, i + 4)[0]
+    v = struct.unpack_from('<%dQ' % n, c, i + 8)
+    return dict(zip(NAMES, v))
+
+
+def copies(d, names):
+    c = open(os.path.join(d, 'gb', 'core_out'), 'rb').read()
+    s = c[CK_HEADER_LEN:CK_HEADER_LEN + SOUP]
+    return {n: s.count(bytes(gbank.parse_tie(GENOMES[n])['ops']))
+            for n in names}
+
+
+def run(name, sham, cells, budget, extra=None):
+    """Run CELLS, a list of genome names (one cell each), in a fresh soup;
+    returns (exit status, counters, copies)."""
+    d = os.path.join(outdir, name)
+    template = d + '.inputs'
+    os.makedirs(template)
+    gbsrc = os.path.join(expkit.ROOT,
+                         'tierra/gb-W-sham' if sham else 'tierra/gb-W')
+    shutil.copy(os.path.join(gbsrc, 'opcode.map'), template)
+    ties = []
+    for n in sorted(set(cells)):
+        open(os.path.join(template, n + '.tie'), 'w').write(GENOMES[n])
+        ties.append(n + '.tie')
+    subprocess.run([arg, 'c', '0120.gen'] + ties, cwd=template, check=True,
+                   stdout=subprocess.DEVNULL)
+    shutil.copy(os.path.join(template, '0120.gen'),
+                os.path.join(template, '0120gen.vir'))
+    base = os.path.join(expkit.ROOT,
+                        'tierra/si-W-sham' if sham else 'tierra/si-W')
+    settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 0,
+                'AliveGen': 0, 'alive': budget // 1000000 + 2,
+                'seed': seed, 'SoupSize': SOUP, 'WorldBits': BITS,
+                'WorldPeriod': 0, 'WorldOffset': 0}
+    for k in expkit.OPERATORS:
+        settings[k] = 0
+    settings.update(extra or {})
+    inoc = soup.inoculum(SOUP, [(n, 1) for n in cells])
+    rc, last, _ = soup.run(d, template, base, settings, inoc,
+                           {n: n for n in cells}, budget, 1000000, tierra)
+    if rc != 0 or not os.path.exists(os.path.join(d, 'gb', 'core_out')):
+        return rc, {}, {}
+    return rc, counters(d), copies(d, set(cells))
+
+
+report = []
+ok = True
+
+
+def record(case, good, detail):
+    global ok
+    ok = ok and good
+    report.append('%-12s %s  %s' % (case, 'PASS' if good else 'FAIL',
+                                    detail))
+    sys.stdout.write(report[-1] + '\n')
+    sys.stdout.flush()
+
+
+def tasks(c):
+    return {t: c.get('task_' + t, 0) for t in wgen.TASKS}
+
+
+def fmt(t):
+    return ' '.join('%s:%d' % kv for kv in t.items() if kv[1]) or '-'
+
+
+os.makedirs(outdir)
+A = BYNAME['anc']
+for sham in (False, True):
+    case = 'breed-' + ('sham' if sham else 'world')
+    rc, c, n = run(case, sham, [A], 2000000)
+    good = (rc == 0 and n.get(A, 0) >= 2 and c.get('inp') == 0 and
+            c.get('out') == 0 and not any(tasks(c).values()))
+    record(case, good, 'exit %s  copies %s  inp %s out %s  tasks %s' % (
+        rc, n.get(A), c.get('inp'), c.get('out'), fmt(tasks(c))))
+
+for t in wgen.TASKS:
+    v = BYNAME[t]
+    rc, c, n = run('task-' + t, False, [v], 2000000)
+    tk = tasks(c)
+    others = sum(x for k, x in tk.items() if k != t)
+    good = (rc == 0 and n.get(v, 0) >= 2 and tk.get(t, 0) >= 1 and
+            others == 0)
+    record('task-' + t, good, 'exit %s  copies %s  out %s  tasks %s' % (
+        rc, n.get(v), c.get('out'), fmt(tk)))
+
+v = BYNAME['XOR']
+rc, c, n = run('sham-XOR', True, [v], 2000000)
+tk = tasks(c)
+good = rc == 0 and n.get(v, 0) >= 2 and tk.get('XOR', 0) >= 1
+record('sham-XOR', good, 'exit %s  copies %s  tasks %s' % (
+    rc, n.get(v), fmt(tk)))
+
+v = BYNAME['ECHO']
+rc, c, n = run('echo', False, [v], 2000000)
+good = rc == 0 and c.get('out', 0) > 0 and not any(tasks(c).values())
+record('echo', good, 'exit %s  out %s  tasks %s' % (
+    rc, c.get('out'), fmt(tasks(c))))
+
+v = BYNAME['LIMIT']
+for limit, want in ((2, False), (3, True)):
+    rc, c, n = run('limit-%d' % limit, False, [v], 2000000,
+                   {'WorldOutMax': limit})
+    got = tasks(c).get('NOT', 0)
+    good = rc == 0 and c.get('out', 0) > 0 and (got >= 1 if want
+                                                 else got == 0)
+    record('limit-%d' % limit, good, 'exit %s  out %s  tasks %s' % (
+        rc, c.get('out'), fmt(tasks(c))))
+
+PERIOD = 2000000000
+for case, sham, pair, extra, win, want in (
+        ('reward-A', False, ('XOR', 'EQU'), {}, 'XOR', True),
+        ('reward-B', False, ('XOR', 'EQU'),
+         {'WorldPeriod': PERIOD, 'WorldOffset': PERIOD}, 'EQU', True),
+        ('reward-anc', False, ('XOR', 'anc'), {}, 'XOR', True),
+        ('sham-anc', True, ('XOR', 'anc'), {}, 'XOR', False)):
+    names = [BYNAME[p] for p in pair]
+    rc, c, n = run(case, sham, names, 20000000, extra)
+    tot = sum(n.values())
+    share = n.get(BYNAME[win], 0) / tot if tot else 0.0
+    good = rc == 0 and tot > 0 and ((share >= 0.9) if want
+                                    else (share < 0.9))
+    record(case, good, 'exit %s  copies %s  share of %s %.3f  tasks %s' % (
+        rc, ' '.join('%s:%d' % (k, x) for k, x in sorted(n.items())), win,
+        share, fmt(tasks(c))))
+
+rc, c, n = run('width', False, [A], 2000000, {'WorldBits': BITS + 1})
+out = open(os.path.join(outdir, 'width', 'run.out'), errors='replace').read()
+good = rc != 0 and 'SoupSize' in out
+record('width', good, 'exit %s  (must be refused)' % rc)
+
+report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
+report.append('w-check: %s' % ('PASS' if ok else 'FAIL'))
+open(os.path.join(outdir, 'check.txt'), 'w').write('\n'.join(report) + '\n')
+print('\n'.join(report[-2:]))
+sys.exit(0 if ok else 1)

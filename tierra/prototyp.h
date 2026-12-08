@@ -81,7 +81,9 @@ extern int AlterVar (int8_t *line, int32_t buflen);
 /* experiment.c, s1a.c (self-improvement sketch, X2-X4, X8, S1-A) */
 extern bool ExpOn;
 extern uint64_t ExpWork;
-enum { EXP_MOVIX, EXP_MOVIXNZ, EXP_RNDD, EXP_NCOUNT };
+#define WORLD_NTASK 9
+enum { EXP_MOVIX, EXP_MOVIXNZ, EXP_RNDD, EXP_INP, EXP_OUT, EXP_TASK0,
+    EXP_NCOUNT = EXP_TASK0 + WORLD_NTASK };
 extern uint64_t ExpCount[EXP_NCOUNT];
 extern void ExpInit (void);
 extern void ExpSeed (int32_t seed);
@@ -95,6 +97,36 @@ extern void movixsham (void);
 extern void prndD (void);
 extern void rndD (void);
 extern void rndDsham (void);
+/* world.c (world W, docs/world-sketch.md) */
+typedef struct
+{   uint32_t in[3];     /* inputs */
+    uint8_t next;       /* next input for inp */
+    uint8_t outs;       /* out checks used */
+    uint16_t done;      /* bit t: task t done */
+    uint8_t used;       /* the record belongs to a live cell */
+} WCell;
+extern bool WorldOn;
+extern bool WorldSham;
+extern int32_t WorldBits, WorldOutMax, WorldMeritMax;
+extern int64_t WorldPeriod, WorldOffset;
+extern int32_t WorldFactor[WORLD_NTASK];
+extern void WorldInit (void);
+extern WCell *WorldCell (uint32_t a, uint32_t i);
+extern WCell *WorldCellNew (uint32_t a, uint32_t i);
+extern void WorldBirth (uint32_t a, uint32_t i);
+extern uint32_t WorldRewarded (void);
+extern int64_t WorldPhase (void);
+extern int32_t WorldMerit (Pcells cp);
+extern int32_t WorldSlice (int32_t size_slice);
+extern uint32_t WorldCheck (WCell *w, uint32_t v);
+extern int32_t WorldVar (const int8_t *data, int32_t alterflag,
+    int32_t MonReq);
+extern void WorldWriteVars (FILE *ouf);
+extern const char *WorldTaskName (int t);
+extern void nand (void);
+extern void inp (void);
+extern void out (void);
+extern void outsham (void);
 extern void HostMapQueue (Pcells cp, bool inq);
 extern void HostMapRebuild (void);
 extern void HostMapFree (void);

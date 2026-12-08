@@ -236,7 +236,10 @@ tools/compare-exp [-g GS0|GSR|both] [CASE...]
 Gates GS0 (two runs identical) and GSR (stop and resume identical) for
 sham-64 and treat-64, with `0080aaa` and with `rndD0`, and for treat-64
 with `0080aaa` in a soup of 1,000,000 (`treat64-1M`, soup file
-`tierra/si-SI1-treat64-1M`), in `runs/compare-exp/`. GS1 is `tools/compare-ref --all` with the
+`tierra/si-SI1-treat64-1M`), in `runs/compare-exp/`. The cases `W-anc`,
+`W-xor` and `W-sham-xor` are gates GW0 and GWR of world W
+(`docs/world-sketch.md`); for them the world section of `core_out` is
+compared too. GS1 is `tools/compare-ref --all` with the
 experiment code compiled in.
 
 ## Experiment S1: `tools/s1`
@@ -256,6 +259,18 @@ each run's `report/` and `runs/S1-SI1/report/across.md` with the three
 primary tests (R, E1, E2) over the seed pairs done so far; it marks a
 partial result.
 
+## World W: `tools/w-check`
+
+```
+tools/w-check OUTDIR
+```
+
+The functional check of world W (`docs/world-sketch.md`, section 14):
+the nine task routines of `tools/wgen.py`, the echo rule, the output
+limit, the reward, the phases and the sham, and the width rule, each in a
+fresh soup of 60,000 without genetic operators. It prints one line per
+case and exits with status 0 when all pass.
+
 ## Tool modules
 
 | Module | Role |
@@ -265,5 +280,6 @@ partial result.
 | `tools/soup.py` | build a genebank of chosen genotypes, run a soup, count it |
 | `tools/expkit.py` | soup files, hashes, manifests |
 | `tools/s1a.py` | test variants for S1-A and the first value of the experiment stream |
+| `tools/wgen.py` | world W genomes: the ancestor `0120aaa` and the task routines of `tools/w-check` |
 | `tools/expstat.py` | sign test, Holm, the reproduction rule and assay results, for the reports |
 | `tools/obs-sample` | sample any observed run; used by gate G5 |

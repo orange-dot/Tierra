@@ -14,6 +14,13 @@
 #   treat64-rndD0 tierra/gb-SI1-treat64, 0081aaa, the rndD0 variant
 #   treat64-1M    tierra/gb-SI1-treat64, 0080aaa, in a soup of 1,000,000
 #                 (tierra/si-SI1-treat64-1M; world W, docs/world-plan.md)
+#   W-anc         world W (tierra/gb-W, si-W, 1M): the ancestor 0120aaa
+#   W-xor         world W: the XOR test variant of tools/wgen.py, which
+#                 reads inputs, is credited and rewarded from the start
+#   W-sham-xor    the same in the sham map (gb-W-sham, si-W-sham)
+#                 (gates GW0 and GWR of docs/world-sketch.md; the world
+#                 section of core_out is compared with the experiment
+#                 section)
 #
 # With 0080aaa the experiment instructions appear only by mutation; the
 # rndD0 variant executes rndD once per life and movix for every copy
@@ -48,17 +55,21 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import expkit  # noqa: E402
 import s1a  # noqa: E402
+import wgen  # noqa: E402
 
 ROOT = expkit.ROOT
 SEED = 20261129
 FULL = 20
 HALF = 10
-CASES = {   # configuration, variant (None: the ancestor), soup-file suffix
-    'sham64-anc': ('sham64', None, ''),
-    'treat64-anc': ('treat64', None, ''),
-    'sham64-rndD0': ('sham64', 'rndD0', ''),
-    'treat64-rndD0': ('treat64', 'rndD0', ''),
-    'treat64-1M': ('treat64', None, '-1M'),
+CASES = {   # genebank and soup file in tierra/, genome
+    'sham64-anc': ('gb-SI1-sham64', 'si-SI1-sham64', None),
+    'treat64-anc': ('gb-SI1-treat64', 'si-SI1-treat64', None),
+    'sham64-rndD0': ('gb-SI1-sham64', 'si-SI1-sham64', 'rndD0'),
+    'treat64-rndD0': ('gb-SI1-treat64', 'si-SI1-treat64', 'rndD0'),
+    'treat64-1M': ('gb-SI1-treat64', 'si-SI1-treat64-1M', None),
+    'W-anc': ('gb-W', 'si-W', 'W:anc'),
+    'W-xor': ('gb-W', 'si-W', 'W:XOR'),
+    'W-sham-xor': ('gb-W-sham', 'si-W-sham', 'W:XOR'),
 }
 
 
@@ -68,12 +79,16 @@ def usage():
 
 
 def setup(case, d, arg, alive):
-    cfg, variant, suffix = CASES[case]
-    gbsrc = os.path.join(ROOT, 'tierra/gb-SI1-' + cfg)
+    gbname, siname, variant = CASES[case]
+    gbsrc = os.path.join(ROOT, 'tierra', gbname)
     gb = os.path.join(d, 'gb')
     os.makedirs(gb)
     shutil.copy(os.path.join(gbsrc, 'opcode.map'), gb)
-    if variant:
+    if variant == 'W:anc':
+        name, tie = wgen.ancestor()
+    elif variant and variant.startswith('W:'):
+        name, tie = wgen.variant(variant[2:])
+    elif variant:
         name, tie = s1a.variants()[variant]
     else:
         name = '0080aaa'
@@ -86,7 +101,7 @@ def setup(case, d, arg, alive):
     settings = {'GenebankPath': 'gb/', 'TierraLog': 1, 'GeneBnker': 1,
                 'seed': SEED, 'alive': alive, 'AliveGen': 0,
                 'SaveFreq': HALF}
-    base = os.path.join(ROOT, 'tierra/si-SI1-' + cfg + suffix)
+    base = os.path.join(ROOT, 'tierra', siname)
     open(os.path.join(d, 'si'), 'w').write(
         expkit.make_si(base, settings, ['center', name]))
 
@@ -124,14 +139,26 @@ def first_diff(a, b, skip=()):
     return None
 
 
+WREC = 26     # bytes per record of the world section (checkpoint.c)
+
+
 def exp_section(d):
-    """The experiment section of D's core_out, or None."""
+    """The experiment section of D's core_out, with the world section
+    before it if there is one, or None."""
     p = os.path.join(d, 'gb', 'core_out')
     if not os.path.exists(p):
         return None
     c = open(p, 'rb').read()
     i = c.rfind(b'EXPR', max(0, len(c) - 256))
-    return c[i:] if i >= 0 else None
+    if i < 0:
+        return None
+    j = c.rfind(b'WRLD', 0, i)
+    while j >= 0:
+        n = int.from_bytes(c[j + 4:j + 8], 'little')
+        if j + 8 + n * WREC == i:
+            return c[j:]
+        j = c.rfind(b'WRLD', 0, j)
+    return c[i:]
 
 
 try:

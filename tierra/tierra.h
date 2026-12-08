@@ -594,6 +594,8 @@ enum MnId : int16_t
     MN_surff,
     MN_movix,       /* experiment instructions (s1a.c) */
     MN_rndD,
+    MN_inp,         /* world W instructions (world.c) */
+    MN_out,
     MN_COUNT
 };
 

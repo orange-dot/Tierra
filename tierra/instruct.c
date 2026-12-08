@@ -2056,6 +2056,7 @@ Pcells GetFreeCell(void)
             break;
     }
     InitCell(i, j, fc);
+    WorldBirth((uint32_t)i, (uint32_t)j);    /* world.c (world W) */
     return fc;
 }
 

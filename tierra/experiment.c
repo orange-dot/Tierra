@@ -54,6 +54,7 @@ static const struct
 } exptab[] =
 {   { MN_movix, movixsham },    /* s1a.c: movii, with movix's counters */
     { MN_rndD, rndDsham },
+    { MN_out, outsham },        /* world.c: checked, never rewarded */
 };
 
 /*
@@ -83,6 +84,9 @@ void ExpInit(void)
             porterrmsg(622, (char *)(&(Fbuf[0])), 1);
         }
     }
+    WorldInit();    /* world.c: world W, on if the map names inp or out */
+    if (WorldOn)
+        ExpOn = true;
 }
 
 /*
