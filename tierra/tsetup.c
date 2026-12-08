@@ -248,6 +248,8 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         break;
     case 'C':
+        if ((rtncode = EcoVar(data, alterflag, MonReq)))  /* ecology.c */
+            break;
         if (!strncmp((const char *)data,
             (const char *)"CpuLoadLimitPeriod", 18))
         {   if (MonReq)
@@ -1642,6 +1644,8 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         break;
     case 'T':
+        if ((rtncode = EcoVar(data, alterflag, MonReq)))  /* ecology.c */
+            break;
         if (!strncmp((char *)data, (char *)"ThreadAnalysis", 14))
         {   if (MonReq)
             {   tstrcpy(((char *)&(vqu.name[0])),
@@ -2775,6 +2779,7 @@ void WriteSoup(int32_t close_disk)
     tfprintf(ouf, "DeadMemInit = %d\n", DeadMemInit);
     tfprintf(ouf, "SoupSize = %d\n", SoupSize);
     WorldWriteVars(ouf);    /* world.c: only with world W on */
+    EcoWriteVars(ouf);      /* ecology.c: only with E on */
 #ifdef TIEAUDIO
     tfprintf(ouf, "AudioPopThresh = %d\n", AudioPopThresh);
     tfprintf(ouf, "AudioPort = %d\n", AudioPort);

@@ -12,7 +12,12 @@
 typedef enum
 {   TG_COLOR_GENOTYPE,
     TG_COLOR_SIZE,
+    TG_COLOR_TASKS,              /* world W: by credited tasks (EMAP) */
 } TgColorMode;
+
+/* colour of a task mask: grey for none, the hue of the hardest task,
+ * brighter with more tasks */
+void tg_task_color(uint32_t mask, bool dark, float rgb[3]);
 
 /* colour of a genotype, the same in every view: from its size and label */
 void tg_genotype_color(uint32_t size, const char *label, TgColorMode mode,
@@ -25,6 +30,21 @@ G_DECLARE_FINAL_TYPE(TgSoupView, tg_soup_view, TG, SOUP_VIEW, GtkWidget)
 GtkWidget *tg_soup_view_new(void);
 void tg_soup_view_set(TgSoupView *v, const TgView *view, TgColorMode mode,
     const TgKey *selected);
+/* zoom (1: the whole soup) centred on the point fx, fy of the soup map
+ * (fractions of its width and height); the wheel and dragging do the same
+ * interactively, a double click resets */
+void tg_soup_view_set_zoom(TgSoupView *v, float zoom, float fx, float fy);
+/* zoomed in far enough to draw opcodes (a slot 8 px or more): the
+ * stretch of slots in view, to ask for with tg_model_request_soup */
+bool tg_soup_view_window(TgSoupView *v, uint32_t *addr, uint32_t *n);
+/* called after each zoom or pan */
+void tg_soup_view_on_view(TgSoupView *v, void (*moved)(void *data),
+    void *data);
+/* the model, for the mnemonics on hover */
+void tg_soup_view_set_model(TgSoupView *v, const TgModel *m);
+/* colour of an opcode on the zoomed soup map: templates nop0 dark and
+ * nop1 light, the others spread over the hues */
+void tg_opcode_color(uint8_t op, float rgb[3]);
 /* called with the genotype of a clicked slot */
 void tg_soup_view_on_pick(TgSoupView *v,
     void (*pick)(const TgKey *key, void *data), void *data);
@@ -35,6 +55,14 @@ G_DECLARE_FINAL_TYPE(TgPopView, tg_pop_view, TG, POP_VIEW, GtkWidget)
 
 GtkWidget *tg_pop_view_new(void);
 void tg_pop_view_set(TgPopView *v, const TgModel *m, uint64_t now);
+
+/* world W: the share of live cells credited with each task over time, one
+ * row per task; tasks outside the rewarded set of the time are dimmed */
+#define TG_TYPE_TASK_VIEW (tg_task_view_get_type())
+G_DECLARE_FINAL_TYPE(TgTaskView, tg_task_view, TG, TASK_VIEW, GtkWidget)
+
+GtkWidget *tg_task_view_new(void);
+void tg_task_view_set(TgTaskView *v, const TgModel *m, uint64_t now);
 
 /* multi-soup: the colour of soup i, the same in every view */
 void tg_soup_color(uint32_t i, float rgb[3]);

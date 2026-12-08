@@ -42,6 +42,10 @@ enum ObsType : uint16_t
     OBS_REQ_MIGRATION = 0x08,    /* frame of kind OBS_FRAME_MIGRATION */
     OBS_SUB_BIRTHS = 0x09,       /* subscribe to BIRTHS frames; ACK */
     OBS_REQ_EXP = 0x0a,          /* frame of kind OBS_FRAME_EXP */
+    OBS_REQ_WORLD = 0x0b,        /* frame of kind OBS_FRAME_WORLD */
+    OBS_REQ_EMAP = 0x0c,         /* frame of kind OBS_FRAME_EMAP */
+    OBS_SUB_EVENTS = 0x0d,       /* subscribe to EVENTS frames; ACK */
+    OBS_REQ_SOUP = 0x0f,         /* u32 address, u32 n: frame OBS_FRAME_SOUP */
     OBS_CMD_PAUSE = 0x10,
     OBS_CMD_RESUME = 0x11,
     OBS_CMD_STEP = 0x12,         /* + u64 instructions */
@@ -71,7 +75,22 @@ enum ObsFrameKind : uint32_t
     OBS_FRAME_MIGRATION = 7,     /* multi-soup: migrants to and from */
     OBS_FRAME_BIRTHS = 8,        /* births and genotype changes, counted */
     OBS_FRAME_EXP = 9,           /* experiment state and use counters */
+    OBS_FRAME_WORLD = 10,        /* world W and ecology E summary */
+    OBS_FRAME_EMAP = 11,         /* per cell: tasks, colony, CPUs */
+    OBS_FRAME_EVENTS = 12,       /* ecology events since the last poll */
+    OBS_FRAME_SOUP = 14,         /* opcodes of a stretch of the soup */
 };
+
+/* kinds of event in an EVENTS frame (docs/ecology-sketch.md, 14) */
+enum ObsEcoKind : uint32_t
+{   OBS_ECO_JOINED = 1,          /* a daughter joined her mother's colony */
+    OBS_ECO_COLDIED = 2,         /* a colony of two or more died */
+    OBS_ECO_LAID = 3,            /* an artifact was laid */
+    OBS_ECO_REAPED = 4,          /* an artifact was reaped */
+    OBS_ECO_TRANSFER = 5,        /* take copied code */
+    OBS_ECO_TRIAL = 6,           /* try ran a trial */
+};
+#define OBS_ECO_MAXEV 4096       /* events kept per poll; more are dropped */
 
 /* kinds of event in a BIRTHS frame */
 enum ObsEventKind : uint32_t

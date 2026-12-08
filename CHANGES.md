@@ -2187,6 +2187,52 @@ before.
   `w-check`). General position removed it. Also, `movBA` is `bx = ax`,
   which the first task routines had backwards.
 
+## Ecology E, step E1: base and the world view
+
+The first step of ecology E (`docs/ecology-plan.md`, design in
+`docs/ecology-sketch.md`). Nothing changes for maps that do not name
+`divc`, `lay`, `take` or `try`.
+
+- **`tierra/ecology.c` (new).** The mode, taken from the map: `EcoOn`
+  when it names one of the four, `EcoColonies` when `divc` is not a sham,
+  `EcoArtifacts` when `lay` is not; E needs world W, and a map without
+  `inp` and `out` is refused. A side table of records per cell slot,
+  filled at every birth (with colonies, each cell starts as a colony of
+  one). The four instructions are stubs that set the error flag until
+  their own step; `split` and `join` are V6.02's. `out` adds the tasks it
+  credits to the colony's union (merit does not use it yet). The soup
+  variables `ColonyMax` (8, 1..16), `TakeMax` (32, 1..126) and `TryMax`
+  (64, 1..126), written to `soup_out` only with E on.
+- **Counters.** 18 new experiment counters (32 in all), listed in
+  `docs/observer.md` under `EXP`.
+- **Checkpoint version 5.** With E on, an ecology section `ECOL` sits
+  between the world and the experiment sections: a length, the serial
+  counters and every live record. Versions 1-4 still read; an `ECOL`
+  section missing or present against the map is refused.
+- **Maps and soup files.** `tierra/gb-E` and `gb-E-sham`: `gb-W` with six
+  duplicate slots replaced (0x2f `split`, 0x36 `try`, 0x37 `join`, 0x3a
+  `take`, 0x3e `lay`, 0x3f `divc`); the sham flags `divc`, `lay`, `take`,
+  `try` and `out`. Both hold `0120aaa`. `tierra/si-E` and `si-E-sham`
+  are `si-W` with these genebanks and `MaxCpuPerCell = 4`.
+- **Observer.** New opt-in requests: `REQ_WORLD` (frame `WORLD`: phase,
+  rewarded set, cells per task, the E summary), `REQ_EMAP` (frame `EMAP`:
+  every cell's memory, tasks, colony and instruction pointers, then the
+  artifacts), `SUB_EVENTS` (frame `EVENTS`; nothing sends events before
+  E3) and `REQ_SOUP` (frame `SOUP`: the opcodes of a stretch of the soup;
+  decision ED28). `tierra-observe -w` takes `world`, `emap`, `soup` and
+  `events`; `tools/tobs.py` reads all four.
+- **GUI** (the GUI part of world W's W5): zoom and pan of the soup map,
+  with each instruction drawn in its opcode's colour when a slot is 8 px
+  or more; colouring by tasks; a World tile with the rewarded set and the
+  phase; a strip of task shares under the heatmap; tasks and the
+  instruction on hover. `--color` and `--zoom` for screenshots.
+- **Checks.** `tools/e-check` (new): the ancestor breeds true in `gb-E`
+  and `gb-E-sham` with no E counter moving, every live cell a colony of
+  one in `gb-E` and none in the sham; a map with `divc` but no world W is
+  refused, and so is `ColonyMax = 17`. `tools/compare-exp` gained `E-anc`
+  and `E-sham-anc` (gates GE0 and GER), which compare the ecology section
+  too.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

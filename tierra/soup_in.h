@@ -247,6 +247,11 @@ InstDef idt[] =
     {0, 1, "inp", inp, prndD, "", {0}},  /* "r" */
     {0, 1, "out", out, prndD, "", {0}},  /* "r" */
     {0, 1, "nopX", nop, pnop, "", {0}},  /* no decode args */
+    /* ecology E (ecology.c) */
+    {0, 1, "divc", divc, dec2s, "", {0}},  /* "rr" */
+    {0, 1, "lay", lay, pnop, "", {0}},  /* no decode args */
+    {0, 1, "take", take, ptake, "", {0}},  /* "rr", template */
+    {0, 1, "try", tryins, ptry, "", {0}},  /* template */
 #ifdef IO
     {0, 1, "get", get, dec1d1s, "", {0}},  /* "r" */
     {0, 1, "put", put, dec1d1s, "", {0}},  /* "rr" */

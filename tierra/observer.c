@@ -57,6 +57,7 @@ typedef struct
     uint32_t dropped;            /* frames dropped since the last begun */
     bool sizepop;                /* subscribed to SIZEPOP frames */
     bool births;                 /* subscribed to BIRTHS frames */
+    bool events;                 /* subscribed to EVENTS frames */
     bool gone;                   /* sending failed: read what is left */
 } ObsClient;
 
@@ -98,6 +99,17 @@ static uint32_t nev, capev;
 static uint32_t *evhash;         /* open addressing, 1 + index; 2 * capev */
 static uint32_t evlost;          /* events not counted: out of memory */
 static int nbirths;              /* clients subscribed to BIRTHS */
+
+/* ecology events (ObsEco), sent in EVENTS frames */
+typedef struct
+{   uint32_t kind;
+    uint64_t work;
+    uint32_t f[5];
+} ObsEcoEv;
+static ObsEcoEv ecoev[OBS_ECO_MAXEV];
+static uint32_t necoev;
+static uint32_t ecodropped;      /* events dropped since the last frame */
+static int nevents;              /* clients subscribed to EVENTS */
 
 static uint64_t instexe(void)
 {   return (uint64_t)InstExe.m * 1000000u + (uint64_t)InstExe.i;
@@ -191,6 +203,8 @@ static void dropclient(ObsClient *c)
         nsubs--;
     if (c->births)
         nbirths--;
+    if (c->events)
+        nevents--;
     if (c->fd >= 0)
         close(c->fd);
     for (i = 0; i < c->nctrl; i++)
@@ -374,6 +388,117 @@ static void snap_cells(Buf *b)
         b32(b, (uint32_t)cp->d.fecundity);
         cp = &cells[cp->q.n_time.a][cp->q.n_time.i];
     }
+}
+
+/*
+ * snap_world - WORLD: world W and ecology E summary (docs/observer.md);
+ *              per-task counts over the cells of the slicer queue
+ */
+static void snap_world(Buf *b)
+{   uint32_t task[WORLD_NTASK] = { 0 }, cpus[4] = { 0 };
+    uint32_t col = 0, mem = 0, art = 0, artmem = 0, n = 0;
+    Pcells cp = ce;
+    WCell *w;
+    int32_t k;
+    int t;
+
+    b32(b, WorldOn);
+    b32(b, (uint32_t)EcoOn | (uint32_t)EcoColonies << 1 |
+        (uint32_t)EcoArtifacts << 2);
+    if (!WorldOn)
+        return;
+    b64(b, (uint64_t)WorldPhase());
+    b64(b, (uint64_t)WorldPeriod);
+    b64(b, (uint64_t)WorldOffset);
+    b32(b, (uint32_t)WorldBits);
+    b32(b, WorldRewarded());
+    for (k = 0; k < NumCells && cp; k++)
+    {   n++;
+        if ((w = WorldCell(cp->q.htis.a, cp->q.htis.i)) && w->used)
+            for (t = 0; t < WORLD_NTASK; t++)
+                if (w->done & (1u << t))
+                    task[t]++;
+        cpus[cp->c.n >= 4 ? 3 : (cp->c.n > 0 ? cp->c.n - 1 : 0)]++;
+        cp = &cells[cp->q.n_time.a][cp->q.n_time.i];
+    }
+    b32(b, n);
+    for (t = 0; t < WORLD_NTASK; t++)
+        b32(b, task[t]);
+    if (EcoOn)
+        EcoSummary(&col, &mem, &art, &artmem);
+    b32(b, col);
+    b32(b, mem);
+    b32(b, art);
+    b32(b, artmem);
+    for (t = 0; t < 4; t++)
+        b32(b, cpus[t]);
+}
+
+/*
+ * snap_emap - EMAP: per cell of the slicer queue its memory, tasks,
+ *             colony and instruction pointers; then the artifacts in
+ *             reaper-queue order (docs/observer.md)
+ */
+static void snap_emap(Buf *b)
+{   Pcells cp = ce;
+    WCell *w;
+    ECell *f;
+    uint32_t na = 0, k, c, slot;
+    uint8_t *p;
+    size_t at;
+
+    b32(b, WorldOn);
+    if (!WorldOn)
+        return;
+    b32(b, (uint32_t)NumCells);
+    for (k = 0; k < (uint32_t)NumCells && cp; k++)
+    {   slot = cp->q.htis.a * (uint32_t)CelArSiz + cp->q.htis.i;
+        w = WorldCell(cp->q.htis.a, cp->q.htis.i);
+        f = EcoOn && EcoColonies ? EcoColonyOf(cp) : nullptr;
+        b32(b, slot);
+        b32(b, (uint32_t)cp->mm.p);
+        b32(b, (uint32_t)cp->mm.s);
+        b32(b, (uint32_t)cp->md.p);
+        b32(b, (uint32_t)cp->md.s);
+        if ((p = bgrow(b, 4)))
+        {   obs_put16(p, w && w->used ? w->done : 0);
+            obs_put16(p + 2, EcoOn ? EcoTasks(cp) :
+                (uint16_t)(w && w->used ? w->done : 0));
+        }
+        b32(b, f ? f->serial : 0);
+        b32(b, f ? EcoOf(cp)->colony - 1 : slot);
+        if ((p = bgrow(b, 4)))
+        {   obs_put16(p, (uint16_t)cp->c.n);
+            obs_put16(p + 2, 0);
+        }
+        for (c = 0; c < (uint32_t)cp->c.n; c++)
+            b32(b, (uint32_t)cp->c.ar[c].ip);
+        cp = &cells[cp->q.n_time.a][cp->q.n_time.i];
+    }
+    at = b->n;
+    b32(b, 0);
+    if (EcoArtifacts && TopReap)
+        for (cp = TopReap; cp && cp != BottomDummy && cp != TopDummy;
+            cp = &cells[cp->q.n_reap.a][cp->q.n_reap.i])
+        {   ECell *e = EcoOf(cp);
+
+            if (!e || e->kind != ECO_ARTIFACT)
+                continue;
+            na++;
+            b32(b, cp->q.htis.a * (uint32_t)CelArSiz + cp->q.htis.i);
+            b32(b, (uint32_t)cp->mm.p);
+            b32(b, (uint32_t)cp->mm.s);
+            b32(b, e->serial);
+            b32(b, e->uses);
+            b64(b, e->laid);
+            b64(b, e->lastuse);
+            b32(b, (uint32_t)e->lsize);
+            blabel(b, e->llabel);
+            if (na > (uint32_t)(NumCelAr * CelArSiz))
+                break;
+        }
+    if (!b->fail)
+        obs_put32(b->p + at, na);
 }
 
 typedef struct
@@ -584,6 +709,41 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             obs_frame(c, reqid, OBS_FRAME_EXP, &b);
             break;
         }
+        case OBS_REQ_WORLD:
+            snap_world(&b);
+            obs_frame(c, reqid, OBS_FRAME_WORLD, &b);
+            break;
+        case OBS_REQ_EMAP:
+            snap_emap(&b);
+            obs_frame(c, reqid, OBS_FRAME_EMAP, &b);
+            break;
+        case OBS_REQ_SOUP:
+        {   uint32_t at, n, k;
+            uint8_t *p;
+
+            if (len < 12)
+            {   obs_error(c, reqid, OBS_ERR_BADMSG, "short soup request");
+                break;
+            }
+            at = obs_get32(pay + 4) % (uint32_t)SoupSize;
+            n = obs_get32(pay + 8);
+            if (n > (uint32_t)SoupSize)
+                n = (uint32_t)SoupSize;
+            b32(&b, at);
+            b32(&b, n);
+            if ((p = bgrow(&b, n)))
+                for (k = 0; k < n; k++)
+                    p[k] = (uint8_t)soup[ad((int32_t)(at + k))];
+            obs_frame(c, reqid, OBS_FRAME_SOUP, &b);
+            break;
+        }
+        case OBS_SUB_EVENTS:
+            if (!c->events)
+            {   c->events = true;
+                nevents++;
+            }
+            ack(c, reqid);
+            break;
         case OBS_REQ_MIGRATION:
         {   /* u32 soups, u32 this soup, u32 epoch, then per soup u64
              * migrants mailed to it and u64 inserted from it; 0 soups
@@ -994,6 +1154,58 @@ static void send_births(void)
     free(b.p);
 }
 
+/*
+ * ObsEcoWanted - a client takes EVENTS frames (ecology.c gathers events
+ *                only then)
+ */
+bool ObsEcoWanted(void)
+{   return lfd >= 0 && nevents > 0;
+}
+
+/*
+ * ObsEco - an ecology event (ecology.c): kept until the next poll, at
+ *          most OBS_ECO_MAXEV, the rest counted as dropped
+ */
+void ObsEco(uint32_t kind, uint32_t f0, uint32_t f1, uint32_t f2,
+    uint32_t f3, uint32_t f4)
+{   ObsEcoEv *e;
+
+    if (lfd < 0 || !nevents)
+        return;
+    if (necoev == OBS_ECO_MAXEV)
+    {   ecodropped++;
+        return;
+    }
+    e = &ecoev[necoev++];
+    e->kind = kind;
+    e->work = ExpWork;
+    e->f[0] = f0; e->f[1] = f1; e->f[2] = f2; e->f[3] = f3; e->f[4] = f4;
+}
+
+/* one EVENTS frame to every subscriber: u32 dropped, u32 n, then n
+ * records of 32 bytes (docs/observer.md); none when nothing happened */
+static void send_events(void)
+{   Buf b = { 0 };
+    uint32_t k, j;
+    int i;
+
+    if (!nevents || (!necoev && !ecodropped))
+        return;
+    b32(&b, ecodropped);
+    b32(&b, necoev);
+    for (k = 0; k < necoev; k++)
+    {   b32(&b, ecoev[k].kind);
+        b64(&b, ecoev[k].work);
+        for (j = 0; j < 5; j++)
+            b32(&b, ecoev[k].f[j]);
+    }
+    necoev = ecodropped = 0;
+    for (i = 0; i < OBS_MAXCLIENTS; i++)
+        if (client[i].fd >= 0 && client[i].events && !client[i].gone)
+            obs_frame(&client[i], 0, OBS_FRAME_EVENTS, &b);
+    free(b.p);
+}
+
 /* ---- the interface to the simulator ---- */
 
 static void obs_cleanup(void)
@@ -1126,6 +1338,7 @@ void ObsTick(void)
         return;
     send_sizepop();
     send_births();
+    send_events();
     service();
     while (paused && lfd >= 0)
     {   wait_events(200);

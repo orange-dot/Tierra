@@ -148,6 +148,8 @@ void ReapBookeep(
                 InitCell(i, j, &cells[i][j]);
         TopDummy->ld = BottomDummy->ld = 1;
         ce = BottomReap = TopReap = &cells[0][2];
+        if (EcoOn)
+            EcoReset();    /* ecology.c: every record was cleared */
     }
 #ifdef MICRO
     if((cr->ld)!=2)

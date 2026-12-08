@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+# e-check: a functional check of ecology E (docs/ecology-sketch.md,
+# section 16): threads and colonies, artifacts, take and try, each with
+# its sham, and the rules of the design. Cases are added step by step
+# (docs/ecology-plan.md, E1-E6).
+#
+# usage: e-check [-t TIERRA] [-a ARG] [-s SEED] OUTDIR
+#
+# Every case runs in a fresh soup with every genetic operator off, from
+# tierra/si-E (or si-E-sham) with SoupSize 60000, WorldBits 14 and a
+# static world, as tools/w-check does. The genomes are those of
+# tools/wgen.py. The experiment counters are read from the experiment
+# section of core_out at the end, the ecology state from its ecology
+# section, and the copies of each genome from its soup.
+#
+#   breed-E      the ancestor 0120aaa alone in gb-E: it breeds true (at
+#                least 2 exact copies), executes no inp or out, no E
+#                counter moves; every live cell is the founder of a
+#                colony of one (2 M)
+#   breed-sham   the same in gb-E-sham: no colonies (2 M)
+#   need-world   a map with divc but without inp and out is refused at
+#                start
+#   params       ColonyMax 17 is refused at start
+#
+# Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
+# exist; it keeps the runs and check.txt.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import shutil
+import struct
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import gbank  # noqa: E402
+import soup  # noqa: E402
+import tobs  # noqa: E402
+import wgen  # noqa: E402
+
+CK_HEADER_LEN = 48
+SOUP = 60000
+BITS = 14
+NAMES = ('work', 'stream') + tobs.EXP_NAMES[1:]
+ECO = ('split', 'join', 'divc', 'divcjoin', 'divcfull', 'coldeath',
+       'coldead', 'lay', 'artreap', 'artuse', 'take', 'taken', 'takecell',
+       'takeart', 'takedead', 'try', 'tryhit', 'trystep')
+
+
+def usage():
+    sys.exit('usage: e-check [-t TIERRA] [-a ARG] [-s SEED] OUTDIR')
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 1:
+    usage()
+tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+seed = int(o.get('-s', 20261209))
+outdir = os.path.realpath(rest[0])
+if os.path.exists(outdir):
+    sys.exit('e-check: %s exists' % outdir)
+
+GENOMES = dict([wgen.ancestor()] + [wgen.variant(t) for t in
+                                    wgen.TASKS + tuple(wgen.EXTRA)])
+A = wgen.ANCESTOR
+
+
+def core(d):
+    return open(os.path.join(d, 'gb', 'core_out'), 'rb').read()
+
+
+def counters(c):
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    n = struct.unpack_from('<I', c, i + 4)[0]
+    v = struct.unpack_from('<%dQ' % n, c, i + 8)
+    return dict(zip(NAMES, v))
+
+
+def ecology(c):
+    """The records of the ecology section: {slot: dict}, or None."""
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    j = c.rfind(b'ECOL', 0, i)
+    while j >= 0 and j + 8 + struct.unpack_from('<I', c, j + 4)[0] != i:
+        j = c.rfind(b'ECOL', 0, j)
+    if j < 0:
+        return None
+    colser, artser, n = struct.unpack_from('<III', c, j + 8)
+    off, recs = j + 20, {}
+    for _ in range(n):
+        a, e, kind = struct.unpack_from('<IIB', c, off)
+        off += 9
+        r = dict(kind=kind)
+        if kind == 1:
+            (r['colony'],) = struct.unpack_from('<I', c, off)
+            off += 4
+            if r['colony'] == a * CELARSIZ + e + 1:
+                nm, uni, ser = struct.unpack_from('<BHI', c, off)
+                off += 7
+                r.update(nmem=nm, uni=uni, serial=ser,
+                         mem=struct.unpack_from('<%dI' % nm, c, off))
+                off += 4 * nm
+        else:
+            ser, uses, laid, last, lsize = struct.unpack_from('<IIQQI', c,
+                                                              off)
+            r.update(serial=ser, uses=uses, laid=laid, lastuse=last,
+                     lsize=lsize, label=c[off + 28:off + 31].decode())
+            off += 36
+        recs[a * CELARSIZ + e] = r
+    return recs
+
+
+CELARSIZ = 0     # cells per array, from the checkpoint header
+
+
+def header(c):
+    global CELARSIZ
+    v = struct.unpack_from('<10I', c, 8)
+    # header: magic, version, header length, SoupSize, NumCelAr, CelArSiz
+    CELARSIZ = v[4]
+
+
+def copies(c, names):
+    s = c[CK_HEADER_LEN:CK_HEADER_LEN + SOUP]
+    return {n: s.count(bytes(gbank.parse_tie(GENOMES[n])['ops']))
+            for n in names}
+
+
+def setup(name, sham, cells, mapedit=None):
+    d = os.path.join(outdir, name)
+    template = d + '.inputs'
+    os.makedirs(template)
+    gbsrc = os.path.join(expkit.ROOT,
+                         'tierra/gb-E-sham' if sham else 'tierra/gb-E')
+    m = open(os.path.join(gbsrc, 'opcode.map')).read()
+    if mapedit:
+        m = mapedit(m)
+    open(os.path.join(template, 'opcode.map'), 'w').write(m)
+    ties = []
+    for n in sorted(set(cells)):
+        open(os.path.join(template, n + '.tie'), 'w').write(GENOMES[n])
+        ties.append(n + '.tie')
+    subprocess.run([arg, 'c', '0120.gen'] + ties, cwd=template, check=True,
+                   stdout=subprocess.DEVNULL)
+    shutil.copy(os.path.join(template, '0120.gen'),
+                os.path.join(template, '0120gen.vir'))
+    return d, template
+
+
+def run(name, sham, cells, budget, extra=None, mapedit=None):
+    """Run CELLS, a list of genome names (one cell each), in a fresh soup;
+    returns (exit status, core_out bytes or None)."""
+    d, template = setup(name, sham, cells, mapedit)
+    base = os.path.join(expkit.ROOT,
+                        'tierra/si-E-sham' if sham else 'tierra/si-E')
+    settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 0,
+                'AliveGen': 0, 'alive': budget // 1000000 + 2,
+                'seed': seed, 'SoupSize': SOUP, 'WorldBits': BITS,
+                'WorldPeriod': 0, 'WorldOffset': 0}
+    for k in expkit.OPERATORS:
+        settings[k] = 0
+    settings.update(extra or {})
+    inoc = soup.inoculum(SOUP, [(n, 1) for n in cells])
+    rc, last, _ = soup.run(d, template, base, settings, inoc,
+                           {n: n for n in cells}, budget, 1000000, tierra)
+    p = os.path.join(d, 'gb', 'core_out')
+    if rc != 0 or not os.path.exists(p):
+        return rc, None
+    c = open(p, 'rb').read()
+    header(c)
+    return rc, c
+
+
+report = []
+ok = True
+
+
+def record(case, good, detail):
+    global ok
+    ok = ok and good
+    report.append('%-12s %s  %s' % (case, 'PASS' if good else 'FAIL',
+                                    detail))
+    sys.stdout.write(report[-1] + '\n')
+    sys.stdout.flush()
+
+
+def eco_moved(c):
+    return ' '.join('%s:%d' % (k, c[k]) for k in ECO if c.get(k)) or '-'
+
+
+def refused(name, needle):
+    out = open(os.path.join(outdir, name, 'run.out'),
+               errors='replace').read()
+    return needle in out
+
+
+os.makedirs(outdir)
+
+# ---- E1: the base ----
+for sham in (False, True):
+    case = 'breed-sham' if sham else 'breed-E'
+    rc, c = run(case, sham, [A], 2000000)
+    if c is None:
+        record(case, False, 'exit %s, no core_out' % rc)
+        continue
+    k, n, e = counters(c), copies(c, [A]), ecology(c)
+    founders = sum(1 for r in e.values() if r.get('nmem') == 1) \
+        if e is not None else -1
+    cells_ = sum(1 for r in e.values() if r['kind'] == 1) \
+        if e is not None else -1
+    if sham:
+        col = e is not None and all(r.get('colony', 0) == 0
+                                    for r in e.values())
+    else:
+        col = e is not None and founders == cells_ and cells_ > 0
+    good = (rc == 0 and n.get(A, 0) >= 2 and k.get('inp') == 0 and
+            k.get('out') == 0 and eco_moved(k) == '-' and col)
+    record(case, good, 'exit %s  copies %s  inp %s out %s  E counters %s  '
+           'cells %d colonies of one %d' % (rc, n.get(A), k.get('inp'),
+                                             k.get('out'), eco_moved(k),
+                                             cells_, founders))
+
+
+def noworld(m):
+    return '\n'.join(ln.replace('"inp", inp, prndD', '"nopX", nop, pnop')
+                     .replace('"out", out, prndD', '"nopX", nop, pnop')
+                     for ln in m.split('\n'))
+
+
+rc, c = run('need-world', False, [A], 1000000, mapedit=noworld)
+good = rc != 0 and refused('need-world', 'world W')
+record('need-world', good, 'exit %s  (must be refused)' % rc)
+
+rc, c = run('params', False, [A], 1000000, {'ColonyMax': 17})
+good = rc != 0 and refused('params', 'ColonyMax')
+record('params', good, 'exit %s  (must be refused)' % rc)
+
+report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
+report.append('e-check: %s' % ('PASS' if ok else 'FAIL'))
+open(os.path.join(outdir, 'check.txt'), 'w').write('\n'.join(report) + '\n')
+print('\n'.join(report[-2:]))
+sys.exit(0 if ok else 1)

@@ -73,6 +73,9 @@ extern void tpingrec (void);
 extern int ObsStart (void);
 extern void ObsTick (void);
 extern void ObsSizePop (int32_t size);
+extern void ObsEco (uint32_t kind, uint32_t f0, uint32_t f1, uint32_t f2,
+    uint32_t f3, uint32_t f4);
+extern bool ObsEcoWanted (void);
 extern bool ObsQuit (void);
 extern uint64_t ObsOrigin (int32_t size, int32_t gi);
 extern void ObsEvent (uint32_t kind, int32_t psize, const int8_t *plabel,
@@ -83,7 +86,12 @@ extern bool ExpOn;
 extern uint64_t ExpWork;
 #define WORLD_NTASK 9
 enum { EXP_MOVIX, EXP_MOVIXNZ, EXP_RNDD, EXP_INP, EXP_OUT, EXP_TASK0,
-    EXP_NCOUNT = EXP_TASK0 + WORLD_NTASK };
+    /* ecology E (ecology.c, docs/ecology-sketch.md) */
+    EXP_SPLIT = EXP_TASK0 + WORLD_NTASK, EXP_JOIN, EXP_DIVC, EXP_DIVCJOIN,
+    EXP_DIVCFULL, EXP_COLDEATH, EXP_COLDEAD, EXP_LAY, EXP_ARTREAP,
+    EXP_ARTUSE, EXP_TAKE, EXP_TAKEN, EXP_TAKECELL, EXP_TAKEART,
+    EXP_TAKEDEAD, EXP_TRY, EXP_TRYHIT, EXP_TRYSTEP,
+    EXP_NCOUNT };
 extern uint64_t ExpCount[EXP_NCOUNT];
 extern void ExpInit (void);
 extern void ExpSeed (int32_t seed);
@@ -127,6 +135,55 @@ extern void nand (void);
 extern void inp (void);
 extern void out (void);
 extern void outsham (void);
+/* ecology.c (ecology E, docs/ecology-sketch.md) */
+#define ECO_MEMBERS 16      /* the largest ColonyMax */
+enum { ECO_NONE, ECO_CELL, ECO_ARTIFACT };
+typedef struct
+{   uint8_t kind;           /* ECO_NONE, ECO_CELL, ECO_ARTIFACT */
+    uint8_t nmem;           /* founder: members, itself included */
+    uint16_t uni;           /* founder: union of the colony's tasks */
+    uint32_t colony;        /* cell: slot of its colony's founder, plus 1 */
+    uint32_t serial;        /* founder or artifact: serial number */
+    uint32_t mem[ECO_MEMBERS];  /* founder: member slots, mem[0] itself */
+    uint32_t uses;          /* artifact: uses so far */
+    uint64_t laid;          /* artifact: ExpWork when laid */
+    uint64_t lastuse;       /* artifact: ExpWork of the last use */
+    int32_t lsize;          /* artifact: genotype of the layer */
+    int8_t llabel[4];
+    uint32_t hash;          /* artifact: FNV-1a 32 of its code */
+} ECell;
+extern bool EcoOn, EcoColonies, EcoArtifacts;
+extern int32_t ColonyMax, TakeMax, TryMax;
+extern void EcoInit (void);
+extern ECell *EcoCell (uint32_t a, uint32_t i);
+extern ECell *EcoCellNew (uint32_t a, uint32_t i);
+extern void EcoBirth (uint32_t a, uint32_t i);
+extern void EcoReset (void);
+extern ECell *EcoOf (Pcells cp);
+extern ECell *EcoColonyOf (Pcells cp);
+extern uint16_t EcoTasks (Pcells cp);
+extern void EcoCredit (Pcells cp, uint32_t got);
+extern int32_t EcoVar (const int8_t *data, int32_t alterflag,
+    int32_t MonReq);
+extern void EcoWriteVars (FILE *ouf);
+extern void EcoSummary (uint32_t *colonies, uint32_t *members,
+    uint32_t *artifacts, uint32_t *artmem);
+extern void EcoCheckpointWrite (void (*u8)(uint8_t), void (*u16)(uint16_t),
+    void (*u32)(uint32_t), void (*u64)(uint64_t),
+    void (*bytes)(const void *, size_t));
+extern void EcoCheckpointRead (uint8_t (*u8)(void), uint16_t (*u16)(void),
+    uint32_t (*u32)(void), uint64_t (*u64)(void),
+    void (*bytes)(void *, size_t), void (*fail)(const char *));
+extern void divc (void);
+extern void divcsham (void);
+extern void lay (void);
+extern void laysham (void);
+extern void take (void);
+extern void takesham (void);
+extern void tryins (void);
+extern void trysham (void);
+extern void ptake (void);
+extern void ptry (void);
 extern void HostMapQueue (Pcells cp, bool inq);
 extern void HostMapRebuild (void);
 extern void HostMapFree (void);

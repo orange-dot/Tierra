@@ -2057,6 +2057,7 @@ Pcells GetFreeCell(void)
     }
     InitCell(i, j, fc);
     WorldBirth((uint32_t)i, (uint32_t)j);    /* world.c (world W) */
+    EcoBirth((uint32_t)i, (uint32_t)j);      /* ecology.c (E) */
     return fc;
 }
 

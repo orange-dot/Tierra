@@ -32,11 +32,17 @@
  *            records, then per live cell with world state, in slot
  *            order: uint32 array, element, in[0..2], then uint8 next,
  *            outs, and uint32 done. Version 4.
+ *   ecology  only with ecology E on (ecology.c): "ECOL", a uint32 length
+ *            of the rest of the section, the colony and artifact serial
+ *            counters, a uint32 count, then per live record with E state,
+ *            in slot order, its kind and its colony or artifact data
+ *            (docs/ecology-sketch.md, section 13). Version 5.
  *   exp      only with an experiment active (experiment.c, X8): "EXPR",
  *            a uint32 count n, then n uint64: the work-unit counter, the
  *            experiment stream state and the use counters (ExpCount).
  *            Version 2 had no n and only the first two; version 3 had
- *            three counters (counters missing from a file read as 0). Without an
+ *            three counters, version 4 fourteen (counters missing from
+ *            a file read as 0). Without an
  *            experiment the file ends after stats, as before, and a
  *            checkpoint is refused if its exp section does not match the
  *            opcode map.
@@ -53,9 +59,10 @@
 #endif /* EXEINSTSIZTIMSLC */
 
 #define CK_MAGIC "TIERRACK"
-#define CK_VERSION 4         /* 1: without the sums section;
+#define CK_VERSION 5         /* 1: without the sums section;
                                 2: experiment section without counters;
-                                3: without the world section */
+                                3: without the world section;
+                                4: without the ecology section */
 #define CK_HEADER_LEN 48     /* magic 8, then 10 uint32 */
 
 static FILE *ckf;            /* the open checkpoint */
@@ -117,6 +124,17 @@ static int16_t get_i16(void) { return (int16_t)get_i32(); }
 static void put_i8(int8_t v) { put_bytes(&v, 1); }
 static int8_t get_i8(void) { int8_t v; get_bytes(&v, 1); return v; }
 static void put_u8(uint8_t v) { put_bytes(&v, 1); }
+static void put_u16(uint16_t v)
+{   uint8_t b[2] = { (uint8_t)v, (uint8_t)(v >> 8) };
+
+    put_bytes(b, 2);
+}
+static uint16_t get_u16(void)
+{   uint8_t b[2];
+
+    get_bytes(b, 2);
+    return (uint16_t)(b[0] | b[1] << 8);
+}
 static uint8_t get_u8(void) { uint8_t v; get_bytes(&v, 1); return v; }
 
 static void put_f64(double d)
@@ -692,6 +710,8 @@ void CheckpointWrite(const char *name)
                     put_u8(w->next); put_u8(w->outs); put_u32(w->done);
                 }
     }
+    if (EcoOn)    /* ecology.c */
+        EcoCheckpointWrite(put_u8, put_u16, put_u32, put_u64, put_bytes);
     if (ExpOn)
     {   put_bytes("EXPR", 4);
         put_u32(2 + EXP_NCOUNT);
@@ -788,6 +808,16 @@ void CheckpointRead(const char *name)
             w->used = 1;
         }
     }
+    if (EcoOn)
+    {   char tag[4];
+
+        if (ckversion < 5 || fread(tag, 1, 4, ckf) != 4 ||
+            memcmp(tag, "ECOL", 4))
+            ckfail("no ecology state, but the opcode map names divc, lay,"
+                " take or try");
+        EcoCheckpointRead(get_u8, get_u16, get_u32, get_u64, get_bytes,
+            ckfail);
+    }
     if (ExpOn)
     {   char tag[4];
         uint64_t work;
@@ -797,7 +827,8 @@ void CheckpointRead(const char *name)
             ckfail("no experiment state, but the opcode map names an"
                 " experiment instruction");
         if (ckversion >= 3 && ((n = get_u32()) < 2 ||
-            n > 2 + EXP_NCOUNT || (ckversion >= 4 && n != 2 + EXP_NCOUNT)))
+            n > 2 + EXP_NCOUNT || (ckversion == 4 && n != 2 + 14) ||
+            (ckversion >= 5 && n != 2 + EXP_NCOUNT)))
             ckfail("unexpected size of the experiment section");
         work = get_u64();
         ExpSetState(work, get_u64());

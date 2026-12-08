@@ -5,7 +5,8 @@
  *   tierra-gui --new CASE [--seed N] [--soups N]   (CASE "net": Ray's
  *                                                  network ancestor)
  *   tierra-gui --multi DIR/soups.list
- *   tierra-gui ... [--select SIZELABEL] [--screenshot FILE [--size WxH]]
+ *   tierra-gui ... [--select SIZELABEL] [--color tasks|size]
+ *                  [--zoom Z[,FX,FY]] [--screenshot FILE [--size WxH]]
  *
  * RECORDING is a file from tierra-observe --record; a GENEBANK-DIRECTORY
  * is that of a finished run (its *.gen archives, read with arg, and
@@ -16,7 +17,11 @@
  * (R0-a, R1-si1, R1-si2, R1-si3, R1-si8) in runs/live/, as the New run
  * button does, and watches it. --screenshot renders the window into a PNG
  * once the data is in, and quits (for tests; works under GDK_BACKEND=
- * broadway). The GUI only observes: everything it shows comes from
+ * broadway); --color and --zoom set the soup map's colouring and zoom
+ * (Z times, centred on FX, FY, fractions of the map) first. In a world W
+ * run the map can be coloured by credited tasks, a tile shows the phase
+ * and the rewarded set, and a strip under the heatmap the tasks over
+ * time. The GUI only observes: everything it shows comes from
  * observer frames (docs/observer.md).
  *
  * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
@@ -62,9 +67,10 @@ typedef struct
     AdwToastOverlay *toasts;
     AdwWindowTitle *title;
     TgModel *model;
-    GtkWidget *soup, *pop, *stats, *legend, *soup_stack;
-    /* statistics tiles: caption, value, detail and an optional sparkline */
-    GtkWidget *tile_val[5], *tile_sub[5], *spark[5];
+    GtkWidget *soup, *pop, *stats, *legend, *soup_stack, *tasks;
+    /* statistics tiles: caption, value, detail and an optional sparkline;
+     * the sixth, world W, only in a world W run */
+    GtkWidget *tile_val[6], *tile_sub[6], *spark[6], *tile[6];
     /* the wide layout: the genome pane beside the table, not in a tab */
     GtkWidget *rstack, *rswitcher, *genome_page, *split;
     bool wide, want_wide;
@@ -112,6 +118,8 @@ typedef struct
 
     /* options */
     char *open_path, *connect_path, *shot_path, *select_arg, *new_case;
+    char *color_arg;             /* --color */
+    float zoom, zoom_x, zoom_y;  /* --zoom */
     bool show_params;            /* tests: open Parameters after 2.5 s */
     char *multi_arg;             /* --multi soups.list */
     int new_soups;               /* --new CASE --soups N */
@@ -517,6 +525,30 @@ static void sparks_update(App *a, const TgView *v)
         g_free(y[j]);
 }
 
+/* world W: the phase and the rewarded set */
+static void world_tile(App *a, const TgView *v)
+{   const TgWorld *w = v->world;
+    GString *s;
+    char b[64];
+    int t;
+
+    gtk_widget_set_visible(a->tile[5], w != nullptr);
+    if (!w)
+        return;
+    g_snprintf(b, sizeof b, "set %s", (w->rewarded & 4u) ? "A" : "B");
+    s = g_string_new(nullptr);
+    if (w->period)
+        g_string_printf(s, "phase %" G_GUINT64_FORMAT ":", w->phase);
+    else
+        g_string_assign(s, "static:");
+    for (t = 0; t < TG_NTASK; t++)
+        if (w->rewarded & (1u << t))
+            g_string_append_printf(s, " %s", tg_task_names[t]);
+    tile_set(a, 5, b, s->str);
+    gtk_widget_set_tooltip_text(a->tile[5], s->str);
+    g_string_free(s, true);
+}
+
 static void tiles_update(App *a, const TgView *v, const char *inst)
 {   const TgStats *s = v->stats;
     char b[64], c[96];
@@ -527,6 +559,7 @@ static void tiles_update(App *a, const TgView *v, const char *inst)
     {   tile_set(a, 0, inst, rate > 0 ? "" : nullptr);
         for (int i = 1; i < 5; i++)
             tile_set(a, i, "–", "");
+        world_tile(a, v);
         sparks_update(a, v);
         return;
     }
@@ -556,6 +589,7 @@ static void tiles_update(App *a, const TgView *v, const char *inst)
     }
     else
         tile_set(a, 4, "–", nullptr);
+    world_tile(a, v);
     sparks_update(a, v);
 }
 
@@ -591,18 +625,34 @@ static void stats_update(App *a)
     g_free(t);
 }
 
+/* live, zoomed in: the opcodes of the slots in view */
+static void soup_moved(void *data)
+{   App *a = data;
+    uint32_t addr, n;
+
+    if (tg_model_is_live(a->model) &&
+        tg_soup_view_window(TG_SOUP_VIEW(a->soup), &addr, &n))
+        tg_model_request_soup(a->model, addr, n);
+}
+
 static void on_model(TgModel *m, unsigned what, void *data)
 {   App *a = data;
     const TgView *v = tg_model_view(m);
 
     if (a->frozen)
         return;
+    if (what & TG_CHANGED_ROUND)
+        soup_moved(a);
+    tg_soup_view_set_model(TG_SOUP_VIEW(a->soup), m);
     if (what & TG_CHANGED_FRAME)
     {   bool gb = tg_model_is_genebank(m);
 
         gtk_label_set_text(GTK_LABEL(a->legend), gb ?
             "Genotypes in the genebank by origin time and genome size, "
-            "weighted by their largest population." :
+            "weighted by their largest population." : tg_model_ntask(m) ?
+            "Population by genome size over time, log scale. Below it the "
+            "share of cells credited with each task; tasks not rewarded at "
+            "the time are dimmed." :
             "Population by genome size over time, log scale. Hosts and "
             "parasites show as separate bands.");
         gtk_column_view_column_set_title(a->pop_col, gb ?
@@ -621,6 +671,9 @@ static void on_model(TgModel *m, unsigned what, void *data)
             a->selected.size ? &a->selected : nullptr);
         tg_pop_view_set(TG_POP_VIEW(a->pop), m,
             tg_model_is_live(m) ? 0 : v->inst);
+        tg_task_view_set(TG_TASK_VIEW(a->tasks), m,
+            tg_model_is_live(m) ? 0 : v->inst);
+        gtk_widget_set_visible(a->tasks, tg_model_ntask(m) > 0);
         table_update(a);
         if (!tg_model_is_live(m) && a->scale)
         {   a->updating = true;
@@ -1134,8 +1187,11 @@ static void on_mode(GObject *o, GParamSpec *ps, void *data)
 {   App *a = data;
 
     (void)ps;
-    a->mode = gtk_drop_down_get_selected(GTK_DROP_DOWN(o)) ? TG_COLOR_SIZE :
-        TG_COLOR_GENOTYPE;
+    switch (gtk_drop_down_get_selected(GTK_DROP_DOWN(o)))
+    {   case 1: a->mode = TG_COLOR_SIZE; break;
+        case 2: a->mode = TG_COLOR_TASKS; break;
+        default: a->mode = TG_COLOR_GENOTYPE; break;
+    }
     tg_soup_view_set(TG_SOUP_VIEW(a->soup), tg_model_view(a->model),
         a->mode, a->selected.size ? &a->selected : nullptr);
 }
@@ -1927,7 +1983,8 @@ static void build_window(App *a)
     gtk_box_set_homogeneous(GTK_BOX(gbox), true);
     GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     GtkWidget *b;
-    static const char *modes[] = { "By genotype", "By size", nullptr };
+    static const char *modes[] = { "By genotype", "By size",
+        "By tasks", nullptr };
 
     a->win = GTK_WINDOW(adw_application_window_new(GTK_APPLICATION(a->app)));
     gtk_window_set_title(a->win, "Tierra");
@@ -2005,7 +2062,10 @@ static void build_window(App *a)
     gtk_widget_add_css_class(a->stats, "dim-label");
     a->soup = tg_soup_view_new();
     tg_soup_view_on_pick(TG_SOUP_VIEW(a->soup), on_pick, a);
+    tg_soup_view_on_view(TG_SOUP_VIEW(a->soup), soup_moved, a);
     a->pop = tg_pop_view_new();
+    a->tasks = tg_task_view_new();
+    gtk_widget_set_visible(a->tasks, false);
     a->legend = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(a->legend), 0);
     gtk_label_set_wrap(GTK_LABEL(a->legend), true);
@@ -2022,14 +2082,15 @@ static void build_window(App *a)
     gtk_stack_set_visible_child(GTK_STACK(a->soup_stack),
         GTK_WIDGET(a->nosoup));
     gtk_widget_set_vexpand(a->soup_stack, true);
-    {   static const char *caps[5] = { "Instructions", "Cells",
-            "Genotypes", "Mean size", "Most common" };
-        /* one row of five tiles, whatever the width */
+    {   static const char *caps[6] = { "Instructions", "Cells",
+            "Genotypes", "Mean size", "Most common", "World" };
+        /* one row of five tiles (six in a world W run), whatever the
+         * width */
         GtkWidget *tiles = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6),
             *paned, *popbox;
 
         gtk_box_set_homogeneous(GTK_BOX(tiles), true);
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 6; i++)
         {   GtkWidget *t = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0),
                 *cap = gtk_label_new(caps[i]);
 
@@ -2067,12 +2128,15 @@ static void build_window(App *a)
             gtk_widget_set_margin_bottom(gtk_widget_get_last_child(t), 6);
             gtk_label_set_ellipsize(GTK_LABEL(cap), PANGO_ELLIPSIZE_END);
             gtk_box_append(GTK_BOX(tiles), t);
+            a->tile[i] = t;
         }
+        gtk_widget_set_visible(a->tile[5], false);
         /* the soup map and the heatmap share the height: drag the
          * divider to give either more */
         popbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
         gtk_widget_set_vexpand(a->pop, true);
         gtk_box_append(GTK_BOX(popbox), a->pop);
+        gtk_box_append(GTK_BOX(popbox), a->tasks);
         gtk_box_append(GTK_BOX(popbox), a->legend);
         gtk_widget_set_margin_top(popbox, 4);
         paned = gtk_paned_new(GTK_ORIENTATION_VERTICAL);
@@ -2295,6 +2359,13 @@ static void on_activate(GApplication *app, void *data)
         g_strlcpy(k.label, a->select_arg + strlen(a->select_arg) - 3, 4);
         on_pick(&k, a);
     }
+    if (a->color_arg)
+        gtk_drop_down_set_selected(GTK_DROP_DOWN(a->mode_dd),
+            !strcmp(a->color_arg, "tasks") ? 2 :
+            !strcmp(a->color_arg, "size") ? 1 : 0);
+    if (a->zoom > 1)
+        tg_soup_view_set_zoom(TG_SOUP_VIEW(a->soup), a->zoom, a->zoom_x,
+            a->zoom_y);
     if (a->show_params)
         g_timeout_add(2500, open_params_later, a);
     if (a->shot_path)
@@ -2320,6 +2391,14 @@ int main(int argc, char **argv)
         }
         else if (!strcmp(argv[i], "--select") && i + 1 < argc)
             a.select_arg = argv[++i];
+        else if (!strcmp(argv[i], "--color") && i + 1 < argc)
+            a.color_arg = argv[++i];
+        else if (!strcmp(argv[i], "--zoom") && i + 1 < argc)
+        {   a.zoom_x = a.zoom_y = 0.5f;
+            if (sscanf(argv[++i], "%f,%f,%f", &a.zoom, &a.zoom_x,
+                &a.zoom_y) < 1)
+                a.zoom = 1;
+        }
         else if (!strcmp(argv[i], "--new") && i + 1 < argc)
             a.new_case = argv[++i];
         else if (!strcmp(argv[i], "--show-params"))
@@ -2335,7 +2414,8 @@ int main(int argc, char **argv)
         else
         {   fprintf(stderr, "usage: tierra-gui [RECORDING | GENEBANK-DIR | "
                 "--connect [SOCKET] | --new CASE [--seed N]] [--select "
-                "SIZELABEL] [--screenshot FILE [--size WxH]]\n");
+                "SIZELABEL] [--color tasks|size] [--zoom Z[,FX,FY]] "
+                "[--screenshot FILE [--size WxH]]\n");
             return 2;
         }
     a.app = adw_application_new("org.tierra.Observer",

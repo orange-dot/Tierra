@@ -55,6 +55,10 @@ static const struct
 {   { MN_movix, movixsham },    /* s1a.c: movii, with movix's counters */
     { MN_rndD, rndDsham },
     { MN_out, outsham },        /* world.c: checked, never rewarded */
+    { MN_divc, divcsham },      /* ecology.c (docs/ecology-sketch.md, 12) */
+    { MN_lay, laysham },
+    { MN_take, takesham },
+    { MN_try, trysham },
 };
 
 /*
@@ -87,6 +91,8 @@ void ExpInit(void)
     WorldInit();    /* world.c: world W, on if the map names inp or out */
     if (WorldOn)
         ExpOn = true;
+    EcoInit();      /* ecology.c: E, on if the map names divc, lay, take
+                     * or try (they are in exptab, so ExpOn is set) */
 }
 
 /*

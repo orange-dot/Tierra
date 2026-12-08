@@ -596,6 +596,11 @@ enum MnId : int16_t
     MN_rndD,
     MN_inp,         /* world W instructions (world.c) */
     MN_out,
+    MN_join,        /* ecology E instructions (ecology.c) */
+    MN_divc,
+    MN_lay,
+    MN_take,
+    MN_try,
     MN_COUNT
 };
 

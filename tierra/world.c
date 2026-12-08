@@ -301,10 +301,15 @@ void inp(void)
     DoFlags();
 }
 
-/* out - offer the register of the map to the world (decode prndD) */
+/* out - offer the register of the map to the world (decode prndD); with
+ *       ecology E the tasks got join the colony's union (ecology.c) */
 void out(void)
-{   ExpCount[EXP_OUT]++;
-    (void)WorldCheck(cur(), (uint32_t)*(is.dreg));
+{   uint32_t got;
+
+    ExpCount[EXP_OUT]++;
+    got = WorldCheck(cur(), (uint32_t)*(is.dreg));
+    if (EcoOn)
+        EcoCredit(ce, got);
 }
 
 /* the sham is the same instruction; WorldMerit gives no reward with it */

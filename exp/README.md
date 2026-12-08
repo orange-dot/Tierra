@@ -271,11 +271,25 @@ limit, the reward, the phases and the sham, and the width rule, each in a
 fresh soup of 60,000 without genetic operators. It prints one line per
 case and exits with status 0 when all pass.
 
+## Ecology E: `tools/e-check`
+
+```
+tools/e-check OUTDIR
+```
+
+The functional check of ecology E (`docs/ecology-sketch.md`, section 16),
+in fresh soups of 60,000 without genetic operators from `tierra/si-E` or
+`si-E-sham`. It reads the experiment counters and the ecology section of
+`core_out` at the end. Cases are added step by step: E1 has `breed-E`,
+`breed-sham` (the ancestor breeds true, no E counter moves, colonies of
+one only in `gb-E`), `need-world` and `params` (refused at start). It
+prints one line per case and exits with status 0 when all pass.
+
 ## Tool modules
 
 | Module | Role |
 | --- | --- |
-| `tools/tobs.py` | observer client: step, `STEP_DONE`, genotypes, stats, genome, quit |
+| `tools/tobs.py` | observer client: step, `STEP_DONE`, genotypes, stats, genome, quit; world W and ecology E frames (`world`, `emap`, `events`, `soup`) |
 | `tools/gbank.py` | read a genebank directory through `arg x` on copies |
 | `tools/soup.py` | build a genebank of chosen genotypes, run a soup, count it |
 | `tools/expkit.py` | soup files, hashes, manifests |

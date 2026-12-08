@@ -41,6 +41,23 @@ void tg_genotype_color(uint32_t size, const char *label, TgColorMode mode,
     }
 }
 
+void tg_task_color(uint32_t mask, bool dark, float rgb[3])
+{   int t, top = -1, n = 0;
+
+    for (t = 0; t < TG_NTASK; t++)
+        if (mask & (1u << t))
+        {   top = t;
+            n++;
+        }
+    if (top < 0)
+    {   rgb[0] = rgb[1] = rgb[2] = dark ? 0.36f : 0.62f;
+        return;
+    }
+    /* NOT red ... EQU violet */
+    hsv(0.80f * (float)top / (float)(TG_NTASK - 1), 0.78f,
+        0.60f + 0.40f * (float)n / (float)TG_NTASK, rgb);
+}
+
 static bool dark_style(void)
 {   return adw_style_manager_get_dark(adw_style_manager_get_default());
 }
@@ -75,6 +92,17 @@ struct _TgSoupView
     TgSoupMap map;               /* a copy, for hover and pick */
     TgCell *cells;
     uint32_t ncells;
+    TgECell *ecells;             /* world W: a copy of the EMAP cells */
+    uint32_t necells, rewarded;
+    bool world;
+    float zoom, ox, oy;          /* shown: from ox, oy (fractions), 1/zoom */
+    double px, py;               /* the pointer, for zooming about it */
+    float ox0, oy0;              /* at the start of a drag */
+    bool dragged;
+    TgSoupCode code;             /* a copy of the view's stretch, if any */
+    const TgModel *model;
+    void (*moved)(void *data);
+    void *moved_data;
     void (*pick)(const TgKey *key, void *data);
     void *pick_data;
 };
@@ -85,8 +113,45 @@ static void soup_clear(TgSoupView *v)
 {   g_clear_pointer(&v->map.dict, g_free);
     g_clear_pointer(&v->map.slots, g_free);
     g_clear_pointer(&v->cells, g_free);
+    g_clear_pointer(&v->ecells, g_free);
+    g_clear_pointer(&v->code.ops, g_free);
+    v->code.n = 0;
     g_clear_pointer(&v->slotpx, g_free);
-    v->map.nslots = v->map.ngeno = v->ncells = 0;
+    v->map.nslots = v->map.ngeno = v->ncells = v->necells = 0;
+    v->world = false;
+}
+
+/* the whole grid as drawn: the fitted rectangle scaled by the zoom and
+ * moved by the offset; *clip is the fitted rectangle */
+static graphene_rect_t soup_rect(TgSoupView *v, graphene_rect_t *clip)
+{   graphene_rect_t r = fit(GTK_WIDGET(v), v->gw, v->gh), R;
+
+    R.size.width = r.size.width * v->zoom;
+    R.size.height = r.size.height * v->zoom;
+    R.origin.x = r.origin.x - v->ox * R.size.width;
+    R.origin.y = r.origin.y - v->oy * R.size.height;
+    if (clip)
+        *clip = r;
+    return R;
+}
+
+static void soup_clamp(TgSoupView *v)
+{   float lim;
+
+    if (v->zoom < 1.0f)
+        v->zoom = 1.0f;
+    lim = 1.0f - 1.0f / v->zoom;
+    v->ox = fminf(fmaxf(v->ox, 0.0f), lim);
+    v->oy = fminf(fmaxf(v->oy, 0.0f), lim);
+}
+
+/* the largest zoom: a slot 32 pixels wide */
+static float soup_maxzoom(TgSoupView *v)
+{   graphene_rect_t r = fit(GTK_WIDGET(v), v->gw ? v->gw : 1,
+        v->gh ? v->gh : 1);
+
+    return r.size.width > 0 ? fmaxf(1.0f, 32.0f * (float)v->gw /
+        r.size.width) : 1.0f;
 }
 
 static float widget_aspect(GtkWidget *w)
@@ -119,6 +184,66 @@ static void soup_build(TgSoupView *v, float aspect)
     g_free(px);
 }
 
+void tg_opcode_color(uint8_t op, float rgb[3])
+{   if (op == 0)
+        rgb[0] = rgb[1] = rgb[2] = 0.08f;
+    else if (op == 1)
+        rgb[0] = rgb[1] = rgb[2] = 0.96f;
+    else
+        hsv(0.618034f * (float)op, 0.80f, 0.92f, rgb);
+}
+
+/* the width of a slot on screen */
+static float soup_slotpx(TgSoupView *v)
+{   graphene_rect_t R = soup_rect(v, nullptr);
+
+    return v->gw ? R.size.width / (float)v->gw : 0;
+}
+
+bool tg_soup_view_window(TgSoupView *v, uint32_t *addr, uint32_t *n)
+{   graphene_rect_t r, R;
+    int64_t y0, y1;
+
+    if (!v->tex || !v->map.nslots || soup_slotpx(v) < 8)
+        return false;
+    R = soup_rect(v, &r);
+    y0 = (int64_t)((r.origin.y - R.origin.y) / R.size.height * v->gh);
+    y1 = (int64_t)((r.origin.y + r.size.height - R.origin.y) /
+        R.size.height * v->gh) + 1;
+    y0 = y0 < 0 ? 0 : y0;
+    y1 = y1 > v->gh ? v->gh : y1;
+    *addr = (uint32_t)(y0 * v->gw);
+    *n = (uint32_t)((y1 - y0) * v->gw);
+    if (*addr + *n > v->map.nslots)
+        *n = v->map.nslots - *addr;
+    return *n > 0;
+}
+
+/* at a slot of 8 px or more: each instruction of the stretch in view as
+ * a square of its opcode's colour inside the slot */
+static void soup_code(TgSoupView *v, GtkSnapshot *s, graphene_rect_t clip,
+    graphene_rect_t R)
+{   float sw = R.size.width / (float)v->gw, sh = R.size.height /
+        (float)v->gh, in = sw * 0.22f;
+    uint32_t k;
+
+    for (k = 0; k < v->code.n; k++)
+    {   uint32_t a = (v->code.addr + k) % v->map.nslots;
+        float x = R.origin.x + sw * (float)(a % (uint32_t)v->gw),
+            y = R.origin.y + sh * (float)(a / (uint32_t)v->gw), rgb[3];
+        GdkRGBA c;
+
+        if (!v->map.slots[a] || x + sw < clip.origin.x ||
+            y + sh < clip.origin.y || x > clip.origin.x + clip.size.width ||
+            y > clip.origin.y + clip.size.height)
+            continue;
+        tg_opcode_color(v->code.ops[k], rgb);
+        c = (GdkRGBA){ rgb[0], rgb[1], rgb[2], 1 };
+        gtk_snapshot_append_color(s, &c, &GRAPHENE_RECT_INIT(x + in,
+            y + in, sw - 2 * in, sh - 2 * in));
+    }
+}
+
 static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
 {   TgSoupView *v = TG_SOUP_VIEW(w);
     float a = widget_aspect(w);
@@ -126,27 +251,64 @@ static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
     if (v->slotpx && fabsf(logf(a / v->aspect)) > 0.08f)
         soup_build(v, a);
     if (v->tex)
-    {   graphene_rect_t r = fit(w, v->gw, v->gh);
+    {   graphene_rect_t clip, R = soup_rect(v, &clip);
+
+        gtk_snapshot_push_clip(s, &clip);
         gtk_snapshot_append_scaled_texture(s, v->tex,
-            GSK_SCALING_FILTER_NEAREST, &r);
+            GSK_SCALING_FILTER_NEAREST, &R);
+        if (v->code.n && soup_slotpx(v) >= 8)
+            soup_code(v, s, clip, R);
+        gtk_snapshot_pop(s);
     }
 }
 
 /* the slot under widget point x, y; -1 outside the grid */
 static int64_t soup_slot(TgSoupView *v, double x, double y)
-{   graphene_rect_t r;
+{   graphene_rect_t r, R;
     int64_t cx, cy, slot;
 
     if (!v->map.nslots)
         return -1;
-    r = fit(GTK_WIDGET(v), v->gw, v->gh);
+    R = soup_rect(v, &r);
     if (x < r.origin.x || y < r.origin.y || x >= r.origin.x + r.size.width ||
         y >= r.origin.y + r.size.height)
         return -1;
-    cx = (int64_t)((x - r.origin.x) / r.size.width * v->gw);
-    cy = (int64_t)((y - r.origin.y) / r.size.height * v->gh);
+    cx = (int64_t)((x - R.origin.x) / R.size.width * v->gw);
+    cy = (int64_t)((y - R.origin.y) / R.size.height * v->gh);
+    if (cx < 0 || cy < 0 || cx >= v->gw || cy >= v->gh)
+        return -1;
     slot = cy * v->gw + cx;
     return slot < v->map.nslots ? slot : -1;
+}
+
+/* the EMAP cell whose memory or daughter memory holds slot */
+static const TgECell *soup_ecell(TgSoupView *v, uint64_t slot)
+{   uint32_t i;
+
+    for (i = 0; i < v->necells; i++)
+    {   const TgECell *c = &v->ecells[i];
+
+        if ((slot >= c->addr && slot < (uint64_t)c->addr + c->size) ||
+            (c->dsize && slot >= c->daddr &&
+            slot < (uint64_t)c->daddr + c->dsize))
+            return c;
+    }
+    return nullptr;
+}
+
+/* "NOT, XOR" ("-" for none); with rewarded, those outside it marked */
+static char *task_list(uint32_t mask, uint32_t rewarded)
+{   GString *s = g_string_new(nullptr);
+    int t;
+
+    for (t = 0; t < TG_NTASK; t++)
+        if (mask & (1u << t))
+            g_string_append_printf(s, "%s%s%s", s->len ? ", " : "",
+                tg_task_names[t], rewarded && !(rewarded & (1u << t)) ?
+                " (not rewarded now)" : "");
+    if (!s->len)
+        g_string_append(s, "-");
+    return g_string_free(s, false);
 }
 
 static gboolean soup_tooltip(GtkWidget *w, int x, int y, gboolean kb,
@@ -163,6 +325,20 @@ static gboolean soup_tooltip(GtkWidget *w, int x, int y, gboolean kb,
     e = v->map.slots[slot];
     if (!e)
         text = g_strdup_printf("slot %" G_GINT64_FORMAT ": free", slot);
+    else if (v->world && soup_ecell(v, (uint64_t)slot))
+    {   const TgKey *k = &v->map.dict[(e & ~0x80000000u) - 1];
+        const TgECell *c = soup_ecell(v, (uint64_t)slot);
+        char *own = task_list(c->done, 0), *cnt = task_list(c->merit,
+            v->rewarded);
+
+        text = g_strdup_printf("slot %" G_GINT64_FORMAT ": %04u%s%s\n"
+            "cell at %u, size %u, %u CPU%s\n"
+            "tasks done: %s\ncounted: %s", slot, k->size, k->label,
+            (e & 0x80000000u) ? " (daughter memory)" : "", c->addr,
+            c->size, c->ncpu, c->ncpu == 1 ? "" : "s", own, cnt);
+        g_free(own);
+        g_free(cnt);
+    }
     else
     {   const TgKey *k = &v->map.dict[(e & ~0x80000000u) - 1];
         const TgCell *c = nullptr;
@@ -188,6 +364,17 @@ static gboolean soup_tooltip(GtkWidget *w, int x, int y, gboolean kb,
                 slot, k->size, k->label,
                 (e & 0x80000000u) ? " (daughter memory)" : "");
     }
+    if (v->code.n && v->model)
+    {   uint32_t k = (uint32_t)(((uint64_t)slot + v->map.nslots -
+            v->code.addr) % v->map.nslots);
+
+        if (k < v->code.n)
+        {   char *t2 = g_strdup_printf("%s\ninstruction: %s", text,
+                tg_model_mnemonic(v->model, v->code.ops[k]));
+            g_free(text);
+            text = t2;
+        }
+    }
     gtk_tooltip_set_text(tip, text);
     g_free(text);
     return true;
@@ -200,10 +387,117 @@ static void soup_click(GtkGestureClick *g, int n, double x, double y,
     uint32_t e;
 
     (void)g;
-    (void)n;
+    if (v->dragged)
+        return;
+    if (n == 2)
+    {   v->zoom = 1.0f;
+        v->ox = v->oy = 0.0f;
+        gtk_widget_queue_draw(GTK_WIDGET(v));
+        return;
+    }
     if (slot < 0 || !v->pick || !(e = v->map.slots[slot]))
         return;
     v->pick(&v->map.dict[(e & ~0x80000000u) - 1], v->pick_data);
+}
+
+static void soup_motion(GtkEventControllerMotion *c, double x, double y,
+    void *data)
+{   TgSoupView *v = data;
+
+    (void)c;
+    v->px = x;
+    v->py = y;
+}
+
+/* the wheel zooms about the pointer */
+static gboolean soup_scroll(GtkEventControllerScroll *c, double dx,
+    double dy, void *data)
+{   TgSoupView *v = data;
+    graphene_rect_t R;
+    float fx, fy, z;
+
+    (void)c;
+    (void)dx;
+    if (!v->tex || dy == 0)
+        return false;
+    R = soup_rect(v, nullptr);
+    fx = (float)((v->px - R.origin.x) / R.size.width);
+    fy = (float)((v->py - R.origin.y) / R.size.height);
+    z = v->zoom * (dy < 0 ? 1.25f : 0.8f);
+    z = fminf(z, soup_maxzoom(v));
+    v->zoom = z;
+    R = soup_rect(v, nullptr);
+    {   graphene_rect_t r = fit(GTK_WIDGET(v), v->gw, v->gh);
+        float W = r.size.width * z, H = r.size.height * z;
+
+        /* keep the point under the pointer where it is */
+        v->ox = (r.origin.x - ((float)v->px - fx * W)) / W;
+        v->oy = (r.origin.y - ((float)v->py - fy * H)) / H;
+    }
+    soup_clamp(v);
+    gtk_widget_queue_draw(GTK_WIDGET(v));
+    if (v->moved)
+        v->moved(v->moved_data);
+    return true;
+}
+
+static void soup_drag_end(GtkGestureDrag *g, double dx, double dy,
+    void *data)
+{   TgSoupView *v = data;
+
+    (void)g;
+    (void)dx;
+    (void)dy;
+    if (v->dragged && v->moved)
+        v->moved(v->moved_data);
+}
+
+static void soup_drag_begin(GtkGestureDrag *g, double x, double y,
+    void *data)
+{   TgSoupView *v = data;
+
+    (void)g;
+    (void)x;
+    (void)y;
+    v->ox0 = v->ox;
+    v->oy0 = v->oy;
+    v->dragged = false;
+}
+
+static void soup_drag_update(GtkGestureDrag *g, double dx, double dy,
+    void *data)
+{   TgSoupView *v = data;
+    graphene_rect_t R;
+
+    (void)g;
+    if (fabs(dx) + fabs(dy) > 3)
+        v->dragged = true;
+    if (v->zoom <= 1.0f || !v->tex)
+        return;
+    R = soup_rect(v, nullptr);
+    v->ox = v->ox0 - (float)(dx / R.size.width);
+    v->oy = v->oy0 - (float)(dy / R.size.height);
+    soup_clamp(v);
+    gtk_widget_queue_draw(GTK_WIDGET(v));
+}
+
+void tg_soup_view_on_view(TgSoupView *v, void (*moved)(void *data),
+    void *data)
+{   v->moved = moved;
+    v->moved_data = data;
+}
+
+void tg_soup_view_set_model(TgSoupView *v, const TgModel *m)
+{   v->model = m;
+}
+
+void tg_soup_view_set_zoom(TgSoupView *v, float zoom, float fx, float fy)
+{   v->zoom = zoom;
+    soup_clamp(v);
+    v->ox = fx - 0.5f / v->zoom;
+    v->oy = fy - 0.5f / v->zoom;
+    soup_clamp(v);
+    gtk_widget_queue_draw(GTK_WIDGET(v));
 }
 
 static void soup_dispose(GObject *o)
@@ -220,12 +514,24 @@ static void tg_soup_view_class_init(TgSoupViewClass *c)
 }
 
 static void tg_soup_view_init(TgSoupView *v)
-{   GtkGesture *g = gtk_gesture_click_new();
+{   GtkGesture *g = gtk_gesture_click_new(), *d = gtk_gesture_drag_new();
+    GtkEventController *sc = gtk_event_controller_scroll_new(
+        GTK_EVENT_CONTROLLER_SCROLL_VERTICAL),
+        *mo = gtk_event_controller_motion_new();
 
     gtk_widget_set_has_tooltip(GTK_WIDGET(v), true);
     g_signal_connect(v, "query-tooltip", G_CALLBACK(soup_tooltip), nullptr);
     g_signal_connect(g, "released", G_CALLBACK(soup_click), v);
     gtk_widget_add_controller(GTK_WIDGET(v), GTK_EVENT_CONTROLLER(g));
+    g_signal_connect(d, "drag-begin", G_CALLBACK(soup_drag_begin), v);
+    g_signal_connect(d, "drag-update", G_CALLBACK(soup_drag_update), v);
+    g_signal_connect(d, "drag-end", G_CALLBACK(soup_drag_end), v);
+    gtk_widget_add_controller(GTK_WIDGET(v), GTK_EVENT_CONTROLLER(d));
+    g_signal_connect(sc, "scroll", G_CALLBACK(soup_scroll), v);
+    gtk_widget_add_controller(GTK_WIDGET(v), sc);
+    g_signal_connect(mo, "motion", G_CALLBACK(soup_motion), v);
+    gtk_widget_add_controller(GTK_WIDGET(v), mo);
+    v->zoom = 1.0f;
     gtk_widget_set_hexpand(GTK_WIDGET(v), true);
     gtk_widget_set_vexpand(GTK_WIDGET(v), true);
     gtk_widget_set_size_request(GTK_WIDGET(v), 160, 100);
@@ -240,6 +546,54 @@ void tg_soup_view_on_pick(TgSoupView *v,
     void (*pick)(const TgKey *key, void *data), void *data)
 {   v->pick = pick;
     v->pick_data = data;
+}
+
+/* world W: every used slot by the tasks of the cell that owns it (those
+ * that count: the colony's union with colonies on); grey where the cell
+ * map has no cell (it may be a round older than the soup map) */
+static void paint_tasks(TgSoupView *v, const TgSoupMap *m, uint8_t *px,
+    const TgKey *sel, bool dark)
+{   float grey[3];
+    uint32_t i, a;
+
+    tg_task_color(0, dark, grey);
+    for (i = 0; i < m->nslots; i++)
+        if (m->slots[i])
+            for (a = 0; a < 3; a++)
+                px[3 * (size_t)i + a] = (uint8_t)lrintf(255.0f * grey[a]);
+    for (i = 0; i < v->necells; i++)
+    {   const TgECell *c = &v->ecells[i];
+        float rgb[3];
+        uint8_t col[3], dau[3];
+        uint32_t s, e;
+
+        tg_task_color(c->merit, dark, rgb);
+        for (a = 0; a < 3; a++)
+        {   col[a] = (uint8_t)lrintf(255.0f * rgb[a]);
+            dau[a] = (uint8_t)lrintf(255.0f * rgb[a] * 0.62f);
+        }
+        for (s = 0; s < c->size; s++)
+        {   e = (c->addr + s) % m->nslots;
+            memcpy(px + 3 * (size_t)e, col, 3);
+        }
+        for (s = 0; s < c->dsize; s++)
+        {   e = (c->daddr + s) % m->nslots;
+            memcpy(px + 3 * (size_t)e, dau, 3);
+        }
+    }
+    /* a selected genotype: the rest dimmed, as in the other modes */
+    if (sel && sel->size)
+        for (i = 0; i < m->nslots; i++)
+        {   uint32_t gi = m->slots[i] & ~0x80000000u;
+
+            if (gi && gi <= m->ngeno && (m->dict[gi - 1].size != sel->size ||
+                memcmp(m->dict[gi - 1].label, sel->label, 3)))
+                for (a = 0; a < 3; a++)
+                {   uint8_t *p = px + 3 * (size_t)i + a;
+                    *p = dark ? (uint8_t)(*p * 0.3f) :
+                        (uint8_t)(255 - (255 - *p) * 0.35f);
+                }
+        }
 }
 
 void tg_soup_view_set(TgSoupView *v, const TgView *view, TgColorMode mode,
@@ -263,6 +617,17 @@ void tg_soup_view_set(TgSoupView *v, const TgView *view, TgColorMode mode,
     v->ncells = view->ncells;
     v->cells = view->ncells ? g_memdup2(view->cells,
         view->ncells * sizeof *view->cells) : nullptr;
+    if (view->code && view->code->n)
+    {   v->code = *view->code;
+        v->code.ops = g_memdup2(view->code->ops, view->code->n);
+    }
+    if (view->emap)
+    {   v->world = true;
+        v->necells = view->emap->ncells;
+        v->ecells = g_memdup2(view->emap->cells, (v->necells ? v->necells :
+            1) * sizeof *v->ecells);
+        v->rewarded = view->world ? view->world->rewarded : 0;
+    }
 
     for (i = 0; i < m->ngeno; i++)
     {   if (m->dict[i].size < minsz)
@@ -301,6 +666,8 @@ void tg_soup_view_set(TgSoupView *v, const TgView *view, TgColorMode mode,
         p[1] = (uint8_t)(c[1] * k);
         p[2] = (uint8_t)(c[2] * k);
     }
+    if (mode == TG_COLOR_TASKS && v->world)  /* else by genotype */
+        paint_tasks(v, m, px, sel, dark);
     v->slotpx = px;
     soup_build(v, widget_aspect(GTK_WIDGET(v)));
     g_free(gc);
@@ -452,6 +819,136 @@ void tg_pop_view_set(TgPopView *v, const TgModel *m, uint64_t now)
             v->now_x = ((double)x + 0.5) / v->tw;
     }
     v->tex = texture_rgba(px, v->tw, v->th);
+    g_free(px);
+    gtk_widget_queue_draw(GTK_WIDGET(v));
+}
+
+/* ---- world W: tasks over time ---- */
+
+struct _TgTaskView
+{   GtkWidget parent;
+    GdkTexture *tex;
+    int tw;                      /* columns */
+    double now_x;                /* 0..1, the current instant; < 0 none */
+    uint32_t rewarded;           /* at the latest sample shown */
+};
+
+G_DEFINE_FINAL_TYPE(TgTaskView, tg_task_view, GTK_TYPE_WIDGET)
+
+static void task_snapshot(GtkWidget *w, GtkSnapshot *s)
+{   TgTaskView *v = TG_TASK_VIEW(w);
+    float W = (float)gtk_widget_get_width(w),
+        H = (float)gtk_widget_get_height(w), rh;
+    graphene_rect_t r = GRAPHENE_RECT_INIT(POP_LEFT, 1, W - POP_LEFT - 4,
+        H - 2);
+    GdkRGBA fg;
+    int t;
+
+    if (!v->tex || r.size.width < 10 || r.size.height < 9)
+        return;
+    gtk_widget_get_color(w, &fg);
+    gtk_snapshot_append_scaled_texture(s, v->tex, GSK_SCALING_FILTER_NEAREST,
+        &r);
+    rh = r.size.height / TG_NTASK;
+    for (t = 0; t < TG_NTASK; t++)
+    {   PangoLayout *l = gtk_widget_create_pango_layout(w,
+            tg_task_names[t]);
+        PangoAttrList *at = pango_attr_list_new();
+        GdkRGBA c = fg;
+        int lw, lh;
+
+        pango_attr_list_insert(at, pango_attr_scale_new(0.7));
+        pango_layout_set_attributes(l, at);
+        pango_attr_list_unref(at);
+        pango_layout_get_pixel_size(l, &lw, &lh);
+        if (!(v->rewarded & (1u << t)))
+            c.alpha *= 0.45f;
+        gtk_snapshot_save(s);
+        gtk_snapshot_translate(s, &GRAPHENE_POINT_INIT(
+            POP_LEFT - 3 - (float)lw, r.origin.y + rh * (float)t +
+            (rh - (float)lh) / 2));
+        gtk_snapshot_append_layout(s, l, &c);
+        gtk_snapshot_restore(s);
+        g_object_unref(l);
+    }
+    if (v->now_x >= 0)
+    {   GdkRGBA mark = { 1, 0.3f, 0.2f, 0.9f };
+        gtk_snapshot_append_color(s, &mark, &GRAPHENE_RECT_INIT(
+            r.origin.x + (float)v->now_x * r.size.width - 1, r.origin.y, 2,
+            r.size.height));
+    }
+}
+
+static void task_dispose(GObject *o)
+{   g_clear_object(&TG_TASK_VIEW(o)->tex);
+    G_OBJECT_CLASS(tg_task_view_parent_class)->dispose(o);
+}
+
+static void tg_task_view_class_init(TgTaskViewClass *c)
+{   G_OBJECT_CLASS(c)->dispose = task_dispose;
+    GTK_WIDGET_CLASS(c)->snapshot = task_snapshot;
+}
+
+static void tg_task_view_init(TgTaskView *v)
+{   v->now_x = -1;
+    gtk_widget_set_hexpand(GTK_WIDGET(v), true);
+    gtk_widget_set_size_request(GTK_WIDGET(v), 300, 90);
+    gtk_widget_set_tooltip_text(GTK_WIDGET(v),
+        "Share of live cells credited with each task over time; tasks "
+        "outside the rewarded set of the time are dimmed");
+}
+
+GtkWidget *tg_task_view_new(void)
+{   return g_object_new(TG_TYPE_TASK_VIEW, nullptr);
+}
+
+void tg_task_view_set(TgTaskView *v, const TgModel *m, uint64_t now)
+{   uint32_t n = tg_model_ntask(m), i;
+    uint8_t *px;
+    int x, t;
+
+    g_clear_object(&v->tex);
+    v->now_x = -1;
+    v->rewarded = 0;
+    if (!n)
+    {   gtk_widget_queue_draw(GTK_WIDGET(v));
+        return;
+    }
+    v->tw = (int)(n < 1000 ? n : 1000);
+    px = g_malloc0((size_t)v->tw * TG_NTASK * 4);
+    for (x = 0; x < v->tw; x++)
+    {   uint32_t a = (uint32_t)((uint64_t)x * n / (uint32_t)v->tw),
+            b = (uint32_t)((uint64_t)(x + 1) * n / (uint32_t)v->tw);
+        const TgTaskPoint *last;
+
+        if (b <= a)
+            b = a + 1;
+        last = tg_model_task(m, b - 1);
+        for (t = 0; t < TG_NTASK; t++)
+        {   double sum = 0;
+            uint8_t *p = px + 4 * ((size_t)t * (size_t)v->tw + (size_t)x);
+
+            for (i = a; i < b; i++)
+            {   const TgTaskPoint *s = tg_model_task(m, i);
+                if (s->ncells)
+                    sum += (double)s->tasks[t] / s->ncells;
+            }
+            sum /= (b - a);
+            ramp(sum > 0 ? (float)sqrt(sum) * 0.92f + 0.08f : 0.0f, p);
+            if (!(last->rewarded & (1u << t)))
+            {   p[0] = (uint8_t)(p[0] / 2);
+                p[1] = (uint8_t)(p[1] / 2);
+                p[2] = (uint8_t)(p[2] / 2);
+            }
+            p[3] = 255;
+        }
+        if (now && tg_model_task(m, a)->inst <= now &&
+            (b >= n || tg_model_task(m, b)->inst > now))
+            v->now_x = ((double)x + 0.5) / v->tw;
+        if (!now || tg_model_task(m, a)->inst <= now)
+            v->rewarded = last->rewarded;
+    }
+    v->tex = texture_rgba(px, v->tw, TG_NTASK);
     g_free(px);
     gtk_widget_queue_draw(GTK_WIDGET(v));
 }

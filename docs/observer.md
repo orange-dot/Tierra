@@ -98,6 +98,10 @@ Every request starts with a `u32` request id, which the reply carries.
 | `0x08` | `REQ_MIGRATION` | | frame `MIGRATION` |
 | `0x09` | `SUB_BIRTHS` | | `ACK`, or `ERROR` 3 without the genebank; then a `BIRTHS` frame at every poll with an event |
 | `0x0a` | `REQ_EXP` | | frame `EXP` |
+| `0x0b` | `REQ_WORLD` | | frame `WORLD` |
+| `0x0c` | `REQ_EMAP` | | frame `EMAP` |
+| `0x0d` | `SUB_EVENTS` | | `ACK`; then an `EVENTS` frame at every poll with an ecology event |
+| `0x0f` | `REQ_SOUP` | `u32` address, `u32` n | frame `SOUP` |
 | `0x10` | `CMD_PAUSE` | | `ACK` |
 | `0x11` | `CMD_RESUME` | | `ACK` |
 | `0x12` | `CMD_STEP` | `u64` instructions | `ACK` |
@@ -181,10 +185,15 @@ that counts its replies ignores frames with request id 0.
 **`EXP` (kind 9)**: the experiment state (`tierra/experiment.c`). `u32`
 active (1 when the opcode map names an experiment instruction), `u32` n,
 then n `u64`: the work units executed, then the use counters: `movix`
-executions, those with `dx & mask != 0`, and `rndD` executions. In a sham
-map the shams count the same, so the second counter is the number of
-copies a working `movix` would have changed. All zero without an
-experiment. A client reads n values and ignores any it does not know.
+executions, those with `dx & mask != 0`, and `rndD` executions; world W's
+`inp` and `out` executions and the first credits of each of the nine
+tasks; ecology E's 18 counters (`split`, `join`, `divc` and its joins and
+full colonies, colony deaths and their members, `lay`, artifacts reaped
+and used, `take` with its instructions and source classes, `try` with its
+hits and steps; the names and order are `EXP_NAMES` in `tools/tobs.py`).
+In a sham map the shams count the same, so the second counter is the
+number of copies a working `movix` would have changed. All zero without
+an experiment. A client reads n values and ignores any it does not know.
 
 **`BIRTHS` (kind 8)**, sent unasked (request id 0) to subscribed
 clients, never dropped: every birth and genotype change since the last
@@ -217,6 +226,44 @@ client connects, and events after the last poll of a run that ends by
 itself are not sent; a client that steps the run to its end and quits
 gets every event of the run after it subscribed.
 
+**`WORLD` (kind 10)**, world W and ecology E (`docs/world-sketch.md`,
+`docs/ecology-sketch.md`, section 14): `u32` world on (0: nothing
+follows), `u32` E flags (bit 0 E on, 1 colonies, 2 artifacts), then
+
+| Offset | Field |
+| ---: | --- |
+| 8 | `u64` phase, period, offset (in work units) |
+| 32 | `u32` WorldBits, rewarded task mask, live cells |
+| 44 | 9 `u32`: live cells credited with each task, NOT ... EQU |
+| 80 | `u32` colonies of two or more, their members, artifacts, artifact memory |
+| 96 | 4 `u32`: cells with 1, 2, 3, 4 or more CPUs |
+
+112 bytes. The task counts are over the cells of the slicer queue.
+
+**`EMAP` (kind 11)**, the cells for the soup map of a world W run: `u32`
+world on (0: nothing follows), `u32` n, then per cell in slicer-queue
+order 36 bytes and its instruction pointers: `u32` slot (array times
+`CelArSiz` plus element), `u32` address, `u32` size, `u32` daughter
+address, `u32` daughter size, `u16` tasks done, `u16` tasks that count
+(the colony's union with colonies on, else those done), `u32` colony
+serial (0 without colonies), `u32` founder slot (the own slot without
+colonies), `u16` CPUs c, `u16` 0, then c `u32` instruction pointers. Then
+`u32` m artifacts in reaper-queue order, 44 bytes each: `u32` slot,
+address, size, serial, uses, `u64` work units when laid, `u64` at the last
+use, `u32` layer size, layer label. About 40 bytes a cell.
+
+**`EVENTS` (kind 12)**, sent unasked (request id 0) to subscribed
+clients: `u32` events dropped since the last frame, `u32` n, then n
+records of 32 bytes: `u32` kind, `u64` work units, five `u32` fields
+(`docs/ecology-sketch.md`, section 14, gives the kinds 1-6 and their
+fields). At most 4,096 events are kept per poll. Events are gathered
+only while a client is subscribed. Nothing sends them before the
+mechanisms that make them (steps E3-E6 of `docs/ecology-plan.md`).
+
+**`SOUP` (kind 14)**: `u32` address (the request's, modulo the soup
+size), `u32` n (the request's, at most the soup size), then the opcodes
+of the n slots from the address, wrapping, one byte each. Any run.
+
 **`MIGRATION` (kind 7)**, multi-soup runs: `u32` number of soups (0
 outside a multi-soup run), `u32` this soup, `u32` epoch, then per soup
 `u64` migrants mailed to it and `u64` migrants inserted from it, since
@@ -246,6 +293,8 @@ tierra-observe [-s SOCKET | -p PID] --cmd pause|resume|save|step N
 tierra-observe [-s SOCKET | -p PID] --genome SIZE LABEL
 ```
 
-`-w` takes any of `soupmap`, `cells`, `genotypes`, `stats` (default: all).
+`-w` takes any of `soupmap`, `cells`, `genotypes`, `stats` (default:
+these four), `world`, `emap`, `soup` (the whole soup each round),
+`sizepop` and `events` (subscriptions).
 `--dump` and `--record` request the next round when the previous one has
 arrived.

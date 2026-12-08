@@ -21,6 +21,11 @@
 #                 (gates GW0 and GWR of docs/world-sketch.md; the world
 #                 section of core_out is compared with the experiment
 #                 section)
+#   E-anc         ecology E (tierra/gb-E, si-E, 1M): the ancestor 0120aaa
+#   E-sham-anc    the same in the sham map (gb-E-sham, si-E-sham)
+#                 (gates GE0 and GER of docs/ecology-sketch.md; the
+#                 ecology section of core_out is compared with the world
+#                 and experiment sections)
 #
 # With 0080aaa the experiment instructions appear only by mutation; the
 # rndD0 variant executes rndD once per life and movix for every copy
@@ -70,6 +75,8 @@ CASES = {   # genebank and soup file in tierra/, genome
     'W-anc': ('gb-W', 'si-W', 'W:anc'),
     'W-xor': ('gb-W', 'si-W', 'W:XOR'),
     'W-sham-xor': ('gb-W-sham', 'si-W-sham', 'W:XOR'),
+    'E-anc': ('gb-E', 'si-E', 'W:anc'),
+    'E-sham-anc': ('gb-E-sham', 'si-E-sham', 'W:anc'),
 }
 
 
@@ -143,15 +150,22 @@ WREC = 26     # bytes per record of the world section (checkpoint.c)
 
 
 def exp_section(d):
-    """The experiment section of D's core_out, with the world section
-    before it if there is one, or None."""
+    """The experiment section of D's core_out, with the world and
+    ecology sections before it if there are, or None."""
     p = os.path.join(d, 'gb', 'core_out')
     if not os.path.exists(p):
         return None
     c = open(p, 'rb').read()
-    i = c.rfind(b'EXPR', max(0, len(c) - 256))
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
     if i < 0:
         return None
+    j = c.rfind(b'ECOL', 0, i)
+    while j >= 0:
+        n = int.from_bytes(c[j + 4:j + 8], 'little')
+        if j + 8 + n == i:
+            i = j
+            break
+        j = c.rfind(b'ECOL', 0, j)
     j = c.rfind(b'WRLD', 0, i)
     while j >= 0:
         n = int.from_bytes(c[j + 4:j + 8], 'little')

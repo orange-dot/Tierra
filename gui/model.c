@@ -67,14 +67,147 @@ struct TgModel
     GHashTable *genreq;          /* request id -> "size:label" asked */
     GHashTable *missing;         /* "size:label" the simulator lacks */
     GArray *hist;                /* of TgHistPoint */
+    GArray *taskhist;            /* of TgTaskPoint */
+    int world;                   /* live: -1 unknown, 0 off, 1 on */
     char *last_error;
 };
+
+const char *const tg_task_names[TG_NTASK] = { "NOT", "NAND", "AND",
+    "ORN", "OR", "ANDN", "NOR", "XOR", "EQU" };
 
 /* ---- decoding frame payloads; short payloads give nothing ---- */
 
 static void lbl(char out[4], const uint8_t *p)
 {   memcpy(out, p, 3);
     out[3] = 0;
+}
+
+/* WORLD: nullptr if short or world W is off */
+static TgWorld *dec_world(const uint8_t *p, uint32_t n)
+{   TgWorld *w;
+    int t;
+
+    if (n < 112 || !obs_get32(p))
+        return nullptr;
+    w = g_new0(TgWorld, 1);
+    w->eco = obs_get32(p + 4);
+    w->phase = obs_get64(p + 8);
+    w->period = obs_get64(p + 16);
+    w->offset = obs_get64(p + 24);
+    w->bits = obs_get32(p + 32);
+    w->rewarded = obs_get32(p + 36);
+    w->ncells = obs_get32(p + 40);
+    for (t = 0; t < TG_NTASK; t++)
+        w->tasks[t] = obs_get32(p + 44 + 4 * t);
+    w->colonies = obs_get32(p + 80);
+    w->members = obs_get32(p + 84);
+    w->artifacts = obs_get32(p + 88);
+    w->artmem = obs_get32(p + 92);
+    for (t = 0; t < 4; t++)
+        w->cpus[t] = obs_get32(p + 96 + 4 * t);
+    return w;
+}
+
+static void free_emap(TgEMap *e)
+{   if (e)
+    {   g_free(e->cells);
+        g_free(e->ips);
+        g_free(e->arts);
+        g_free(e);
+    }
+}
+
+/* EMAP: nullptr if short, malformed or world W is off */
+static TgEMap *dec_emap(const uint8_t *p, uint32_t n, uint64_t inst)
+{   uint32_t nc, na, i, k, off = 8, nip = 0;
+    TgEMap *e;
+    GArray *ips;
+
+    if (n < 12 || !obs_get32(p) || (nc = obs_get32(p + 4)) > (n - 8) / 36)
+        return nullptr;
+    e = g_new0(TgEMap, 1);
+    e->inst = inst;
+    e->ncells = nc;
+    e->cells = g_new0(TgECell, nc ? nc : 1);
+    ips = g_array_new(false, false, sizeof(uint32_t));
+    for (i = 0; i < nc; i++)
+    {   TgECell *c = &e->cells[i];
+
+        if (off + 36 > n)
+            goto bad;
+        c->slot = obs_get32(p + off);
+        c->addr = obs_get32(p + off + 4);
+        c->size = obs_get32(p + off + 8);
+        c->daddr = obs_get32(p + off + 12);
+        c->dsize = obs_get32(p + off + 16);
+        c->done = obs_get16(p + off + 20);
+        c->merit = obs_get16(p + off + 22);
+        c->colony = obs_get32(p + off + 24);
+        c->founder = obs_get32(p + off + 28);
+        c->ncpu = obs_get16(p + off + 32);
+        off += 36;
+        if (c->ncpu > (n - off) / 4)
+            goto bad;
+        c->ip = nip;
+        for (k = 0; k < c->ncpu; k++, off += 4, nip++)
+        {   uint32_t ip = obs_get32(p + off);
+            g_array_append_val(ips, ip);
+        }
+    }
+    if (off + 4 > n || (na = obs_get32(p + off)) > (n - off - 4) / 44)
+        goto bad;
+    off += 4;
+    e->nart = na;
+    e->arts = g_new0(TgArtifact, na ? na : 1);
+    for (i = 0; i < na; i++, off += 44)
+    {   TgArtifact *a = &e->arts[i];
+
+        a->slot = obs_get32(p + off);
+        a->addr = obs_get32(p + off + 4);
+        a->size = obs_get32(p + off + 8);
+        a->serial = obs_get32(p + off + 12);
+        a->uses = obs_get32(p + off + 16);
+        a->laid = obs_get64(p + off + 20);
+        a->lastuse = obs_get64(p + off + 28);
+        a->lsize = obs_get32(p + off + 36);
+        lbl(a->label, p + off + 40);
+    }
+    e->nips = nip;
+    e->ips = (uint32_t *)g_array_free(ips, false);
+    return e;
+bad:
+    g_array_unref(ips);
+    free_emap(e);
+    return nullptr;
+}
+
+static void free_code(TgSoupCode *c)
+{   if (c)
+    {   g_free(c->ops);
+        g_free(c);
+    }
+}
+
+static TgSoupCode *dec_code(const uint8_t *p, uint32_t n, uint64_t inst)
+{   TgSoupCode *c;
+
+    if (n < 8 || obs_get32(p + 4) > n - 8)
+        return nullptr;
+    c = g_new0(TgSoupCode, 1);
+    c->inst = inst;
+    c->addr = obs_get32(p);
+    c->n = obs_get32(p + 4);
+    c->ops = g_memdup2(p + 8, c->n ? c->n : 1);
+    return c;
+}
+
+/* a point of the task history from a WORLD frame */
+static void add_task(TgModel *m, uint64_t inst, const TgWorld *w)
+{   TgTaskPoint t = { .inst = inst, .ncells = w->ncells,
+        .rewarded = w->rewarded };
+
+    memcpy(t.tasks, w->tasks, sizeof t.tasks);
+    g_array_append_val(m->taskhist, t);
 }
 
 static void free_map(TgSoupMap *m)
@@ -279,6 +412,22 @@ static void apply(TgModel *m, uint32_t kind, uint64_t inst, const uint8_t *p,
         case OBS_FRAME_GENOME:
             add_genome(m, p, n);
             break;
+        case OBS_FRAME_WORLD:
+            g_clear_pointer(&v->world, g_free);
+            v->world = dec_world(p, n);
+            break;
+        case OBS_FRAME_EMAP:
+            g_clear_pointer(&v->emap, free_emap);
+            v->emap = dec_emap(p, n, inst);
+            break;
+        case OBS_FRAME_SOUP:
+        {   TgSoupCode *x = dec_code(p, n, inst);
+            if (x)
+            {   free_code(v->code);
+                v->code = x;
+            }
+            break;
+        }
         case OBS_FRAME_MIGRATION:
         {   TgMigration *x;
             uint32_t k, ns;
@@ -331,6 +480,9 @@ static void free_view(TgView *v)
     g_free(v->genos);
     g_free(v->stats);
     g_free(v->mig);
+    g_free(v->world);
+    free_emap(v->emap);
+    free_code(v->code);
     memset(v, 0, sizeof *v);
 }
 
@@ -362,6 +514,8 @@ TgModel *tg_model_new(TgNotify notify, void *data)
         free_genome);
     m->vars = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
     m->hist = g_array_new(false, false, sizeof(TgHistPoint));
+    m->taskhist = g_array_new(false, false, sizeof(TgTaskPoint));
+    m->world = -1;
     m->map_every = 3;
     m->genreq = g_hash_table_new_full(g_direct_hash, g_direct_equal, nullptr,
         g_free);
@@ -382,6 +536,8 @@ static void reset(TgModel *m)
     g_hash_table_remove_all(m->genomes);
     g_hash_table_remove_all(m->vars);
     g_array_set_size(m->hist, 0);
+    g_array_set_size(m->taskhist, 0);
+    m->world = -1;
     g_hash_table_remove_all(m->genreq);
     g_hash_table_remove_all(m->missing);
     m->rounds = 0;
@@ -405,6 +561,7 @@ void tg_model_free(TgModel *m)
     g_hash_table_unref(m->genomes);
     g_hash_table_unref(m->vars);
     g_array_unref(m->hist);
+    g_array_unref(m->taskhist);
     g_hash_table_unref(m->genreq);
     g_hash_table_unref(m->missing);
     g_free(m);
@@ -509,6 +666,16 @@ bool tg_model_open_recording(TgModel *m, const char *path, GError **err)
             }
             g_free(pl);
         }
+        if (r->kind == OBS_FRAME_WORLD)
+        {   uint8_t *pl = rec_payload(m, r);
+            TgWorld *w = dec_world(pl, r->len);
+
+            if (w)
+            {   add_task(m, r->inst, w);
+                g_free(w);
+            }
+            g_free(pl);
+        }
         if (r->kind == OBS_FRAME_GENOTYPES || r->kind == OBS_FRAME_GENOME)
         {   uint8_t *pl = rec_payload(m, r);
             uint32_t c = 0;
@@ -530,7 +697,7 @@ bool tg_model_open_recording(TgModel *m, const char *path, GError **err)
 
 void tg_model_seek(TgModel *m, uint32_t i)
 {   uint64_t t;
-    int32_t latest[8];
+    int32_t latest[OBS_FRAME_SOUP + 1];
     uint32_t k, f;
 
     if (!m->file || !m->instants->len)
@@ -539,16 +706,20 @@ void tg_model_seek(TgModel *m, uint32_t i)
         i = m->instants->len - 1;
     m->pos = i;
     t = g_array_index(m->instants, uint64_t, i);
-    for (k = 0; k < 8; k++)
+    for (k = 0; k <= OBS_FRAME_SOUP; k++)
         latest[k] = -1;
+    /* the latest frame of each kind up to the instant; kinds 8 and 9
+     * (births, experiment) are not shown, nor events (12) */
     for (f = 0; f < m->frames->len; f++)
     {   RecFrame *r = g_ptr_array_index(m->frames, f);
 
-        if (r->inst <= t && r->kind < 8 && r->kind != OBS_FRAME_GENOME)
+        if (r->inst <= t && r->kind <= OBS_FRAME_SOUP &&
+            r->kind != OBS_FRAME_GENOME && r->kind != OBS_FRAME_BIRTHS &&
+            r->kind != OBS_FRAME_EXP && r->kind != OBS_FRAME_EVENTS)
             latest[r->kind] = (int32_t)f;
     }
     free_view(&m->view);
-    for (k = 0; k < 8; k++)
+    for (k = 0; k <= OBS_FRAME_SOUP; k++)
         if (latest[k] >= 0)
         {   RecFrame *r = g_ptr_array_index(m->frames, latest[k]);
             uint8_t *pl = rec_payload(m, r);
@@ -857,6 +1028,17 @@ static void round_now(TgModel *m)
         sendreq(m, t, nullptr, 0);
         m->pending++;
     }
+    /* world W: asked until a WORLD frame says it is off; the cell map
+     * comes with the soup map */
+    if (m->world != 0)
+    {   sendreq(m, OBS_REQ_WORLD, nullptr, 0);
+        m->pending++;
+        if (m->world == 1 && (m->map_every <= 1 ||
+            m->rounds % m->map_every == 0))
+        {   sendreq(m, OBS_REQ_EMAP, nullptr, 0);
+            m->pending++;
+        }
+    }
     m->rounds++;
     if (m->multi)
     {   sendreq(m, OBS_REQ_MIGRATION, nullptr, 0);
@@ -885,6 +1067,11 @@ static void live_frame_end(TgModel *m)
 {   apply(m, m->cur_kind, m->cur_inst, m->cur, m->cur_len);
     if (m->cur_kind == OBS_FRAME_GENOTYPES)
         add_pop(m, m->cur_inst, m->view.genos, m->view.ngenos);
+    if (m->cur_kind == OBS_FRAME_WORLD)
+    {   m->world = m->view.world != nullptr;
+        if (m->view.world)
+            add_task(m, m->cur_inst, m->view.world);
+    }
     if (m->cur_kind == OBS_FRAME_STATS && m->view.stats)
     {   gint64 now = g_get_monotonic_time();
         TgHistPoint h = { m->view.stats->inst, m->view.stats->ncells,
@@ -903,7 +1090,8 @@ static void live_frame_end(TgModel *m)
     }
     m->notify(m, m->cur_kind == OBS_FRAME_GENOME ? TG_CHANGED_GENOME :
         TG_CHANGED_FRAME, m->data);
-    if (m->cur_kind != OBS_FRAME_GENOME)
+    /* genomes and soup stretches are asked outside the rounds */
+    if (m->cur_kind != OBS_FRAME_GENOME && m->cur_kind != OBS_FRAME_SOUP)
         round_done(m);
     g_clear_pointer(&m->cur, g_free);
 }
@@ -1149,6 +1337,16 @@ void tg_model_request_genome(TgModel *m, uint32_t size, const char *label)
     g_hash_table_replace(m->genreq, GUINT_TO_POINTER(m->reqid), k);
 }
 
+void tg_model_request_soup(TgModel *m, uint32_t addr, uint32_t n)
+{   uint8_t x[8];
+
+    if (!m->sock)
+        return;
+    obs_put32(x, addr);
+    obs_put32(x + 4, n);
+    sendreq(m, OBS_REQ_SOUP, x, 8);
+}
+
 bool tg_model_genome_missing(const TgModel *m, uint32_t size,
     const char *label)
 {   char *k = genome_key(size, label);
@@ -1212,6 +1410,13 @@ void tg_model_set_multi(TgModel *m, bool multi)
 }
 
 uint32_t tg_model_nhist(const TgModel *m) { return m->hist->len; }
+
+uint32_t tg_model_ntask(const TgModel *m) { return m->taskhist->len; }
+
+const TgTaskPoint *tg_model_task(const TgModel *m, uint32_t i)
+{   return i < m->taskhist->len ?
+        &g_array_index(m->taskhist, TgTaskPoint, i) : nullptr;
+}
 
 const TgHistPoint *tg_model_hist(const TgModel *m, uint32_t i)
 {   return i < m->hist->len ? &g_array_index(m->hist, TgHistPoint, i)

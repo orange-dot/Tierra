@@ -57,6 +57,11 @@ static enum MnId MnLookup(const int8_t *mn)
         "rndD",
         "inp",
         "out",
+        "join",
+        "divc",
+        "lay",
+        "take",
+        "try",
     };
     int i;
 

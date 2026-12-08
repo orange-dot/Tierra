@@ -4,7 +4,8 @@
 # It covers what a tool needs to sample a run at fixed instruction
 # counts: connect, step, wait for STEP_DONE, ask for genotypes and stats,
 # quit; and the BIRTHS frames, which count every birth and genotype
-# change with its parent. The simulator must be started with --observe-paused=PATH, so that
+# change with its parent; the world W and ecology E frames WORLD, EMAP
+# and EVENTS (docs/ecology-sketch.md, section 14). The simulator must be started with --observe-paused=PATH, so that
 # the first step starts at instruction 0 and every sample point depends
 # only on the run, not on timing.
 #
@@ -23,6 +24,10 @@ REQ_STATS = 0x04
 REQ_GENOME = 0x05
 SUB_BIRTHS = 0x09
 REQ_EXP = 0x0a
+REQ_WORLD = 0x0b
+REQ_EMAP = 0x0c
+SUB_EVENTS = 0x0d
+REQ_SOUP = 0x0f
 CMD_STEP = 0x12
 CMD_QUIT = 0x15
 
@@ -40,10 +45,23 @@ KIND_STATS = 4
 KIND_GENOME = 5
 KIND_BIRTHS = 8
 KIND_EXP = 9
+KIND_WORLD = 10
+KIND_EMAP = 11
+KIND_EVENTS = 12
+KIND_SOUP = 14
 
 EVENT = struct.Struct('<II4sQI4sQIQ')
 EVENT_KINDS = {1: 'divide', 2: 'mutate', 3: 'inject'}
 NOORIGIN = 2 ** 64 - 1
+ECO_EVENT = struct.Struct('<IQ5I')
+ECO_KINDS = {1: 'joined', 2: 'colony-died', 3: 'laid', 4: 'reaped',
+             5: 'transfer', 6: 'trial'}
+TASKS = ('NOT', 'NAND', 'AND', 'ORN', 'OR', 'ANDN', 'NOR', 'XOR', 'EQU')
+EXP_NAMES = ('work', 'movix', 'movixnz', 'rndd', 'inp', 'out') + \
+    tuple('task_' + t for t in TASKS) + \
+    ('split', 'join', 'divc', 'divcjoin', 'divcfull', 'coldeath', 'coldead',
+     'lay', 'artreap', 'artuse', 'take', 'taken', 'takecell', 'takeart',
+     'takedead', 'try', 'tryhit', 'trystep')
 
 
 class Closed(Exception):
@@ -76,6 +94,8 @@ class Client:
         self.reqid = 0
         self.frames = {}
         self.births = []        # events of BIRTHS frames not yet taken
+        self.events = []        # events of EVENTS frames not yet taken
+        self.events_dropped = 0
         t, p = self._recv()
         if t != HELLO:
             raise ObsError('expected HELLO, got 0x%02x' % t)
@@ -125,6 +145,8 @@ class Client:
                 rid, kind, ie, data = self.frames.pop(fid)
                 if kind == KIND_BIRTHS:
                     self._births(ie, bytes(data))
+                elif kind == KIND_EVENTS:
+                    self._events(ie, bytes(data))
                 elif rid == reqid and want == 'frame':
                     return kind, ie, bytes(data)
             elif t == ERROR:
@@ -150,6 +172,86 @@ class Client:
                 porigin=None if po == NOORIGIN else po, csize=cs,
                 clabel=label(cl), corigin=None if co == NOORIGIN else co,
                 count=cnt, first=first, frame=ie))
+
+    def _events(self, ie, d):
+        dropped, n = struct.unpack_from('<II', d)
+        self.events_dropped += dropped
+        for i in range(n):
+            k, work, *f = ECO_EVENT.unpack_from(d, 8 + ECO_EVENT.size * i)
+            self.events.append(dict(kind=ECO_KINDS.get(k, str(k)),
+                                    work=work, f=tuple(f), frame=ie))
+
+    def subscribe_events(self):
+        """Ask for EVENTS frames; their events collect in self.events."""
+        self._wait(self._send(SUB_EVENTS), ACK)
+
+    def take_events(self):
+        """The ecology events received so far, oldest first."""
+        out, self.events = self.events, []
+        return out
+
+    def world(self):
+        """(InstExe, dict) of the WORLD frame: world W state, per-task
+        counts of live cells and the ecology E summary; None if world W
+        is off."""
+        rid = self._send(REQ_WORLD)
+        kind, ie, d = self._wait(rid, 'frame')
+        on, eflags = struct.unpack_from('<II', d)
+        if not on:
+            return ie, None
+        phase, period, offset, bits, rewarded, cells = \
+            struct.unpack_from('<QQQIII', d, 8)
+        tasks = struct.unpack_from('<9I', d, 44)
+        col, mem, art, artmem = struct.unpack_from('<4I', d, 80)
+        cpus = struct.unpack_from('<4I', d, 96)
+        return ie, dict(eco=bool(eflags & 1), colonies_on=bool(eflags & 2),
+                        artifacts_on=bool(eflags & 4), phase=phase,
+                        period=period, offset=offset, bits=bits,
+                        rewarded=rewarded, cells=cells,
+                        tasks=dict(zip(TASKS, tasks)), colonies=col,
+                        members=mem, artifacts=art, artmem=artmem,
+                        cpus=cpus)
+
+    def emap(self):
+        """(InstExe, cells, artifacts) of the EMAP frame; cells and
+        artifacts are lists of dicts; (InstExe, None, None) if world W is
+        off."""
+        rid = self._send(REQ_EMAP)
+        kind, ie, d = self._wait(rid, 'frame')
+        (on,) = struct.unpack_from('<I', d)
+        if not on:
+            return ie, None, None
+        (n,) = struct.unpack_from('<I', d, 4)
+        off, cells = 8, []
+        for _ in range(n):
+            slot, addr, size, daddr, dsize, done, merit, serial, founder, \
+                ncpu, _pad = struct.unpack_from('<5IHHIIHH', d, off)
+            off += 36
+            ips = struct.unpack_from('<%dI' % ncpu, d, off)
+            off += 4 * ncpu
+            cells.append(dict(slot=slot, addr=addr, size=size, daddr=daddr,
+                              dsize=dsize, done=done, merit=merit,
+                              colony=serial, founder=founder, ips=ips))
+        (m,) = struct.unpack_from('<I', d, off)
+        off += 4
+        arts = []
+        for _ in range(m):
+            slot, addr, size, serial, uses, laid, last, lsize = \
+                struct.unpack_from('<5IQQI', d, off)
+            lab = label(d[off + 40:off + 44])
+            off += 44
+            arts.append(dict(slot=slot, addr=addr, size=size, serial=serial,
+                             uses=uses, laid=laid, lastuse=last,
+                             layer='%04d%s' % (lsize, lab)))
+        return ie, cells, arts
+
+    def soup(self, addr=0, n=2 ** 32 - 1):
+        """(InstExe, address, opcodes) of N instructions of the soup from
+        ADDR (wrapping; at most the soup size)."""
+        rid = self._send(REQ_SOUP, struct.pack('<II', addr, n))
+        kind, ie, d = self._wait(rid, 'frame')
+        a, k = struct.unpack_from('<II', d)
+        return ie, a, d[8:8 + k]
 
     def subscribe_births(self):
         """Ask for BIRTHS frames; their events collect in self.births."""
@@ -203,16 +305,14 @@ class Client:
 
     def exp(self):
         """(InstExe, dict) of the experiment state (REQ_EXP): active,
-        work units and the use counters movix, movixnz, rndd, and those
-        of world W (inp, out, the first credits of each task)."""
+        work units and the use counters movix, movixnz, rndd, those of
+        world W (inp, out, the first credits of each task) and those of
+        ecology E (EXP_NAMES)."""
         rid = self._send(REQ_EXP)
         kind, ie, d = self._wait(rid, 'frame')
         active, n = struct.unpack_from('<II', d)
         v = struct.unpack_from('<%dQ' % n, d, 8)
-        names = ('work', 'movix', 'movixnz', 'rndd', 'inp', 'out',
-                 'task_NOT', 'task_NAND', 'task_AND', 'task_ORN', 'task_OR',
-                 'task_ANDN', 'task_NOR', 'task_XOR', 'task_EQU')
-        return ie, dict(dict(zip(names, v)), active=active)
+        return ie, dict(dict(zip(EXP_NAMES, v)), active=active)
 
     def genome(self, size, lab):
         rid = self._send(REQ_GENOME, struct.pack('<I', size) +

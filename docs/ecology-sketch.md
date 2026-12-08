@@ -500,6 +500,7 @@ last:
 
 ```
 "ECOL"
+u32  length of the rest of the section, in bytes
 u32  colony serial counter
 u32  artifact serial counter
 u32  n, then n records, one per record with kind != 0 whose cell is
@@ -517,11 +518,14 @@ u32  n, then n records, one per record with kind != 0 whose cell is
 - The reader refuses a record for a slot without a live record, a member
   whose founder is not a founder, and an `ECOL` section whose presence
   does not match the map (as for `EXPR`).
-- The experiment section grows by the counters of sections 4-11 (17 new,
-  31 in all); it starts with its count, so version 3 and 4 files read
-  with the new counters at 0. The experiment section is now 264 bytes;
-  `tools/compare-exp` and `tools/w-check` search the last 512 bytes for
-  it.
+- The length after the tag lets tools find the section without parsing
+  it: `tools/compare-exp` and `tools/e-check` step back from `EXPR` to an
+  `ECOL` whose length ends where `EXPR` begins. (Added in E1.)
+- The experiment section grows by the counters of sections 4-11 (18 new,
+  32 in all); it starts with its count, so version 3 and 4 files read
+  with the new counters at 0. The experiment section is now 280 bytes;
+  `tools/compare-exp`, `tools/w-check` and `tools/e-check` search the last
+  512 bytes for it.
 - E parameters (`ColonyMax`, `TakeMax`, `TryMax`) go into `soup_out` after
   the world parameters, only with `EcoOn`.
 - Versions 1-4 still read (no ecology section).
@@ -539,6 +543,7 @@ and existing clients see nothing new.
 | `REQ_EMAP` | `0x0c` | `EMAP` | 11 |
 | `SUB_EVENTS` | `0x0d` | `EVENTS` (unasked, request id 0) | 12 |
 | `REQ_ARTIFACT` | `0x0e` (`u32` artifact slot) | `ARTIFACT`, or `ERROR` 2 | 13 |
+| `REQ_SOUP` | `0x0f` (`u32` address, `u32` n) | `SOUP` | 14 |
 
 Without world W, `WORLD` and `EMAP` say so in their first field and carry
 no records; without E, the E parts are empty.
@@ -576,6 +581,12 @@ no records; without E, the E parts are empty.
   client is subscribed, so a run without observer does no work for them.
 - **`ARTIFACT`:** the artifact record as in `EMAP`, then its code, one
   byte per instruction, for the genome view.
+- **`SOUP`** (Q9, added in E1): `u32` address (taken modulo the soup
+  size), `u32` n (at most the soup size), then the opcodes of the n slots
+  from the address, wrapping, one byte each. It works with or without
+  world W. The GUI asks for the slots in view when the map is zoomed in
+  far enough to draw them; `tierra-observe -w soup` asks for the whole
+  soup each round, so that a recording can be zoomed in too.
 
 **Recording.** `tierra-observe --record` keeps every frame it receives,
 so it keeps these too; `--replay` serves them. `tools/tobs.py` reads
@@ -585,7 +596,7 @@ so it keeps these too; `--replay` serves them. `tools/tobs.py` reads
 
 | step | what | how |
 | --- | --- | --- |
-| E1 | zoom and pan | mouse wheel zooms the soup map around the pointer (1x to 64x), dragging pans, a double click resets; at 16x and more one instruction is a cell of the grid and is drawn with its opcode's colour |
+| E1 | zoom and pan | mouse wheel zooms the soup map around the pointer, until a slot is 32 px (about 64x at 1M), dragging pans, a double click resets; when a slot is 8 px or more, each instruction is drawn inside its slot with its opcode's colour (`SOUP`, Q9) and its mnemonic is shown on hover |
 | E1 | tasks | a colouring mode "tasks": each cell by its highest credited task (own `done`, or the colony's union), grey for none; the phase and the rewarded set in the statistics row; a strip of task shares under the population heatmap with the phase changes marked; tasks on hover |
 | E2 | threads | CPUs on hover; a tile "CPUs per cell"; at zoom 8x and more, each instruction pointer as a dot |
 | E3 | colonies | a colouring mode "colonies" (colour by colony serial); members outlined, with a line from each member to its founder at zoom 4x and more; tiles for colonies and mean size; colony, members and union on hover |
@@ -697,8 +708,8 @@ chain is copied from `build/w2-chain.sh` to `build/e<N>-chain.sh`.
 
 ## 17. Decisions of the review
 
-All taken by the user on 2026-12-08 (`docs/ecology-plan.md`, section 11,
-ED13-ED27).
+Q1-Q8 taken by the user on 2026-12-08, Q9 on 2026-12-09
+(`docs/ecology-plan.md`, section 11, ED13-ED28).
 
 1. **Q1, slice cost with several CPUs** (ED20): with E on, the slice is
    reduced by the largest cost executed in the step (section 5).
@@ -718,3 +729,7 @@ ED13-ED27).
    `out` budget and credited tasks (section 6).
 8. **Q8, the defaults ED13-ED19** (ED27): confirmed as worked out in this
    sketch.
+9. **Q9, opcodes on the zoomed map** (ED28, asked in E1 on 2026-12-09):
+   a new opt-in request `REQ_SOUP` (`0x0f`) returns the opcodes of a
+   stretch of the soup (frame `SOUP`, kind 14), for the slots in view
+   (section 14).

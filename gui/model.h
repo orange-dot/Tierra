@@ -79,6 +79,57 @@ typedef struct
     uint32_t ncells, avgsize, ngeno;
 } TgHistPoint;
 
+/* world W and ecology E (docs/ecology-sketch.md, section 14) */
+#define TG_NTASK 9
+extern const char *const tg_task_names[TG_NTASK];
+
+typedef struct
+{   uint32_t eco;                /* bit 0 E on, 1 colonies, 2 artifacts */
+    uint64_t phase, period, offset;
+    uint32_t bits, rewarded, ncells;
+    uint32_t tasks[TG_NTASK];    /* live cells credited with each task */
+    uint32_t colonies, members, artifacts, artmem;
+    uint32_t cpus[4];            /* cells with 1, 2, 3, 4 or more CPUs */
+} TgWorld;
+
+typedef struct
+{   uint32_t slot, addr, size, daddr, dsize;
+    uint16_t done, merit;        /* own tasks; those that count (colony) */
+    uint32_t colony, founder;    /* colony serial (0 none), founder slot */
+    uint32_t ncpu, ip;           /* ip: index of the first in TgEMap.ips */
+} TgECell;
+
+typedef struct
+{   uint32_t slot, addr, size, serial, uses;
+    uint64_t laid, lastuse;
+    uint32_t lsize;
+    char label[4];
+} TgArtifact;
+
+typedef struct
+{   uint64_t inst;
+    uint32_t ncells;
+    TgECell *cells;              /* in slicer-queue order */
+    uint32_t nips;
+    uint32_t *ips;
+    uint32_t nart;
+    TgArtifact *arts;
+} TgEMap;
+
+/* opcodes of a stretch of the soup (SOUP frames) */
+typedef struct
+{   uint64_t inst;
+    uint32_t addr, n;
+    uint8_t *ops;
+} TgSoupCode;
+
+/* one point of the task history (WORLD frames) */
+typedef struct
+{   uint64_t inst;
+    uint32_t ncells, rewarded;
+    uint32_t tasks[TG_NTASK];
+} TgTaskPoint;
+
 /* the latest state of each kind, as of one instant of the run */
 typedef struct
 {   uint64_t inst;
@@ -89,6 +140,9 @@ typedef struct
     uint32_t ngenos;
     TgStats *stats;
     TgMigration *mig;            /* multi-soup runs only */
+    TgWorld *world;              /* world W runs only */
+    TgEMap *emap;                /* world W runs only */
+    TgSoupCode *code;            /* the stretch last asked for, if any */
 } TgView;
 
 typedef struct TgModel TgModel;
@@ -123,6 +177,8 @@ void tg_model_pause(TgModel *m);
 void tg_model_resume(TgModel *m);
 void tg_model_step(TgModel *m, uint64_t n);
 void tg_model_request_genome(TgModel *m, uint32_t size, const char *label);
+/* the opcodes of n slots from addr (the zoomed soup map) */
+void tg_model_request_soup(TgModel *m, uint32_t addr, uint32_t n);
 void tg_model_save(TgModel *m);
 void tg_model_quit(TgModel *m);  /* save and end the run */
 void tg_model_set_var(TgModel *m, const char *line);  /* "Name = value" */
@@ -171,5 +227,9 @@ void tg_model_round_abandon(TgModel *m);   /* replies that never came */
 void tg_model_set_multi(TgModel *m, bool multi);
 uint32_t tg_model_nhist(const TgModel *m);
 const TgHistPoint *tg_model_hist(const TgModel *m, uint32_t i);
+
+/* world W: the task history, one point per WORLD frame */
+uint32_t tg_model_ntask(const TgModel *m);
+const TgTaskPoint *tg_model_task(const TgModel *m, uint32_t i);
 
 #endif /* TG_MODEL_H */

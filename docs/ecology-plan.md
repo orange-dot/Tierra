@@ -522,7 +522,7 @@ These steps are not planned in detail here:
 | trials | short flashes at the trying cell; tries and their hit rate as tiles | E6 |
 
 All of it comes from the observer (`REQ_WORLD`, `REQ_EMAP`, `SUB_EVENTS`,
-`REQ_ARTIFACT`), so recordings replay it. The new requests are opt-in, so
+`REQ_ARTIFACT`, `REQ_SOUP`), so recordings replay it. The new requests are opt-in, so
 existing clients and G5 see no change.
 
 ## 7. Measures
@@ -615,6 +615,7 @@ prototype stands.
 | ED25 | a colony entry's error count in the reaper queue is the sum of its members' errors; an artifact's is 0 | user | 2026-12-08 |
 | ED26 | each colony member has its own world inputs, `out` budget and credited tasks | user | 2026-12-08 |
 | ED27 | ED13-ED19 confirmed as worked out in `docs/ecology-sketch.md` | user | 2026-12-08 |
+| ED28 | opcodes on the zoomed soup map come from a new opt-in observer request `REQ_SOUP` (`0x0f`, frame `SOUP`, kind 14) for the slots in view | user | 2026-12-09 |
 
 ## 12. Relation to other work
 
