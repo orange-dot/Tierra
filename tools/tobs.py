@@ -22,6 +22,7 @@ REQ_GENOTYPES = 0x03
 REQ_STATS = 0x04
 REQ_GENOME = 0x05
 SUB_BIRTHS = 0x09
+REQ_EXP = 0x0a
 CMD_STEP = 0x12
 CMD_QUIT = 0x15
 
@@ -38,6 +39,7 @@ KIND_GENOTYPES = 3
 KIND_STATS = 4
 KIND_GENOME = 5
 KIND_BIRTHS = 8
+KIND_EXP = 9
 
 EVENT = struct.Struct('<II4sQI4sQIQ')
 EVENT_KINDS = {1: 'divide', 2: 'mutate', 3: 'inject'}
@@ -198,6 +200,16 @@ class Client:
         return ie, dict(instexe=instexe, generations=gens, cells=u[0],
                         genotypes=u[1], sizes=u[2], avgsize=u[8],
                         births=births, deaths=deaths)
+
+    def exp(self):
+        """(InstExe, dict) of the experiment state (REQ_EXP): active,
+        work units and the use counters movix, movixnz, rndd."""
+        rid = self._send(REQ_EXP)
+        kind, ie, d = self._wait(rid, 'frame')
+        active, n = struct.unpack_from('<II', d)
+        v = struct.unpack_from('<%dQ' % n, d, 8)
+        names = ('work', 'movix', 'movixnz', 'rndd')
+        return ie, dict(dict(zip(names, v)), active=active)
 
     def genome(self, size, lab):
         rid = self._send(REQ_GENOME, struct.pack('<I', size) +

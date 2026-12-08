@@ -5,10 +5,12 @@
  *          counts toward mov_daught and follows movii's copy-mutation,
  *          flaw and protection rules. No draws.
  *          Sham: movii, which ignores dx.
+ *          Both count the execution, and whether dx & mask != 0
+ *          (experiment.c, use counters).
  *   rndD   dx = the high 32 bits of the next experiment-stream value
  *          (experiment.c, X4), as a signed register value; the flags are
  *          set from it as not0 does. One draw.
- *          Sham: the same draw, then dx = 0.
+ *          Sham: the same draw, then dx = 0. Both count the execution.
  *
  * Active only when the opcode map names them (experiment.c). Their map
  * entries use the registers "ab" (movix, like movii) and "d" (rndD).
@@ -18,8 +20,22 @@
 #include "tierra.h"
 #include "globals.h"
 
+static int32_t movix_mask(void)
+{   int32_t m = ce->c.c->re[3] & (int32_t)((1u << InstBitNum) - 1);
+
+    ExpCount[EXP_MOVIX]++;
+    if (m)
+        ExpCount[EXP_MOVIXNZ]++;
+    return m;
+}
+
 void movix(void)
-{   MovCopy(1, ce->c.c->re[3] & (int32_t)((1u << InstBitNum) - 1));
+{   MovCopy(1, movix_mask());
+}
+
+void movixsham(void)
+{   (void)movix_mask();
+    MovCopy(1, 0);
 }
 
 /*
@@ -44,13 +60,15 @@ void prndD(void)
 }
 
 void rndD(void)
-{   *(is.dreg) = (int32_t)(uint32_t)(ExpDraw() >> 32);
+{   ExpCount[EXP_RNDD]++;
+    *(is.dreg) = (int32_t)(uint32_t)(ExpDraw() >> 32);
     DoMods();
     DoFlags();
 }
 
 void rndDsham(void)
-{   (void)ExpDraw();
+{   ExpCount[EXP_RNDD]++;
+    (void)ExpDraw();
     *(is.dreg) = 0;
     DoMods();
     DoFlags();

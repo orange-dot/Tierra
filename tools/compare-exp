@@ -25,10 +25,10 @@
 #        gb/core_out: as compare-resume (run.out excluded), and the
 #        experiment section of core_out
 #
-# The experiment section is the last 20 bytes of core_out: "EXPR", the
-# work-unit counter and the stream state (tierra/checkpoint.c). The rest
-# of core_out is compared as G1 and GR do, soup and RNG only (tools/
-# ref-hash): every cell holds its birth time in wall-clock seconds.
+# The experiment section ends core_out: "EXPR", a count, the work-unit
+# counter, the stream state and the use counters (tierra/checkpoint.c).
+# The rest of core_out is compared as G1 and GR do, soup and RNG only
+# (tools/ref-hash): every cell holds its birth time in wall-clock seconds.
 #
 # GATE is GS0, GSR or both (default). Runs go to runs/compare-exp/<CASE>.
 # One line per case and gate, IDENTICAL or DIFFERS with the first
@@ -127,7 +127,8 @@ def exp_section(d):
     if not os.path.exists(p):
         return None
     c = open(p, 'rb').read()
-    return c[-20:] if len(c) >= 20 and c[-20:-16] == b'EXPR' else None
+    i = c.rfind(b'EXPR', max(0, len(c) - 256))
+    return c[i:] if i >= 0 else None
 
 
 try:

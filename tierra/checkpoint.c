@@ -29,10 +29,12 @@
  *            by gate GSR). Applied over the soup_out values. Version 2;
  *            a version 1 checkpoint has no sums section and is still read.
  *   exp      only with an experiment active (experiment.c, X8): "EXPR",
- *            the work-unit counter and the experiment stream state, two
- *            uint64. Without an experiment the file ends after stats, as
- *            before, and a checkpoint is refused if its exp section does
- *            not match the opcode map.
+ *            a uint32 count n, then n uint64: the work-unit counter, the
+ *            experiment stream state and the use counters (ExpCount).
+ *            Version 2 had no n and only the first two. Without an
+ *            experiment the file ends after stats, as before, and a
+ *            checkpoint is refused if its exp section does not match the
+ *            opcode map.
  *
  * A V6.02 core_out has no header and is refused (D11).
  */
@@ -46,7 +48,8 @@
 #endif /* EXEINSTSIZTIMSLC */
 
 #define CK_MAGIC "TIERRACK"
-#define CK_VERSION 2         /* 1: without the sums section */
+#define CK_VERSION 3         /* 1: without the sums section;
+                                2: experiment section without counters */
 #define CK_HEADER_LEN 48     /* magic 8, then 10 uint32 */
 
 static FILE *ckf;            /* the open checkpoint */
@@ -664,8 +667,11 @@ void CheckpointWrite(const char *name)
     put_f64(RepInstEffSum); put_f64(TimePop);
     if (ExpOn)
     {   put_bytes("EXPR", 4);
+        put_u32(2 + EXP_NCOUNT);
         put_u64(ExpWork);
         put_u64(ExpStreamState());
+        for (i = 0; i < EXP_NCOUNT; i++)
+            put_u64(ExpCount[i]);
     }
     if (fclose(ckf))
         ckfail("write failed");
@@ -740,8 +746,12 @@ void CheckpointRead(const char *name)
         if (fread(tag, 1, 4, ckf) != 4 || memcmp(tag, "EXPR", 4))
             ckfail("no experiment state, but the opcode map names an"
                 " experiment instruction");
+        if (ckversion >= 3 && get_u32() != 2 + EXP_NCOUNT)
+            ckfail("unexpected size of the experiment section");
         work = get_u64();
         ExpSetState(work, get_u64());
+        for (i = 0; i < EXP_NCOUNT; i++)
+            ExpCount[i] = ckversion >= 3 ? get_u64() : 0;
     }
     if (fgetc(ckf) != EOF)
         ckfail(ExpOn ? "unexpected data after the end" :

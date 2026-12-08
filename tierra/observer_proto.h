@@ -41,6 +41,7 @@ enum ObsType : uint16_t
     OBS_REQ_VAR = 0x07,          /* + string name; VALUE, or ERROR 4 */
     OBS_REQ_MIGRATION = 0x08,    /* frame of kind OBS_FRAME_MIGRATION */
     OBS_SUB_BIRTHS = 0x09,       /* subscribe to BIRTHS frames; ACK */
+    OBS_REQ_EXP = 0x0a,          /* frame of kind OBS_FRAME_EXP */
     OBS_CMD_PAUSE = 0x10,
     OBS_CMD_RESUME = 0x11,
     OBS_CMD_STEP = 0x12,         /* + u64 instructions */
@@ -69,6 +70,7 @@ enum ObsFrameKind : uint32_t
     OBS_FRAME_SIZEPOP = 6,       /* sizes whose population changed */
     OBS_FRAME_MIGRATION = 7,     /* multi-soup: migrants to and from */
     OBS_FRAME_BIRTHS = 8,        /* births and genotype changes, counted */
+    OBS_FRAME_EXP = 9,           /* experiment state and use counters */
 };
 
 /* kinds of event in a BIRTHS frame */

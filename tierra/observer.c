@@ -571,6 +571,19 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             snap_stats(&b);
             obs_frame(c, reqid, OBS_FRAME_STATS, &b);
             break;
+        case OBS_REQ_EXP:
+        {   /* u32 active, u32 n, then n u64: work units, then the use
+             * counters (experiment.c); zeros without an experiment */
+            int k;
+
+            b32(&b, ExpOn);
+            b32(&b, 1 + EXP_NCOUNT);
+            b64(&b, ExpWork);
+            for (k = 0; k < EXP_NCOUNT; k++)
+                b64(&b, ExpCount[k]);
+            obs_frame(c, reqid, OBS_FRAME_EXP, &b);
+            break;
+        }
         case OBS_REQ_MIGRATION:
         {   /* u32 soups, u32 this soup, u32 epoch, then per soup u64
              * migrants mailed to it and u64 inserted from it; 0 soups

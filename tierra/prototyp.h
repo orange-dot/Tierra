@@ -81,6 +81,8 @@ extern int AlterVar (int8_t *line, int32_t buflen);
 /* experiment.c, s1a.c (self-improvement sketch, X2-X4, X8, S1-A) */
 extern bool ExpOn;
 extern uint64_t ExpWork;
+enum { EXP_MOVIX, EXP_MOVIXNZ, EXP_RNDD, EXP_NCOUNT };
+extern uint64_t ExpCount[EXP_NCOUNT];
 extern void ExpInit (void);
 extern void ExpSeed (int32_t seed);
 extern uint64_t ExpDraw (void);
@@ -89,6 +91,7 @@ extern uint64_t ExpStreamState (void);
 extern void ExpSetState (uint64_t work, uint64_t stream);
 extern void MovCopy (int32_t NumBytes, int32_t xmask);
 extern void movix (void);
+extern void movixsham (void);
 extern void prndD (void);
 extern void rndD (void);
 extern void rndDsham (void);

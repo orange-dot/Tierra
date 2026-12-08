@@ -26,8 +26,14 @@
  * instruction documents its draws; its sham makes the same draws.
  *
  * X8, checkpoint. With an experiment active the checkpoint ends with
- * "EXPR", ExpWork and the stream state (checkpoint.c). soup_out does not
- * change.
+ * the experiment section (checkpoint.c): ExpWork, the stream state and the
+ * use counters. soup_out does not change.
+ *
+ * Use counters (measure U of exp/S1-SI1): ExpCount[EXP_MOVIX] counts movix
+ * executions, ExpCount[EXP_MOVIXNZ] those with dx & mask != 0, and
+ * ExpCount[EXP_RNDD] rndD executions. The shams count the same, so that
+ * in sham-64 EXP_MOVIXNZ is the number of copies a working movix would
+ * have changed. The observer reports them (OBS_REQ_EXP).
  */
 
 #include "license.h"
@@ -38,6 +44,7 @@
 
 bool ExpOn;                 /* an experiment instruction is in the map */
 uint64_t ExpWork;           /* work units executed (X3) */
+uint64_t ExpCount[EXP_NCOUNT];   /* use counters */
 static uint64_t xstate;     /* the experiment stream (X4) */
 
 /* the experiment instructions and their shams (X2) */
@@ -45,7 +52,7 @@ static const struct
 {   enum MnId mnid;
     void (*sham) (void);
 } exptab[] =
-{   { MN_movix, movii },    /* s1a.c: movix without the XOR is movii */
+{   { MN_movix, movixsham },    /* s1a.c: movii, with movix's counters */
     { MN_rndD, rndDsham },
 };
 
@@ -83,8 +90,12 @@ void ExpInit(void)
  *           clear the work-unit counter
  */
 void ExpSeed(int32_t seed)
-{   xstate = (uint64_t)(uint32_t)seed ^ EXP_STREAM_KEY;
+{   int i;
+
+    xstate = (uint64_t)(uint32_t)seed ^ EXP_STREAM_KEY;
     ExpWork = 0;
+    for (i = 0; i < EXP_NCOUNT; i++)
+        ExpCount[i] = 0;
 }
 
 /*
