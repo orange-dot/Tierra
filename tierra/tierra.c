@@ -96,7 +96,7 @@ void life(void)
 
     /* a multi-soup run lasts a number of epochs, not "alive" */
     while(MsOn() ? !MsDone() : ((!alive)||(((AliveGen)&&(Generations<alive))||
-        ((!AliveGen)&&(InstExe.m<alive)))))
+        ((!AliveGen)&&(ExpRunM()<alive)))))
     {
         ObsTick();    /* observer.c: nothing unless --observe */
         MsTick();     /* multisoup.c: nothing unless --soup */
@@ -516,6 +516,7 @@ void SystemWork(void)
 
     ce->d.inst += is.dib;
     ce->d.repinst += is.dib;
+    ExpWork += is.dib;    /* work units (experiment.c, X3) */
     is.iip = 1;
     if (ce->c.c->fl.E)
     {   ce->d.flags++;

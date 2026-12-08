@@ -53,6 +53,8 @@ static enum MnId MnLookup(const int8_t *mn)
         "split",
         "surf",
         "surff",
+        "movix",
+        "rndD",
     };
     int i;
 
@@ -1057,6 +1059,10 @@ void GetAMap(int8_t *file)
                         }
                         case 'C':  /* Special */
                         {   id[opc].idf.C = 1;
+                            break;
+                        }
+                        case 'N':  /* sham (experiment.c) */
+                        {   id[opc].idf.N = 1;
                             break;
                         }
 #if !(defined(ARGTIE)||defined(PROBE)||defined(THREADTREE)||\

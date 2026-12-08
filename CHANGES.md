@@ -1987,6 +1987,85 @@ finding 5; `docs/observer.md`).
   divisions counted equal the births in `run.out` less the inoculation,
   and every genotype seen at a census has its creating event.
 
+## Experiment infrastructure (self-improvement sketch, M2)
+
+X2, X3, X4 and X8 of `docs/self-improvement-sketch.md`, with the S1-A
+instructions and their shams (SI-Q1, SI-Q3 and SI-Q9, decided
+2026-12-08). Nothing changes for a map that names no experiment
+instruction, which covers every existing map.
+
+- **Activation (SI-Q9).** `tierra/experiment.c` and `tierra/s1a.c`, always
+  compiled in. `ExpInit` runs after the opcode map is read and turns the
+  experiment on when the map names `movix` or `rndD`. Without that,
+  nothing new draws from the simulator's RNG, writes to `soup_out` or
+  adds to the checkpoint.
+- **64-entry maps (X2, SI-Q3).** `tierra/gb-SI1-sham64/` and
+  `tierra/gb-SI1-treat64/` each hold an `opcode.map` and the ancestor
+  `0080aaa`. Slots 00-1f are set 0. Slots 20-27 duplicate set 0 slots
+  02-09, and 28-3f duplicate 08-1f, as in `gb8` but without `nop`
+  duplicates. S1-A puts `movix` at 20 and `rndD` at 21. The soup files
+  are `tierra/si-SI1-sham64` and `tierra/si-SI1-treat64`, which are si0
+  with their own `GenebankPath`.
+- **Shams (X2).** A new map flag, `N`, marks the sham of an experiment
+  instruction: same opcode, mnemonic, cost and stream draws, but no
+  function. A sham `movix` is `movii`; a sham `rndD` makes its draw and
+  sets `dx = 0`. The genome and its `.tie` text are the same in both
+  maps; only the map differs. `N` on any other instruction is an error
+  (622).
+- **`movix` and `rndD` (`s1a.c`, sketch 9.1).**
+  - `movix` decodes as `movii` (`pmovii`) and copies through `MovCopy`.
+    That is the body of `movii`, split out unchanged, with an XOR mask:
+    `[ax] = [bx] XOR (dx & mask)`, where the mask is the low `InstBitNum`
+    bits. It counts toward `mov_daught`, and copy mutation, flaws and
+    write protection apply as for `movii`. It makes no draws.
+  - `rndD` sets `dx` to the high 32 bits of the next stream value, then
+    sets the flags as `not0` does. It has its own decode function,
+    because `dec1d` treats a leading `r` as `ret`. It makes one draw.
+- **Work units (X3).** `ExpWork` adds up the cost (cycle field) of every
+  executed instruction, which `TimeSlice` already charged. With an
+  experiment on, `alive` counts millions of work units instead of
+  instructions. With cost 1 everywhere, the two are equal. Census and
+  stepping (observer) still count instructions.
+- **Experiment stream (X4).** SplitMix64, seeded with the run seed (taken
+  as a 32-bit unsigned value) XOR `0x5449455252415831` (`"TIERRAX1"`).
+  `tools/s1a.py` computes its first value, so the tests can predict a
+  mask.
+- **Checkpoint (X8), version 2.**
+  - With an experiment on, `core_out` ends with `"EXPR"`, `ExpWork` and
+    the stream state. A checkpoint whose experiment section does not
+    match the map is refused.
+  - **K3, found by gate GSR.** `soup_out` keeps `AvgPop`, `Generations`,
+    `RepInstEffSum` and `TimePop` only to six decimals (`%f`), so a
+    resumed run went on from rounded values. GR had passed only because
+    its two cases happen to round the same way. Version 2 saves the four
+    at full precision after the genotype statistics and applies them over
+    the `soup_out` values, as K2 did for `MaxPropPop`. A version 1
+    checkpoint is still read.
+- **Tools.**
+  - `tools/s1a-check` is a functional check. Three variants of `0080aaa`
+    (`tools/s1a.py`) run alone without mutations in both maps, and the
+    soup in `core_out` must hold the expected copies:
+    - sham-64: every variant breeds true;
+    - treat-64: `movix` with `dx = 4` gives daughters equal to the genome
+      XOR 4; `rndD` gives daughters equal to the genome XOR the predicted
+      first stream value; `rndD0` (`rndD`, then `dx = 0`) breeds true.
+  - `tools/compare-exp` runs gates GS0 (two runs identical) and GSR
+    (resume identical). It covers four cases: sham-64 and treat-64, each
+    with `0080aaa` and with `rndD0`, evolving, 20 M work units. It also
+    compares the experiment section of `core_out`.
+- **Checks.**
+  - With the experiment code compiled in, `tools/compare-ref --all` gives
+    `IDENTICAL` for all 17 cases (GS1).
+  - `tools/compare-resume --all` gives `IDENTICAL` for both cases, and
+    `tools/compare-observe --all` for all 64 runs.
+  - `tools/compare-exp` gives `IDENTICAL` for all four cases in GS0 and
+    in GSR.
+  - `tools/s1a-check` passes: in treat-64 `rndD` gives the predicted
+    mask, 18 for seed 20261208.
+  - No warnings with GCC and Clang, debug and release, also with
+    `-Dwerror=true`.
+  - A version 1 checkpoint resumes, and is written again as version 2.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

@@ -640,6 +640,10 @@ the simulator and need the C23 core.
   sham-64 and base-32 measures the effect of the encoding alone.
 - **The fill.** Which duplicates fill the free slots is fixed once (SI-Q3)
   and reused by every experiment, so results stay comparable.
+- **Implemented (M2, 2026-12-08).** A sham is the map flag `N` on the
+  instruction's entry. The genome and its `.tie` text stay the same in
+  sham-64 and treat-64; only the map differs. S1-A maps:
+  `tierra/gb-SI1-sham64/`, `tierra/gb-SI1-treat64/` (`exp/README.md`).
 
 ### X3. Instruction cost
 
@@ -655,6 +659,8 @@ the simulator and need the C23 core.
 - **Pricing rule.** An instruction's cost is proportional to its number of
   elementary operations (memory reads and writes, multiply-accumulates).
   The constant is fixed per experiment in `exp.toml`.
+- **Implemented (M2).** `ExpWork` in `tierra/experiment.c`. Census
+  intervals and observer steps still count instructions.
 
 ### X4. The experiment RNG stream
 
@@ -664,6 +670,9 @@ and placement, and confound its own effect. They use a separate stream,
 seeded from the run seed and a fixed experiment constant, with a
 documented generator (for example SplitMix64). The draws per instruction
 are fixed and documented. Sham instructions make the same draws.
+**Implemented (M2):** SplitMix64, seeded with the run seed XOR
+`0x5449455252415831` (`tierra/experiment.c`). `rndD` makes one draw,
+`movix` none.
 
 ### X5. Competition assay
 
@@ -761,6 +770,11 @@ Experiment gates:
 | GS0 | every experiment configuration is identical on two runs |
 | GS1 | with experiment code compiled in, G1 still holds for every existing case |
 | GSR | resume is identical for experiment configurations |
+
+**Implemented (M2):** the experiment section at the end of the checkpoint
+(`tierra/checkpoint.c`, version 2), and `tools/compare-exp` for GS0 and
+GSR. GSR found K3: `soup_out` rounds four running sums, so the checkpoint
+now saves them in full precision (`CHANGES.md`).
 
 ---
 
@@ -1279,7 +1293,7 @@ Senses come in two steps:
 | --- | --- | --- |
 | M0 tools: X1, X5, X6, X7 L0-L2 | reference build | tools run on `runs/2026-11-29-gb1`; usage documented in `exp/README.md` |
 | M1 S0 | M0 | `exp/S0-*/README.md` with baseline numbers |
-| M2 infrastructure: X2, X3, X4, X8 | C23 core (plan Phase 3), after the first release (D12) | GS0, GS1, GSR pass; sham-64 runs |
+| M2 infrastructure: X2, X3, X4, X8, and the S1-A instructions with their shams (SI-Q1) | C23 core (plan Phase 3), after the first release (D12) | GS0, GS1, GSR pass; sham-64 runs |
 | M3 S1 | M2 | pre-registered treat-64 vs sham-64 result |
 | M4 S1a | M3 | result, plus the exhaustive analysis of evolved operators |
 | M4a S1a′ | M4 | result against S1a, S1-A and sham-64, plus the interpretability analysis (10.11) |
@@ -1327,9 +1341,9 @@ Each question has a proposed default. The user decides.
 
 | ID | Question | Proposed default |
 | --- | --- | --- |
-| SI-Q1 | How strong the S1 operator may be | S1-A (`movix`, `rndD`); S1-B only after S1-A |
+| SI-Q1 | How strong the S1 operator may be | S1-A (`movix`, `rndD`); S1-B only after S1-A. **Decided 2026-12-08:** S1-A; `movix`, `rndD` and their shams are built in M2, and M3 adds only the ancestor and the pre-registered experiment |
 | SI-Q2 | Assay protocol: soup size, budget, seeds, ratios, census source, decision threshold | 60,000 cells, 50 M work units, 20 seeds, ratios 1:1/1:9/9:1, sign test at 0.05 pre-registered per experiment, census from the birth and death log until the observer exists. **Decided 2026-12-07:** this default, with the census from the observer every 1 M instructions |
-| SI-Q3 | Layout of the 64-entry map: which slots hold new instructions, and what fills the rest | 00-1f set 0; new instructions from 20 upward; the remaining slots filled with a fixed, documented set of set 0 duplicates in the style of `gb8` |
+| SI-Q3 | Layout of the 64-entry map: which slots hold new instructions, and what fills the rest | 00-1f set 0; new instructions from 20 upward; the remaining slots filled with a fixed, documented set of set 0 duplicates in the style of `gb8`. **Decided 2026-12-08:** 00-1f set 0; 20-27 duplicates of set 0 slots 02-09 (`not0 shl zero ifz subCAB subAAC incA incB`); 28-3f duplicates of set 0 slots 08-1f (`incA` .. `divide`), as in `gb8`. No `nop` duplicates, so templates stay two values. An experiment puts its instructions at 20 upward, in place of the duplicates there (S1-A: 20 `movix`, 21 `rndD`) |
 | SI-Q4 | What the S1b learning signal may read | only the S1c internal senses |
 | SI-Q5 | Which internal senses exist, and what each costs | readings 0-5 of section 11.1, at cost 1 each |
 | SI-Q6 | Whether a creature may ever see an observer result | no |

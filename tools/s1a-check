@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+# s1a-check: a functional check of the S1-A instructions and their shams
+# (docs/self-improvement-sketch.md, X2, X4, 9.1), part of gate GS0.
+#
+# usage: s1a-check [-t TIERRA] [-a ARG] [-s SEED] [-b BUDGET] OUTDIR
+#
+# Three variants of the ancestor 0080aaa (tools/s1a.py), each run alone in a fresh soup with
+# every genetic operator off, in the sham-64 and the treat-64 map
+# (tierra/gb-SI1-sham64, tierra/gb-SI1-treat64):
+#
+#   movix   movii in the copy loop becomes movix; dx is 4 (movDC), so a
+#           treat-64 daughter is the mother's genome XOR 4
+#   rndD    also movDC becomes rndD, so in treat-64 dx is the first value
+#           of the experiment stream, and the daughters are the mother's
+#           genome XOR the low 6 bits of that value, which this tool
+#           computes from SEED with the documented generator (SplitMix64,
+#           experiment.c); in sham-64 rndD makes dx 0
+#   rndD0   0081aaa: rndD, then dx = 0 before the copy loop, so movix
+#           copies faithfully in both maps
+#
+# After BUDGET instructions (default 2 M) the soup is read from core_out.
+# A configuration passes when the copies of every genome of interest are
+# as expected:
+#
+#   sham-64   every variant breeds true: at least 2 exact copies, and no
+#             copy of genome XOR m for any m in 1..63
+#   treat-64  movix, rndD: at least 1 copy of genome XOR m for the
+#             expected m (4, or the predicted mask), and no daughter that
+#             is an exact copy (exactly 1 exact copy, the mother);
+#             rndD0 breeds true, as in sham-64
+#
+# Exit status 0 when every check passes, 1 otherwise. OUTDIR must not
+# exist; it keeps the runs and check.txt.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import gbank  # noqa: E402
+import s1a  # noqa: E402
+import soup  # noqa: E402
+
+CK_HEADER_LEN = 48
+
+
+def usage():
+    sys.exit('usage: s1a-check [-t TIERRA] [-a ARG] [-s SEED] [-b BUDGET] '
+             'OUTDIR')
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:b:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 1:
+    usage()
+tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+seed = int(o.get('-s', 20261208))
+budget = int(o.get('-b', 2000000))
+outdir = os.path.realpath(rest[0])
+if os.path.exists(outdir):
+    sys.exit('s1a-check: %s exists' % outdir)
+
+vt = s1a.variants()
+mask = (s1a.stream_first(seed) >> 32) & 63
+# variant: (genotype, .tie text, expected treat-64 mask; 0 = breeds true)
+variants = {'movix': vt['movix'] + (4,), 'rndD': vt['rndD'] + (mask,),
+            'rndD0': vt['rndD0'] + (0,)}
+
+os.makedirs(outdir)
+report = []
+ok = True
+for cfg in ('sham64', 'treat64'):
+    gbsrc = os.path.join(expkit.ROOT, 'tierra/gb-SI1-' + cfg)
+    base = os.path.join(expkit.ROOT, 'tierra/si-SI1-' + cfg)
+    for vname, (gname, text, m) in variants.items():
+        d = os.path.join(outdir, cfg, vname)
+        template = os.path.join(d + '.inputs')
+        os.makedirs(template)
+        shutil.copy(os.path.join(gbsrc, 'opcode.map'), template)
+        size = gname[:4]
+        open(os.path.join(template, gname + '.tie'), 'w').write(text)
+        subprocess.run([arg, 'c', size + '.gen', gname + '.tie'],
+                       cwd=template, check=True, stdout=subprocess.DEVNULL)
+        shutil.copy(os.path.join(template, size + '.gen'),
+                    os.path.join(template, size + 'gen.vir'))
+        genome = gbank.parse_tie(text)['ops']
+        settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 0,
+                    'AliveGen': 0, 'alive': budget // 1000000 + 2,
+                    'seed': seed}
+        for k in expkit.OPERATORS:
+            settings[k] = 0
+        inoc = soup.inoculum(soup.soupsize_of(base), [(gname, 1)])
+        rc, last, _ = soup.run(d, template, base, settings, inoc,
+                               {gname: 'A'}, budget, 1000000, tierra)
+        core = open(os.path.join(d, 'gb', 'core_out'), 'rb').read()
+        s = core[CK_HEADER_LEN:CK_HEADER_LEN + soup.soupsize_of(base)]
+        exact = s.count(bytes(genome))
+        xors = {x: s.count(bytes(b ^ x for b in genome))
+                for x in range(1, 64)}
+        xors = {x: n for x, n in xors.items() if n}
+        if cfg == 'sham64' or m == 0:
+            good = rc == 0 and exact >= 2 and not xors
+        else:
+            good = (rc == 0 and exact == 1 and xors.get(m, 0) >= 1)
+        ok = ok and good
+        report.append('%-8s %-6s exit %d  exact %d  xor %s  expected mask %d'
+                      '  %s' % (cfg, vname, rc, exact,
+                                ','.join('%d:%d' % kv for kv in
+                                         sorted(xors.items())) or '-',
+                                m if cfg == 'treat64' else 0,
+                                'PASS' if good else 'FAIL'))
+report.append('seed %d, budget %d, predicted rndD mask %d' % (seed, budget,
+                                                              mask))
+report.append('s1a-check: %s' % ('PASS' if ok else 'FAIL'))
+open(os.path.join(outdir, 'check.txt'), 'w').write('\n'.join(report) + '\n')
+print('\n'.join(report))
+sys.exit(0 if ok else 1)

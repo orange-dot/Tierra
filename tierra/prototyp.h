@@ -78,6 +78,20 @@ extern uint64_t ObsOrigin (int32_t size, int32_t gi);
 extern void ObsEvent (uint32_t kind, int32_t psize, const int8_t *plabel,
     uint64_t porigin, int32_t csize, const int8_t *clabel, uint64_t corigin);
 extern int AlterVar (int8_t *line, int32_t buflen);
+/* experiment.c, s1a.c (self-improvement sketch, X2-X4, X8, S1-A) */
+extern bool ExpOn;
+extern uint64_t ExpWork;
+extern void ExpInit (void);
+extern void ExpSeed (int32_t seed);
+extern uint64_t ExpDraw (void);
+extern int32_t ExpRunM (void);
+extern uint64_t ExpStreamState (void);
+extern void ExpSetState (uint64_t work, uint64_t stream);
+extern void MovCopy (int32_t NumBytes, int32_t xmask);
+extern void movix (void);
+extern void prndD (void);
+extern void rndD (void);
+extern void rndDsham (void);
 extern void HostMapQueue (Pcells cp, bool inq);
 extern void HostMapRebuild (void);
 extern void HostMapFree (void);

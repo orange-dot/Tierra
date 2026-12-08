@@ -239,6 +239,10 @@ InstDef idt[] =
     {0, 1, "xor2", xor, dec1d2s, "", {0}},  /* "rrr" */
     {0, 1, "zero", movdd, dec1d1s, "", {0}},  /* "rr" */
     {0, 1, "zeroD", movdd, dec1d1s, "dd", {0}},  /* "dd" */
+    /* experiment instructions, active only in maps that name them
+     * (s1a.c, experiment.c) */
+    {0, 1, "movix", movix, pmovii, "", {0}},  /* "rr" */
+    {0, 1, "rndD", rndD, prndD, "", {0}},  /* "r" */
 #ifdef IO
     {0, 1, "get", get, dec1d1s, "", {0}},  /* "r" */
     {0, 1, "put", put, dec1d1s, "", {0}},  /* "rr" */

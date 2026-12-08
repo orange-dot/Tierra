@@ -1629,13 +1629,8 @@ void movdi(void)
  * is.sval2 = original value of destination instruction
  */
 void movii(void)
-{   int32_t i, NumBytes=0, coffset;
-    int32_t srccpysegofst, dstcpysegofst;
-    MemThrdAnaDat *memthrdanadat=&(ce->cell_thrdanadat);
-    Pcells *clist;
-    int32_t nclist;
+{   int32_t NumBytes=0;
 
-    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
     switch (ce->c.d->mn[5])
     {   case 0:    /* movii() */
         {   NumBytes = 1;
@@ -1650,6 +1645,22 @@ void movii(void)
             break;
         }
     }
+    MovCopy(NumBytes, 0);
+}
+
+/*
+ * MovCopy - the copy of movii, NumBytes instructions, each written as the
+ *           source XOR xmask (0 for movii; movix, s1a.c, passes the
+ *           low InstBitNum bits of dx)
+ */
+void MovCopy(int32_t NumBytes, int32_t xmask)
+{   int32_t i, coffset;
+    int32_t srccpysegofst, dstcpysegofst;
+    MemThrdAnaDat *memthrdanadat=&(ce->cell_thrdanadat);
+    Pcells *clist;
+    int32_t nclist;
+
+    ce->c.c->fl.E = ce->c.c->fl.S = ce->c.c->fl.Z = 0;
     nclist=0;
     clist=NULL;
     for (i = 0; i < NumBytes; i++)
@@ -1662,7 +1673,7 @@ void movii(void)
 #endif /* READPROT */
             && (0 <= is.dval && is.dval < SoupSize)
             && (0 <= is.sval && is.sval < SoupSize))
-        {   *(is.dins) = *(is.sins);
+        {   *(is.dins) = (Instruction)(*(is.sins) ^ xmask);
             if (RateMovMut && ++CountMovMut >= RateMovMut)
             {   mut_site(soup + ad(is.dval), is.dtra);
                 CountMovMut = tlrand() % RateMovMut;

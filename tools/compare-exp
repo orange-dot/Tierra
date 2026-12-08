@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+# compare-exp: gates GS0 and GSR (docs/self-improvement-sketch.md, X8) for
+# the experiment configurations.
+#
+# usage: compare-exp [-t TIERRA] [-a ARG] [-g GATE] [CASE...]
+#
+# Every case is an experiment configuration with an ancestor, evolving
+# (the operators of the base soup file), seed 20261129, 20 M work units:
+#
+#   sham64-anc    tierra/gb-SI1-sham64,  0080aaa
+#   treat64-anc   tierra/gb-SI1-treat64, 0080aaa
+#   sham64-rndD0  tierra/gb-SI1-sham64,  0081aaa, the rndD0 variant
+#                 (tools/s1a.py)
+#   treat64-rndD0 tierra/gb-SI1-treat64, 0081aaa, the rndD0 variant
+#
+# With 0080aaa the experiment instructions appear only by mutation; the
+# rndD0 variant executes rndD once per life and movix for every copy
+# from the start, and breeds true. The soup file is
+# tierra/si-SI1-<config> with GenebankPath = gb/, TierraLog = 1,
+# GeneBnker = 1, the seed, alive and SaveFreq = 10.
+#
+#   GS0  run A and run A2: every artifact of tools/ref-hash identical,
+#        run.out included, and the experiment section of core_out
+#   GSR  run A, and run B to 10 M, stopped and resumed from gb/soup_out and
+#        gb/core_out: as compare-resume (run.out excluded), and the
+#        experiment section of core_out
+#
+# The experiment section is the last 20 bytes of core_out: "EXPR", the
+# work-unit counter and the stream state (tierra/checkpoint.c). The rest
+# of core_out is compared as G1 and GR do, soup and RNG only (tools/
+# ref-hash): every cell holds its birth time in wall-clock seconds.
+#
+# GATE is GS0, GSR or both (default). Runs go to runs/compare-exp/<CASE>.
+# One line per case and gate, IDENTICAL or DIFFERS with the first
+# differing artifact. Exit status 0 when every line is IDENTICAL.
+# Defaults: tierra and arg of build/meson-debug/tierra.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import s1a  # noqa: E402
+
+ROOT = expkit.ROOT
+SEED = 20261129
+FULL = 20
+HALF = 10
+CASES = {
+    'sham64-anc': ('sham64', None),
+    'treat64-anc': ('treat64', None),
+    'sham64-rndD0': ('sham64', 'rndD0'),
+    'treat64-rndD0': ('treat64', 'rndD0'),
+}
+
+
+def usage():
+    sys.exit('usage: compare-exp [-t TIERRA] [-a ARG] [-g GS0|GSR|both] '
+             '[CASE...]')
+
+
+def setup(case, d, arg, alive):
+    cfg, variant = CASES[case]
+    gbsrc = os.path.join(ROOT, 'tierra/gb-SI1-' + cfg)
+    gb = os.path.join(d, 'gb')
+    os.makedirs(gb)
+    shutil.copy(os.path.join(gbsrc, 'opcode.map'), gb)
+    if variant:
+        name, tie = s1a.variants()[variant]
+    else:
+        name = '0080aaa'
+        tie = open(os.path.join(gbsrc, name + '.tie')).read()
+    open(os.path.join(gb, name + '.tie'), 'w').write(tie)
+    subprocess.run([arg, 'c', name[:4] + '.gen', name + '.tie'], cwd=gb,
+                   check=True, stdout=subprocess.DEVNULL)
+    shutil.copy(os.path.join(gb, name[:4] + '.gen'),
+                os.path.join(gb, name[:4] + 'gen.vir'))
+    settings = {'GenebankPath': 'gb/', 'TierraLog': 1, 'GeneBnker': 1,
+                'seed': SEED, 'alive': alive, 'AliveGen': 0,
+                'SaveFreq': HALF}
+    base = os.path.join(ROOT, 'tierra/si-SI1-' + cfg)
+    open(os.path.join(d, 'si'), 'w').write(
+        expkit.make_si(base, settings, ['center', name]))
+
+
+def run_leg(d, tierra, si):
+    with open(os.path.join(d, 'run.out'), 'a') as out:
+        try:
+            rc = subprocess.run([tierra, si], cwd=d, stdin=subprocess.DEVNULL,
+                                stdout=out, stderr=subprocess.STDOUT,
+                                env=dict(os.environ, HOSTNAME='localhost'),
+                                timeout=3600).returncode
+        except subprocess.TimeoutExpired:
+            rc = 'timeout'
+    open(os.path.join(d, 'rc.txt'), 'w').write('rc=%s\n' % rc)
+    return rc
+
+
+def hashes(d, arg):
+    out = d + '.hash'
+    subprocess.run([os.path.join(ROOT, 'tools/ref-hash'), '-a', arg, d, out],
+                   check=True, stdout=subprocess.DEVNULL)
+    rows = []
+    for ln in open(os.path.join(out, 'expected.sha256')):
+        h, name = ln.split(None, 1)
+        rows.append((name.strip(), h))
+    return rows
+
+
+def first_diff(a, b, skip=()):
+    for (na, ha), (nb, hb) in zip(a, b):
+        if na in skip:
+            continue
+        if na != nb or ha != hb:
+            return na
+    return None
+
+
+def exp_section(d):
+    """The experiment section of D's core_out, or None."""
+    p = os.path.join(d, 'gb', 'core_out')
+    if not os.path.exists(p):
+        return None
+    c = open(p, 'rb').read()
+    return c[-20:] if len(c) >= 20 and c[-20:-16] == b'EXPR' else None
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 't:a:g:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+tierra = os.path.realpath(o.get('-t', os.path.join(
+    ROOT, 'build/meson-debug/tierra/tierra')))
+arg = os.path.realpath(o.get('-a', os.path.join(
+    ROOT, 'build/meson-debug/tierra/arg')))
+gate = o.get('-g', 'both')
+if gate not in ('GS0', 'GSR', 'both'):
+    usage()
+cases = rest or list(CASES)
+for c in cases:
+    if c not in CASES:
+        sys.exit('compare-exp: no case %s' % c)
+
+fail = False
+for case in cases:
+    work = os.path.join(ROOT, 'runs/compare-exp', case)
+    if os.path.exists(work):
+        shutil.rmtree(work)
+    a = os.path.join(work, 'A')
+    setup(case, a, arg, FULL)
+    rca = run_leg(a, tierra, 'si')
+    ha = hashes(a, arg)
+    xa = exp_section(a)
+    if gate in ('GS0', 'both'):
+        a2 = os.path.join(work, 'A2')
+        setup(case, a2, arg, FULL)
+        rc2 = run_leg(a2, tierra, 'si')
+        name = first_diff(ha, hashes(a2, arg))
+        if name is None and (xa is None or xa != exp_section(a2)):
+            name = 'experiment section of core_out'
+        if rca != 0 or rc2 != 0:
+            name = 'exit status (%s, %s)' % (rca, rc2)
+        fail = fail or name is not None
+        print('%-10s GS0  %-14s %s' % ('IDENTICAL' if name is None
+                                       else 'DIFFERS', case, name or ''))
+    if gate in ('GSR', 'both'):
+        b = os.path.join(work, 'B')
+        setup(case, b, arg, HALF)
+        first = run_leg(b, tierra, 'si')
+        si = open(os.path.join(b, 'si')).read()
+        resume = open(os.path.join(b, 'gb', 'soup_out')).read()
+        resume = resume.replace('alive = %d' % HALF, 'alive = %d' % FULL, 1)
+        assert 'alive = %d' % FULL in resume and si
+        open(os.path.join(b, 'si-resume'), 'w').write(resume)
+        rcb = run_leg(b, tierra, 'si-resume')
+        name = first_diff(ha, hashes(b, arg), skip=('run.out',))
+        if name is None and (xa is None or xa != exp_section(b)):
+            name = 'experiment section of core_out'
+        if first != 0 or rcb != 0 or rca != 0:
+            name = 'exit status (%s; %s, %s)' % (rca, first, rcb)
+        fail = fail or name is not None
+        print('%-10s GSR  %-14s %s' % ('IDENTICAL' if name is None
+                                       else 'DIFFERS', case, name or ''))
+    sys.stdout.flush()
+sys.exit(1 if fail else 0)

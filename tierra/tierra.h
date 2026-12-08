@@ -564,6 +564,7 @@ typedef struct
     unsigned H:1;   /* sHadow registers */
     unsigned P:1;   /* reverse Polish */
     unsigned C:1;   /* speCial */
+    unsigned N:1;   /* sham of an experiment instruction (experiment.c) */
 } IDflags;
 
 /* The mnemonics that the simulator compares at run time, as numbers
@@ -591,6 +592,8 @@ enum MnId : int16_t
     MN_split,
     MN_surf,
     MN_surff,
+    MN_movix,       /* experiment instructions (s1a.c) */
+    MN_rndD,
     MN_COUNT
 };
 

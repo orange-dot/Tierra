@@ -192,6 +192,46 @@ several run directories also `runs/S0-si0/report/across.md` (median and
 range over the runs). It runs on a partial run too and lists the pending
 assays.
 
+## Experiment configurations (X2-X4, X8)
+
+An experiment that adds instructions runs in a 64-entry map (SI-Q3):
+slots 00-1f are set 0, 20-27 duplicate set 0 slots 02-09, and 28-3f
+duplicate 08-1f. Its instructions take the slots from 20 upward. Each
+configuration is one genebank directory with its `opcode.map`, and a soup
+file:
+
+| Configuration | Genebank | Soup file |
+| --- | --- | --- |
+| base-32 | `tierra/gb0` | `tierra/si0` |
+| S1-A sham-64 | `tierra/gb-SI1-sham64` | `tierra/si-SI1-sham64` |
+| S1-A treat-64 | `tierra/gb-SI1-treat64` | `tierra/si-SI1-treat64` |
+
+The sham map marks each experiment instruction with the flag `N`, so a
+genome and its `.tie` text are the same in both maps. `tools/evolve -S
+tierra/si-SI1-sham64 -g tierra/gb-SI1-sham64` and the assay run in a
+configuration as in base-32. With an experiment instruction in the map,
+`alive` and the assay budgets count work units (X3). For S1-A, with cost 1
+everywhere, these are the same as instructions. Census intervals and
+observer steps count instructions.
+
+```
+tools/s1a-check [-s SEED] [-b 2000000] OUTDIR
+```
+
+Functional check of `movix`, `rndD` and their shams. Three variants of
+`0080aaa` (`tools/s1a.py`) run alone without mutations in both maps, and
+the copies in the soup of `core_out` are counted. It exits with status 0
+when every expectation holds.
+
+```
+tools/compare-exp [-g GS0|GSR|both] [CASE...]
+```
+
+Gates GS0 (two runs identical) and GSR (stop and resume identical) for
+sham-64 and treat-64, with `0080aaa` and with `rndD0`, in
+`runs/compare-exp/`. GS1 is `tools/compare-ref --all` with the
+experiment code compiled in.
+
 ## Tool modules
 
 | Module | Role |
@@ -200,4 +240,5 @@ assays.
 | `tools/gbank.py` | read a genebank directory through `arg x` on copies |
 | `tools/soup.py` | build a genebank of chosen genotypes, run a soup, count it |
 | `tools/expkit.py` | soup files, hashes, manifests |
+| `tools/s1a.py` | test variants for S1-A and the first value of the experiment stream |
 | `tools/obs-sample` | sample any observed run; used by gate G5 |

@@ -23,6 +23,16 @@
  *   stats    MaxPropPop and MaxPropInst of every genotype in the RAM bank,
  *            in full precision; the .gen index keeps them only as short
  *            x 10000 (K2). Applied by CheckpointStats after ReadGeneBank.
+ *   sums     AvgPop, Generations, RepInstEffSum and TimePop, doubles in
+ *            full precision; soup_out keeps them only with six decimals
+ *            (%f), so a resumed run went on from rounded values (K3, found
+ *            by gate GSR). Applied over the soup_out values. Version 2;
+ *            a version 1 checkpoint has no sums section and is still read.
+ *   exp      only with an experiment active (experiment.c, X8): "EXPR",
+ *            the work-unit counter and the experiment stream state, two
+ *            uint64. Without an experiment the file ends after stats, as
+ *            before, and a checkpoint is refused if its exp section does
+ *            not match the opcode map.
  *
  * A V6.02 core_out has no header and is refused (D11).
  */
@@ -36,10 +46,11 @@
 #endif /* EXEINSTSIZTIMSLC */
 
 #define CK_MAGIC "TIERRACK"
-#define CK_VERSION 1
+#define CK_VERSION 2         /* 1: without the sums section */
 #define CK_HEADER_LEN 48     /* magic 8, then 10 uint32 */
 
 static FILE *ckf;            /* the open checkpoint */
+static uint32_t ckversion;   /* version of the checkpoint being read */
 static const char *ckname;   /* its name, for messages */
 
 /* full-precision genotype statistics read by CheckpointRead, applied by
@@ -117,6 +128,17 @@ static double get_f64(void)
 }
 
 /* a present/absent flag for a pointer whose target follows */
+static void put_u64(uint64_t v)
+{   put_u32((uint32_t)v);
+    put_u32((uint32_t)(v >> 32));
+}
+
+static uint64_t get_u64(void)
+{   uint64_t lo = get_u32();
+
+    return lo | ((uint64_t)get_u32() << 32);
+}
+
 static void put_flag(const void *p) { put_u8(p != nullptr); }
 static bool get_flag(void) { return get_u8() != 0; }
 
@@ -505,8 +527,9 @@ static void get_header(void)
     if (fread(magic, 1, 8, ckf) != 8 || memcmp(magic, CK_MAGIC, 8))
         ckfail("not a C23 checkpoint (a V6.02 core_out cannot be resumed,"
             " D11)");
-    if ((v = get_u32()) != CK_VERSION)
+    if ((v = get_u32()) < 1 || v > CK_VERSION)
         ckfail("unknown checkpoint version");
+    ckversion = v;
     if (get_u32() != CK_HEADER_LEN)
         ckfail("unexpected header length");
     if (get_u32() != (uint32_t)SoupSize)
@@ -637,6 +660,13 @@ void CheckpointWrite(const char *name)
     for (i = 0; i < tmpl.n; i++)
         put_i32(tmpl.l[i]);
     put_stats();
+    put_f64(AvgPop); put_f64(Generations);
+    put_f64(RepInstEffSum); put_f64(TimePop);
+    if (ExpOn)
+    {   put_bytes("EXPR", 4);
+        put_u64(ExpWork);
+        put_u64(ExpStreamState());
+    }
     if (fclose(ckf))
         ckfail("write failed");
     ckf = nullptr;
@@ -699,8 +729,24 @@ void CheckpointRead(const char *name)
             tmpl.l[i] = get_i32();
     }
     get_stats();
+    if (ckversion >= 2)
+    {   AvgPop = get_f64(); Generations = get_f64();
+        RepInstEffSum = get_f64(); TimePop = get_f64();
+    }
+    if (ExpOn)
+    {   char tag[4];
+        uint64_t work;
+
+        if (fread(tag, 1, 4, ckf) != 4 || memcmp(tag, "EXPR", 4))
+            ckfail("no experiment state, but the opcode map names an"
+                " experiment instruction");
+        work = get_u64();
+        ExpSetState(work, get_u64());
+    }
     if (fgetc(ckf) != EOF)
-        ckfail("unexpected data after the end");
+        ckfail(ExpOn ? "unexpected data after the end" :
+            "unexpected data after the end (experiment state, but the"
+            " opcode map names no experiment instruction?)");
     fclose(ckf);
     ckf = nullptr;
 
