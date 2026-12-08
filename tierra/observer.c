@@ -56,6 +56,7 @@ typedef struct
     uint32_t nframe;
     uint32_t dropped;            /* frames dropped since the last begun */
     bool sizepop;                /* subscribed to SIZEPOP frames */
+    bool births;                 /* subscribed to BIRTHS frames */
     bool gone;                   /* sending failed: read what is left */
 } ObsClient;
 
@@ -78,6 +79,25 @@ static uint8_t *szdirty;
 static int32_t *szlist;
 static int32_t nsz, capsz;
 static int nsubs;
+
+/* births and genotype changes since the last poll, one record per kind,
+ * parent and child genotype, with a count (BIRTHS frames); a genotype is
+ * its size, label and origin, because Tierra gives the label of a
+ * genotype that was not saved to a later one */
+typedef struct
+{   uint32_t kind;
+    int32_t psize, csize;
+    int8_t plabel[4], clabel[4];
+    uint64_t porigin, corigin;
+    uint32_t count;
+    uint64_t first;              /* InstExe of the first in the poll */
+} ObsEv;
+
+static ObsEv *ev;
+static uint32_t nev, capev;
+static uint32_t *evhash;         /* open addressing, 1 + index; 2 * capev */
+static uint32_t evlost;          /* events not counted: out of memory */
+static int nbirths;              /* clients subscribed to BIRTHS */
 
 static uint64_t instexe(void)
 {   return (uint64_t)InstExe.m * 1000000u + (uint64_t)InstExe.i;
@@ -169,6 +189,8 @@ static void dropclient(ObsClient *c)
         stepper = nullptr;
     if (c->sizepop)
         nsubs--;
+    if (c->births)
+        nbirths--;
     if (c->fd >= 0)
         close(c->fd);
     for (i = 0; i < c->nctrl; i++)
@@ -588,6 +610,17 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             }
             ack(c, reqid);
             break;
+        case OBS_SUB_BIRTHS:
+            if (!GeneBnker)
+                obs_error(c, reqid, OBS_ERR_NOGENEBANK, "GeneBnker is 0");
+            else
+            {   if (!c->births)
+                {   c->births = true;
+                    nbirths++;
+                }
+                ack(c, reqid);
+            }
+            break;
         case OBS_CMD_PAUSE:
             paused = true;
             stepping = false;
@@ -806,6 +839,148 @@ static void send_sizepop(void)
     free(b.p);
 }
 
+/*
+ * ObsOrigin - the origin, in instructions, of genotype gi of size class
+ *             size if it is in memory; OBS_NOORIGIN otherwise, and when no
+ *             client takes BIRTHS frames. Reads only.
+ */
+uint64_t ObsOrigin(int32_t size, int32_t gi)
+{   GList *g;
+
+    if (lfd < 0 || !nbirths || !sl || size < 0 || size >= siz_sl ||
+        TNULL(sl[size]) || gi < 0 || gi >= sl[size]->a_num)
+        return OBS_NOORIGIN;
+    g = sl[size]->g[gi];
+    if (TNULL(g))
+        return OBS_NOORIGIN;
+    return (uint64_t)g->originI.m * 1000000u + (uint64_t)g->originI.i;
+}
+
+static uint32_t evkey(const ObsEv *e)
+{   uint64_t h = 1469598103934665603u;
+    const uint64_t f[] = { e->kind, (uint32_t)e->psize, (uint32_t)e->csize,
+        (uint8_t)e->plabel[0] | (uint8_t)e->plabel[1] << 8 |
+        (uint8_t)e->plabel[2] << 16, (uint8_t)e->clabel[0] |
+        (uint8_t)e->clabel[1] << 8 | (uint8_t)e->clabel[2] << 16,
+        e->porigin, e->corigin };
+
+    for (size_t k = 0; k < sizeof f / sizeof f[0]; k++)
+        h = (h ^ f[k]) * 1099511628211u;
+    return (uint32_t)(h ^ (h >> 32));
+}
+
+static bool evsame(const ObsEv *a, const ObsEv *b)
+{   return a->kind == b->kind && a->psize == b->psize &&
+        a->csize == b->csize && !memcmp(a->plabel, b->plabel, 3) &&
+        !memcmp(a->clabel, b->clabel, 3) && a->porigin == b->porigin &&
+        a->corigin == b->corigin;
+}
+
+/* room for one more record: grow the records and rebuild the hash */
+static bool evroom(void)
+{   uint32_t cap, k, h;
+    ObsEv *e;
+    uint32_t *t;
+
+    if (nev < capev)
+        return true;
+    cap = capev ? capev * 2 : 1024;
+    if (!(e = realloc(ev, cap * sizeof *ev)))
+        return false;
+    ev = e;
+    if (!(t = calloc((size_t)cap * 2, sizeof *t)))
+        return false;
+    free(evhash);
+    evhash = t;
+    capev = cap;
+    for (k = 0; k < nev; k++)
+    {   for (h = evkey(&ev[k]) & (cap * 2 - 1); evhash[h];
+            h = (h + 1) & (cap * 2 - 1))
+            ;
+        evhash[h] = k + 1;
+    }
+    return true;
+}
+
+/*
+ * ObsEvent - a cell of genotype (csize, clabel, corigin) came from one of
+ *            genotype (psize, plabel, porigin): kind OBS_EV_DIVIDE,
+ *            OBS_EV_MUTATE or OBS_EV_INJECT (bookeep.c, diskbank.c).
+ *            Counted until the next poll, then sent in a BIRTHS frame.
+ *            Does nothing unless a client takes BIRTHS frames.
+ */
+void ObsEvent(uint32_t kind, int32_t psize, const int8_t *plabel,
+    uint64_t porigin, int32_t csize, const int8_t *clabel, uint64_t corigin)
+{   ObsEv e = { .kind = kind, .psize = psize, .csize = csize,
+        .porigin = porigin, .corigin = corigin };
+    uint32_t h, mask;
+
+    if (lfd < 0 || !nbirths)
+        return;
+    memcpy(e.plabel, plabel, 3);
+    memcpy(e.clabel, clabel, 3);
+    if (capev)
+    {   mask = capev * 2 - 1;
+        for (h = evkey(&e) & mask; evhash[h]; h = (h + 1) & mask)
+            if (evsame(&ev[evhash[h] - 1], &e))
+            {   ev[evhash[h] - 1].count++;
+                return;
+            }
+    }
+    if (!evroom())
+    {   evlost++;
+        return;
+    }
+    mask = capev * 2 - 1;
+    for (h = evkey(&e) & mask; evhash[h]; h = (h + 1) & mask)
+        ;
+    e.count = 1;
+    e.first = instexe();
+    ev[nev] = e;
+    evhash[h] = ++nev;
+}
+
+/* one BIRTHS frame to every subscriber: u32 events lost for want of
+ * memory, u32 n, then n records (docs/observer.md). A subscriber's frames
+ * are never dropped: while its queue is full the simulator waits. */
+static void send_births(void)
+{   Buf b = { 0 };
+    uint32_t k;
+    int i;
+
+    if (!nbirths || (!nev && !evlost))
+        return;
+    b32(&b, evlost);
+    b32(&b, nev);
+    for (k = 0; k < nev; k++)
+    {   b32(&b, ev[k].kind);
+        b32(&b, (uint32_t)ev[k].psize);
+        blabel(&b, ev[k].plabel);
+        b64(&b, ev[k].porigin);
+        b32(&b, (uint32_t)ev[k].csize);
+        blabel(&b, ev[k].clabel);
+        b64(&b, ev[k].corigin);
+        b32(&b, ev[k].count);
+        b64(&b, ev[k].first);
+    }
+    nev = 0;
+    evlost = 0;
+    if (capev)
+        memset(evhash, 0, (size_t)capev * 2 * sizeof *evhash);
+    for (i = 0; i < OBS_MAXCLIENTS; i++)
+    {   ObsClient *c = &client[i];
+
+        while (c->fd >= 0 && c->births && !c->gone &&
+            c->nframe == OBS_FRAMEMAX)
+        {   wait_events(200);
+            service();
+        }
+        if (c->fd >= 0 && c->births && !c->gone)
+            obs_frame(c, 0, OBS_FRAME_BIRTHS, &b);
+    }
+    free(b.p);
+}
+
 /* ---- the interface to the simulator ---- */
 
 static void obs_cleanup(void)
@@ -813,6 +988,11 @@ static void obs_cleanup(void)
 
     free(szdirty);
     free(szlist);
+    free(ev);
+    free(evhash);
+    ev = nullptr;
+    evhash = nullptr;
+    nev = capev = 0;
     szdirty = nullptr;
     szlist = nullptr;
     nsz = capsz = 0;
@@ -932,6 +1112,7 @@ void ObsTick(void)
     if (!paused && now < nextpoll)
         return;
     send_sizepop();
+    send_births();
     service();
     while (paused && lfd >= 0)
     {   wait_events(200);

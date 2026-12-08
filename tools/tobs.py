@@ -3,7 +3,8 @@
 #
 # It covers what a tool needs to sample a run at fixed instruction
 # counts: connect, step, wait for STEP_DONE, ask for genotypes and stats,
-# quit. The simulator must be started with --observe-paused=PATH, so that
+# quit; and the BIRTHS frames, which count every birth and genotype
+# change with its parent. The simulator must be started with --observe-paused=PATH, so that
 # the first step starts at instruction 0 and every sample point depends
 # only on the run, not on timing.
 #
@@ -20,6 +21,7 @@ HDR = struct.Struct('<4sHHI')
 REQ_GENOTYPES = 0x03
 REQ_STATS = 0x04
 REQ_GENOME = 0x05
+SUB_BIRTHS = 0x09
 CMD_STEP = 0x12
 CMD_QUIT = 0x15
 
@@ -35,6 +37,11 @@ STEP_DONE = 0x93
 KIND_GENOTYPES = 3
 KIND_STATS = 4
 KIND_GENOME = 5
+KIND_BIRTHS = 8
+
+EVENT = struct.Struct('<II4sQI4sQIQ')
+EVENT_KINDS = {1: 'divide', 2: 'mutate', 3: 'inject'}
+NOORIGIN = 2 ** 64 - 1
 
 
 class Closed(Exception):
@@ -66,6 +73,7 @@ class Client:
         self.s = s
         self.reqid = 0
         self.frames = {}
+        self.births = []        # events of BIRTHS frames not yet taken
         t, p = self._recv()
         if t != HELLO:
             raise ObsError('expected HELLO, got 0x%02x' % t)
@@ -113,7 +121,9 @@ class Client:
             elif t == FRAME_END:
                 (fid,) = struct.unpack_from('<I', p)
                 rid, kind, ie, data = self.frames.pop(fid)
-                if rid == reqid and want == 'frame':
+                if kind == KIND_BIRTHS:
+                    self._births(ie, bytes(data))
+                elif rid == reqid and want == 'frame':
                     return kind, ie, bytes(data)
             elif t == ERROR:
                 rid, code = struct.unpack_from('<II', p)
@@ -125,6 +135,31 @@ class Client:
                 (rid,) = struct.unpack_from('<I', p)
                 if rid == reqid and want == t:
                     return p
+
+    def _births(self, ie, d):
+        lost, n = struct.unpack_from('<II', d)
+        if lost:
+            raise ObsError('%d birth events lost in the simulator' % lost)
+        for i in range(n):
+            k, ps, pl, po, cs, cl, co, cnt, first = EVENT.unpack_from(
+                d, 8 + EVENT.size * i)
+            self.births.append(dict(
+                kind=EVENT_KINDS.get(k, str(k)), psize=ps, plabel=label(pl),
+                porigin=None if po == NOORIGIN else po, csize=cs,
+                clabel=label(cl), corigin=None if co == NOORIGIN else co,
+                count=cnt, first=first, frame=ie))
+
+    def subscribe_births(self):
+        """Ask for BIRTHS frames; their events collect in self.births."""
+        self._wait(self._send(SUB_BIRTHS), ACK)
+
+    def take_births(self):
+        """The events received so far, oldest first; empties the list.
+        After step() returns, they cover every event up to its end: the
+        simulator queues the frame before the reply to any later
+        request."""
+        out, self.births = self.births, []
+        return out
 
     def step(self, n):
         """Run at least N more instructions; return InstExe at the pause."""

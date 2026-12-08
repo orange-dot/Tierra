@@ -54,11 +54,16 @@ socket in `$XDG_RUNTIME_DIR/tierra/`. The socket is removed at exit.
     the client does not read. If it overflows, the client is disconnected
     and the run continues.
   - At most 8 clients; more are closed on connect.
+  - The one exception: `BIRTHS` frames (`SUB_BIRTHS`) are never dropped.
+    While a subscriber's frame queue is full, the simulator waits for it
+    to read, so a subscriber that stops reading stops the run (but does
+    not change it). A subscriber must keep reading.
 - **Gate G5** (`tools/compare-observe`) runs every soup case with no
   client, with a client that reads as fast as it can, with one that
   asks and never reads, and started paused with a client that steps it
-  1,000,000 instructions at a time (`tools/obs-sample`). All four must
-  give the G1 reference outputs; for the stepping client, after the
+  1,000,000 instructions at a time (`tools/obs-sample -B`, which also
+  takes every `BIRTHS` frame). All four must give the G1 reference
+  outputs; for the stepping client, after the
   `observer:` lines its commands add to `tierra.log` are removed.
 
 ## Messages
@@ -91,6 +96,7 @@ Every request starts with a `u32` request id, which the reply carries.
 | `0x06` | `SUB_SIZEPOP` | | `ACK`; then a `SIZEPOP` frame at every poll in which a population changed |
 | `0x07` | `REQ_VAR` | string: a soup_in variable name | `VALUE`, or `ERROR` 4 |
 | `0x08` | `REQ_MIGRATION` | | frame `MIGRATION` |
+| `0x09` | `SUB_BIRTHS` | | `ACK`, or `ERROR` 3 without the genebank; then a `BIRTHS` frame at every poll with an event |
 | `0x10` | `CMD_PAUSE` | | `ACK` |
 | `0x11` | `CMD_RESUME` | | `ACK` |
 | `0x12` | `CMD_STEP` | `u64` instructions | `ACK` |
@@ -170,6 +176,37 @@ the size classes whose population changed since the last poll. These are
 the events the audio server (`-Dtieaudio=true`) sends one by one at every
 birth and death, gathered per poll; they need the genebank on. A client
 that counts its replies ignores frames with request id 0.
+
+**`BIRTHS` (kind 8)**, sent unasked (request id 0) to subscribed
+clients, never dropped: every birth and genotype change since the last
+poll, counted. `u32` events lost for want of memory in the simulator
+(0 unless allocation failed), `u32` n, then n records of 48 bytes:
+
+| Offset | Field |
+| ---: | --- |
+| 0 | `u32` kind: 1 a mother divided, 2 a living cell's genome changed (mutation), 3 a cell was injected |
+| 4 | `u32` parent size, label |
+| 12 | `u64` parent origin InstExe |
+| 20 | `u32` child size, label |
+| 28 | `u64` child origin InstExe |
+| 36 | `u32` count |
+| 40 | `u64` InstExe of the first such event in the poll |
+
+A genotype is its size, label and origin: Tierra gives the label of a
+genotype that was not saved to a later genotype, so size and label alone
+can name two genotypes in one run. The parent of a division is the
+mother's genotype, of a mutation the cell's genotype before it, of an
+injection the parent in the injected genotype's record (`0666god` for an
+ancestor). An origin is `0xFFFFFFFFFFFFFFFF` when that genotype is not in
+memory (injections: always for the parent). The event at a genotype's
+origin is the one that created it, so these frames give the full parent
+tree of a run, saved genotypes or not. Events happen only where the
+simulator divides, mutates or injects (`bookeep.c`, `diskbank.c`) and are
+counted there only while a client is subscribed; counting reads the
+genebank in memory and changes nothing. A run's inoculation, before any
+client connects, and events after the last poll of a run that ends by
+itself are not sent; a client that steps the run to its end and quits
+gets every event of the run after it subscribed.
 
 **`MIGRATION` (kind 7)**, multi-soup runs: `u32` number of soups (0
 outside a multi-soup run), `u32` this soup, `u32` epoch, then per soup

@@ -74,6 +74,9 @@ extern int ObsStart (void);
 extern void ObsTick (void);
 extern void ObsSizePop (int32_t size);
 extern bool ObsQuit (void);
+extern uint64_t ObsOrigin (int32_t size, int32_t gi);
+extern void ObsEvent (uint32_t kind, int32_t psize, const int8_t *plabel,
+    uint64_t porigin, int32_t csize, const int8_t *clabel, uint64_t corigin);
 extern int AlterVar (int8_t *line, int32_t buflen);
 extern void HostMapQueue (Pcells cp, bool inq);
 extern void HostMapRebuild (void);

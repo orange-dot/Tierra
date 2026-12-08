@@ -12,7 +12,8 @@
 #            never reads anything
 #   stepper  the run starts paused (--observe-paused), and tools/obs-sample
 #            steps it 1,000,000 instructions at a time, asking for
-#            genotypes and stats at every pause. The "observer:" lines
+#            genotypes and stats at every pause and taking every BIRTHS
+#            frame (-B). The "observer:" lines
 #            its commands add to tierra.log are removed before hashing.
 # Each run is hashed with tools/ref-hash and compared with
 # ref/<HOST>/<case>/expected.sha256, the G1 reference. One line per case
@@ -73,7 +74,7 @@ for id in "$@"; do
                 if [ $run = reader ]; then
                     "$observe" -s "$sock" --dump >"$work/$run.client" 2>&1 &
                 elif [ $run = stepper ]; then
-                    "$root/tools/obs-sample" -s "$sock" \
+                    "$root/tools/obs-sample" -B -s "$sock" \
                         >"$work/$run.client" 2>&1 &
                 else
                     "$observe" -s "$sock" --stall >"$work/$run.client" 2>&1 &
@@ -100,7 +101,10 @@ for id in "$@"; do
         stalled) seen="client never read" ;;
         stepper)
             seen="client sampled $(grep -c '^stats' "$work/$run.client" \
-                2>/dev/null || true) times"
+                2>/dev/null || true) times, $(awk '/^birth/ {n += $(NF - 1)}
+                END {print n + 0}' "$work/$run.client" 2>/dev/null) births"
+            grep -q '^births not available' "$work/$run.client" 2>/dev/null &&
+                seen="$seen (no genebank)"
             log=$(find "$work/$run" -name tierra.log -print -quit)
             [ -z "$log" ] || python3 -c '
 import re, sys

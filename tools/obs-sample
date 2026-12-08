@@ -2,7 +2,7 @@
 # obs-sample: sample a run at fixed instruction counts through the
 # observer, until the run ends.
 #
-#   tools/obs-sample -s SOCKET [-n STEP] [-o FILE]
+#   tools/obs-sample -s SOCKET [-n STEP] [-o FILE] [-B]
 #
 # The simulator must have been started with --observe-paused=SOCKET. Every
 # STEP instructions (default 1000000) the run pauses at the next slice
@@ -11,6 +11,9 @@
 # then a line "stats instexe cells genotypes births deaths". FILE defaults
 # to standard output. The run is resumed after every sample; when it
 # reaches its end the simulator closes the socket and this tool exits 0.
+# -B also takes the BIRTHS frames and writes, before each sample, one line
+# per counted event: "birth instexe kind parent(size label origin)
+# child(size label origin) count first". The run must not change.
 # Used by gate G5 (tools/compare-observe, run "stepper").
 #
 # Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
@@ -32,7 +35,7 @@ def usage():
 
 
 try:
-    opts, rest = getopt.getopt(sys.argv[1:], 's:n:o:')
+    opts, rest = getopt.getopt(sys.argv[1:], 's:n:o:B')
 except getopt.GetoptError:
     usage()
 o = dict(opts)
@@ -41,10 +44,21 @@ if rest or '-s' not in o:
 step = int(o.get('-n', 1000000))
 out = open(o['-o'], 'w') if '-o' in o else sys.stdout
 c = tobs.Client(o['-s'])
+if '-B' in o:
+    try:
+        c.subscribe_births()
+    except tobs.ObsError as e:       # GeneBnker = 0: sample without them
+        out.write('births not available: %s\n' % e)
 try:
     while True:
         ie = c.step(step)
         _, gs = c.genotypes()
+        for e in c.take_births():
+            out.write('birth\t%d\t%s\t%d\t%s\t%s\t%d\t%s\t%s\t%d\t%d\n' % (
+                e['frame'], e['kind'], e['psize'], e['plabel'],
+                '-' if e['porigin'] is None else e['porigin'], e['csize'],
+                e['clabel'], '-' if e['corigin'] is None else e['corigin'],
+                e['count'], e['first']))
         for g in sorted(gs, key=lambda g: (g['size'], g['label'])):
             out.write('%d\t%d\t%s\t%d\t%d\t%d\t%s\n' % (
                 ie, g['size'], g['label'], g['pop'], g['origin'],

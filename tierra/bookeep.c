@@ -7,6 +7,7 @@
 #include "license.h"
 #include "tierra.h"
 #include "globals.h"
+#include "observer_proto.h"    /* OBS_EV_*, for ObsEvent */
 
 
 /*
@@ -63,6 +64,10 @@ void DivideBookeep(Pcells mc, Pcells nc, int32_t eject)
         }
         DivGenBook(nc, InstExe, reaped, 0, same, 0, 0);
         DivGenBook(mc, InstExe, reaped, 1, same, 0, 0);
+        /* observer.c: the birth, for lineages (reads only) */
+        ObsEvent(OBS_EV_DIVIDE, mc->d.gen.size, mc->d.gen.label,
+            ObsOrigin(mc->d.gen.size, mc->d.gi), nc->d.gen.size,
+            nc->d.gen.label, ObsOrigin(nc->d.gen.size, nc->d.gi));
     }
     RepNum++;
     BirthNum++;
@@ -201,7 +206,10 @@ void MutBookeep(int32_t i, int32_t instrflg, Pcells **clist, int32_t *nclist)
 void CellMutBookeep(Pcells *clist, int32_t nclist)
 {   int32_t i,flag;
     for(i=0;i<nclist;i++)
-    {   ReapGenBook(clist[i],1);
+    {   /* observer.c: the genotype before the change (reads only) */
+        uint64_t porigin = ObsOrigin(clist[i]->d.gen.size, clist[i]->d.gi);
+
+        ReapGenBook(clist[i],1);
         OutDisk((int32_t) 'd', clist[i]->
             d.gen.size, clist[i]->d.gen.label);
         clist[i]->d.parent = clist[i]->d.gen;
@@ -215,6 +223,10 @@ void CellMutBookeep(Pcells *clist, int32_t nclist)
         tstrcpy((char *)(&(clist[i]->d.gen.label[0])),
             (const char *)Int2Lbl(clist[i]->d.gi), TARRAYSIZE(clist[i]->d.gen.label));
         DivGenBook(clist[i], InstExe, reaped, 0, 0, 0, 1);
+        ObsEvent(OBS_EV_MUTATE, clist[i]->d.parent.size,
+            clist[i]->d.parent.label, porigin, clist[i]->d.gen.size,
+            clist[i]->d.gen.label,
+            ObsOrigin(clist[i]->d.gen.size, clist[i]->d.gi));
         OutDisk((int32_t) 'b', clist[i]->d.gen.size, clist[i]->d.gen.label);
         clist[i]->d.mut++;
     }

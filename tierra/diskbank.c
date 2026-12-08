@@ -8,6 +8,7 @@
 #include "license.h"
 #include "tierra.h"
 #include "globals.h"
+#include "observer_proto.h"    /* OBS_EV_*, for ObsEvent */
 
 
 static void GetSmpFilNam (int8_t* dirnam,
@@ -74,6 +75,10 @@ Pcells Inject(FpInst g, int32_t size, Mem mg, int32_t sad, int32_t tol, int32_t 
 
 
                 DivGenBook(cp, InstExe, reaped, 0, 0, disk, 0);
+                /* observer.c: the injection, for lineages (reads only) */
+                ObsEvent(OBS_EV_INJECT, cp->d.parent.size,
+                    cp->d.parent.label, OBS_NOORIGIN, cp->d.gen.size,
+                    cp->d.gen.label, ObsOrigin(cp->d.gen.size, cp->d.gi));
              }
 
             OutDisk((int32_t) 'b', cp->d.gen.size, cp->d.gen.label);
