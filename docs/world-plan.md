@@ -277,7 +277,7 @@ the budget per soup from the speed of the world W runs.
 | --- | --- | --- | --- | --- |
 | plan | written | 2026-12-08 | | this file |
 | W0 | done | 2026-12-08 | | `docs/world-sketch.md`; review questions closed (D9-D14) |
-| W1 | done | 2026-12-08 | | 1M soup files for S1; GS0/GSR `treat64-1M` IDENTICAL; 2 G run, lineage, assay and GUI work at 1M; speed and output in section 8 |
+| W1 | done | 2026-12-08 | 7185758 | 1M soup files for S1; GS0/GSR `treat64-1M` IDENTICAL; 2 G run, lineage, assay and GUI work at 1M; speed and output in section 8 |
 | W2 | not started | | | |
 | W3 | not started | | | |
 | W4 | not started | | | |
