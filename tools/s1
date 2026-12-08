@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+# s1: experiment S1-SI1 for one configuration and seed
+# (exp/S1-SI1/exp.toml), step by step.
+#
+#   tools/s1 [-j JOBS] [-c CONFIG] [-o DIR] CONFIGURATION SEED
+#
+# CONFIGURATION is a [configurations.*] name of exp.toml (sham64,
+# treat64). Steps, each in runs/<id>/<CONFIGURATION>/<SEED>/ and run one
+# after the other:
+#   evolution  tools/evolve with the configuration's soup file and
+#              genebank, the ancestor alone (-A), the seed and the budget;
+#              census, births, genomes and the experiment counters
+#   lineage    tools/lineage with the census samples and the births
+#   classify   tools/classify on every saved genotype; subset seeds only
+#   assays     tools/assay in the run's own genebank (and so its map):
+#              every main-lineage end against the ancestor ([assay.ends]),
+#              and for subset seeds every step of the main lineages whose
+#              child and parent are both saved, child as A
+#              ([assay.steps]); every pair once (assays/pairs.tsv)
+# CONFIG defaults to exp/S1-SI1/exp.toml and DIR to the directory above;
+# both are for testing the tool on a smaller copy of the protocol.
+# A step that finished leaves <step>.done; a step without it is removed
+# and done again, so the tool resumes after an interruption. An assay
+# counts as done when its report.txt exists. Wrap long calls in
+# systemd-inhibit (exp/README.md). Measures: tools/s1-report.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import shutil
+import subprocess
+import sys
+import tomllib
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+
+ROOT = expkit.ROOT
+T = os.path.join(ROOT, 'tools')
+
+
+def usage():
+    for line in open(__file__).read().splitlines()[1:]:
+        if not line.startswith('#'):
+            break
+        sys.stderr.write(line[2:] + '\n')
+    sys.exit(2)
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 'j:c:o:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 2:
+    usage()
+conf, seed = rest[0], int(rest[1])
+jobs = o.get('-j', '2')
+cfg = tomllib.load(open(o.get('-c', os.path.join(ROOT, 'exp/S1-SI1/exp.toml')),
+                        'rb'))
+if conf not in cfg['configurations']:
+    sys.exit('s1: no configuration %s' % conf)
+ev = cfg['evolution']
+if seed not in ev['seeds']:
+    sys.exit('s1: seed %d is not pre-registered' % seed)
+subset = seed in ev['subset_seeds']
+cc = cfg['configurations'][conf]
+ancestor = cfg['ancestor']['name']
+top = os.path.realpath(o.get('-o', os.path.join(
+    ROOT, 'runs', cfg['experiment']['id'], conf, str(seed))))
+os.makedirs(top, exist_ok=True)
+tag = '%s %d' % (conf, seed)
+
+
+def log(msg):
+    sys.stderr.write('s1 %s: %s\n' % (tag, msg))
+    with open(os.path.join(top, 's1.log'), 'a') as f:
+        f.write(msg + '\n')
+
+
+def remove(path):
+    real = os.path.realpath(path)
+    if not real.startswith(os.path.realpath(top) + os.sep):
+        raise RuntimeError('refusing to remove %s' % real)
+    if os.path.isdir(real):
+        shutil.rmtree(real)
+    elif os.path.exists(real):
+        os.remove(real)
+
+
+def step(name, fn):
+    done = os.path.join(top, name + '.done')
+    if os.path.exists(done):
+        log('%s: done before' % name)
+        return
+    if os.path.exists(os.path.join(top, name)):
+        log('%s: unfinished, starting again' % name)
+        remove(os.path.join(top, name))
+    log('%s: start' % name)
+    fn(os.path.join(top, name))
+    open(done, 'w').close()
+    log('%s: done' % name)
+
+
+def run(cmd, out=None):
+    log('  ' + ' '.join(cmd))
+    with open(out, 'w') if out else open(os.devnull, 'w') as f:
+        subprocess.run(cmd, check=True, stdout=f)
+
+
+evdir = os.path.join(top, 'evolution')
+gbdir = os.path.join(evdir, 'gb')
+
+
+def evolution(d):
+    cmd = [os.path.join(T, 'evolve'), '-s', str(seed),
+           '-b', str(ev['budget']), '-i', str(ev['census_interval']),
+           '-S', os.path.join(ROOT, cc['soup_file']),
+           '-g', os.path.join(ROOT, cc['genebank']), '-A', ancestor]
+    if not ev.get('births', True):
+        cmd.append('-B')
+    if not ev.get('genomes', True):
+        cmd.append('-G')
+    run(cmd + [d])
+
+
+def lineage(d):
+    run([os.path.join(T, 'lineage'), '-k', str(cfg['lineage']['main_lineages']),
+         '--samples', os.path.join(evdir, 'samples.tsv'),
+         '--births', os.path.join(evdir, 'births.tsv'), gbdir, d])
+
+
+def classify(d):
+    c = cfg['classification']
+    run([os.path.join(T, 'classify'), '-b', str(c['budget']),
+         '-i', str(c['census_interval']), '-s', str(c['seed']), '-j', jobs,
+         '-S', os.path.join(ROOT, cc['soup_file']), gbdir, d])
+
+
+def pairs():
+    """(A, B, kind) of the run: ends against the ancestor, then, for
+    subset seeds, the main-lineage steps."""
+    rows = []
+    with open(os.path.join(top, 'lineage', 'lineages.tsv')) as f:
+        head = f.readline().rstrip('\n').split('\t')
+        for ln in f:
+            rows.append(dict(zip(head, ln.rstrip('\n').split('\t'))))
+    chains = {}
+    for r in rows:
+        chains.setdefault(r['target'], []).append(r)
+    out, seen = [], set()
+    for t in chains:
+        if t != ancestor and (t, ancestor) not in seen:
+            seen.add((t, ancestor))
+            out.append((t, ancestor, 'ends'))
+    if subset:
+        for t, ch in chains.items():
+            ch.sort(key=lambda r: int(r['step']))
+            for p, c in zip(ch, ch[1:]):
+                if p['saved'] == '1' and c['saved'] == '1':
+                    pr = (c['name'], p['name'])
+                    if pr not in seen:
+                        seen.add(pr)
+                        out.append(pr + ('steps',))
+    return out
+
+
+def assays(d):
+    """Every pair in assays/pairs.tsv (written once); a pair with a
+    report.txt is done, one without is removed and assayed again."""
+    a = cfg['assay']
+    os.makedirs(d, exist_ok=True)
+    pf = os.path.join(d, 'pairs.tsv')
+    if not os.path.exists(pf):
+        with open(pf + '.new', 'w') as f:
+            f.write('A\tB\tkind\n')
+            for p in pairs():
+                f.write('%s\t%s\t%s\n' % p)
+        os.rename(pf + '.new', pf)
+    ps = [ln.rstrip('\n').split('\t') for ln in open(pf)][1:]
+    log('assays: %d pairs' % len(ps))
+    for i, (x, y, kind) in enumerate(ps, 1):
+        out = os.path.join(d, '%s-%s' % (x, y))
+        if os.path.exists(os.path.join(out, 'report.txt')):
+            continue
+        if os.path.exists(out):
+            remove(out)
+        log('assay %d/%d %s %s (%s)' % (i, len(ps), x, y, kind))
+        run([os.path.join(T, 'assay'), '-m', a['mode'], '-l', a['layout'],
+             '-b', str(a['budget']), '-i', str(a['census_interval']),
+             '-r', ','.join(a[kind]['ratios']), '-s', a['seeds'],
+             '-p', str(a['alpha']), '-j', jobs,
+             '-S', os.path.join(ROOT, cc['soup_file']),
+             '%s:%s' % (gbdir, x), '%s:%s' % (gbdir, y), out],
+            os.path.join(d, '%s-%s.log' % (x, y)))
+
+
+step('evolution', evolution)
+step('lineage', lineage)
+if subset:
+    step('classify', classify)
+# assays resume pair by pair: an unfinished step is not removed
+if not os.path.exists(os.path.join(top, 'assays.done')):
+    log('assays: start')
+    assays(os.path.join(top, 'assays'))
+    open(os.path.join(top, 'assays.done'), 'w').close()
+    log('assays: done')
+log('all steps done')

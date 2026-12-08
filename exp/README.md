@@ -155,7 +155,8 @@ tools/classify [-k K | -n NAMES] [-b 10000000] [-s 1001] [-j 2] GENEBANK-DIR OUT
 ## Evolution runs: `tools/evolve`
 
 ```
-tools/evolve [-s SEED] [-b 700000000] [-i 1000000] [-S tierra/si0] [-B] OUTDIR
+tools/evolve [-s SEED] [-b 700000000] [-i 1000000] [-S tierra/si0]
+             [-g tierra/gb0] [-A NAME] [-B] [-G] OUTDIR
 ```
 
 One run of a soup file with its own inoculation list, set up as
@@ -167,7 +168,12 @@ saved. `births.tsv` (unless `-B`) holds every birth and genotype change
 from the observer's `BIRTHS` frames, counted per census interval by kind,
 parent and child genotype (size, label, origin); `tools/lineage
 --births` builds the full tree from it. Runs of S0-si0 were made before
-it existed and have no `births.tsv`.
+it existed and have no `births.tsv`. `genomes.tsv` (unless `-G`) holds
+the genome of every genotype (size, label, origin) the first time a
+census sees it, saved or not. `exp.tsv` holds the experiment's work units
+and use counters at every census (observer `REQ_EXP`; zeros without an
+experiment). `-A NAME` inoculates NAME alone, from the middle of the soup,
+instead of the soup file's list.
 
 ## Experiment S0: `tools/s0`
 
@@ -232,6 +238,23 @@ sham-64 and treat-64, with `0080aaa` and with `rndD0`, in
 `runs/compare-exp/`. GS1 is `tools/compare-ref --all` with the
 experiment code compiled in.
 
+## Experiment S1: `tools/s1`
+
+```
+tools/s1 [-j 2] CONFIGURATION SEED
+tools/s1-report
+```
+
+`tools/s1` runs every step of `exp/S1-SI1/exp.toml` for one configuration
+(`sham64`, `treat64`) and seed in `runs/S1-SI1/<config>/<seed>/`: the
+evolution from the ancestor `0080aab`, lineage with census and births,
+classification (subset seeds), and the assays in the run's own map: the
+main-lineage ends against the ancestor, and on the subset seeds the
+main-lineage steps. It resumes like `tools/s0`. `tools/s1-report` writes
+each run's `report/` and `runs/S1-SI1/report/across.md` with the three
+primary tests (R, E1, E2) over the seed pairs done so far; it marks a
+partial result.
+
 ## Tool modules
 
 | Module | Role |
@@ -241,4 +264,5 @@ experiment code compiled in.
 | `tools/soup.py` | build a genebank of chosen genotypes, run a soup, count it |
 | `tools/expkit.py` | soup files, hashes, manifests |
 | `tools/s1a.py` | test variants for S1-A and the first value of the experiment stream |
+| `tools/expstat.py` | sign test, Holm, the reproduction rule and assay results, for the reports |
 | `tools/obs-sample` | sample any observed run; used by gate G5 |

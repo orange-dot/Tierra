@@ -12,8 +12,12 @@
 #                GeneBnker = 1, TierraLog = 1, AliveGen = 0, alive and seed
 #   -g GENEBANK  directory with opcode.map and the .tie of every inoculated
 #                genotype (default tierra/gb0)
+#   -A NAME      inoculate NAME alone, from the middle of the soup
+#                (center), instead of the soup file's inoculation list
 #   -B           no birth events (without it, births.tsv records every
 #                birth and genotype change, see tools/soup.py)
+#   -G           no genomes.tsv (without it, the genome of every genotype
+#                the first time a census sees it, see tools/soup.py)
 #   -H HOST      host name for the manifest (default H1)
 #   -t TIERRA, -a ARG  binaries (default build/meson-release/tierra/...)
 #
@@ -22,7 +26,8 @@
 # The run starts paused and is stepped to every census (tools/soup.py);
 # OUTDIR holds si, gb/ (the run's genebank), run.out, census.tsv,
 # samples.tsv (every genotype alive at every census, with its parent),
-# births.tsv and manifest.
+# births.tsv, genomes.tsv, exp.tsv (the experiment's work units and use
+# counters at every census) and manifest.
 #
 # Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
 # all of it, under the terms of the Tierra license in tierra/license.h.
@@ -49,7 +54,7 @@ def usage():
 
 
 try:
-    opts, rest = getopt.getopt(sys.argv[1:], 's:b:i:S:g:H:t:a:B')
+    opts, rest = getopt.getopt(sys.argv[1:], 's:b:i:S:g:A:H:t:a:BG')
 except getopt.GetoptError:
     usage()
 o = dict(opts)
@@ -69,13 +74,17 @@ if seed <= 0:
 if os.path.exists(outdir):
     sys.exit('evolve: %s exists' % outdir)
 
-# the inoculation list of the soup file, unchanged
+# the inoculation list of the soup file, unchanged, or -A
 inoc, started = [], False
 for ln in open(base).read().split('\n'):
     if re.match(r'(\d|space|center)', ln):
         started = True
     if started and ln.strip():
         inoc.append(ln.strip())
+if '-A' in o:
+    if not gbank.NAME.fullmatch(o['-A']):
+        usage()
+    inoc = ['center', o['-A']]
 names = [x for x in inoc if gbank.NAME.fullmatch(x)]
 if not names:
     sys.exit('evolve: no genotype in the inoculation list of %s' % base)
@@ -108,10 +117,11 @@ with tempfile.TemporaryDirectory(prefix='evolve-', dir=parent) as tmp:
                 ('inoculated', ' '.join('%s %s' % (n, hashes[n])
                                         for n in sorted(hashes))),
                 ('seed', seed), ('budget', budget), ('interval', interval),
-                ('births', '-B' not in o)]
+                ('births', '-B' not in o), ('genomes', '-G' not in o)]
     rc, last, _ = soup.run(outdir, template, base, settings, inoc, {},
                            budget, interval, tierra, manifest,
-                           births='-B' not in o)
+                           births='-B' not in o, genomes='-G' not in o,
+                           counters=True)
 sys.stdout.write('evolve: exit status %d, end %s, %s cells, %s genotypes\n'
                  % (rc, last['instexe'] if last else '-',
                     last['cells'] if last else '-',

@@ -113,7 +113,8 @@ BIRTH_COLS = ('instexe', 'kind', 'psize', 'plabel', 'porigin', 'csize',
 
 
 def run(d, template, base, settings, inoc, sides, budget, interval,
-        tierra=expkit.TIERRA, manifest=(), births=False):
+        tierra=expkit.TIERRA, manifest=(), births=False, genomes=False,
+        counters=False):
     """Run one soup in the new directory D (genebank from TEMPLATE, soup
     file BASE with SETTINGS, inoculation list INOC). SIDES maps each
     inoculated name to a side name. Writes D/census.tsv, D/samples.tsv
@@ -121,8 +122,12 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
     change of the run, counted per census interval by kind, parent and
     child genotype (size, label, origin; '-' for an origin not known), the
     instexe column being the census that ends the interval, first the
-    instruction of the first such event. Returns (exit status, last census as a dict or None,
-    every census as a list of dicts)."""
+    instruction of the first such event. With GENOMES also D/genomes.tsv:
+    the genome (hex, one byte per instruction) of every genotype (size,
+    label, origin) the first time a census sees it. With COUNTERS also
+    D/exp.tsv: at every census the experiment's work units and use
+    counters (OBS_REQ_EXP), cumulative. Returns (exit status, last census
+    as a dict or None, every census as a list of dicts)."""
     os.makedirs(d)
     shutil.copytree(template, os.path.join(d, 'gb'),
                     ignore=shutil.ignore_patterns('*.tie', 'original'))
@@ -146,6 +151,14 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
     samples = open(os.path.join(d, 'samples.tsv'), 'w')
     samples.write('instexe\tsize\tlabel\tpop\tmem\torigin\tpsize\tplabel'
                   '\tside\n')
+    gf = xf = None
+    known = set()
+    if genomes:
+        gf = open(os.path.join(d, 'genomes.tsv'), 'w')
+        gf.write('instexe\tsize\tlabel\torigin\tgenome\n')
+    if counters:
+        xf = open(os.path.join(d, 'exp.tsv'), 'w')
+        xf.write('instexe\tactive\twork\tmovix\tmovixnz\trndd\n')
     bf = None
     if births:
         bf = open(os.path.join(d, 'births.tsv'), 'w')
@@ -191,6 +204,20 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
             allc.append(row)
             census.write('\t'.join(str(row[x]) for x in cols) + '\n')
             census.flush()
+            if gf:
+                for g in gs:
+                    key = (g['size'], g['label'], g['origin'])
+                    if key in known:
+                        continue
+                    known.add(key)
+                    gf.write('%d\t%d\t%s\t%d\t%s\n' % (
+                        end, g['size'], g['label'], g['origin'],
+                        c.genome(g['size'], g['label']).hex()))
+            if xf:
+                _, x = c.exp()
+                xf.write('%d\t%d\t%d\t%d\t%d\t%d\n' % (
+                    end, x['active'], x['work'], x['movix'], x['movixnz'],
+                    x['rndd']))
             if bf:
                 agg = {}
                 for e in c.take_births():
@@ -218,8 +245,9 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
         rc = p.wait()
     census.close()
     samples.close()
-    if bf:
-        bf.close()
+    for f in (bf, gf, xf):
+        if f:
+            f.close()
     last = allc[-1] if allc else None
     expkit.write_manifest(d, list(manifest) + [
         ('command', ' '.join(cmd)), ('exit status', rc),
@@ -227,5 +255,7 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
         ('wall seconds', '%.1f' % (time.time() - t0)),
         ('si sha256', expkit.sha256(os.path.join(d, 'si')))],
         ['si', 'run.out', 'census.tsv', 'samples.tsv'] +
-        (['births.tsv'] if births else []))
+        (['births.tsv'] if births else []) +
+        (['genomes.tsv'] if genomes else []) +
+        (['exp.tsv'] if counters else []))
     return rc, last, allc

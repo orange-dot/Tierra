@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+# s1-report: the measures and tests of experiment S1-SI1
+# (exp/S1-SI1/exp.toml) from the artifacts tools/s1 leaves.
+#
+#   tools/s1-report [-c CONFIG] [-o DIR]
+#
+# Reads every runs/<id>/<configuration>/<seed>/ of the pre-registered
+# configurations and seeds that has an evolution. For each run the report
+# goes to RUNDIR/report/: report.md, r.tsv (the share of cells with movix
+# and with rndD at every census), u.tsv (movix use per census interval)
+# and pairs.tsv (one row per assay pair). DIR (default runs/<id>/report)
+# gets across.md: every measure per run and configuration, and the three
+# primary tests over the seed pairs that have both configurations.
+#
+# Measures, as exp.toml states them:
+#   R   per run, the mean over the last 100 censuses of the share of cells
+#       whose genome holds movix (0x20); genomes from genomes.tsv
+#   E1  per run, the median cost per daughter (2nd daughter, else 1st) of
+#       the main-lineage end genotypes
+#   E2  per run, the share of the assayable main-lineage ends that gain
+#       against the ancestor at 1:1 (p < alpha); not-assayable ends are
+#       listed apart
+#   U   movix executions and those that change the copy, per census
+#       interval and over the run, and the share of cells with rndD
+#   M1, M2, M3 on the subset seeds, as in S0
+# Tests: two-sided exact sign test over the seed pairs of treat64 minus
+# sham64, ties left out; Holm over R, E1, E2. A measure that is missing in
+# either run of a pair leaves that pair out, and the report says so. With
+# fewer than the pre-registered 10 pairs the result is marked partial.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import statistics
+import sys
+import tomllib
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+from expstat import assay, holm, sign_test, tsv  # noqa: E402
+
+ROOT = expkit.ROOT
+MOVIX = 0x20
+RNDD = 0x21
+LAST = 100
+CLASSES = ('degradation', 'exploitation', 'innovation', 'optimization',
+           'neutral', 'same')
+
+
+def usage():
+    for line in open(__file__).read().splitlines()[1:]:
+        if not line.startswith('#'):
+            break
+        sys.stderr.write(line[2:] + '\n')
+    sys.exit(2)
+
+
+def fnum(v, fmt='%.4g'):
+    return '-' if v is None else fmt % v
+
+
+def retention(ev):
+    """[(instexe, cells, share with movix, share with rndD)] per census."""
+    genomes = {}
+    for r in tsv(os.path.join(ev, 'genomes.tsv')):
+        g = bytes.fromhex(r['genome'])
+        genomes[(r['size'], r['label'], r['origin'])] = (MOVIX in g,
+                                                         RNDD in g)
+    by = {}
+    for r in tsv(os.path.join(ev, 'samples.tsv')):
+        t = by.setdefault(int(r['instexe']), [0, 0, 0])
+        pop = int(r['pop'])
+        mv, rd = genomes.get((r['size'], r['label'], r['origin']),
+                             (None, None))
+        if mv is None:
+            raise ValueError('%s: no genome for %s%s origin %s' % (
+                ev, r['size'], r['label'], r['origin']))
+        t[0] += pop
+        t[1] += pop if mv else 0
+        t[2] += pop if rd else 0
+    return [(ie, c, m / c if c else 0.0, d / c if c else 0.0)
+            for ie, (c, m, d) in sorted(by.items())]
+
+
+def run_report(top, cfg, conf, seed):
+    alpha = cfg['assay']['alpha']
+    subset = seed in cfg['evolution']['subset_seeds']
+    anc = cfg['ancestor']['name']
+    ev = os.path.join(top, 'evolution')
+    out = os.path.join(top, 'report')
+    os.makedirs(out, exist_ok=True)
+    m = {}
+    L = ['# %s, %s, seed %d' % (cfg['experiment']['id'], conf, seed), '',
+         'From `%s` (manifest: `evolution/manifest`).' % top, '']
+
+    # R and the rndD share
+    rt = retention(ev)
+    with open(os.path.join(out, 'r.tsv'), 'w') as f:
+        f.write('instexe\tcells\tshare_movix\tshare_rndD\n')
+        for x in rt:
+            f.write('%d\t%d\t%.6f\t%.6f\n' % x)
+    last = rt[-LAST:]
+    m['R'] = statistics.mean(x[2] for x in last) if last else None
+    m['rndD share'] = statistics.mean(x[3] for x in last) if last else None
+    L += ['## R: retention', '',
+          'Share of cells whose genome holds movix, mean of the last %d '
+          'censuses (%d to %d): **%s**. The same for rndD: %s.' % (
+              len(last), last[0][0] if last else 0,
+              last[-1][0] if last else 0, fnum(m['R']),
+              fnum(m['rndD share'])), '']
+
+    # U
+    rows = tsv(os.path.join(ev, 'exp.tsv'))
+    prev = dict(work=0, movix=0, movixnz=0, rndd=0)
+    with open(os.path.join(out, 'u.tsv'), 'w') as f:
+        f.write('instexe\tmovix\tmovixnz\tshare_nz\trndd\n')
+        for r in rows:
+            d = {k: int(r[k]) - prev[k] for k in prev}
+            f.write('%s\t%d\t%d\t%s\t%d\n' % (
+                r['instexe'], d['movix'], d['movixnz'],
+                fnum(d['movixnz'] / d['movix'] if d['movix'] else None,
+                     '%.6f'), d['rndd']))
+            prev = {k: int(r[k]) for k in prev}
+    tot = rows[-1] if rows else None
+    if tot:
+        m['U movix'] = int(tot['movix'])
+        m['U movix nonzero'] = int(tot['movixnz'])
+        m['U share nonzero'] = (int(tot['movixnz']) / int(tot['movix'])
+                                if int(tot['movix']) else None)
+        m['U rndD'] = int(tot['rndd'])
+    L += ['## U: use', '',
+          'Over the run: %s movix executions, %s with dx & mask != 0 '
+          '(share %s), %s rndD executions (`report/u.tsv` per census '
+          'interval). In sham64 the second count is what a working movix '
+          'would have changed.' % (
+              m.get('U movix', '-'), m.get('U movix nonzero', '-'),
+              fnum(m.get('U share nonzero')), m.get('U rndD', '-')), '']
+
+    # E1, M3
+    lin = tsv(os.path.join(top, 'lineage', 'lineages.tsv'))
+
+    def cost(r):
+        c = int(r['inst2']) if int(r['inst2']) > 0 else int(r['inst1'])
+        return c if c > 0 else None
+
+    ends = {}
+    for r in lin:
+        if r['name'] == r['target']:
+            ends[r['target']] = r
+    costs = [c for c in (cost(r) for r in ends.values()) if c]
+    m['E1'] = statistics.median(costs) if costs else None
+    with open(os.path.join(out, 'm3.tsv'), 'w') as f:
+        f.write('rank\ttarget\tstep\tname\torigin\tsize\tcost\n')
+        for r in lin:
+            f.write('%s\t%s\t%s\t%s\t%s\t%s\t%s\n' % (
+                r['rank'], r['target'], r['step'], r['name'], r['origin'],
+                r['size'], fnum(cost(r), '%d')))
+    L += ['## E1: cost per daughter of the main-lineage ends', '',
+          '| end | size | cost |', '|---|---:|---:|']
+    for n, r in sorted(ends.items()):
+        L.append('| %s | %s | %s |' % (n, r['size'], fnum(cost(r), '%d')))
+    L += ['', 'Median: **%s** (%d ends with a cost).' % (
+        fnum(m['E1']), len(costs)), '']
+
+    # assays: E2 and M2
+    adir = os.path.join(top, 'assays')
+    pairs = (tsv(os.path.join(adir, 'pairs.tsv'))
+             if os.path.exists(os.path.join(adir, 'pairs.tsv')) else [])
+    for p in pairs:
+        p['res'] = assay(os.path.join(adir, '%s-%s' % (p['A'], p['B'])),
+                         cfg['assay'][p['kind']]['ratios'], alpha)
+    with open(os.path.join(out, 'pairs.tsv'), 'w') as f:
+        f.write('A\tB\tkind\tassayable\tratio\twins_A\twins_B\tties'
+                '\treproducing_runs\tp\tresult\n')
+        for p in pairs:
+            if not p['res']:
+                f.write('%s\t%s\t%s\tpending\t-\t-\t-\t-\t-\t-\t-\n' % (
+                    p['A'], p['B'], p['kind']))
+                continue
+            for ratio, x in p['res']['ratios'].items():
+                f.write('%s\t%s\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%.2g\t%s\n' % (
+                    p['A'], p['B'], p['kind'], int(p['res']['assayable']),
+                    ratio, x['wa'], x['wb'], x['ties'], x['reproducing'],
+                    x['p'], x['result']))
+    pending = [p for p in pairs if not p['res']]
+    ep = [p for p in pairs if p['kind'] == 'ends' and p['res']]
+    ea = [p for p in ep if p['res']['assayable']]
+    wins = [p for p in ea if p['res']['ratios']['1:1']['result'] == 'A']
+    m['E2'] = len(wins) / len(ea) if ea else None
+    m['E2 not assayable'] = len(ep) - len(ea)
+    L += ['## E2: main-lineage ends against %s at 1:1' % anc, '',
+          '| end | wins A | wins B | ties | p | result | assayable |',
+          '|---|---:|---:|---:|---:|---|---|']
+    for p in ep:
+        x = p['res']['ratios']['1:1']
+        L.append('| %s | %d | %d | %d | %.2g | %s | %s |' % (
+            p['A'], x['wa'], x['wb'], x['ties'], x['p'], x['result'],
+            'yes' if p['res']['assayable'] else 'no'))
+    L += ['', 'E2 = **%s** (%d of %d assayable ends gain; %d not '
+          'assayable).' % (fnum(m['E2']), len(wins), len(ea),
+                           m['E2 not assayable']), '']
+    if subset:
+        sp = [p for p in pairs if p['kind'] == 'steps' and p['res']]
+        sa = [p for p in sp if p['res']['assayable']]
+        res = [p['res']['ratios']['1:1'] for p in sa]
+        m['M2 steps assayable'] = len(sa)
+        m['M2 beneficial'] = sum(1 for x in res if x['result'] == 'A')
+        m['M2 deleterious'] = sum(1 for x in res if x['result'] == 'B')
+        rej = holm([x['p'] for x in res], alpha)
+        m['M2 beneficial Holm'] = sum(1 for i in rej
+                                      if res[i]['result'] == 'A')
+        m['M2 deleterious Holm'] = sum(1 for i in rej
+                                       if res[i]['result'] == 'B')
+        m['M2 not assayable'] = len(sp) - len(sa)
+        L += ['## M2: main-lineage steps at 1:1', '',
+              '%d assayable steps: %d beneficial, %d deleterious (Holm: %d, '
+              '%d); %d not assayable.' % (
+                  len(sa), m['M2 beneficial'], m['M2 deleterious'],
+                  m['M2 beneficial Holm'], m['M2 deleterious Holm'],
+                  m['M2 not assayable']), '']
+        cf = os.path.join(top, 'classify', 'classes.tsv')
+        if os.path.exists(cf):
+            classes = [r for r in tsv(cf) if r['class'] != '-']
+            L += ['## M1: steps per class', '', '| class | steps |',
+                  '|---|---:|']
+            for c in CLASSES:
+                m['M1 ' + c] = sum(1 for r in classes if r['class'] == c)
+                L.append('| %s | %d |' % (c, m['M1 ' + c]))
+            L.append('')
+    if pending:
+        L += ['**Partial:** %d assays pending.' % len(pending), '']
+    open(os.path.join(out, 'report.md'), 'w').write('\n'.join(L) + '\n')
+    return m, len(pending)
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 'c:o:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if rest:
+    usage()
+cfg = tomllib.load(open(o.get('-c', os.path.join(ROOT, 'exp/S1-SI1/exp.toml')),
+                        'rb'))
+eid = cfg['experiment']['id']
+confs = list(cfg['configurations'])
+seeds = cfg['evolution']['seeds']
+res = {}
+for conf in confs:
+    for seed in seeds:
+        top = os.path.join(ROOT, 'runs', eid, conf, str(seed))
+        if not os.path.exists(os.path.join(top, 'evolution.done')):
+            continue
+        res[(conf, seed)] = run_report(top, cfg, conf, seed)
+        sys.stdout.write('%s/report/report.md%s\n' % (
+            top, ' (partial: %d assays pending)' % res[(conf, seed)][1]
+            if res[(conf, seed)][1] else ''))
+
+d = os.path.realpath(o.get('-o', os.path.join(ROOT, 'runs', eid, 'report')))
+os.makedirs(d, exist_ok=True)
+keys = []
+for m, _ in res.values():
+    keys += [k for k in m if k not in keys]
+cols = [(c, s) for s in seeds for c in confs if (c, s) in res]
+L = ['# %s across runs' % eid, '',
+     '| measure | ' + ' | '.join('%s %d' % cs for cs in cols) + ' |',
+     '|---|' + '---:|' * len(cols)]
+for k in keys:
+    L.append('| %s | %s |' % (k, ' | '.join(
+        fnum(res[cs][0].get(k)) for cs in cols)))
+
+# the primary tests: treat64 minus sham64 over the seed pairs
+alpha = cfg['decision']['alpha']
+better = {'R': 1, 'E1': -1, 'E2': 1}   # the direction that favours treat64
+tests = []
+for k in ('R', 'E1', 'E2'):
+    diffs, left = [], []
+    for s in seeds:
+        a, b = res.get(('treat64', s)), res.get(('sham64', s))
+        if not a or not b or a[0].get(k) is None or b[0].get(k) is None:
+            left.append(s)
+            continue
+        diffs.append(a[0][k] - b[0][k])
+    up = sum(1 for x in diffs if x > 0)
+    down = sum(1 for x in diffs if x < 0)
+    tests.append(dict(k=k, n=len(diffs), up=up, down=down,
+                      ties=len(diffs) - up - down, p=sign_test(up, down),
+                      left=left))
+rej = holm([t['p'] for t in tests], alpha)
+pending = sum(n for _, n in res.values())
+L += ['', '## Primary tests (treat64 minus sham64, sign test, Holm over '
+      'three)', '',
+      '| measure | pairs | treat64 higher | lower | ties | p | Holm | '
+      'favours |', '|---|---:|---:|---:|---:|---:|---|---|']
+for i, t in enumerate(tests):
+    fav = '-'
+    if i in rej:
+        fav = ('treat64' if (t['up'] > t['down']) == (better[t['k']] > 0)
+               else 'sham64')
+    L.append('| %s | %d | %d | %d | %d | %.3g | %s | %s |' % (
+        t['k'], t['n'], t['up'], t['down'], t['ties'], t['p'],
+        'reject' if i in rej else '-', fav))
+n_full = min(t['n'] for t in tests) if tests else 0
+if n_full < len(seeds) or pending:
+    L += ['', '**Partial:** %d of %d seed pairs complete%s; the decision '
+          'rules of exp.toml apply only to the full set.' % (
+              n_full, len(seeds),
+              ', %d assays pending' % pending if pending else '')]
+open(os.path.join(d, 'across.md'), 'w').write('\n'.join(L) + '\n')
+sys.stdout.write('across runs: %s/across.md\n' % d)

@@ -2082,6 +2082,37 @@ instruction, which covers every existing map.
     sham-64 against base-32 comparison belongs in the pre-registration of
     S1 (M3).
 
+## Experiment S1 (self-improvement sketch, M3): ancestor and tools
+
+`exp/S1-SI1/exp.toml` (pre-registered and approved 2026-12-08) compares
+treat-64 with sham-64, starting from a new ancestor. These are the
+additions it needs:
+
+- **`0080aab`**, in `tierra/gb-SI1-sham64/` and `tierra/gb-SI1-treat64/`.
+  It is `0080aaa` with `movix` in the copy loop, and with `movDC` moved
+  after `zero` so that `dx = 0` before the copy loop. Same size, same
+  instructions in another order. It breeds true alone in both maps
+  (`tools/s1a-check`).
+- **Use counters (simulator).** These count `movix` executions, those
+  with `dx & mask != 0`, and `rndD` executions. The shams count the same,
+  so in sham-64 the second counter is how many copies a working `movix`
+  would have changed. The counters are kept in the checkpoint's
+  experiment section, which now begins with a count of its values
+  (checkpoint version 3; version 1 and 2 files are still read). The new
+  observer request `REQ_EXP` (`0x0a`) returns them in frame `EXP`
+  (kind 9). `tools/tobs.py` reads it with `exp()`.
+- **`tools/evolve`** writes `genomes.tsv` (the genome of every genotype a
+  census sees, through the observer) and `exp.tsv` (the counters at every
+  census). `-G` turns the genomes off, and `-A NAME` inoculates NAME
+  alone. In a 30 M treat-64 run, the census, samples and counters are
+  the same with and without `genomes.tsv` and `births.tsv`.
+- **`tools/s1`** drives one configuration and seed through the steps of
+  `exp.toml`. **`tools/s1-report`** gives the measures R, E1, E2 and U
+  and the primary tests.
+- **`tools/expstat.py`** holds the sign test, Holm, the reproduction rule
+  and the reading of assay results, now shared by both reports.
+  `tools/s0-report` gives byte-identical reports for all five S0 runs.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's
