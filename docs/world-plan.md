@@ -222,9 +222,20 @@ The S1 runs did 700 M instructions in 79-107 s, 7-9 M instructions per
 second on one thread with a 60k soup. With three soups on three threads,
 one thread stays free for the GUI, assays and the system.
 
-At 1M with creatures of 100-300 instructions a generation costs about
-20 M instructions, so 90 G per soup is about 4,500 generations, and a
-night of 10 h is about 15,000. The speed at 1M is measured in W1.
+**Measured in W1** (treat-64, `0080aab`, 1M, 2 G instructions, with
+census, samples, births and genomes every 1 M): 1,473 s, so 1.36 M
+instructions per second on average (3.2 M/s early, 1.1 M/s late, with
+26,000 cells and 12,000 genotypes). Generation 176 at 2 G, so about
+11 M instructions per generation with creatures of 12-40 instructions.
+The run directory took 1.1 GB, most of it `samples.tsv` (15.6 M rows);
+`tools/lineage` needed 85 s and 1 GB of memory.
+
+What this means for the pilot (W6), at today's speed and output: 90 G
+per soup would take about 18 h and about 50 GB per soup, and lineage
+would not fit in memory. The user decided on 2026-12-08 not to change
+anything for speed now. W5 must still cut the output at 1M (a sparser
+census or samples of the most common genotypes only), and W6 must fix
+the budget per soup from the speed of the world W runs.
 
 ## 9. Risks
 
@@ -237,7 +248,9 @@ night of 10 h is about 15,000. The speed at 1M is measured in W1.
 | a phase is too short to adapt | adaptation time is censored | `WorldPeriod` of 2 G by default; report censored changes apart |
 | state outside `struct cell` misses a birth or death path | wrong inputs, broken determinism | one function for each event; GW0, GWR, G7 catch differences |
 | 1M breaks a fixed-size buffer somewhere | crash or a wrong view | W1 looks for it before any world code |
-| the GUI soup map at 1M is slow | a sluggish view | fetch rate already settable; downsample if needed |
+| the GUI soup map at 1M is slow | a sluggish view | fetch rate already settable; downsample if needed (W1: works as is) |
+| output and memory of the tools at 1M | disk full, lineage out of memory | W1 measured 1.1 GB and 1 GB RAM per 2 G; W5 cuts samples and census at 1M |
+| an assay of 50 M in a 1M soup does not fill the soup | the assay measures a race of growth, not competition for space | W5/W6 set the assay budget and soup size for world W |
 
 ## 10. Decisions
 
@@ -264,7 +277,7 @@ night of 10 h is about 15,000. The speed at 1M is measured in W1.
 | --- | --- | --- | --- | --- |
 | plan | written | 2026-12-08 | | this file |
 | W0 | done | 2026-12-08 | | `docs/world-sketch.md`; review questions closed (D9-D14) |
-| W1 | not started | | | |
+| W1 | done | 2026-12-08 | | 1M soup files for S1; GS0/GSR `treat64-1M` IDENTICAL; 2 G run, lineage, assay and GUI work at 1M; speed and output in section 8 |
 | W2 | not started | | | |
 | W3 | not started | | | |
 | W4 | not started | | | |

@@ -2113,6 +2113,27 @@ additions it needs:
   and the reading of assay results, now shared by both reports.
   `tools/s0-report` gives byte-identical reports for all five S0 runs.
 
+## World W, step W1: a soup of 1,000,000
+
+The first step of world W (`docs/world-plan.md`, design in
+`docs/world-sketch.md`).
+
+- **Soup files:** `tierra/si-SI1-treat64-1M` and `tierra/si-SI1-sham64-1M`
+  are the S1 soup files with `SoupSize = 1000000`, and with the
+  genebank thresholds `SavThrMem` and `SavThrPop` cut from .02 to .001.
+  The thresholds are shares of the soup, so this keeps the number of
+  cells a genotype needs to be saved about where it was at 60,000.
+- **Gate case:** `tools/compare-exp treat64-1M` runs GS0 and GSR at 1M.
+  Both are IDENTICAL, and the four existing cases still are.
+- **Checks at 1M** (treat-64, `0080aab`, 2 G instructions, seed
+  20261209): the simulator, checkpoint and resume, the observer (the
+  soup map is chunked, so its frame works at any size), `tools/evolve`,
+  `tools/lineage`, `tools/assay` and the GUI (soup map, heatmap, genome
+  view) all work without change. Speed was 1.36 M instructions per
+  second with census every 1 M. The run took 1.1 GB on disk and lineage
+  took 1 GB of memory; `docs/world-plan.md` section 8 has the numbers
+  and what they mean for the pilot.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

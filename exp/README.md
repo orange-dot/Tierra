@@ -234,8 +234,9 @@ tools/compare-exp [-g GS0|GSR|both] [CASE...]
 ```
 
 Gates GS0 (two runs identical) and GSR (stop and resume identical) for
-sham-64 and treat-64, with `0080aaa` and with `rndD0`, in
-`runs/compare-exp/`. GS1 is `tools/compare-ref --all` with the
+sham-64 and treat-64, with `0080aaa` and with `rndD0`, and for treat-64
+with `0080aaa` in a soup of 1,000,000 (`treat64-1M`, soup file
+`tierra/si-SI1-treat64-1M`), in `runs/compare-exp/`. GS1 is `tools/compare-ref --all` with the
 experiment code compiled in.
 
 ## Experiment S1: `tools/s1`

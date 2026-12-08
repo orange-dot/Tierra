@@ -12,11 +12,13 @@
 #   sham64-rndD0  tierra/gb-SI1-sham64,  0081aaa, the rndD0 variant
 #                 (tools/s1a.py)
 #   treat64-rndD0 tierra/gb-SI1-treat64, 0081aaa, the rndD0 variant
+#   treat64-1M    tierra/gb-SI1-treat64, 0080aaa, in a soup of 1,000,000
+#                 (tierra/si-SI1-treat64-1M; world W, docs/world-plan.md)
 #
 # With 0080aaa the experiment instructions appear only by mutation; the
 # rndD0 variant executes rndD once per life and movix for every copy
 # from the start, and breeds true. The soup file is
-# tierra/si-SI1-<config> with GenebankPath = gb/, TierraLog = 1,
+# tierra/si-SI1-<config> (or its -1M twin) with GenebankPath = gb/, TierraLog = 1,
 # GeneBnker = 1, the seed, alive and SaveFreq = 10.
 #
 #   GS0  run A and run A2: every artifact of tools/ref-hash identical,
@@ -51,11 +53,12 @@ ROOT = expkit.ROOT
 SEED = 20261129
 FULL = 20
 HALF = 10
-CASES = {
-    'sham64-anc': ('sham64', None),
-    'treat64-anc': ('treat64', None),
-    'sham64-rndD0': ('sham64', 'rndD0'),
-    'treat64-rndD0': ('treat64', 'rndD0'),
+CASES = {   # configuration, variant (None: the ancestor), soup-file suffix
+    'sham64-anc': ('sham64', None, ''),
+    'treat64-anc': ('treat64', None, ''),
+    'sham64-rndD0': ('sham64', 'rndD0', ''),
+    'treat64-rndD0': ('treat64', 'rndD0', ''),
+    'treat64-1M': ('treat64', None, '-1M'),
 }
 
 
@@ -65,7 +68,7 @@ def usage():
 
 
 def setup(case, d, arg, alive):
-    cfg, variant = CASES[case]
+    cfg, variant, suffix = CASES[case]
     gbsrc = os.path.join(ROOT, 'tierra/gb-SI1-' + cfg)
     gb = os.path.join(d, 'gb')
     os.makedirs(gb)
@@ -83,7 +86,7 @@ def setup(case, d, arg, alive):
     settings = {'GenebankPath': 'gb/', 'TierraLog': 1, 'GeneBnker': 1,
                 'seed': SEED, 'alive': alive, 'AliveGen': 0,
                 'SaveFreq': HALF}
-    base = os.path.join(ROOT, 'tierra/si-SI1-' + cfg)
+    base = os.path.join(ROOT, 'tierra/si-SI1-' + cfg + suffix)
     open(os.path.join(d, 'si'), 'w').write(
         expkit.make_si(base, settings, ['center', name]))
 
