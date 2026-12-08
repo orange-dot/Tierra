@@ -108,12 +108,20 @@ def inoculum(soupsize, counts, reverse=False, layout='cluster'):
     return out[:-1]
 
 
+BIRTH_COLS = ('instexe', 'kind', 'psize', 'plabel', 'porigin', 'csize',
+              'clabel', 'corigin', 'count', 'first')
+
+
 def run(d, template, base, settings, inoc, sides, budget, interval,
-        tierra=expkit.TIERRA, manifest=()):
+        tierra=expkit.TIERRA, manifest=(), births=False):
     """Run one soup in the new directory D (genebank from TEMPLATE, soup
     file BASE with SETTINGS, inoculation list INOC). SIDES maps each
     inoculated name to a side name. Writes D/census.tsv, D/samples.tsv
-    and D/manifest; returns (exit status, last census as a dict or None,
+    and D/manifest; with BIRTHS also D/births.tsv: every birth and genotype
+    change of the run, counted per census interval by kind, parent and
+    child genotype (size, label, origin; '-' for an origin not known), the
+    instexe column being the census that ends the interval, first the
+    instruction of the first such event. Returns (exit status, last census as a dict or None,
     every census as a list of dicts)."""
     os.makedirs(d)
     shutil.copytree(template, os.path.join(d, 'gb'),
@@ -138,11 +146,17 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
     samples = open(os.path.join(d, 'samples.tsv'), 'w')
     samples.write('instexe\tsize\tlabel\tpop\tmem\torigin\tpsize\tplabel'
                   '\tside\n')
+    bf = None
+    if births:
+        bf = open(os.path.join(d, 'births.tsv'), 'w')
+        bf.write('\t'.join(BIRTH_COLS) + '\n')
     allc = []
     end = 0
     k = 0
     try:
         c = tobs.Client(sock, timeout=120)
+        if births:
+            c.subscribe_births()
         while end < budget:
             k += 1
             target = min(k * interval, budget)
@@ -177,6 +191,21 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
             allc.append(row)
             census.write('\t'.join(str(row[x]) for x in cols) + '\n')
             census.flush()
+            if bf:
+                agg = {}
+                for e in c.take_births():
+                    key = (e['kind'], e['psize'], e['plabel'], e['porigin'],
+                           e['csize'], e['clabel'], e['corigin'])
+                    if key in agg:
+                        agg[key][0] += e['count']
+                        agg[key][1] = min(agg[key][1], e['first'])
+                    else:
+                        agg[key] = [e['count'], e['first']]
+                for key in sorted(agg, key=lambda x: (agg[x][1], str(x))):
+                    bf.write('%d\t%s\t%d\t%s\t%s\t%d\t%s\t%s\t%d\t%d\n' % (
+                        (end,) + key[:3] + ('-' if key[3] is None else key[3],)
+                        + key[4:6] + ('-' if key[6] is None else key[6],)
+                        + tuple(agg[key])))
         c.quit()
     except (tobs.Closed, tobs.ObsError, ConnectionError,
             FileNotFoundError, socket.timeout) as e:
@@ -189,11 +218,14 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
         rc = p.wait()
     census.close()
     samples.close()
+    if bf:
+        bf.close()
     last = allc[-1] if allc else None
     expkit.write_manifest(d, list(manifest) + [
         ('command', ' '.join(cmd)), ('exit status', rc),
         ('instexe start', 0), ('instexe end', last['instexe'] if last else 0),
         ('wall seconds', '%.1f' % (time.time() - t0)),
         ('si sha256', expkit.sha256(os.path.join(d, 'si')))],
-        ['si', 'run.out', 'census.tsv', 'samples.tsv'])
+        ['si', 'run.out', 'census.tsv', 'samples.tsv'] +
+        (['births.tsv'] if births else []))
     return rc, last, allc

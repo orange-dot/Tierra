@@ -12,6 +12,8 @@
 #                GeneBnker = 1, TierraLog = 1, AliveGen = 0, alive and seed
 #   -g GENEBANK  directory with opcode.map and the .tie of every inoculated
 #                genotype (default tierra/gb0)
+#   -B           no birth events (without it, births.tsv records every
+#                birth and genotype change, see tools/soup.py)
 #   -H HOST      host name for the manifest (default H1)
 #   -t TIERRA, -a ARG  binaries (default build/meson-release/tierra/...)
 #
@@ -19,8 +21,8 @@
 # assembled with `arg c` into gb/, and NNNN.gen copied to NNNNgen.vir.
 # The run starts paused and is stepped to every census (tools/soup.py);
 # OUTDIR holds si, gb/ (the run's genebank), run.out, census.tsv,
-# samples.tsv (every genotype alive at every census, with its parent) and
-# manifest.
+# samples.tsv (every genotype alive at every census, with its parent),
+# births.tsv and manifest.
 #
 # Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
 # all of it, under the terms of the Tierra license in tierra/license.h.
@@ -47,7 +49,7 @@ def usage():
 
 
 try:
-    opts, rest = getopt.getopt(sys.argv[1:], 's:b:i:S:g:H:t:a:')
+    opts, rest = getopt.getopt(sys.argv[1:], 's:b:i:S:g:H:t:a:B')
 except getopt.GetoptError:
     usage()
 o = dict(opts)
@@ -105,9 +107,11 @@ with tempfile.TemporaryDirectory(prefix='evolve-', dir=parent) as tmp:
                  expkit.sha256(os.path.join(template, 'opcode.map'))),
                 ('inoculated', ' '.join('%s %s' % (n, hashes[n])
                                         for n in sorted(hashes))),
-                ('seed', seed), ('budget', budget), ('interval', interval)]
+                ('seed', seed), ('budget', budget), ('interval', interval),
+                ('births', '-B' not in o)]
     rc, last, _ = soup.run(outdir, template, base, settings, inoc, {},
-                           budget, interval, tierra, manifest)
+                           budget, interval, tierra, manifest,
+                           births='-B' not in o)
 sys.stdout.write('evolve: exit status %d, end %s, %s cells, %s genotypes\n'
                  % (rc, last['instexe'] if last else '-',
                     last['cells'] if last else '-',

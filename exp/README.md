@@ -111,11 +111,17 @@ observer every million instructions.
 ## Lineage (X6): `tools/lineage`
 
 ```
-tools/lineage [-k 10] GENEBANK-DIR OUTDIR
+tools/lineage [-k 10] [--samples FILE] [--births FILE] GENEBANK-DIR OUTDIR
 ```
 
 Reads every saved genotype (`*.gen` and `*.tmp`) and follows the parent
-names. A genotype whose parent was never saved starts a gap. Writes
+names. A genotype whose parent was never saved starts a gap. Labels of
+unsaved genotypes are reused, so a parent is only a genotype that arose
+before its child. `--samples` (census samples) continues chains through
+genotypes that were never saved but were alive at a census;
+`--births` (birth events of `tools/evolve`) follows the exact parent of
+every genotype, saved or not, and writes `producers.tsv`: for each saved
+genotype, the parents its cells came from, by division and mutation. Writes
 `genotypes.tsv` (header fields, depth, root of the known chain, gap,
 clade: saved descendants and their largest population), `lineages.tsv`
 (the chains of the K most populous genotypes) and `summary.txt`.
@@ -149,7 +155,7 @@ tools/classify [-k K | -n NAMES] [-b 10000000] [-s 1001] [-j 2] GENEBANK-DIR OUT
 ## Evolution runs: `tools/evolve`
 
 ```
-tools/evolve [-s SEED] [-b 700000000] [-i 1000000] [-S tierra/si0] OUTDIR
+tools/evolve [-s SEED] [-b 700000000] [-i 1000000] [-S tierra/si0] [-B] OUTDIR
 ```
 
 One run of a soup file with its own inoculation list, set up as
@@ -157,7 +163,11 @@ One run of a soup file with its own inoculation list, set up as
 (no sides: every genotype is `other`). `samples.tsv` then holds every
 genotype alive at every census with its parent, which `tools/lineage
 --samples` uses to continue chains through genotypes that were never
-saved.
+saved. `births.tsv` (unless `-B`) holds every birth and genotype change
+from the observer's `BIRTHS` frames, counted per census interval by kind,
+parent and child genotype (size, label, origin); `tools/lineage
+--births` builds the full tree from it. Runs of S0-si0 were made before
+it existed and have no `births.tsv`.
 
 ## Experiment S0: `tools/s0`
 

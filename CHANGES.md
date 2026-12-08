@@ -1932,6 +1932,61 @@ apart from the observer above.
 - **Checks:** two runs of the same assay and of the same classification
   give identical census, sample and class files.
 
+## Experiment S0 (self-improvement sketch, M1)
+
+Plain Tierra measured, pre-registered in `exp/S0-si0/exp.toml`; results
+in `exp/S0-si0/README.md`.
+
+- **`tools/evolve`** runs a soup file with its own inoculation list and
+  counts it through the observer at every census, like the assay soups.
+- **`tools/s0`** runs every step of the experiment for one seed
+  (evolution, replication check, lineage, classification, assays),
+  resumable step by step and the assays pair by pair. **`tools/s0-report`**
+  gives the measures M1-M6 per run and across runs.
+- **`tools/lineage --samples`** continues chains through genotypes that
+  were never saved but were alive at a census.
+- **Fixes found while running it.** Tierra gives the label of a genotype
+  that was not saved to a later genotype. `tools/lineage` and
+  `tools/classify` took a parent by its name alone and so could take a
+  later genotype for it: the census lineage closed a chain on itself when
+  parent and child had the same name; the genebank lineage and the
+  classifier compared a quarter to a third of all children with a later
+  genotype. A parent is now only a genotype that arose before the child.
+  The assay pairs did not change (`exp/S0-si0/README.md`, Corrections).
+
+## Observer: birth events
+
+For the full parent tree of a run, which neither the genebank nor a
+census every million instructions gives (`exp/S0-si0/README.md`,
+finding 5; `docs/observer.md`).
+
+- **`SUB_BIRTHS` (`0x09`)** subscribes to **`BIRTHS` frames (kind 8)**:
+  at every poll, every division, mutation of a living cell and injection
+  since the last one, counted by kind, parent genotype and child
+  genotype. A genotype is its size, label and origin, because labels are
+  reused. These frames are never dropped: while a subscriber's queue is
+  full, the simulator waits.
+- **In the simulator** two calls, `ObsOrigin` and `ObsEvent`, after the
+  genebank bookkeeping of a division and a mutation (`bookeep.c`) and of
+  an injection (`diskbank.c`). They return at once unless a client is
+  subscribed, and then only read the genebank in memory.
+- **Tools.** `tools/tobs.py` collects the frames; `tools/obs-sample -B`
+  writes them; `tools/soup.py` and `tools/evolve` write `births.tsv`, per
+  census interval (on by default in `evolve`, `-B` turns it off);
+  `tools/lineage --births` follows the chains through the births and
+  writes `producers.tsv`, the parents each saved genotype's cells came
+  from.
+- **Gate G5**: the `stepper` run takes every `BIRTHS` frame.
+- **Checks:** `tools/compare-ref --all` `IDENTICAL` for all 17,
+  `tools/compare-resume --all` `IDENTICAL` for both,
+  `tools/compare-observe --all` `IDENTICAL` for all 64 runs; in the 16
+  `stepper` runs the client took every `BIRTHS` frame (about 20,000 to
+  23,000 births each in the R0 cases). No warnings with GCC and Clang,
+  debug and release, also with `-Dwerror=true`. A 30 M run of si0 gives
+  the same census and genebank with and without the subscription; the
+  divisions counted equal the births in `run.out` less the inoculation,
+  and every genotype seen at a census has its creating event.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's
