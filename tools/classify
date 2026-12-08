@@ -34,6 +34,10 @@
 # not true), dependent, none. Cost per daughter: instructions for the
 # second daughter from the genebank record, or the first when the second
 # is not recorded.
+# The parent is the genotype the record names, if it was saved and arose
+# before the child. Tierra gives the label of a genotype that was not
+# saved to a later one, so the name alone can point at a later genotype
+# that is not the parent; such a child has no saved parent here.
 # Class against the parent, when both were classified:
 #   degradation   the child does not replicate; or breeds true no longer
 #   exploitation  the child depends on a host and the parent did not
@@ -120,6 +124,16 @@ if os.path.exists(outdir):
     sys.exit('classify: %s exists' % outdir)
 
 bank = gbank.read_bank(gb, arg)
+
+
+def parent_of(n):
+    """The saved parent of N, or None (see the header)."""
+    p = bank[n].get('parent')
+    if p in bank and bank[p].get('origin', 0) < bank[n].get('origin', 0):
+        return p
+    return None
+
+
 if '-n' in o:
     names = o['-n'].split(',')
     for n in names:
@@ -128,8 +142,7 @@ if '-n' in o:
 elif '-k' in o:
     top = sorted(bank, key=lambda n: (-bank[n].get('maxpop', 0), n))
     top = top[:int(o['-k'])]
-    names = sorted(set(top) | {bank[n]['parent'] for n in top
-                               if bank[n].get('parent') in bank})
+    names = sorted(set(top) | {parent_of(n) for n in top if parent_of(n)})
 else:
     names = sorted(bank)
 ancestors = sorted(n for n, r in bank.items() if r.get('parent') == GOD)
@@ -203,7 +216,7 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
 def hosts_for(name):
     r = bank[name]
     out = []
-    p = r.get('parent')
+    p = parent_of(name)
     if p in l1 and l1[p]['exact'] >= 2:
         out.append(p)
     selfs = sorted((n for n in l1 if n != name and l1[n]['exact'] >= 2 and
@@ -259,7 +272,7 @@ def cost(n):
 
 
 def klass(n):
-    p = bank[n].get('parent')
+    p = parent_of(n)
     if p not in l1:
         return '-'
     bc, bp = behaviour(n), behaviour(p)
@@ -283,24 +296,25 @@ def klass(n):
 cols = ['name', 'size', 'parent', 'origin', 'maxpop', 'sub', 'ins', 'del',
         'l1_rc', 'l1_end', 'l1_peak_lineage', 'l1_peak_exact',
         'l2_host', 'l2_peak_exact', 'behaviour', 'cost', 'parent_cost',
-        'flags1', 'flags2', 'class']
+        'flags1', 'flags2', 'class', 'parent_saved']
 counts = collections.Counter()
 beh = collections.Counter()
 with open(os.path.join(outdir, 'classes.tsv'), 'w') as f:
     f.write('\t'.join(cols) + '\n')
     for n in sorted(names, key=lambda n: (bank[n].get('origin', 0), n)):
         r = bank[n]
-        p = r.get('parent')
-        e = edits(bank[p]['ops'], r['ops']) if p in bank else ('-',) * 3
+        p = parent_of(n)
+        e = edits(bank[p]['ops'], r['ops']) if p else ('-',) * 3
         k = klass(n)
         counts[k] += 1
         beh[behaviour(n)] += 1
-        row = [n, r['size'], p, r.get('origin', -1), r.get('maxpop', 0),
+        row = [n, r['size'], r.get('parent', '?'), r.get('origin', -1), r.get('maxpop', 0),
                *e, l1[n]['rc'], l1[n]['end'], l1[n]['lin'], l1[n]['exact'],
                l2[n]['host'] if n in l2 else '-',
                l2[n]['exact'] if n in l2 else '-', behaviour(n),
-               cost(n) or '-', (cost(p) or '-') if p in bank else '-',
-               r.get('1st_flags', '-'), r.get('2nd_flags', '-'), k]
+               cost(n) or '-', (cost(p) or '-') if p else '-',
+               r.get('1st_flags', '-'), r.get('2nd_flags', '-'), k,
+               int(p is not None)]
         f.write('\t'.join(str(x) for x in row) + '\n')
 
 lines = ['genebank: %s' % gb,

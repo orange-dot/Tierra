@@ -4,6 +4,10 @@
 #
 #   tools/lineage [-a ARG] [-k K] [--samples FILE] GENEBANK-DIR OUTDIR
 #
+# Tierra gives the label of a genotype that was not saved to a later
+# genotype, so a parent name resolves only to a genotype that arose
+# before the child, in the genebank and in the census alike.
+#
 # Reads every genotype of GENEBANK-DIR (its *.gen and *.tmp archives, see
 # tools/gbank.py) and follows the parent names. A genotype whose parent
 # was never saved starts a gap: its chain ends there. 0666god is the
@@ -128,7 +132,9 @@ def chain(name, use_census):
         if p == GOD:
             return out, False
         nxt = (resolve(p, node[1]) if use_census else
-               ((p, bank[p].get('origin', 0), True) if p in bank else None))
+               ((p, bank[p].get('origin', 0), True)
+                if p in bank and bank[p].get('origin', 0) < node[1]
+                else None))
         if nxt is None:
             return out, True
         node = nxt
@@ -165,7 +171,8 @@ for n, r in bank.items():
     chs, gaps = chain(n, True) if samples_file else (ch, gap)
     cl, cb = clade(n)
     p = r.get('parent')
-    pgap = int(p != GOD and p not in bank)
+    pgap = int(p != GOD and (p not in bank or bank[p].get('origin', 0)
+                             >= r.get('origin', 0)))
     pgap_s = (int(p != GOD and resolve(p, r.get('origin', 0)) is None)
               if samples_file else pgap)
     rows.append(dict(
