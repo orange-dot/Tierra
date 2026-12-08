@@ -175,7 +175,8 @@ identically twice; G7 passes on it.
 - `tools/w-report`: the measures of section 6, per soup and across soups,
   with plots in the report directory.
 - GUI: colour the soup map by credited tasks; a task strip under the
-  population heatmap; the world phase in the statistics row.
+  population heatmap; the world phase in the statistics row. These GUI
+  items move to step E1 of `docs/ecology-plan.md` (D15).
 
 **Exit:** a short multi-soup run produces `tasks.tsv`, a report and a GUI
 view with tasks.
@@ -270,6 +271,7 @@ the budget per soup from the speed of the world W runs.
 | D12 | phase period 2 G work units at 1M | user | 2026-12-08 |
 | D13 | `WorldBits` 18, `WorldOutMax` 16 | user | 2026-12-08 |
 | D14 | ancestor = `0080aab` + 40 `nopX`, 120 instructions | user | 2026-12-08 |
+| D15 | extension E (`docs/ecology-plan.md`) comes first: the GUI part of W5 (task colours, phase, task strip) is done in its step E1; W3's probe runs overnight without new code; W4 and W6 follow the E prototype, and W6 gets E conditions | user | 2026-12-08 |
 
 ## 11. Progress log
 
@@ -279,7 +281,7 @@ the budget per soup from the speed of the world W runs.
 | W0 | done | 2026-12-08 | | `docs/world-sketch.md`; review questions closed (D9-D14) |
 | W1 | done | 2026-12-08 | 7185758 | 1M soup files for S1; GS0/GSR `treat64-1M` IDENTICAL; 2 G run, lineage, assay and GUI work at 1M; speed and output in section 8 |
 | W2 | done | 2026-12-08 | a07ba5c | processor W, tasks, reward, checkpoint v4; inputs in general position (found by `w-check`); G3 8, G1 17, GR 2, G5 64, GS0/GSR 16 of 16 incl. GW0/GWR on `W-anc`, `W-xor`, `W-sham-xor`; `s1a-check` and `w-check` pass |
-| W3 | not started | | | |
-| W4 | not started | | | |
-| W5 | not started | | | |
-| W6 | not started | | | |
+| W3 | not started | | | the probe can run on any night (D15) |
+| W4 | not started | | | after the E prototype (D15) |
+| W5 | not started | | | GUI part moved to step E1 of `docs/ecology-plan.md` (D15) |
+| W6 | not started | | | after the E prototype, with E conditions (D15) |
