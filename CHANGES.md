@@ -2065,6 +2065,22 @@ instruction, which covers every existing map.
   - No warnings with GCC and Clang, debug and release, also with
     `-Dwerror=true`.
   - A version 1 checkpoint resumes, and is written again as version 2.
+- **Sham-64 runs** (the M2 exit criterion). `tools/evolve` ran on
+  `si-SI1-sham64` with `0080aaa`, for the five S0 seeds, 700 M each. These
+  runs are local, in `runs/m2/sham64/`, with `summary.md`. All five end
+  at the budget. Rerun on commit 2d3cc2d, seed 20261129 gives the same
+  census, samples and births.
+  - In every seed the pop-weighted mean size falls below 60 later than in
+    S0's base-32 runs: after 21-34 M, against 8-25 M (medians 25 and
+    14).
+  - At 700 M the two configurations look alike. The mean size is
+    22-29 against 21-32, and the smallest size with two cells or more is
+    12 (13 once in base-32).
+  - In 82-97 % of the saved genotypes, at least one instruction uses a
+    slot from 20 up (4-13 % of the instructions).
+  - These are descriptive numbers, not a pre-registered test. The
+    sham-64 against base-32 comparison belongs in the pre-registration of
+    S1 (M3).
 
 ## Data
 
