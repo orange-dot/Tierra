@@ -81,6 +81,7 @@ Per run:
    not-assayable pairs.
    Choosing main lineages by MaxPop, as pre-registered, picks them. That
    other genotypes keep producing them is a hypothesis, not tested.
+   **Addendum 2026-12-08: the birth events refute it** (below).
 4. **The classifier agrees with the assay where cost decides.** On
    assayable main-lineage steps, `optimization` steps win in 12 of 15 and
    `neutral` steps show no difference in 15 of 16. `degradation` is mixed
@@ -121,3 +122,31 @@ deleterious 1 (0-2) of 7 (6-10) assayable ones; main-lineage end cost
 beating the ancestor. Main lineages chosen by MaxPop include sterile
 genotypes in some runs; an experiment that chooses them otherwise (for
 example only among genotypes that breed true) needs its own ID.
+
+## Addendum 2026-12-08: birth events (after the experiment)
+
+Exploratory, not part of the pre-registration; the measures above stand.
+With the observer's birth events (`77133e6`, `ad1ad64`), seed 20261129
+was run again for 700 M instructions (`runs/births-check/20261129`,
+`tools/evolve`). Census, census samples and all 1247 genebank records are
+identical to the S0 run, so the events describe the same run.
+
+- **The parent tree is complete.** Through the births, every one of the
+  1247 saved genotypes has a known chain back to 0080aaa (depth 93-102,
+  about 55 unsaved ancestors each); with the genebank alone 5 do, with the
+  census 286 (`tools/lineage --births`, `runs/births-check/20261129-lineage`).
+- **The 12-13 instruction genotypes are not sterile in their soup.**
+  69-82 % of the cells of 0012aab, 0012abz, 0012aak, 0012aaf, 0012aay and
+  0013aaa came from mothers of the same genotype dividing; the rest mostly
+  from other 12-13 instruction genotypes (`producers.tsv`). So they
+  replicate, and finding 3's hypothesis is wrong.
+- **They depend on hosts the classifier did not try.** Next to 0029aae or
+  0030aaa, two self-replicators of the same run that arose later than
+  0012aab, 0012aab persists and in some seeds gains (4 seeds, 20 M, 1:1
+  and 1:9: 2-4 of 8 runs won; `runs/births-check/explore-*`). L2 tries
+  only hosts that arose before the genotype, by MaxPop, and the ancestor;
+  the hosts of a genotype are those alive with it. A classifier for later
+  experiments should take its hosts from the genotypes alive at the same
+  time (census or births), which changes the protocol and needs a new
+  experiment ID.
+
