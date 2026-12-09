@@ -33,6 +33,11 @@ directory, never in the run's directory. It looks for `arg` in
 `$TIERRA_ARG`, next to itself, in the build tree (`../tierra/arg`), and on
 the `PATH`.
 
+Live, the frames of a round arrive one by one; the GUI gathers the
+changes and shows them every 200 ms, and rebuilds the genotype table at
+most once a second, so that it keeps up with several soups of 1,000,000
+at full speed (step E7).
+
 ## What it shows
 
 - **Statistics**, a row of tiles: instructions (with the generation and,

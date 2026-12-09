@@ -299,6 +299,38 @@ ED29); E5 the `take` cases `take-copy`, `take-art`, `take-dead`,
 whose names start with a prefix. It prints one line per case and exits
 with status 0 when all pass.
 
+## Ecology E demo: `tools/e-demo`
+
+```
+tools/e-demo [-s SEED] [-n COPIES] [-m] [-r BUDGET] OUTDIR
+cd OUTDIR && tierra si --observe        # then: tierra-gui --connect
+```
+
+The demo soup of step E7 (`docs/ecology-plan.md`): `COPIES` (default 2)
+of each demo creature of `tools/egen.py` side by side (the librarian
+`art-lib`, the borrower `art-borrow`, `take-donor`, the taker `take-copy`,
+the tester `try-tester`, the tissue creature `thread-task` and the
+colonial creature `col-role`) in a soup of 1,000,000 from `tierra/si-E`
+(`-m`: `si-E-sham`) with the genetic operators on, a changing world
+(`WorldPeriod` 200 M work units), a cost for genome size
+(`SizDepSlice` 1, `SlicePow` 0.8; ED30, ED34) and `WorldFactor` 1 for
+every task (ED35). `-x KEY=VALUE` overrides a setting. Without `-r` it only
+prepares `OUTDIR` for a live run; with `-r BUDGET` it runs the soup
+headless for `BUDGET` instructions and writes `census.tsv` (with a lineage
+per creature), `samples.tsv`, `genomes.tsv` and `exp.tsv` with every
+counter of world W and ecology E every 10 M.
+
+`-k N` makes a multi-soup run of N soups for `tierra-multi` instead
+(`tierra-multi OUTDIR/run.conf`, then `tierra-gui --multi
+OUTDIR/soups.list`): a ring, 1 daughter in 100 emigrating, soup j with
+`WorldOffset` j/N of the world's cycle. `-y SOUP:KEY=VALUE` overrides a
+setting of one soup. With `-k` and `-r BUDGET` the soups run headless and
+every `-i` seconds (default 5) each is sampled through its observer into
+`probe.tsv`: cells, mean size, the share of cells whose genome holds
+`inp`, `out`, `take`, `try`, `lay`, `split` or `divc`, colonies,
+artifacts, CPUs, the cells credited with each task and the experiment
+counters. The sampling points depend on timing.
+
 ## Tool modules
 
 | Module | Role |

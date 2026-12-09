@@ -126,7 +126,8 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
     the genome (hex, one byte per instruction) of every genotype (size,
     label, origin) the first time a census sees it. With COUNTERS also
     D/exp.tsv: at every census the experiment's work units and use
-    counters (OBS_REQ_EXP), cumulative. Returns (exit status, last census
+    counters (OBS_REQ_EXP), cumulative: movix, movixnz and rndd; with
+    COUNTERS 'all' also every counter of world W and ecology E. Returns (exit status, last census
     as a dict or None, every census as a list of dicts)."""
     os.makedirs(d)
     shutil.copytree(template, os.path.join(d, 'gb'),
@@ -158,7 +159,7 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
         gf.write('instexe\tsize\tlabel\torigin\tgenome\n')
     if counters:
         xf = open(os.path.join(d, 'exp.tsv'), 'w')
-        xf.write('instexe\tactive\twork\tmovix\tmovixnz\trndd\n')
+        xcols = None
     bf = None
     if births:
         bf = open(os.path.join(d, 'births.tsv'), 'w')
@@ -215,9 +216,16 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
                         c.genome(g['size'], g['label']).hex()))
             if xf:
                 _, x = c.exp()
-                xf.write('%d\t%d\t%d\t%d\t%d\t%d\n' % (
-                    end, x['active'], x['work'], x['movix'], x['movixnz'],
-                    x['rndd']))
+                if xcols is None:
+                    # the S1 columns; with counters='all' then every
+                    # counter of world W and ecology E
+                    xcols = ['active', 'work', 'movix', 'movixnz', 'rndd']
+                    if counters == 'all':
+                        xcols += [k for k in tobs.EXP_NAMES
+                                  if k in x and k not in xcols]
+                    xf.write('\t'.join(['instexe'] + xcols) + '\n')
+                xf.write('\t'.join(str(v) for v in
+                                    [end] + [x[k] for k in xcols]) + '\n')
             if bf:
                 agg = {}
                 for e in c.take_births():

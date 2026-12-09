@@ -38,9 +38,14 @@ socket in `$XDG_RUNTIME_DIR/tierra/`. The socket is removed at exit.
   allocator of the simulator. A genome that is only on disk is not
   available.
 - **A client cannot slow the run down or change it.**
-  - Each client has a queue of up to 8 frames. When it is full, the
-    oldest frame that has not started sending is dropped as a whole, and
-    the next frame that starts sending states how many were dropped. A
+  - Each client has two frame queues of up to 8 frames each: one for
+    the `EVENTS` and `SIZEPOP` streams, one for everything else (replies
+    to requests, `BIRTHS`). When a queue is full, its oldest frame that
+    has not started sending is dropped as a whole, and the next frame
+    that starts sending states how many were dropped. (Until step E7
+    there was one queue, and a stream of `EVENTS` frames, one at every
+    poll, pushed out the replies to the requests of a client subscribed
+    to them while the run went at full speed.) A
     client that counts its replies must count dropped frames as answered,
     or it waits for ever.
   - A client that closes its socket right after a command (`quit`) has

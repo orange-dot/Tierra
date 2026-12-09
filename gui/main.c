@@ -113,6 +113,10 @@ typedef struct
     GtkWidget *replay_bar, *scale, *play_btn;
     guint play_timer;
     bool updating;
+    gint64 table_last;           /* live: when the table was last rebuilt */
+    unsigned pend;               /* live: changes not yet shown (on_live) */
+    guint pend_timer;
+    guint table_timer;           /* live: a rebuild waiting (table_request) */
     TgKey selected;
     uint32_t artsel;             /* ecology E: artifact record slot + 1 */
     TgColorMode mode;
@@ -393,6 +397,35 @@ static void table_update(App *a)
         }
     }
     a->updating = false;
+}
+
+/* live, the genotype table is rebuilt at most once a TABLE_US: a rebuild
+ * of a few thousand rows costs more than a frame, and frames come ten
+ * times a second from each soup */
+#define TABLE_US 1000000
+
+static void table_due(void *data)
+{   App *a = data;
+
+    a->table_timer = 0;
+    a->table_last = g_get_monotonic_time();
+    table_update(a);
+}
+
+static void table_request(App *a)
+{   gint64 now = g_get_monotonic_time();
+
+    if (!tg_model_is_live(a->model) || now - a->table_last >= TABLE_US)
+    {   if (a->table_timer)
+            g_source_remove(a->table_timer);
+        a->table_timer = 0;
+        a->table_last = now;
+        table_update(a);
+    }
+    else if (!a->table_timer)
+        a->table_timer = g_timeout_add_once(
+            (guint)((TABLE_US - (now - a->table_last)) / 1000 + 1),
+            table_due, a);
 }
 
 static void on_table_select(GtkSingleSelection *s, GParamSpec *ps, void *data)
@@ -780,7 +813,7 @@ static void on_model(TgModel *m, unsigned what, void *data)
         tg_task_view_set(TG_TASK_VIEW(a->tasks), m,
             tg_model_is_live(m) ? 0 : v->inst);
         gtk_widget_set_visible(a->tasks, tg_model_ntask(m) > 0);
-        table_update(a);
+        table_request(a);
         if (!tg_model_is_live(m) && a->scale)
         {   a->updating = true;
             gtk_range_set_value(GTK_RANGE(a->scale),
@@ -822,6 +855,33 @@ static void on_pick(const TgKey *k, void *data)
         a->mode, &a->selected);
 }
 
+/* live, a frame of each kind (soup map, cells, genotypes, world, ...)
+ * arrives on its own, ten rounds a second from each soup, and each would
+ * rebuild the soup map; changes are gathered and shown every LIVE_MS */
+#define LIVE_MS 200
+
+static void live_flush(void *data)
+{   App *a = data;
+    unsigned what = a->pend;
+
+    a->pend = 0;
+    a->pend_timer = 0;
+    on_model(a->model, what, a);
+}
+
+/* the callback of the single model */
+static void on_live(TgModel *m, unsigned what, void *data)
+{   App *a = data;
+
+    if (!tg_model_is_live(m) || a->frozen)
+    {   on_model(m, what, a);
+        return;
+    }
+    a->pend |= what;
+    if (!a->pend_timer)
+        a->pend_timer = g_timeout_add_once(LIVE_MS, live_flush, a);
+}
+
 /* ---- multi-soup runs ---- */
 
 typedef struct
@@ -830,11 +890,15 @@ typedef struct
     TgModel *m;
     GtkWidget *box, *label, *map;
     char *sock;
+    unsigned pend;               /* live: changes not yet shown */
+    guint pend_timer;
 } SoupEntry;
 
 static void soup_entry_free(void *p)
 {   SoupEntry *e = p;
 
+    if (e->pend_timer)
+        g_source_remove(e->pend_timer);
     tg_model_free(e->m);
     g_free(e->sock);
     g_free(e);
@@ -958,6 +1022,29 @@ static void on_soup_model(TgModel *m, unsigned what, void *data)
         soup_label(e);
 }
 
+static void soup_flush(void *data)
+{   SoupEntry *e = data;
+    unsigned what = e->pend;
+
+    e->pend = 0;
+    e->pend_timer = 0;
+    on_soup_model(e->m, what, e);
+}
+
+/* the callback of a soup's model: live, changes are shown at most every
+ * LIVE_MS (on_live) */
+static void on_soup_live(TgModel *m, unsigned what, void *data)
+{   SoupEntry *e = data;
+
+    if (!tg_model_is_live(m) || e->a->frozen)
+    {   on_soup_model(m, what, e);
+        return;
+    }
+    e->pend |= what;
+    if (!e->pend_timer)
+        e->pend_timer = g_timeout_add_once(LIVE_MS, soup_flush, e);
+}
+
 static void focus_soup(App *a, int i)
 {   SoupEntry *e;
 
@@ -1063,7 +1150,7 @@ static bool open_multi(App *a, const char *list)
         {   e = g_new0(SoupEntry, 1);
             e->a = a;
             e->index = n++;
-            e->m = tg_model_new(on_soup_model, e);
+            e->m = tg_model_new(on_soup_live, e);
             tg_model_set_multi(e->m, true);
             tg_model_set_manual(e->m, true);
             tg_model_set_map_every(e->m, a->map_every);
@@ -2465,7 +2552,7 @@ static void on_activate(GApplication *app, void *data)
     {   gtk_window_present(a->win);
         return;
     }
-    a->model = tg_model_new(on_model, a);
+    a->model = tg_model_new(on_live, a);
     a->single_model = a->model;
     a->map_every = 3;
     tg_model_set_map_every(a->model, a->map_every);

@@ -60,7 +60,10 @@ def make_si(base, settings, inoculum):
         if len(hits) != 1:
             raise ValueError('%s: %s occurs %d times' % (base, key, len(hits)))
         i = hits[0]
-        out[i] = re.sub(r'^(%s = )\S*' % re.escape(key),
+        # a value of n words (WorldFactor) replaces the first n words
+        n = max(1, len(str(val).split()))
+        out[i] = re.sub(r'^(%s = )\S*%s' % (re.escape(key),
+                                            r'(?:[ \t]+\S+)' * (n - 1)),
                         lambda m: m.group(1) + str(val), out[i])
     return '\n'.join(out) + '\n\n' + '\n'.join(inoculum) + '\n'
 

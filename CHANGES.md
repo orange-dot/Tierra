@@ -2233,6 +2233,37 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   and `E-sham-anc` (gates GE0 and GER), which compare the ecology section
   too.
 
+## Ecology E, step E7 (in progress): demo tooling
+
+- **`tools/e-demo`** prepares the demo soup of E7: two of each demo
+  creature of `tools/egen.py` (librarian, borrower, donor, taker, tester,
+  tissue, colonial creature) side by side in a soup of 1,000,000 from
+  `si-E`, with the genetic operators on, `WorldPeriod` 200 M, the size
+  cost of ED34 (`SizDepSlice` 1, `SlicePow` 0.8) and `WorldFactor` 1
+  (ED35). `-k N` makes a multi-soup run for `tierra-multi` (a ring, 1
+  daughter in 100 emigrating, soup j with `WorldOffset` j/N of the world's
+  cycle); `-r BUDGET` runs it headless: one soup through `tools/soup.py`,
+  or with `-k` all soups with a probe of each through its observer into
+  `probe.tsv`. `-x` and `-y` override settings for all soups or one.
+- **Observer: two frame queues** of up to 8 frames per client, one for
+  the `EVENTS` and `SIZEPOP` streams and one for everything else. With
+  one queue, a client subscribed to the events of a soup running at full
+  speed lost nearly every reply to its requests: the GUI and recordings
+  of the E7 demo showed no cells, genotypes or statistics after the
+  start. Clients that subscribe to neither stream see no change (gate
+  G5).
+- **GUI, live:** the frames of a round arrive one by one and each rebuilt
+  the soup map; changes are now gathered and shown every 200 ms, and the
+  genotype table is rebuilt at most once a second. With three soups of
+  1,000,000 the GUI fell behind within 30 M instructions before.
+- **`tools/expkit.py`:** `make_si` replaces a value of several words
+  (`WorldFactor`) whole; before, only the first word was replaced and the
+  rest of the old value stayed on the line. The simulator reads nine
+  numbers, so the runs were right, but the soup file was misleading.
+- **`tools/soup.py`:** `counters='all'` writes every counter of world W
+  and ecology E into `exp.tsv`; `counters=True` keeps the S1 columns.
+- Decisions ED34 to ED36 (`docs/ecology-plan.md`).
+
 ## Ecology E, step E6: `try`
 
 - **`try`** (ED10, ED15) finds the nearest complement of its template,

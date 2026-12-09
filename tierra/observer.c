@@ -14,7 +14,8 @@
  * - Reading the state for a snapshot never calls anything with side
  *   effects: no genebank access on disk, no RNG, no allocator of the
  *   simulator. A slow or stalled client cannot change the run: its frames
- *   are dropped, whole and oldest first, and only a full queue of command
+ *   are dropped, whole and oldest first (event and size frames apart
+ *   from the others), and only a full queue of command
  *   replies disconnects it.
  */
 
@@ -35,7 +36,7 @@
 #define OBS_POLL_INSTR 100000    /* instructions between two polls */
 #define OBS_MAXCLIENTS 8
 #define OBS_CTRLMAX 64           /* queued replies; more disconnects */
-#define OBS_FRAMEMAX 8           /* queued frames; more drops the oldest */
+#define OBS_FRAMEMAX 8           /* queued frames of a class (obs_frame) */
 
 typedef struct
 {   uint8_t *buf;
@@ -46,13 +47,14 @@ typedef struct
 {   ObsPacket *pkt;              /* begin, chunks, end */
     uint32_t npkt;
     uint32_t next;               /* next packet to send; > 0: started */
+    uint32_t kind;               /* OBS_FRAME_... */
 } ObsFrame;
 
 typedef struct
 {   int fd;
     ObsPacket ctrl[OBS_CTRLMAX];
     uint32_t nctrl;
-    ObsFrame frame[OBS_FRAMEMAX];
+    ObsFrame frame[2 * OBS_FRAMEMAX];   /* both classes, in order */
     uint32_t nframe;
     uint32_t dropped;            /* frames dropped since the last begun */
     bool sizepop;                /* subscribed to SIZEPOP frames */
@@ -257,6 +259,20 @@ static void freeframe(ObsFrame *f)
     free(f->pkt);
 }
 
+/* a frame of the stream class (obs_frame) */
+static bool isstream(uint32_t kind)
+{   return kind == OBS_FRAME_EVENTS || kind == OBS_FRAME_SIZEPOP;
+}
+
+/* the frames of one class (stream: droppable) in a client's queue */
+static uint32_t queued(const ObsClient *c, bool stream)
+{   uint32_t i, n = 0;
+
+    for (i = 0; i < c->nframe; i++)
+        n += isstream(c->frame[i].kind) == stream;
+    return n;
+}
+
 /* queue a frame: the payload split into chunks between begin and end */
 static void obs_frame(ObsClient *c, uint32_t reqid, uint32_t kind,
     const Buf *pay)
@@ -271,6 +287,7 @@ static void obs_frame(ObsClient *c, uint32_t reqid, uint32_t kind,
     nchunk = (uint32_t)((pay->n + OBS_CHUNK - 1) / OBS_CHUNK);
     if (!(f.pkt = calloc(nchunk + 2, sizeof *f.pkt)))
         return;
+    f.kind = kind;
     frameid++;
     obs_put32(hd, frameid);
     obs_put32(hd + 4, reqid);
@@ -299,9 +316,14 @@ static void obs_frame(ObsClient *c, uint32_t reqid, uint32_t kind,
     obs_put32(hd, frameid);
     if (!packet(&f.pkt[f.npkt++], OBS_FRAME_END, hd, 4))
         goto fail;
-    /* a full queue drops the oldest frame that has not started */
-    if (c->nframe == OBS_FRAMEMAX)
-    {   i = c->frame[0].next ? 1 : 0;
+    /* frames come in two classes, the EVENTS and SIZEPOP streams (one
+     * frame at every poll) and the rest (replies to requests, BIRTHS),
+     * with up to OBS_FRAMEMAX each, so that neither pushes out the
+     * other; a full class drops its oldest frame that has not started */
+    if (queued(c, isstream(kind)) == OBS_FRAMEMAX)
+    {   for (i = 0; i < c->nframe && (c->frame[i].next ||
+            isstream(c->frame[i].kind) != isstream(kind)); i++)
+            ;
         freeframe(&c->frame[i]);
         memmove(&c->frame[i], &c->frame[i + 1],
             (c->nframe - i - 1) * sizeof c->frame[0]);
@@ -1184,7 +1206,7 @@ static void send_births(void)
     {   ObsClient *c = &client[i];
 
         while (c->fd >= 0 && c->births && !c->gone &&
-            c->nframe == OBS_FRAMEMAX)
+            queued(c, false) == OBS_FRAMEMAX)
         {   wait_events(200);
             service();
         }
