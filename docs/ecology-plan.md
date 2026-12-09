@@ -636,7 +636,7 @@ prototype stands.
 | E0 | done | 2026-12-08 | 0669f94 | `docs/ecology-sketch.md` approved by the user; Q1-Q8 answered (ED20-ED27) |
 | E1 | done | 2026-12-09 | 44225a0 | `ecology.c`, checkpoint v5, `gb-E`/`gb-E-sham`, `si-E`/`si-E-sham`, `REQ_WORLD`/`REQ_EMAP`/`SUB_EVENTS`/`REQ_SOUP` (ED28), GUI zoom and tasks; G3 8/8, G1 17, GR 2, G5 64, GS0/GSR 20/20 (GE0/GER), s1a-check, w-check, e-check 4/4 pass |
 | E2 | done | 2026-12-09 | 9a0f40b | `split`/`join` counters, largest-cost step (ED20), `tools/egen.py`, GUI CPU tile and IP dots; e-check 10/10 (thread-max 3.002 splits per cycle at 4 CPUs, thread-work share 0.510); `thread-cost` moved to E5; G3 8/8, G1 17, GR 2, G5 64, GS0/GSR 22/22 (`E-thread` included), s1a-check, w-check pass |
-| E3 | not started | | | |
+| E3 | done | 2026-12-09 | 6986aa3 | `divc`, one reaper entry per colony (`EcoReapColony`), founder-only laziness, union merit, checkpoint queue check, GUI by colony and Colonies tile; e-check 16/16 (colony-grow largest 8, colony-reap 325 deaths / 1424 cells and resume, colony-role 59 of 66 colonies with both roles, colony-union 0 mismatches, colony-lazy 1 death of 2 cells, colony-sham 0); G3 8/8, G1 17, GR 2, G5 64, GS0/GSR 24/24 (`E-colony` included), s1a-check, w-check pass |
 | E4 | not started | | | |
 | E5 | not started | | | |
 | E6 | not started | | | |
