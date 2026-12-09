@@ -11,14 +11,19 @@
 # genomes) and si, made from tierra/si-E (si-E-sham) with these settings
 # (si-E-demo of the plan):
 #
-#   SoupSize 1000000, WorldPeriod 200000000 (the rewarded set changes
-#   every 200 M work units, so within a session), SizDepSlice 1 with
-#   SlicePow 0.8 (ED30, ED34: a cell twice as large gets about 1.74 times
-#   the slice, not twice), WorldFactor 1 for every task (ED35: with the
-#   factors of si-E the tissue creature, the only one with XOR, fills the
-#   soup within 10 M), GeneBnker 1, alive 0 (no end), the seed, and every
-#   other setting of si-E, the genetic operators included: the soup
-#   evolves.
+#   SoupSize 1000000, WorldPeriod 50000000 (the rewarded set changes
+#   every 50 M work units), SizDepSlice 1 with SlicePow 0.9 (ED30: a cell
+#   twice as large gets about 1.87 times the slice, not twice),
+#   WorldFactor 8 for every task (ED37), GeneBnker 1, alive 0 (no end),
+#   the seed, and every other setting of si-E, the genetic operators
+#   included: the soup evolves.
+#
+#   ED37 chose these after headless probes of three soups of 600 M each
+#   (runs/e7v): with WorldFactor 1, SlicePow 0.8 and WorldPeriod 200 M
+#   (ED34, ED35) evolution dropped every task and every E instruction by
+#   300 M; with these settings ~70 % of the cells did tasks for the whole
+#   run, ~200 colonies a soup lived on, threads spread, and the soups
+#   went different ways; take, try and lay stayed rare.
 #
 # -x KEY=VALUE overrides a setting of the soup file (repeatable), for
 # exploring, as -x 'WorldFactor=1 1 1 1 1 1 1 1 1'.
@@ -39,11 +44,7 @@
 #   col-role     the colonial creature: members do NOT or NAND by the
 #                role register they inherit
 #
-# NAND and NOT are rewarded in both phases, XOR only in phase A. In the
-# trial runs of E7 (450 M, seed 20261209) every creature lived side by
-# side for about 150 M, all E counters moving; then take-donor, which
-# carries the library and never calls it, took over and the activity
-# died down.
+# NAND and NOT are rewarded in both phases, XOR only in phase A.
 #
 # Without -r, e-demo only prepares OUTDIR and prints how to watch it:
 #
@@ -91,9 +92,9 @@ import soup
 CREATURES = ('art-lib', 'art-borrow', 'take-donor', 'take-copy',
              'try-tester', 'thread-task', 'col-role')
 SETTINGS = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'SoupSize': 1000000,
-            'WorldPeriod': 200000000, 'WorldOffset': 0,
-            'SizDepSlice': 1, 'SlicePow': 0.8, 'alive': 0, 'AliveGen': 0,
-            'WorldFactor': '1 1 1 1 1 1 1 1 1'}
+            'WorldPeriod': 50000000, 'WorldOffset': 0,
+            'SizDepSlice': 1, 'SlicePow': 0.9, 'alive': 0, 'AliveGen': 0,
+            'WorldFactor': '8 8 8 8 8 8 8 8 8'}
 
 
 def make_soup(d, template, base, settings, inoc):

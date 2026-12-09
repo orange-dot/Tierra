@@ -312,9 +312,9 @@ of each demo creature of `tools/egen.py` side by side (the librarian
 the tester `try-tester`, the tissue creature `thread-task` and the
 colonial creature `col-role`) in a soup of 1,000,000 from `tierra/si-E`
 (`-m`: `si-E-sham`) with the genetic operators on, a changing world
-(`WorldPeriod` 200 M work units), a cost for genome size
-(`SizDepSlice` 1, `SlicePow` 0.8; ED30, ED34) and `WorldFactor` 1 for
-every task (ED35). `-x KEY=VALUE` overrides a setting. Without `-r` it only
+(`WorldPeriod` 50 M work units), a cost for genome size
+(`SizDepSlice` 1, `SlicePow` 0.9; ED30) and `WorldFactor` 8 for every
+task (ED37). `-x KEY=VALUE` overrides a setting. Without `-r` it only
 prepares `OUTDIR` for a live run; with `-r BUDGET` it runs the soup
 headless for `BUDGET` instructions and writes `census.tsv` (with a lineage
 per creature), `samples.tsv`, `genomes.tsv` and `exp.tsv` with every
