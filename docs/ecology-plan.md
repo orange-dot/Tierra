@@ -507,8 +507,8 @@ that has threads.
     register;
   - a librarian, a borrower, a taker and a tester.
 - **`si-E-demo`:** 1M, a short `WorldPeriod` of 200 M so that phases
-  change within a session, a cost for genome size (ED30; its form is
-  put to the user at this step), and the demo creatures placed near
+  change within a session, a cost for genome size (ED30, ED34: `SizDepSlice = 1`,
+  `SlicePow = 0.8`), and the demo creatures placed near
   each other.
 - A live demo in the GUI for the user, plus a recording
   (`tierra-observe --record`) and screenshots.
@@ -644,6 +644,7 @@ prototype stands.
 | ED31 | after the prototype, a new track (not part of E): a shared soup, the agora, that holds artifacts for every soup of a multi-soup run, with a quota per soup; then a tournament of soups (the weakest replaced by a copy of the best); the determinism of multi-soup runs is checked first | user | 2026-12-09 |
 | ED32 | "RAM" in that track is a small fast memory tier shared by the cells (code there costs less per instruction; cells compete for its space), not private memory of a cell (the body sketch stays a separate track) | user | 2026-12-09 |
 | ED33 | with an experiment active, `SaveFreq` counts millions of work units, as `alive` does (X3): the periodic save is taken at the end of the slice in which `ExpWork` crosses a multiple of `SaveFreq` million, where a run stopped by `alive` stops. Found by gate GSR with `E-try`: the stopped leg saved at 10 M work units (9.94 M instructions), the uninterrupted one at 10 M instructions, and the extra save left a `.tmp` genebank file for a size that died out later. The old world (no experiment) does not change | user | 2026-12-09 |
+| ED34 | the size cost of ED30 is V6.02's `SizDepSlice = 1` with `SlicePow = 0.8` in `si-E-demo`: a cell twice as large gets about 1.74 times the slice, not twice; a parameter only, no new code | user | 2026-12-09 |
 
 ## 12. Relation to other work
 
