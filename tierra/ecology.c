@@ -18,8 +18,8 @@
  * checkpoint section. Step E3: colonies (divc, the reaper entry of a
  * colony, its death, the founder's laziness; design sections 6 and 7).
  * Step E4: artifacts (lay, their reaper entries and uses; sections 8 and
- * 9). take and try fail with the error flag until their own steps (E5,
- * E6).
+ * 9), with the layer's gain (step E4b). Step E5: take (section 10).
+ * Step E6: try, a trial of code in a sandbox (section 11).
  *
  * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
  * all of it, under the terms of the Tierra license in tierra/license.h.
@@ -671,11 +671,6 @@ void EcoUse(int32_t ip, int32_t oip)
     artuse(slotcell((uint32_t)k - 1));
 }
 
-/* until their own steps, the E instructions fail (step E1) */
-static void notyet(void)
-{   ce->c.c->fl.E = 1;
-}
-
 /* ---- take (step E5, design section 10) ---- */
 
 enum { TAKE_CELL, TAKE_ART, TAKE_DEAD };
@@ -702,7 +697,7 @@ static bool inmem(Mem m, int32_t a)
  *          found), skipping candidates that start in the cell's own
  *          memory or daughter (ED14); its first address, or -1
  */
-static int32_t search(int32_t s)
+static int32_t search(int32_t s, bool own)
 {   int32_t o = ad(ce->c.c->ip + 1), f = ad(o + s), b = ad(ce->c.c->ip - 1);
     int32_t l, a;
 
@@ -710,10 +705,11 @@ static int32_t search(int32_t s)
         return -1;
     for (l = 1; l <= Search_limit; l++)
     {   a = -1;
-        if (tmatches(o, f, s) && !inmem(ce->mm, f) && !inmem(ce->md, f))
+        if (tmatches(o, f, s) && (own || (!inmem(ce->mm, f) &&
+            !inmem(ce->md, f))))
             a = f;
-        else if (tmatches(o, b, s) && !inmem(ce->mm, b) &&
-            !inmem(ce->md, b))
+        else if (tmatches(o, b, s) && (own || (!inmem(ce->mm, b) &&
+            !inmem(ce->md, b))))
             a = b;
         if (a >= 0)
         {   a += flaw();    /* once: ad() evaluates its argument more
@@ -776,7 +772,7 @@ static void dotake(bool sham)
     int32_t nclist = 0;
 
     c->fl.E = c->fl.S = c->fl.Z = 0;
-    if ((t = search(is.sval2)) < 0)
+    if ((t = search(is.sval2, false)) < 0)
     {   c->fl.E = 1;
         return;
     }
@@ -827,8 +823,124 @@ void takesham(void)
 {   dotake(true);
 }
 
-void tryins(void) { notyet(); }
-void trysham(void) { notyet(); }
+/* ---- try (step E6, design section 11) ---- */
+
+/* the instructions a trial executes, by execute function (bound by
+ * mnemonic from idt[], soup_in.h: the math group is add there); inp and
+ * out are replaced by their sandbox versions (ED15) */
+static bool allowed(void (*ex)(void))
+{   return ex == nop || ex == not0 || ex == shl || ex == shr ||
+        ex == movdd || ex == skip || ex == add ||
+        ex == nand || ex == push || ex == pop || ex == adr || ex == tcall;
+}
+
+/*
+ * sandbox - run the code at entry on the current CPU for at most TryMax
+ *           steps, or until a ret at call depth 0 (not executed, not a
+ *           step); returns the mask of the tasks offered with out, and
+ *           the steps in *steps. The caller restores the CPU and is.
+ *           Nothing here draws (RateFlaw 0), watches templates (WatchTem
+ *           0), writes the soup or touches the cell's world record.
+ */
+static uint32_t sandbox(int32_t entry, int32_t *steps)
+{   Cpu *c = ce->c.c;
+    WCell tw = *WorldCell(ce->q.htis.a, ce->q.htis.i);
+    void (*ex)(void);
+    uint32_t mask = 0;
+    int32_t n = 0, depth = 0, di;
+
+    c->ip = entry;
+    while (n < TryMax)
+    {   di = soup[c->ip];
+        if (di < 0 || di >= InstNum)    /* as FetchDecode */
+        {   di %= InstNum;
+            if (di < 0)
+                di = -di;
+        }
+        ce->c.d = id + di;
+        is.eins = &soup[c->ip];
+        is.oip = c->ip;
+        is.pdi = is.di;
+        is.di = di;
+        is.dmod = is.dran = 0;
+        (*id[di].decode)();
+        if (ce->c.d->mnid == MN_ret && !depth)
+            break;
+        n++;
+        ex = id[di].execute;
+        if (ex == inp)  /* a private input pointer */
+        {   *(is.dreg) = (Reg)tw.in[tw.next];
+            tw.next = (uint8_t)((tw.next + 1) % 3);
+            DoFlags();
+        }
+        else if (ex == out || ex == outsham)    /* no budget, no credit */
+            mask |= WorldMatch(&tw, (uint32_t)*(is.dreg));
+        else if (allowed(ex))
+        {   (*ex)();
+            if (ce->c.d->mnid == MN_ret)
+                depth--;
+            else if (ex == tcall && !c->fl.E)
+                depth++;
+        }
+        else
+            c->fl.E = 1;    /* blocked: no effect */
+        c->ip = ad(c->ip + is.iip);
+    }
+    *steps = n;
+    return mask;
+}
+
+/*
+ * dotry - try and its sham (ED10, ED15): find the nearest complement of
+ *         the template, own genome included, run the code after it in
+ *         the sandbox; afterwards the CPU and the decode state are as
+ *         before but cx = the mask (0 in the sham), flags clear; cost
+ *         1 + steps. No template or no complement: error flag, cost 1
+ */
+static void dotry(bool sham)
+{   Cpu *c = ce->c.c, save;
+    PInst isave;
+    InstDef *dsave = ce->c.d;
+    int32_t t, entry, steps, rf = RateFlaw, wt = WatchTem;
+    int32_t bb = BitBucket;
+    uint32_t mask, k1;
+
+    if (!is.sval2 || (t = search(is.sval2, true)) < 0)
+    {   c->fl.E = 1;
+        return;
+    }
+    entry = ad(t + is.sval2);
+    if (amap && (k1 = (uint32_t)amap[entry]))
+        artuse(slotcell(k1 - 1));   /* a use (section 9) */
+    save = *c;
+    isave = is;
+    RateFlaw = WatchTem = 0;
+    mask = sandbox(entry, &steps);
+    RateFlaw = rf;
+    WatchTem = wt;
+    BitBucket = bb;
+    *c = save;
+    is = isave;
+    ce->c.d = dsave;
+    *(is.dreg) = sham ? 0 : (Reg)mask;
+    c->fl.E = c->fl.S = c->fl.Z = 0;
+    is.dib = (uint8_t)(1 + steps);
+    ExpCount[EXP_TRY]++;
+    ExpCount[EXP_TRYSTEP] += (uint64_t)steps;
+    if (mask)
+        ExpCount[EXP_TRYHIT]++;
+    if (ObsEcoWanted())
+        ObsEco(OBS_ECO_TRIAL, slotof(ce), (uint32_t)entry, (uint32_t)steps,
+            mask | (uint32_t)sham << 15, (uint32_t)ce->mm.p);
+}
+
+void tryins(void)
+{   dotry(false);
+}
+
+void trysham(void)
+{   dotry(true);
+}
 
 /* the size of the template after the instruction */
 static int32_t tsize(void)
@@ -859,10 +971,20 @@ void ptake(void)
         is.dreg = is.dreg2 = &BitBucket;
 }
 
-/* decode try: the template after the instruction is skipped (step E1;
- * the trial comes in E6) */
+/* decode try: the template after it (size in sval2, skipped) and the
+ * register of the map field (cx) for the mask, read with flaw() as
+ * decadr does, drawn before mo() as in ptake */
 void ptry(void)
-{   is.iip = tsize() + 1;
+{   int32_t s = tsize(), r0;
+
+    is.sval2 = s;
+    is.iip = s + 1;
+    if (s)
+    {   r0 = tadd32(flaw(), ce->c.d->re[0]);
+        is.dreg = &(ce->c.c->re[mo(r0, NUMREG)]);
+    }
+    else
+        is.dreg = &BitBucket;
 }
 
 /* ---- soup-file variables (GetAVar, WriteSoup) ---- */

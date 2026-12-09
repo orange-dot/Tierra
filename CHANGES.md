@@ -2233,6 +2233,51 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   and `E-sham-anc` (gates GE0 and GER), which compare the ecology section
   too.
 
+## Ecology E, step E6: `try`
+
+- **`try`** (ED10, ED15) finds the nearest complement of its template,
+  the own genome included, and runs the code after it in a sandbox on
+  the cell's CPU: at most `TryMax` steps, or until a `ret` at call depth
+  0. Only `nop`, `not0`, `shl`, `shr`, `movdd`, `ifz`, `add` (the math
+  group), `nand`, `push`, `pop`/`ret`, `adr` (jumps and address
+  searches) and `call` execute; every other instruction fails without
+  effect. `inp` reads through a private input pointer; `out` checks its
+  value against all nine tasks without budget, credit or counters. No
+  flaw is drawn and no template watched. Afterwards the CPU and the
+  decode state are as before, except `cx`, the mask of the tasks the
+  code offered; the cost is `1 + steps`. An entry in an artifact is a
+  use. The sham, in `gb-E-sham`, runs the whole trial and returns
+  `cx = 0`. Counters `EXP_TRY`, `EXP_TRYHIT`, `EXP_TRYSTEP`; event
+  "trial" (kind 6) with the cell's slot, the entry, the steps, the mask
+  (bit 15 the sham) and, as fifth field, the cell's address.
+- **`WorldMatch`** (`world.c`): the tasks a value matches, all nine, with
+  the echo rule; `WorldCheck` now uses it, with the same results.
+- **`SaveFreq` with an experiment** (ED33): counts millions of work
+  units, as `alive` does; the save is taken at the end of the slice that
+  crosses the mark (`SaveSoup`, `tierra.c`). Gate GSR found the mismatch
+  with `E-try`: the stopped leg saved at 10 M work units, the
+  uninterrupted leg at 10 M instructions, and the extra save left a
+  `.tmp` genebank file for a size that died out later. Without an
+  experiment nothing changes.
+- **GUI.** Each trial flashes a ring at the trying cell for a second,
+  green when the code offered a task, white otherwise, dashed for the
+  sham. A ninth tile, "Trials with a task", gives the share of the last
+  ten seconds' trials whose mask was not 0 (live only).
+- **Checks.** `tools/egen.py` gained a tryer per task and an echo
+  (`try-NOT` ... `try-EQU`, `try-ECHO`), `try-blocked`, `try-limit`, a
+  tester (`try-tester`, which takes only after a non-zero mask) and a
+  decoy (`try-decoy`, an echo after a `1000`); `tools/e-check` gained
+  `try-mask`, `try-blocked`, `try-limit`, `try-tester`, `try-sham`,
+  `try-art` and `matrix`, and places three or more genomes side by side;
+  `tools/compare-exp` gained `E-try`.
+- **Found on the way.** In the tester, take's template `0111` ran into
+  the jump target `1001`; the run `01111001` holds a `1100`, which the
+  copy procedure's `call 0011` found, and the tester looped for ever.
+  A `nopX` now separates them. And a `1000` shows wherever code is being
+  written into free memory (the last `nop1` copied, then zeros) and after
+  a cell whose end template `1110` is followed by free memory: about 2 %
+  of the trials in `try-mask` found one and returned 0.
+
 ## Ecology E, step E5: `take`
 
 - **`take`** (ED4, ED9, ED14, ED24) finds the nearest complement of its

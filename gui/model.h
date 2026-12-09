@@ -139,6 +139,18 @@ typedef struct
 } TgTransfer;
 #define TG_TRANSFER_US 2000000   /* shown this long after arriving */
 
+/* ecology E: a trial by try (EVENTS frames, live) */
+typedef struct
+{   uint32_t cell;               /* the trying cell's address */
+    uint32_t entry;              /* the code tried */
+    uint32_t steps;
+    uint16_t mask;               /* the tasks the code offered */
+    bool sham;
+    gint64 at;
+} TgTrial;
+#define TG_TRIAL_US 1000000      /* the flash at the cell */
+#define TG_TRIALS_US 10000000    /* kept this long, for the Trials tile */
+
 /* opcodes of a stretch of the soup (SOUP frames) */
 typedef struct
 {   uint64_t inst;
@@ -240,6 +252,8 @@ bool tg_model_artifact_missing(const TgModel *m, uint32_t slot);
 /* ecology E, live: the transfers of the last TG_TRANSFER_US (the model
  * subscribes to the events once an EMAP frame arrives) */
 const TgTransfer *tg_model_transfers(const TgModel *m, uint32_t *n);
+/* ecology E, live: the trials of the last TG_TRIALS_US, oldest first */
+const TgTrial *tg_model_trials(const TgModel *m, uint32_t *n);
 
 /* a genome the simulator no longer has in memory (ERROR 2) */
 bool tg_model_genome_missing(const TgModel *m, uint32_t size,

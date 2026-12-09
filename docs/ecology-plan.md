@@ -643,6 +643,7 @@ prototype stands.
 | ED30 | the E7 demo runs in a changing world (a short `WorldPeriod`) and with a cost for genome size, so that a routine carried in the own genome is no longer free (in every E4/E4b demo private strategies won: the routine inlined, threads, XOR); the form of the size cost is chosen at E7 (candidates: V6.02 `SizDepSlice = 1` with `SlicePow` below 1, or a merit penalty) | user | 2026-12-09 |
 | ED31 | after the prototype, a new track (not part of E): a shared soup, the agora, that holds artifacts for every soup of a multi-soup run, with a quota per soup; then a tournament of soups (the weakest replaced by a copy of the best); the determinism of multi-soup runs is checked first | user | 2026-12-09 |
 | ED32 | "RAM" in that track is a small fast memory tier shared by the cells (code there costs less per instruction; cells compete for its space), not private memory of a cell (the body sketch stays a separate track) | user | 2026-12-09 |
+| ED33 | with an experiment active, `SaveFreq` counts millions of work units, as `alive` does (X3): the periodic save is taken at the end of the slice in which `ExpWork` crosses a multiple of `SaveFreq` million, where a run stopped by `alive` stops. Found by gate GSR with `E-try`: the stopped leg saved at 10 M work units (9.94 M instructions), the uninterrupted one at 10 M instructions, and the extra save left a `.tmp` genebank file for a size that died out later. The old world (no experiment) does not change | user | 2026-12-09 |
 
 ## 12. Relation to other work
 

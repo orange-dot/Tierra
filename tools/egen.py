@@ -91,7 +91,12 @@ LABELS = {'thread-copy': 'eaa', 'thread-task': 'eba', 'thread-max': 'eca',
           'col-idle': 'gca', 'col-quit': 'gda', 'art-lib': 'haa',
           'art-scribe': 'hba', 'art-borrow': 'hca', 'take-donor': 'iaa',
           'take-copy': 'iba', 'take-wild': 'ica', 'take-short': 'ida',
-          'take-short-ctl': 'iea', 'thread-take': 'ifa'}
+          'take-short-ctl': 'iea', 'thread-take': 'ifa',
+          'try-blocked': 'kaa', 'try-limit': 'kba', 'try-tester': 'kca',
+          'try-decoy': 'kda'}
+TRY_TASKS = wgen.TASKS + ('ECHO',)
+LABELS.update({'try-' + t: 'j' + chr(ord('a') + k) + 'a'
+               for k, t in enumerate(TRY_TASKS)})
 END_JUMP = ['nop0', 'nop1', 'nop1', 'nop1']      # a second branch: jump
 END_HERE = ['nop1', 'nop0', 'nop0', 'nop0']      # its target
 
@@ -104,6 +109,16 @@ LIBRARY = ['nopX'] + ART_HERE + ['inp', 'pushB', 'popA', 'inp', 'nand',
 TAKE_T = ['nop0', 'nop1', 'nop1', 'nop1']        # after take: finds 1000
 LAND_HERE = ['nop0', 'nop1', 'nop1', 'nop0', 'nop1']   # the taker's landing
 LAND_FIND = ['nop1', 'nop0', 'nop0', 'nop1', 'nop0']   # after adrb
+TRY_T = TAKE_T                                   # after try: finds 1000
+SKIP_JUMP = ['nop0', 'nop1', 'nop0', 'nop1', 'nop1']   # a jump past code
+SKIP_HERE = ['nop1', 'nop0', 'nop1', 'nop0', 'nop0']   # its target
+SPIN_JUMP = ['nop0', 'nop0', 'nop1', 'nop1', 'nop0']   # a second loop
+SPIN_HERE = ['nop1', 'nop1', 'nop0', 'nop0', 'nop1']   # its top
+# every instruction a trial blocks, as the tried code of try-blocked
+# (one nop after take and try, as their template); inp and out run in
+# the sandbox and must leave the input pointer and the budget alone
+BLOCKED = ['movii', 'movix', 'take', 'nop1', 'mal', 'divide', 'divc',
+           'lay', 'split', 'join', 'rndD', 'try', 'nop1', 'inp', 'out']
 
 
 def branch(cpu1, cpu0=()):
@@ -314,6 +329,44 @@ def _take(code, kind):
         raise KeyError(kind)
 
 
+def _try(code, kind):
+    why = 'try test: ' + kind
+    if kind[4:] in TRY_TASKS:
+        # the routine after a 1000, never run; at the loop: try it
+        routine = (wgen.ROUTINES.get(kind[4:]) or
+                   wgen.EXTRA[kind[4:]]) + ['out', 'ret']
+        _insert(code, _one(code, 'ret') + 1, ['nopX'] + ART_HERE + routine,
+                'the routine, only tried')
+        _at_loop(code, ['pushC', 'try'] + TRY_T + ['popC'], why)
+    elif kind == 'try-decoy':
+        # an echo after a 1000: its trials give 0
+        _insert(code, _one(code, 'ret') + 1, ['nopX'] + ART_HERE +
+                wgen.EXTRA['ECHO'] + ['out', 'ret'], 'an echo, never run')
+    elif kind in ('try-blocked', 'try-limit'):
+        # one cell that never reproduces: from the prologue it tries the
+        # code after its own 1000 for ever
+        tried = (BLOCKED + ['ret'] if kind == 'try-blocked' else
+                 ['nopX'] + SPIN_HERE + ['jmpb'] + SPIN_JUMP + ['nopX'])
+        _insert(code, _one(code, 'ret') + 1, ['nopX'] + ART_HERE + tried,
+                'the tried code')
+        _insert(code, _find(code, ['zero', 'movDC', 'not0']),
+                ['nopX'] + SKIP_HERE + ['try'] + TRY_T + ['jmpb'] +
+                SKIP_JUMP + ['nopX'], why)
+    elif kind == 'try-tester':
+        # at the loop: try the 1000 nearest; only when the mask is not 0
+        # (ifz runs jmpo when cx = 0), take 6 after it to 32 slots before
+        # the cell. The jump uses the branch templates (no branch here);
+        # nopX keeps take's template apart from the jump's target, whose
+        # nops would otherwise make one run with a 1100 in it, which the
+        # copy procedure's call 0011 then finds
+        _at_loop(code, ['pushC', 'pushB', 'pushB', 'popA'] + _cx(32) +
+                 ['subAAC', 'try'] + TRY_T + ['ifz', 'jmpo'] + BR_JUMP +
+                 _cx(6) + ['take'] + TAKE_T + ['nopX'] + BR_HERE +
+                 ['popB', 'popC'], why)
+    else:
+        raise KeyError(kind)
+
+
 def _runs(code):
     """Every run of nop0/nop1 in CODE, as a string of bits."""
     out, cur = [], ''
@@ -348,6 +401,8 @@ def genome(kind):
         _colony(code, kind)
     elif kind.startswith('take-') or kind == 'thread-take':
         _take(code, kind)
+    elif kind.startswith('try-'):
+        _try(code, kind)
     elif kind.startswith('art-'):
         _art(code, kind)
         # no living cell holds the artifact's entry template

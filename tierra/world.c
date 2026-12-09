@@ -242,16 +242,13 @@ static uint32_t task(int t, uint32_t x, uint32_t y)
 }
 
 /*
- * WorldCheck - out: offer value v of cell w (section 6 of the design);
- *              returns the tasks newly done
+ * WorldMatch - the tasks whose result on the inputs of w is v, all nine,
+ *              done or not; 0 by the echo rule (also try, ecology E)
  */
-uint32_t WorldCheck(WCell *w, uint32_t v)
+uint32_t WorldMatch(const WCell *w, uint32_t v)
 {   uint32_t got = 0;
     int t, i, j;
 
-    if (w->outs >= WorldOutMax)
-        return 0;
-    w->outs++;
     v &= wmask();
     for (i = 0; i < 3; i++)
         if (v == w->in[i])
@@ -267,7 +264,21 @@ uint32_t WorldCheck(WCell *w, uint32_t v)
                     got |= 1u << t;
         }
     }
-    got &= ~(uint32_t)w->done;
+    return got;
+}
+
+/*
+ * WorldCheck - out: offer value v of cell w (section 6 of the design);
+ *              returns the tasks newly done
+ */
+uint32_t WorldCheck(WCell *w, uint32_t v)
+{   uint32_t got;
+    int t;
+
+    if (w->outs >= WorldOutMax)
+        return 0;
+    w->outs++;
+    got = WorldMatch(w, v) & ~(uint32_t)w->done;
     w->done |= (uint16_t)got;
     for (t = 0; t < WORLD_NTASK; t++)
         if (got & (1u << t))

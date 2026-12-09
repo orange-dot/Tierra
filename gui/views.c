@@ -501,7 +501,50 @@ static void soup_transfers(TgSoupView *v, GtkSnapshot *s,
     cairo_destroy(cr);
 }
 
-/* keep redrawing while transfers fade */
+/* ecology E, live: each trial by try as a ring at the trying cell,
+ * green when the code offered a task, white otherwise, dashed for the
+ * sham, shrinking and fading over TG_TRIAL_US */
+static void soup_trials(TgSoupView *v, GtkSnapshot *s,
+    graphene_rect_t clip, graphene_rect_t R)
+{   const double dash[] = { 2.0, 2.0 };
+    gint64 now = g_get_monotonic_time();
+    const TgTrial *t;
+    uint32_t n, k;
+    cairo_t *cr = nullptr;
+
+    if (!v->model || !(t = tg_model_trials(v->model, &n)))
+        return;
+    for (k = n; k-- > 0;)
+    {   double x, y, a = 1.0 - (double)(now - t[k].at) / TG_TRIAL_US;
+
+        if (a <= 0)
+            break;     /* older ones are older still */
+        if (!cr)
+        {   cr = gtk_snapshot_append_cairo(s, &clip);
+            cairo_set_line_width(cr, 1.5);
+        }
+        slot_xy(v, R, t[k].cell, &x, &y);
+        if (t[k].mask)
+            cairo_set_source_rgba(cr, 0.25, 0.85, 0.35, 0.95 * a);
+        else
+            cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.6 * a);
+        cairo_set_dash(cr, dash, t[k].sham ? 2 : 0, 0);
+        cairo_arc(cr, x, y, 2.0 + 6.0 * a, 0, 2 * G_PI);
+        cairo_stroke(cr);
+    }
+    if (cr)
+        cairo_destroy(cr);
+}
+
+/* the newest trial is still flashing */
+static bool trials_fresh(const TgModel *m)
+{   uint32_t n;
+    const TgTrial *t = tg_model_trials(m, &n);
+
+    return n && g_get_monotonic_time() - t[n - 1].at <= TG_TRIAL_US;
+}
+
+/* keep redrawing while transfers and trials fade */
 static gboolean soup_tick(GtkWidget *w, GdkFrameClock *fc, void *data)
 {   TgSoupView *v = TG_SOUP_VIEW(w);
     uint32_t n = 0;
@@ -510,6 +553,8 @@ static gboolean soup_tick(GtkWidget *w, GdkFrameClock *fc, void *data)
     (void)data;
     if (v->model && v->tex)
     {   tg_model_transfers(v->model, &n);
+        if (trials_fresh(v->model))
+            n++;
         if (n || v->arcs)
             gtk_widget_queue_draw(w);
         v->arcs = n > 0;
@@ -538,6 +583,7 @@ static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
         if (v->nips && soup_slotpx(v) >= 4)
             soup_ips(v, s, clip, R);
         soup_transfers(v, s, clip, R);
+        soup_trials(v, s, clip, R);
         gtk_snapshot_pop(s);
     }
 }

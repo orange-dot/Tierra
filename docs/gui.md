@@ -43,7 +43,8 @@ the `PATH`.
   "static") and the rewarded tasks; with ecology E a seventh, CPUs per
   cell, shows their mean and the cells with 2, 3 and 4 or more CPUs, an
   eighth, with colonies, the colonies of two or more cells and their mean
-  size, and the tiles go in two rows.
+  size, and, live, a ninth, Trials with a task (step E6); the tiles go in
+  two rows.
 - **Soup map.** Every slot of the soup in a grid of the shape of its space,
   so that it fills a wide window as well as a narrow one; coloured by
   genotype (a colour from the size and the label, the same in every run
@@ -77,6 +78,10 @@ the `PATH`.
   artifact, grey from dead code, dashed for the sham, with a dot at the
   destination; it fades in two seconds (the GUI subscribes to the
   observer's events, `SUB_EVENTS`, once the simulator sends `EMAP`).
+  Each `try` flashes a ring at the trying cell for a second, green when
+  the code offered a task, white otherwise, dashed for the sham; a tile
+  "Trials with a task" gives the share of the last ten seconds' trials
+  that offered one.
 - **Population over time.** A heatmap of the population by genome size,
   time to the right, on a log scale: hosts and parasites show as bands at
   their sizes. For a genebank, it shows the archived genotypes by origin

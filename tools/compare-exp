@@ -33,6 +33,9 @@
 #   E-take        ecology E: the take-donor and take-copy genomes of
 #                 tools/egen.py: takers take the donors' NAND routine into
 #                 their daughters (take)
+#   E-try         ecology E: the take-donor and try-tester genomes of
+#                 tools/egen.py: testers try the code after the nearest
+#                 1000 and take it only when it offered a task (try)
 #                 (gates GE0 and GER of docs/ecology-sketch.md; the
 #                 ecology section of core_out is compared with the world
 #                 and experiment sections)
@@ -92,6 +95,7 @@ CASES = {   # genebank and soup file in tierra/, genome
     'E-colony': ('gb-E', 'si-E', 'E:col-role'),
     'E-art': ('gb-E', 'si-E', 'E:art-lib+art-borrow'),
     'E-take': ('gb-E', 'si-E', 'E:take-donor+take-copy'),
+    'E-try': ('gb-E', 'si-E', 'E:take-donor+try-tester'),
 }
 
 

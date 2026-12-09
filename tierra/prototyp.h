@@ -120,6 +120,7 @@ extern int64_t WorldPeriod, WorldOffset;
 extern int32_t WorldFactor[WORLD_NTASK];
 extern void WorldInit (void);
 extern WCell *WorldCell (uint32_t a, uint32_t i);
+extern uint32_t WorldMatch (const WCell *w, uint32_t v);
 extern WCell *WorldCellNew (uint32_t a, uint32_t i);
 extern void WorldBirth (uint32_t a, uint32_t i);
 extern uint32_t WorldRewarded (void);

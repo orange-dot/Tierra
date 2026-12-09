@@ -278,8 +278,9 @@ units) from step E4; kind 5 (a transfer: source address, destination
 address, `n | class << 8 | sham << 15` with class 0 a living cell, 1 an
 artifact, 2 dead code, the FNV-1a 32 hash of the copied code, the
 taker's slot) from step E5, sent for every `take` that found a source,
-also when nothing was copied; kind 6 comes with `try` (step E6 of
-`docs/ecology-plan.md`). Artifacts dropped when the whole soup dies (the
+also when nothing was copied; kind 6 (a trial: the cell's slot, the
+entry address, the steps, the mask with bit 15 for the sham, the cell's
+address) from step E6. Artifacts dropped when the whole soup dies (the
 last cell is reaped) send no event.
 
 **`SOUP` (kind 14)**: `u32` address (the request's, modulo the soup

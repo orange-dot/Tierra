@@ -18,6 +18,7 @@
 static void Deconstruct (int32_t di, int32_t lip, int32_t cellstrt,
     int32_t threadid, Dem *celldem);
 static void GenName (int32_t  offset, char  *gbuf);
+static void SaveSoup (void);
 
 static time_t KbdMseSlpStrt (void);
 
@@ -92,7 +93,9 @@ int main(int argc, char *argv[])
  *
  */
 void life(void)
-{
+{   /* the multiple of SaveFreq million work units saved last (SaveSoup);
+     * a resumed run starts from where its checkpoint stands */
+    int32_t savemark = ExpOn && SaveFreq ? ExpRunM() / SaveFreq : 0;
 
     /* a multi-soup run lasts a number of epochs, not "alive" */
     while(MsOn() ? !MsDone() : ((!alive)||(((AliveGen)&&(Generations<alive))||
@@ -126,6 +129,12 @@ void life(void)
             {   tsleep(CpuLoadLimitSleepTime);
                 CpuLoadLimitSleepNow=0;
                 CpuLoadLimitLstSlp=tietime(NULL);
+            }
+            /* with an experiment, SaveFreq counts work units, as
+             * "alive" does (SaveSoup) */
+            if (ExpOn && SaveFreq && ExpRunM() / SaveFreq > savemark)
+            {   savemark = ExpRunM() / SaveFreq;
+                SaveSoup();
             }
 
 
@@ -524,13 +533,45 @@ void IncrNPrIp(void)
 }
 
 /*
+ * SaveSoup - the periodic save of SaveFreq: soup_out, core_out and the
+ *            genebank, then, with SavRenewMem, the dynamic memory read
+ *            back. Without an experiment it is taken when InstExe.m
+ *            reaches a multiple of SaveFreq (SystemWork); with one, when
+ *            ExpWork crosses a multiple of SaveFreq million at the end of
+ *            a slice (life), where a run whose "alive" counts work units
+ *            stops (X3): a stopped and resumed run then saves at the
+ *            uninterrupted run's point (gate GSR, step E6)
+ */
+static void SaveSoup(void)
+{   CellInd htis, mtis = { 0 };  /* mtis: set and used only with MicroSlice */
+
+    WriteSoup(0);
+    if (SavRenewMem)
+    {   htis.a = ce->q.htis.a;
+        htis.i = ce->q.htis.i;
+        if(BrkTrapCondBuf.curbrkdat.MicroSlice)
+        {   mtis.a=BrkTrapCondBuf.curbrkdat.MicroSlice->q.htis.a;
+            mtis.i=BrkTrapCondBuf.curbrkdat.MicroSlice->q.htis.i;
+        }
+        FreeDynMem();
+#ifdef MEM_PROF
+        MemStatCleanUp();
+#endif /* MEM_PROF */
+        ReadDynMem();
+        ReadGeneBank();
+        ce = &cells[htis.a][htis.i];
+        if(BrkTrapCondBuf.curbrkdat.MicroSlice)
+            BrkTrapCondBuf.curbrkdat.MicroSlice=
+                &cells[mtis.a][mtis.i];
+    }
+}
+
+/*
  * SystemWork - post instruction execution processing
  *
  */
 void SystemWork(void)
-{   CellInd htis, mtis = { 0 };  /* mtis: set and used only with MicroSlice */
-
-    ce->d.inst += is.dib;
+{   ce->d.inst += is.dib;
     ce->d.repinst += is.dib;
     ExpWork += is.dib;    /* work units (experiment.c, X3) */
     is.iip = 1;
@@ -566,27 +607,8 @@ void SystemWork(void)
                 "Tierra SystemWork() soup has died");
         if ((MinSpeed>=0)&&(Speed<MinSpeed)&&!MsOn())
             FEError(-5, EXIT, NOWRITE, "Speed too slow");
-        if (SaveFreq && !(InstExe.m % SaveFreq))
-        {   WriteSoup(0);
-            if (SavRenewMem)
-            {   htis.a = ce->q.htis.a;
-                htis.i = ce->q.htis.i;
-                if(BrkTrapCondBuf.curbrkdat.MicroSlice)
-                {   mtis.a=BrkTrapCondBuf.curbrkdat.MicroSlice->q.htis.a;
-                    mtis.i=BrkTrapCondBuf.curbrkdat.MicroSlice->q.htis.i;
-                }
-                FreeDynMem();
-#ifdef MEM_PROF
-                MemStatCleanUp();
-#endif /* MEM_PROF */
-                ReadDynMem();
-                ReadGeneBank();
-                ce = &cells[htis.a][htis.i];
-                if(BrkTrapCondBuf.curbrkdat.MicroSlice)
-                    BrkTrapCondBuf.curbrkdat.MicroSlice=
-                        &cells[mtis.a][mtis.i];
-            }
-        }
+        if (SaveFreq && !ExpOn && !(InstExe.m % SaveFreq))
+            SaveSoup();
         stats();
         plan();
         if(TierraSleep>0)

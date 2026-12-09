@@ -70,7 +70,7 @@ typedef struct
     GtkWidget *soup, *pop, *stats, *legend, *soup_stack, *tasks;
     /* statistics tiles: caption, value, detail and an optional sparkline;
      * the sixth, world W, only in a world W run */
-    GtkWidget *tile_val[8], *tile_sub[8], *spark[8], *tile[8], *tiles;
+    GtkWidget *tile_val[9], *tile_sub[9], *spark[9], *tile[9], *tiles;
     /* the wide layout: the genome pane beside the table, not in a tab */
     GtkWidget *rstack, *rswitcher, *genome_page, *split;
     bool wide, want_wide;
@@ -571,17 +571,37 @@ static void sparks_update(App *a, const TgView *v)
 }
 
 /* show or hide tile i (its flow box child); five or six tiles stay in
- * one row, seven or eight (ecology E) go in two */
+ * one row, seven or eight (ecology E) go in two of four, nine (E live,
+ * with Trials) in two of five */
 static void tile_show(App *a, int i, bool on)
-{   bool e;
+{   bool e, t;
 
     gtk_widget_set_visible(gtk_widget_get_parent(a->tile[i]), on);
     e = gtk_widget_get_visible(gtk_widget_get_parent(a->tile[6])) ||
         gtk_widget_get_visible(gtk_widget_get_parent(a->tile[7]));
+    t = gtk_widget_get_visible(gtk_widget_get_parent(a->tile[8]));
     gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(a->tiles),
-        e ? 4 : 5);
+        t ? 5 : e ? 4 : 5);
     gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(a->tiles),
-        e ? 4 : 8);
+        t ? 5 : e ? 4 : 8);
+}
+
+/* ecology E, live: the trials of the last ten seconds and the share
+ * whose code offered a task */
+static void trials_tile(App *a)
+{   uint32_t n, k, hits = 0;
+    const TgTrial *t = tg_model_trials(a->model, &n);
+    char b[32], c[96];
+
+    for (k = 0; k < n; k++)
+        hits += t[k].mask != 0;
+    if (!n)
+    {   tile_set(a, 8, "–", "none in the last 10 s");
+        return;
+    }
+    g_snprintf(b, sizeof b, "%.0f %%", 100.0 * hits / n);
+    g_snprintf(c, sizeof c, "of %u in the last 10 s", n);
+    tile_set(a, 8, b, c);
 }
 
 /* world W: the phase and the rewarded set */
@@ -594,8 +614,11 @@ static void world_tile(App *a, const TgView *v)
     tile_show(a, 5, w != nullptr);
     tile_show(a, 6, w && (w->eco & 1));
     tile_show(a, 7, w && (w->eco & 2));
+    tile_show(a, 8, w && (w->eco & 1) && tg_model_is_live(a->model));
     if (!w)
         return;
+    if ((w->eco & 1) && tg_model_is_live(a->model))
+        trials_tile(a);
     if (w->eco & 2)    /* ecology E: colonies of two or more */
     {   char c[96];
 
@@ -2184,11 +2207,11 @@ static void build_window(App *a)
     gtk_stack_set_visible_child(GTK_STACK(a->soup_stack),
         GTK_WIDGET(a->nosoup));
     gtk_widget_set_vexpand(a->soup_stack, true);
-    {   static const char *caps[8] = { "Instructions", "Cells",
+    {   static const char *caps[9] = { "Instructions", "Cells",
             "Genotypes", "Mean size", "Most common", "World",
-            "CPUs per cell", "Colonies" };
+            "CPUs per cell", "Colonies", "Trials with a task" };
         /* one row of five tiles (six in a world W run), whatever the
-         * width; with ecology E seven or eight, in two rows (tile_show) */
+         * width; with ecology E seven to nine, in two rows (tile_show) */
         GtkWidget *tiles = gtk_flow_box_new(),
             *paned, *popbox;
 
@@ -2200,7 +2223,7 @@ static void build_window(App *a)
         gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(tiles), 5);
         gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(tiles), 8);
         a->tiles = tiles;
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 9; i++)
         {   GtkWidget *t = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0),
                 *cap = gtk_label_new(caps[i]);
 
@@ -2244,6 +2267,7 @@ static void build_window(App *a)
         tile_show(a, 5, false);
         tile_show(a, 6, false);
         tile_show(a, 7, false);
+        tile_show(a, 8, false);
         /* the soup map and the heatmap share the height: drag the
          * divider to give either more */
         popbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);

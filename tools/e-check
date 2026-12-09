@@ -116,6 +116,26 @@
 #                (thread-idle): with TakeMax 32 the takers lose more than
 #                twice as much ground as with TakeMax 1 (section 5;
 #                1 M + 1 M)
+#   try-mask     a cell that tries a routine after its own 1000 (never
+#                running it): the mask is the task's bit, for each of the
+#                nine, and 0 for an echo; steps: the routine and out
+#                (10 x 0.3 M)
+#   try-blocked  a cell that never reproduces tries, for ever, code with
+#                every blocked instruction, a nested try, inp and out:
+#                13 steps a trial; at 0.2 M and 0.6 M the same soup and
+#                experiment stream, no counter of a blocked instruction
+#                moved, its input pointer, out budget and tasks at 0
+#   try-limit    the same with code that loops: TryMax steps a trial,
+#                and TryMax + 2 work units a loop (TryMax 64 and 10)
+#   try-tester   testers among donors and decoys (an echo after 1000):
+#                they take only after a trial with a non-zero mask (2 M)
+#   try-sham     the same in gb-E-sham: events marked sham with the mask
+#                found, the same steps, no take (2 M)
+#   try-art      testers among librarians: trials in artifacts are uses
+#                (2 M)
+#   matrix       librarians, borrowers, donors, takers, testers, decoys,
+#                colonies, threads and a tryer in one soup: every E
+#                counter moves (3 M)
 #
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
@@ -263,6 +283,14 @@ def copies(c, names):
             for n in names}
 
 
+def inoculum(cells):
+    """One cell of each name in CELLS, side by side from the middle of
+    the soup (soup.inoculum takes one or two genotypes)."""
+    if len(set(cells)) <= 2:
+        return soup.inoculum(SOUP, [(n, 1) for n in cells])
+    return ['center'] + list(cells)
+
+
 def setup(name, sham, cells, mapedit=None):
     d = os.path.join(outdir, name)
     template = d + '.inputs'
@@ -321,7 +349,7 @@ def watch(name, sham, cells, budget, every, look, extra=None):
                     ignore=shutil.ignore_patterns('*.tie', 'original'))
     open(os.path.join(d, 'si'), 'w').write(expkit.make_si(
         _base(sham), _settings(budget, extra),
-        soup.inoculum(SOUP, [(n, 1) for n in cells])))
+        inoculum(cells)))
     sock = tobs.sockpath(d)
     p = subprocess.Popen([tierra, 'si', '--observe-paused=' + sock], cwd=d,
                          stdin=subprocess.DEVNULL,
@@ -355,7 +383,7 @@ def run(name, sham, cells, budget, extra=None, mapedit=None):
     d, template = setup(name, sham, cells, mapedit)
     base = _base(sham)
     settings = _settings(budget, extra)
-    inoc = soup.inoculum(SOUP, [(n, 1) for n in cells])
+    inoc = inoculum(cells)
     rc, last, _ = soup.run(d, template, base, settings, inoc,
                            {n: n for n in cells}, budget, 1000000, tierra)
     return rc, _core(d, rc)
@@ -1006,6 +1034,174 @@ record('thread-cost', rc == 0 and rc2 == 0 and n1.get(ttake, 0) > 0 and
        'takers %d, idlers %d (%.2f)' % (
            rc, rc2, n32.get(ttake, 0), n32.get(idle, 0), r32,
            n1.get(ttake, 0), n1.get(idle, 0), r1))
+
+# ---- try (step E6, design section 11)
+
+ROUT = {t: wgen.ROUTINES.get(t) or wgen.EXTRA[t] for t in egen.TRY_TASKS}
+blk, lim = E['try-blocked'], E['try-limit']
+tester, decoy = E['try-tester'], E['try-decoy']
+
+
+class Trials:
+    """What LOOK sees of try: the trial events (masks, steps, sham), the
+    transfers, and for each transfer whether the taker's last trial had
+    a non-zero mask; with ARTS, the trials whose entry lies in an
+    artifact of that poll."""
+
+    def __init__(self, arts=False):
+        self.arts, self.n, self.sham, self.inart = arts, 0, 0, 0
+        self.masks, self.steps, self.last = {}, {}, {}
+        self.takes = self.badtakes = 0
+
+    def __call__(self, cl):
+        evs = cl.take_events()
+        arts = cl.emap()[2] if self.arts else None
+        for ev in evs:
+            if ev['kind'] == 'trial':
+                slot, entry, steps, f3, _ = ev['f']
+                m = f3 & 0x1ff
+                self.n += 1
+                self.sham += f3 >> 15 & 1
+                self.masks[m] = self.masks.get(m, 0) + 1
+                self.steps[steps] = self.steps.get(steps, 0) + 1
+                self.last[slot] = m
+                if arts and any(inside(a['addr'], a['size'], entry)
+                                for a in arts):
+                    self.inart += 1
+            elif ev['kind'] == 'transfer':
+                self.takes += 1
+                self.badtakes += not self.last.get(ev['f'][4])
+
+
+# the mask of each routine, tried and never run: one bit, the task's
+# (ED10), whether rewarded or not; the echo gives 0. Steps: the routine
+# and out (the ending ret is not a step). Not every trial finds the
+# routine: a 1000 also shows where code is being written (the last nop1
+# copied so far, then the zeros of free memory: a daughter, or the end
+# template 1110 of a cell followed by free memory); such trials run
+# what follows and give 0, never another task
+bad, others, total = [], 0, 0
+for i, t in enumerate(egen.TRY_TASKS):
+    look = Trials()
+    rc, c = watch('try-mask-' + t, False, [E['try-' + t]], 300000, 2000,
+                  look)
+    want_m = 1 << i if t in wgen.TASKS else 0
+    good = (look.masks.get(want_m, 0) if want_m else
+            look.steps.get(len(ROUT[t]) + 1, 0))
+    if want('try-mask') and (rc != 0 or not look.n or
+                             not set(look.masks) <= {want_m, 0} or
+                             good < 0.95 * look.n or
+                             look.steps.get(len(ROUT[t]) + 1, 0) <
+                             0.95 * look.n):
+        bad.append('%s (exit %s, %d trials, masks %s, steps %s)' % (
+            t, rc, look.n, look.masks, look.steps))
+    others += look.n - good
+    total += look.n
+record('try-mask', not bad, 'every routine gives its task\'s bit with its '
+       'length + 1 steps, ECHO 0, in %d of %d trials; the rest found a '
+       '1000 in code being written and got 0' % (total - others, total)
+       if not bad else 'wrong: ' + '; '.join(bad))
+
+# every blocked instruction fails without effect: a cell that never
+# reproduces tries code holding all of them (and a nested try, inp and
+# out) for ever; the soup, the experiment stream and its world record
+# stay as they were, no counter of a blocked instruction moves, and
+# each trial is 15 instructions, 13 steps
+rc, c = run('try-blocked', False, [blk], 200000)
+rc2, c2 = run('try-blocked-2', False, [blk], 600000)
+if c and c2:
+    k, k2 = counters(c), counters(c2)
+    sp = lambda x: x[CK_HEADER_LEN:CK_HEADER_LEN + SOUP]
+    rng = lambda x: x[CK_HEADER_LEN + SOUP:CK_HEADER_LEN + SOUP + 784]
+    moved = [n for n in ('take', 'lay', 'split', 'join', 'divc', 'rndd',
+                         'inp', 'out', 'movix') if k2.get(n)]
+    w2 = world(c2)
+    record('try-blocked', rc == 0 and rc2 == 0 and sp(c) == sp(c2) and
+           k['stream'] == k2['stream'] and k2['try'] > k['try'] > 0 and
+           k2['trystep'] == 13 * k2['try'] and not moved and
+           len(w2) == 1 and w2[0][3:] == (0, 0, 0),
+           'exit %s, %s  trials %d then %d, steps %d (13 each: %s)  soup '
+           'unchanged %s, stream %s, RNG %s  counters moved %s  world '
+           'record next, outs, done %s' % (
+               rc, rc2, k['try'], k2['try'], k2['trystep'],
+               k2['trystep'] == 13 * k2['try'], sp(c) == sp(c2),
+               k['stream'] == k2['stream'], rng(c) == rng(c2),
+               moved or '-', w2[0][3:] if w2 else '-'))
+else:
+    record('try-blocked', False, 'exit %s, %s' % (rc, rc2))
+
+# the step limit and the cost: the tried code loops for ever, so each
+# trial runs TryMax steps and costs 1 + TryMax; with jmpb the loop is
+# TryMax + 2 work units a trial
+lims = []
+for tm in (64, 10):
+    rc, c = run('try-limit-%d' % tm, False, [lim], 300000, {'TryMax': tm})
+    k = counters(c) if c else {}
+    t = k.get('try', 0)
+    lims.append((tm, rc, t, k.get('trystep'), k.get('work', 0) -
+                 (tm + 2) * t))
+record('try-limit', all(rc == 0 and t > 0 and st == tm * t and
+                        0 <= rest < 100 for tm, rc, t, st, rest in lims),
+       '; '.join('TryMax %d: exit %s, trials %d, steps %s, work beyond '
+                 '(TryMax + 2) a trial %d' % x for x in lims))
+
+# a tester tries the 1000 nearest and takes after it only when the
+# mask is not 0: among donors (NAND) and decoys (an echo)
+look = Trials()
+rc, c = watch('try-tester', False, [donor, decoy, tester], 2000000, 2000,
+              look)
+k = counters(c) if c else {}
+record('try-tester', rc == 0 and look.takes > 0 and not look.badtakes and
+       look.masks.get(0, 0) > 0 and look.masks.get(2, 0) > 0,
+       'exit %s  trials %d (mask 0: %d, NAND: %d), takes %d, of them '
+       'after a trial with mask 0 %d' % (
+           rc, look.n, look.masks.get(0, 0), look.masks.get(2, 0),
+           look.takes, look.badtakes))
+steps_real = look.steps
+
+# the sham: the whole trial and its cost (steps as in try-tester), the
+# event with the mask found, but cx = 0: the tester never takes
+look = Trials()
+rc, c = watch('try-sham', True, [donor, decoy, tester], 2000000, 2000,
+              look)
+k = counters(c) if c else {}
+record('try-sham', rc == 0 and look.n > 0 and look.sham == look.n and
+       look.masks.get(2, 0) > 0 and k.get('tryhit', 0) > 0 and
+       not look.takes and set(look.steps) == set(steps_real),
+       'exit %s  trials %d, sham %d, with NAND %d  tryhit %s  takes %d  '
+       'steps %s (real: %s)' % (rc, look.n, look.sham,
+                                look.masks.get(2, 0), k.get('tryhit'),
+                                look.takes, sorted(look.steps),
+                                sorted(steps_real)))
+
+# a trial in an artifact is a use: testers among librarians, whose
+# artifacts hold the only 1000
+look = Trials(arts=True)
+rc, c = watch('try-art', False, [lib, tester], 2000000, 2000, look)
+k = counters(c) if c else {}
+record('try-art', rc == 0 and look.inart > 0 and
+       k.get('artuse', 0) >= look.inart and k.get('takeart', 0) > 0,
+       'exit %s  trials %d, in an artifact %d  artifact uses %s  takes '
+       'from artifacts %s' % (rc, look.n, look.inart, k.get('artuse'),
+                              k.get('takeart')))
+
+# every creature in one soup: each mechanism works next to the others.
+# No task is worth more than another (WorldFactor 1), so that the XOR of
+# thread-task does not take the soup before the others have run
+look = Trials(arts=True)
+mix = [lib, bor, donor, taker, tester, decoy, E['col-role'],
+       E['thread-task'], E['try-NAND']]
+rc, c = watch('matrix', False, mix, 3000000, 2000, look,
+              {'WorldFactor': ' '.join(['1'] * 9)})
+k = counters(c) if c else {}
+idle_m = [n for n in ('split', 'join', 'divcjoin', 'lay', 'artuse', 'take',
+                      'try', 'tryhit') if not k.get(n)]
+record('matrix', rc == 0 and c is not None and not idle_m and
+       look.inart > 0,
+       'exit %s  %s  trials in artifacts %d  counters at 0: %s' % (
+           rc, ' '.join('%s %s' % (n, k.get(n)) for n in (
+               'split', 'divcjoin', 'lay', 'artuse', 'take', 'try',
+               'tryhit')), look.inart, idle_m or '-'))
 
 report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
 report.append('e-check: %s' % ('PASS' if ok else 'FAIL'))

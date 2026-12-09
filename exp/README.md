@@ -294,7 +294,8 @@ look at the artifacts every 2,000 instructions (`EMAP`, `SOUPMAP`,
 `ARTIFACT` and the events); E4b `art-royalty` (the layer's gain,
 ED29); E5 the `take` cases `take-copy`, `take-art`, `take-dead`,
 `take-max`, `take-wild`, `take-70`, `take-self`, `take-sham` and
-`thread-cost`. `-c PREFIX,...` runs only the cases
+`thread-cost`; E6 the `try` cases `try-mask`, `try-blocked`, `try-limit`,
+`try-tester`, `try-sham`, `try-art` and `matrix`. `-c PREFIX,...` runs only the cases
 whose names start with a prefix. It prints one line per case and exits
 with status 0 when all pass.
 

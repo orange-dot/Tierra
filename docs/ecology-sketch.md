@@ -555,6 +555,31 @@ dead code. The IP advances past the template.
 A trial in the cell's own genome is allowed: a cell can test its own
 routine.
 
+**As built (E6).**
+
+- The whitelist is by execute function as the map binds it (`idt[]` in
+  `soup_in.h`): `nop`, `not0`, `shl`, `shr`, `movdd`, `skip` (`ifz`),
+  `add` (the math group `subCAB` ... `incC` is `add` there), `nand`,
+  `push`, `pop`, `adr`, `tcall`; `inp` and `out` (or `outsham`) go to the
+  sandbox versions.
+- `flaw()` is silenced by setting `RateFlaw` to 0 for the trial, and the
+  template watch by `WatchTem` 0; both are restored. `BitBucket` is
+  restored too. Nothing in older code tests a new flag.
+- Depth: `call` adds 1 only when it found its template (a failed call
+  pushes nothing); `ret` at a greater depth subtracts 1.
+- The trial event's fifth field is the trying cell's address (was 0),
+  for the GUI.
+- A `1000` also shows where code is being written: the last `nop1`
+  copied followed by the zeros of free memory, and the end template
+  `1110` of a cell followed by free memory. A trial that finds one runs
+  what follows and usually gives 0 (about 2 % of the trials in
+  `try-mask`); a `take` with the same template finds it as dead code.
+- `try-blocked` showed a cell that tries code with every blocked
+  instruction, a nested `try`, `inp` and `out` for ever: the soup and the
+  experiment stream at 0.2 M and at 0.6 M work units identical, no
+  counter of a blocked instruction moved, input pointer, `out` budget
+  and tasks at 0. The RNG does move (the slicer draws).
+
 ## 12. Shams
 
 Each mechanism has a sham, marked with flag `N` in `gb-E-sham` (ED17).
@@ -671,7 +696,7 @@ no records; without E, the E parts are empty.
   | 3 | artifact laid | artifact serial, slot, address, size, layer slot |
   | 4 | artifact reaped | artifact serial, slot, address, uses, age in M work units |
   | 5 | transfer | source address, destination address, `n` and class (`n | class << 8 | sham << 15`), hash, taker slot |
-  | 6 | trial | cell slot, entry address, steps, mask (bit 15: sham), 0 |
+  | 6 | trial | cell slot, entry address, steps, mask (bit 15: sham), cell address (E6) |
 
   At most 4,096 events are kept per poll; the rest are dropped and
   counted (the GUI only draws them). Events are gathered only while a
@@ -764,11 +789,12 @@ case checks counters and state, not only survival.
 | E5 | `take-sham` | the sham writes nothing, registers as the real one |
 | E5 | `thread-cost` | a second-thread `take` shortens the slice by its cost (section 5); moved from E2, where no instruction costs more than 1 |
 | E6 | `try-mask` | the mask of each of the nine routines; the echo rule gives 0 |
-| E6 | `try-blocked` | every blocked instruction fails; soup hash, RNG, experiment stream, `out` budget and input pointer unchanged |
-| E6 | `try-limit` | `TryMax` steps and the cost `1 + steps`; a nested `try` fails |
+| E6 | `try-blocked` | every blocked instruction fails; soup, experiment stream, `out` budget and input pointer unchanged; a nested `try` fails (the RNG moves: the slicer draws) |
+| E6 | `try-limit` | `TryMax` steps and the cost `1 + steps` |
 | E6 | `try-tester` | a tester takes a routine only after `try` returned a non-zero mask |
 | E6 | `try-sham` | `cx = 0`, same cost |
-| E6 | `matrix` | interactions: `try` of artifact code, `take` inside a colony, threads in colonies, `lay` by a member |
+| E6 | `try-art` | a trial whose entry lies in an artifact is a use (built for the `matrix` row below) |
+| E6 | `matrix` | every E creature in one soup, every E counter moves (built as a smoke test; `take` inside a colony, threads in colonies and `lay` by a member are not engineered one by one) |
 
 **`tools/compare-exp` cases** (gates GE0 and GER, as GW0 and GWR):
 
@@ -780,7 +806,7 @@ case checks counters and state, not only survival.
 | `E-colony` | `gb-E` | the colonial creature `col-role` of `tools/egen.py` (E3) |
 | `E-art` | `gb-E` | `art-lib` and `art-borrow` of `tools/egen.py` side by side (E4) |
 | `E-take` | `gb-E` | `take-donor` and `take-copy` of `tools/egen.py` side by side (E5) |
-| `E-try` | `gb-E` | the tester (E6) |
+| `E-try` | `gb-E` | `take-donor` and `try-tester` of `tools/egen.py` side by side (E6) |
 
 GE0 compares two runs (soup, RNG, world, ecology and experiment
 sections); GER compares an uninterrupted run with one stopped halfway and

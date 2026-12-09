@@ -74,6 +74,7 @@ struct TgModel
     int world;                   /* live: -1 unknown, 0 off, 1 on */
     bool events;                 /* live: subscribed to EVENTS */
     GArray *transfers;           /* of TgTransfer, oldest first */
+    GArray *trials;              /* of TgTrial, oldest first */
     char *last_error;
 };
 
@@ -557,6 +558,7 @@ TgModel *tg_model_new(TgNotify notify, void *data)
     m->missing = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
         nullptr);
     m->transfers = g_array_new(false, false, sizeof(TgTransfer));
+    m->trials = g_array_new(false, false, sizeof(TgTrial));
     return m;
 }
 
@@ -576,6 +578,7 @@ static void reset(TgModel *m)
     m->world = -1;
     m->events = false;
     g_array_set_size(m->transfers, 0);
+    g_array_set_size(m->trials, 0);
     g_hash_table_remove_all(m->genreq);
     g_hash_table_remove_all(m->missing);
     if (m->art)
@@ -598,6 +601,7 @@ static void reset(TgModel *m)
 void tg_model_free(TgModel *m)
 {   reset(m);
     g_array_unref(m->transfers);
+    g_array_unref(m->trials);
     g_ptr_array_unref(m->mnem);
     g_ptr_array_unref(m->frames);
     g_array_unref(m->instants);
@@ -1108,7 +1112,8 @@ static void round_done(TgModel *m)
     }
 }
 
-/* drop the transfers shown long enough */
+/* drop the transfers shown long enough, and the trials kept long
+ * enough */
 static void prune_transfers(TgModel *m, gint64 now)
 {   guint k = 0;
 
@@ -1117,10 +1122,17 @@ static void prune_transfers(TgModel *m, gint64 now)
         k++;
     if (k)
         g_array_remove_range(m->transfers, 0, k);
+    k = 0;
+    while (k < m->trials->len && now - g_array_index(m->trials,
+        TgTrial, k).at > TG_TRIALS_US)
+        k++;
+    if (k)
+        g_array_remove_range(m->trials, 0, k);
 }
 
 /* an EVENTS frame (sent unasked): u32 dropped, u32 n, n records of 32
- * bytes (u32 kind, u64 work units, five u32); the transfers are kept */
+ * bytes (u32 kind, u64 work units, five u32); the transfers and the
+ * trials are kept */
 static void events_frame(TgModel *m, const uint8_t *p, uint32_t len)
 {   gint64 now = g_get_monotonic_time();
     uint32_t n, k;
@@ -1134,6 +1146,19 @@ static void events_frame(TgModel *m, const uint8_t *p, uint32_t len)
         uint32_t f2 = obs_get32(e + 20);
         TgTransfer t;
 
+        if (obs_get32(e) == OBS_ECO_TRIAL)
+        {   TgTrial r;
+            uint32_t f3 = obs_get32(e + 24);
+
+            r.cell = obs_get32(e + 28);
+            r.entry = obs_get32(e + 16);
+            r.steps = f2;
+            r.mask = (uint16_t)(f3 & 0x1ffu);
+            r.sham = (f3 >> 15) & 1u;
+            r.at = now;
+            g_array_append_val(m->trials, r);
+            continue;
+        }
         if (obs_get32(e) != OBS_ECO_TRANSFER)
             continue;
         t.src = obs_get32(e + 12);
@@ -1146,6 +1171,8 @@ static void events_frame(TgModel *m, const uint8_t *p, uint32_t len)
     }
     if (m->transfers->len > 4096)
         g_array_remove_range(m->transfers, 0, m->transfers->len - 4096);
+    if (m->trials->len > 65536)
+        g_array_remove_range(m->trials, 0, m->trials->len - 65536);
     m->notify(m, TG_CHANGED_FRAME, m->data);
 }
 
@@ -1153,6 +1180,12 @@ const TgTransfer *tg_model_transfers(const TgModel *m, uint32_t *n)
 {   prune_transfers((TgModel *)m, g_get_monotonic_time());
     *n = m->transfers->len;
     return (const TgTransfer *)m->transfers->data;
+}
+
+const TgTrial *tg_model_trials(const TgModel *m, uint32_t *n)
+{   prune_transfers((TgModel *)m, g_get_monotonic_time());
+    *n = m->trials->len;
+    return (const TgTrial *)m->trials->data;
 }
 
 static void live_frame_end(TgModel *m)

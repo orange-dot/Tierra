@@ -16,8 +16,10 @@
  * X3, work units. Every executed instruction adds its cost (the cycle
  * field of the map, already charged to the time slice by TimeSlice) to
  * ExpWork. With an experiment active, "alive" counts millions of work
- * units instead of millions of instructions. With cost 1 everywhere the
- * two counts are equal.
+ * units instead of millions of instructions, and so does SaveFreq (since
+ * step E6 of docs/ecology-plan.md, decision ED33: the save is taken at
+ * the end of the slice that crosses the mark, where such a run stops;
+ * tierra.c, SaveSoup). With cost 1 everywhere the two counts are equal.
  *
  * X4, the experiment stream. SplitMix64 (Steele, Lea and Flood 2014;
  * Vigna's reference constants), its state seeded as the run seed (as a
