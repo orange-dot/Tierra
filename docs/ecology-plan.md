@@ -507,7 +507,9 @@ that has threads.
     register;
   - a librarian, a borrower, a taker and a tester.
 - **`si-E-demo`:** 1M, a short `WorldPeriod` of 200 M so that phases
-  change within a session, and the demo creatures placed near each other.
+  change within a session, a cost for genome size (ED30; its form is
+  put to the user at this step), and the demo creatures placed near
+  each other.
 - A live demo in the GUI for the user, plus a recording
   (`tierra-observe --record`) and screenshots.
 - With the user's OK, overnight: a probe of 20 G instructions from
@@ -524,6 +526,10 @@ These steps are not planned in detail here:
 
 - W4: world phases shifted across soups;
 - W6: the pilot, with E conditions next to W, W-static and W-sham;
+- a new track (ED31, ED32): the agora, a shared soup of artifacts with a
+  quota per soup, then a tournament of soups, then a fast shared memory
+  tier ("RAM"); it starts by checking that multi-soup runs are
+  deterministic, and gets its own plan;
 - then, with the user, a pre-registered experiment.
 
 ## 6. What the prototype shows in the GUI
@@ -634,6 +640,9 @@ prototype stands.
 | ED27 | ED13-ED19 confirmed as worked out in `docs/ecology-sketch.md` | user | 2026-12-08 |
 | ED28 | opcodes on the zoomed soup map come from a new opt-in observer request `REQ_SOUP` (`0x0f`, frame `SOUP`, kind 14) for the slots in view | user | 2026-12-09 |
 | ED29 | the layer gains from its artifacts (after the E4 demo, where librarians paid for `lay` and died out while borrowers rode free): a task credited to a cell for an `out` executed in an artifact is credited to the artifact's living layer too (royalty), and every use of an artifact also moves the layer's reaper entry one place down (shield); amends ED13; built as step E4b | user | 2026-12-09 |
+| ED30 | the E7 demo runs in a changing world (a short `WorldPeriod`) and with a cost for genome size, so that a routine carried in the own genome is no longer free (in every E4/E4b demo private strategies won: the routine inlined, threads, XOR); the form of the size cost is chosen at E7 (candidates: V6.02 `SizDepSlice = 1` with `SlicePow` below 1, or a merit penalty) | user | 2026-12-09 |
+| ED31 | after the prototype, a new track (not part of E): a shared soup, the agora, that holds artifacts for every soup of a multi-soup run, with a quota per soup; then a tournament of soups (the weakest replaced by a copy of the best); the determinism of multi-soup runs is checked first | user | 2026-12-09 |
+| ED32 | "RAM" in that track is a small fast memory tier shared by the cells (code there costs less per instruction; cells compete for its space), not private memory of a cell (the body sketch stays a separate track) | user | 2026-12-09 |
 
 ## 12. Relation to other work
 
