@@ -635,7 +635,7 @@ prototype stands.
 | plan | written | 2026-12-08 | | this file; ED1-ED12 decided by the user |
 | E0 | done | 2026-12-08 | 0669f94 | `docs/ecology-sketch.md` approved by the user; Q1-Q8 answered (ED20-ED27) |
 | E1 | done | 2026-12-09 | 44225a0 | `ecology.c`, checkpoint v5, `gb-E`/`gb-E-sham`, `si-E`/`si-E-sham`, `REQ_WORLD`/`REQ_EMAP`/`SUB_EVENTS`/`REQ_SOUP` (ED28), GUI zoom and tasks; G3 8/8, G1 17, GR 2, G5 64, GS0/GSR 20/20 (GE0/GER), s1a-check, w-check, e-check 4/4 pass |
-| E2 | not started | | | |
+| E2 | done | 2026-12-09 | 9a0f40b | `split`/`join` counters, largest-cost step (ED20), `tools/egen.py`, GUI CPU tile and IP dots; e-check 10/10 (thread-max 3.002 splits per cycle at 4 CPUs, thread-work share 0.510); `thread-cost` moved to E5; G3 8/8, G1 17, GR 2, G5 64, GS0/GSR 22/22 (`E-thread` included), s1a-check, w-check pass |
 | E3 | not started | | | |
 | E4 | not started | | | |
 | E5 | not started | | | |
