@@ -84,12 +84,15 @@ typedef struct
 extern const char *const tg_task_names[TG_NTASK];
 
 typedef struct
-{   uint32_t eco;                /* bit 0 E on, 1 colonies, 2 artifacts */
+{   uint32_t eco;                /* bit 0 E on, 1 colonies, 2 artifacts,
+                                    3 task pools */
     uint64_t phase, period, offset;
     uint32_t bits, rewarded, ncells;
     uint32_t tasks[TG_NTASK];    /* live cells credited with each task */
     uint32_t colonies, members, artifacts, artmem;
     uint32_t cpus[4];            /* cells with 1, 2, 3, 4 or more CPUs */
+    uint32_t pools[TG_NTASK];    /* task pools (bit 3), thousandths of a
+                                    full bonus */
 } TgWorld;
 
 typedef struct

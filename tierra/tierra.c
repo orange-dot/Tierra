@@ -504,6 +504,8 @@ int32_t FetchDecode(void)
     is.dmod=is.dran=0;
     (*id[di].decode) ();
     is.dib = (uint8_t)(id[di].cyc);
+    if (EcoArtifacts && EcoArtFree(is.oip))
+        is.dib = 0;     /* shared code at a discount (ED38, ecology.c) */
 
 #ifdef MICRO
     if (MC_step > -1L)

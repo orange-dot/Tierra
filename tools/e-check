@@ -137,6 +137,22 @@
 #                colonies, threads and a tryer in one soup: every E
 #                counter moves (3 M)
 #
+# Task pools and the artifact discount (ED38, step E7), off in every case
+# above:
+#
+#   pool-dry     col-role with task pools (WorldInflow 1, WorldPoolMax 20,
+#                WorldTakeDiv 10): the NOT and NAND pools are below full,
+#                the seven others full; every live cell's gain is 0 for a
+#                task it has not done and at most 1000 for one it has,
+#                and some credited cell got less than the full bonus
+#                (3 M)
+#   pool-ckpt    the same run resumes from its checkpoint (pools
+#                section); with WorldInflow 0 the checkpoint is refused
+#                for its pools (+2 M)
+#   art-discount librarians and borrowers with ArtDiscount 4 against the
+#                same soup without: more instructions per work unit, and
+#                NAND is still credited (2 M + 2 M)
+#
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
 #
@@ -1202,6 +1218,124 @@ record('matrix', rc == 0 and c is not None and not idle_m and
            rc, ' '.join('%s %s' % (n, k.get(n)) for n in (
                'split', 'divcjoin', 'lay', 'artuse', 'take', 'try',
                'tryhit')), look.inart, idle_m or '-'))
+
+
+
+# ---- task pools and the artifact discount (ED38) ----
+
+POOL = {'WorldInflow': 1, 'WorldPoolMax': 20, 'WorldTakeDiv': 10}
+
+
+def pooled_base():
+    """si-E with the pool variables (si-E does not name them)."""
+    p = os.path.join(outdir, 'si-E-pool')
+    if not os.path.exists(p):
+        open(p, 'w').write(expkit.make_si(
+            _base(False), {}, [],
+            {'WorldInflow': 0, 'WorldPoolMax': 1000, 'WorldTakeDiv': 100,
+             'ArtDiscount': 0}))
+    return p
+
+
+def pools(c):
+    """The pools section: (pools, {slot: gains}), or None."""
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    j = c.rfind(b'ECOL', 0, i)
+    while j >= 0 and j + 8 + struct.unpack_from('<I', c, j + 4)[0] != i:
+        j = c.rfind(b'ECOL', 0, j)
+    end = j if j >= 0 else i
+    k = c.rfind(b'WPOL', 0, end)
+    if k < 0 or k + 8 + struct.unpack_from('<I', c, k + 4)[0] != end:
+        return None
+    pl = struct.unpack_from('<9Q', c, k + 16)
+    (n,) = struct.unpack_from('<I', c, k + 88)
+    g = {}
+    for r in range(n):
+        a, e, *v = struct.unpack_from('<2I9H', c, k + 92 + 26 * r)
+        g[a * CELARSIZ + e] = v
+    return pl, g
+
+
+def run_with(name, cells, budget, extra):
+    """run() from si-E with the pool variables."""
+    if not want(name):
+        return 0, None
+    d, template = setup(name, False, cells)
+    rc, last, _ = soup.run(d, template, pooled_base(),
+                           _settings(budget, extra), inoculum(cells),
+                           {n: n for n in cells}, budget, 1000000, tierra)
+    return rc, _core(d, rc)
+
+
+rc, c = run_with('pool-dry', [E['col-role']], 3000000, POOL)
+pw = pools(c) if c else None
+dn = done_of(c) if c else {}
+bad, part, cred = [], 0, 0
+if pw:
+    for slot, v in pw[1].items():
+        for t in range(9):
+            if not dn.get(slot, 0) & (1 << t):
+                if v[t]:
+                    bad.append(slot)
+            else:
+                cred += 1
+                if v[t] > 1000:
+                    bad.append(slot)
+                elif v[t] < 1000:
+                    part += 1
+full = 1000 * POOL['WorldPoolMax']
+record('pool-dry', rc == 0 and pw is not None and
+       pw[0][0] < full and pw[0][1] < full and
+       all(x == full for x in pw[0][2:]) and not bad and part > 0,
+       'exit %s  pools NOT %s NAND %s (full %d)  others full %s  '
+       'credits %d, partial %d, bad %d' % (
+           rc, pw[0][0] if pw else '-', pw[0][1] if pw else '-', full,
+           all(x == full for x in pw[0][2:]) if pw else '-', cred, part,
+           len(bad)))
+
+rr = rr2 = None
+if c and want('pool-ckpt'):
+    rr = resume('pool-dry')
+    d = os.path.join(outdir, 'pool-dry')
+    txt = open(os.path.join(d, 'si-resume')).read()
+    open(os.path.join(d, 'si-nopool'), 'w').write(
+        txt.replace('WorldInflow = 1', 'WorldInflow = 0'))
+    with open(os.path.join(d, 'nopool.out'), 'w') as out:
+        rr2 = subprocess.run([tierra, 'si-nopool'], cwd=d,
+                             stdin=subprocess.DEVNULL, stdout=out,
+                             stderr=subprocess.STDOUT, timeout=600,
+                             env=dict(os.environ,
+                                      HOSTNAME='localhost')).returncode
+why = ''
+if rr2 is not None:
+    why = open(os.path.join(outdir, 'pool-dry', 'nopool.out'),
+               errors='replace').read()
+record('pool-ckpt', rr == 0 and rr2 not in (None, 0) and
+       'task pools, but WorldInflow is 0' in why,
+       'resumed: exit %s  without pools: exit %s (must be refused for '
+       'its pools)' % (rr, rr2))
+
+
+def per_work(name, c):
+    """Instructions per work unit of run NAME."""
+    v = {}
+    for ln in open(os.path.join(outdir, name, 'gb', 'soup_out')):
+        if ln.startswith('InstExe.'):
+            k, x = ln.split('=')
+            v[k.strip()] = int(x)
+    return (v['InstExe.m'] * 1000000 + v['InstExe.i']) / counters(c)['work']
+
+
+rc, c = run_with('art-discount', [lib, bor], 2000000, {'ArtDiscount': 4})
+rc0, c0 = run_with('art-discount0', [lib, bor], 2000000, {})
+if c and c0:
+    r, r0 = per_work('art-discount', c), per_work('art-discount0', c0)
+    nand = tasks(counters(c)).get('NAND', 0)
+    record('art-discount', rc == 0 and rc0 == 0 and r > r0 and nand > 0,
+           'instructions per work unit %.4f, without %.4f  NAND %d' % (
+               r, r0, nand))
+else:
+    record('art-discount', False, 'exit %s, %s' % (rc, rc0))
 
 report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
 report.append('e-check: %s' % ('PASS' if ok else 'FAIL'))

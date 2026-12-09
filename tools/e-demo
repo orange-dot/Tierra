@@ -74,8 +74,13 @@
 # try, lay, split and divc (from the genomes of the genotypes with 3 or
 # more cells); the colonies of two or more, the artifacts, the mean CPUs
 # a cell; the cells credited with each task; and the experiment counters
-# (cumulative). The sampling points depend on timing: a probe, not a
-# measurement to repeat exactly.
+# (cumulative); and the level of each task pool, in full bonuses (ED38).
+# The sampling points depend on timing: a probe, not a measurement to
+# repeat exactly.
+#
+# The demo runs with task pools (WorldInflow 200, WorldPoolMax 1000,
+# WorldTakeDiv 100) and the artifact discount (ArtDiscount 4), ED38;
+# -x WorldInflow=0 and -x ArtDiscount=0 turn them off.
 #
 # Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
 # all of it, under the terms of the Tierra license in tierra/license.h.
@@ -94,7 +99,12 @@ CREATURES = ('art-lib', 'art-borrow', 'take-donor', 'take-copy',
 SETTINGS = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'SoupSize': 1000000,
             'WorldPeriod': 50000000, 'WorldOffset': 0,
             'SizDepSlice': 1, 'SlicePow': 0.9, 'alive': 0, 'AliveGen': 0,
-            'WorldFactor': '8 8 8 8 8 8 8 8 8'}
+            'WorldFactor': '8 8 8 8 8 8 8 8 8',
+            'WorldInflow': 200, 'WorldPoolMax': 1000, 'WorldTakeDiv': 100,
+            'ArtDiscount': 4}
+# variables si-E does not name: the demo's base soup file adds them (off)
+EXTRA = {'WorldInflow': 0, 'WorldPoolMax': 1000, 'WorldTakeDiv': 100,
+         'ArtDiscount': 0}
 
 
 def make_soup(d, template, base, settings, inoc):
@@ -102,7 +112,7 @@ def make_soup(d, template, base, settings, inoc):
     gb = os.path.join(d, 'gb')
     os.makedirs(gb)
     for f in os.listdir(template):
-        if not f.endswith('.tie'):
+        if not f.endswith('.tie') and f != 'si-base':
             with open(os.path.join(template, f), 'rb') as src:
                 open(os.path.join(gb, f), 'wb').write(src.read())
     open(os.path.join(d, 'si'), 'w').write(
@@ -141,7 +151,8 @@ def probe(out, socks, mnem_cache, every):
     cols = (['soup', 'instexe', 'cells', 'genotypes', 'avgsize'] +
             ['has_' + k for k in PROBE_OPS] +
             ['colonies', 'members', 'artifacts', 'cpus'] +
-            ['task_' + t for t in tobs.TASKS] + list(PROBE_EXP))
+            ['task_' + t for t in tobs.TASKS] + list(PROBE_EXP) +
+            ['pool_' + t for t in tobs.TASKS])
     f = open(os.path.join(out, 'probe.tsv'), 'w')
     f.write('\t'.join(cols) + '\n')
     clients = {}
@@ -188,7 +199,9 @@ def probe(out, socks, mnem_cache, every):
                    ['%.2f' % ((cp[0] + 2 * cp[1] + 3 * cp[2] + 4 * cp[3]) /
                               max(1, sum(cp)))] +
                    [w['tasks'][t] if w else 0 for t in tobs.TASKS] +
-                   [x.get(k, 0) for k in PROBE_EXP])
+                   [x.get(k, 0) for k in PROBE_EXP] +
+                   ['%.1f' % ((w['pools'] or {}).get(t, 0) / 1000)
+                    if w else 0 for t in tobs.TASKS])
             f.write('\t'.join(str(v) for v in row) + '\n')
             f.flush()
             lines += 1
@@ -250,6 +263,9 @@ def main():
             per.setdefault(soupname, {})[key] = val
     template = out + '.inputs'
     names = prepare(template, sham, arg)
+    open(os.path.join(template, 'si-base'), 'w').write(
+        expkit.make_si(base, {}, [], EXTRA))
+    base = os.path.join(template, 'si-base')
     order = [n for _ in range(copies) for n in names]
     inoc = ['center'] + order
     if '-r' in o and '-k' not in o:

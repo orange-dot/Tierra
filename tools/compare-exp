@@ -36,6 +36,10 @@
 #   E-try         ecology E: the take-donor and try-tester genomes of
 #                 tools/egen.py: testers try the code after the nearest
 #                 1000 and take it only when it offered a task (try)
+#   E-pool        ecology E: art-lib, art-borrow and col-role with task
+#                 pools (WorldInflow 2, WorldPoolMax 20, WorldTakeDiv 10)
+#                 and ArtDiscount 4 (ED38): the pools run dry and the
+#                 checkpoint keeps them (pools section)
 #                 (gates GE0 and GER of docs/ecology-sketch.md; the
 #                 ecology section of core_out is compared with the world
 #                 and experiment sections)
@@ -96,6 +100,9 @@ CASES = {   # genebank and soup file in tierra/, genome
     'E-art': ('gb-E', 'si-E', 'E:art-lib+art-borrow'),
     'E-take': ('gb-E', 'si-E', 'E:take-donor+take-copy'),
     'E-try': ('gb-E', 'si-E', 'E:take-donor+try-tester'),
+    'E-pool': ('gb-E', 'si-E', 'E:art-lib+art-borrow+col-role',
+               {'WorldInflow': 2, 'WorldPoolMax': 20, 'WorldTakeDiv': 10,
+                'ArtDiscount': 4}),
 }
 
 
@@ -105,7 +112,8 @@ def usage():
 
 
 def setup(case, d, arg, alive):
-    gbname, siname, variant = CASES[case]
+    gbname, siname, variant = CASES[case][:3]
+    extra = CASES[case][3] if len(CASES[case]) > 3 else None
     gbsrc = os.path.join(ROOT, 'tierra', gbname)
     gb = os.path.join(d, 'gb')
     os.makedirs(gb)
@@ -138,7 +146,7 @@ def setup(case, d, arg, alive):
                 'SaveFreq': HALF}
     base = os.path.join(ROOT, 'tierra', siname)
     open(os.path.join(d, 'si'), 'w').write(
-        expkit.make_si(base, settings, ['center'] + names))
+        expkit.make_si(base, settings, ['center'] + names, extra))
 
 
 def run_leg(d, tierra, si):
@@ -194,6 +202,13 @@ def exp_section(d):
             i = j
             break
         j = c.rfind(b'ECOL', 0, j)
+    j = c.rfind(b'WPOL', 0, i)     # task pools (ED38), when on
+    while j >= 0:
+        n = int.from_bytes(c[j + 4:j + 8], 'little')
+        if j + 8 + n == i:
+            i = j
+            break
+        j = c.rfind(b'WPOL', 0, j)
     j = c.rfind(b'WRLD', 0, i)
     while j >= 0:
         n = int.from_bytes(c[j + 4:j + 8], 'little')

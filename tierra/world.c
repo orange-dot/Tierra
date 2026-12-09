@@ -40,9 +40,19 @@ int64_t WorldPeriod = 2000000000;   /* work units per phase, 0: static */
 int64_t WorldOffset = 0;    /* phase offset in work units */
 int32_t WorldMeritMax = 1024;       /* cap on merit */
 int32_t WorldFactor[WORLD_NTASK] = { 2, 2, 4, 4, 8, 8, 16, 16, 32 };
+/* task pools (ecology E7, ED38), off while WorldInflow is 0 */
+int32_t WorldInflow = 0;    /* full bonuses per million work units, a task */
+int32_t WorldPoolMax = 1000;        /* full bonuses a pool holds */
+int32_t WorldTakeDiv = 100; /* a credit takes 1/WorldTakeDiv of the pool */
 
 static WCell *wc;           /* the side table */
 static size_t wcn;          /* its length in records */
+/* with pools: per record the share of the full bonus each task got, in
+ * thousandths; the pools in thousandths of a full bonus, and the work
+ * units up to which they have been refilled */
+static uint16_t (*wg)[WORLD_NTASK];
+static int64_t pool[WORLD_NTASK];
+static uint64_t poolwork;
 
 static const char *const taskname[WORLD_NTASK] =
 {   "NOT", "NAND", "AND", "ORN", "OR", "ANDN", "NOR", "XOR", "EQU" };
@@ -88,6 +98,16 @@ void WorldInit(void)
     for (i = 0; i < WORLD_NTASK; i++)
         if (WorldFactor[i] < 1)
             wfail("every WorldFactor must be at least 1");
+    if (WorldInflow < 0)
+        wfail("WorldInflow must not be negative");
+    if (WorldInflow && (WorldPoolMax < 1 || WorldPoolMax > 1000000 ||
+        WorldTakeDiv < 1))
+        wfail("with WorldInflow, WorldPoolMax must lie in 1..1000000 and "
+            "WorldTakeDiv be at least 1");
+    for (i = 0; i < WORLD_NTASK; i++)     /* a new soup: the pools full;
+                                             a checkpoint replaces them */
+        pool[i] = (int64_t)WorldPoolMax * 1000;
+    poolwork = ExpWork;
 }
 
 /*
@@ -111,6 +131,10 @@ WCell *WorldCellNew(uint32_t a, uint32_t i)
         if (!wc)
             wfail("out of memory for the cell table");
         memset(wc + wcn, 0, (n - wcn) * sizeof(WCell));
+        wg = realloc(wg, n * sizeof *wg);  /* kept with wc, pools or not */
+        if (!wg)
+            wfail("out of memory for the cell table");
+        memset(wg + wcn, 0, (n - wcn) * sizeof *wg);
         wcn = n;
     }
     return &wc[k];
@@ -168,6 +192,7 @@ void WorldBirth(uint32_t a, uint32_t i)
     w->outs = 0;
     w->done = 0;
     w->used = 1;
+    memset(wg[w - wc], 0, sizeof wg[0]);
 }
 
 /*
@@ -187,8 +212,156 @@ int64_t WorldPhase(void)
         : 0;
 }
 
+/* ---- task pools (ED38) ---- */
+
+/* refill the pools with the inflow of the work units since the last time;
+ * exact, whatever the steps: the inflow up to work w is
+ * WorldInflow * w / 1000 thousandths */
+static void refill(void)
+{   int64_t add;
+    int t;
+
+    if (ExpWork <= poolwork)
+        return;
+    add = (int64_t)((uint64_t)WorldInflow * ExpWork / 1000u -
+        (uint64_t)WorldInflow * poolwork / 1000u);
+    poolwork = ExpWork;
+    for (t = 0; t < WORLD_NTASK; t++)
+    {   pool[t] += add;
+        if (pool[t] > (int64_t)WorldPoolMax * 1000)
+            pool[t] = (int64_t)WorldPoolMax * 1000;
+    }
+}
+
 /*
- * WorldMerit - the factor on the time slice of cell cp
+ * WorldPoolTake - cell record w was newly credited the tasks got: for each
+ *                 task rewarded now it takes min(1, R / WorldTakeDiv) of
+ *                 the task's pool R; any other task gets 0
+ */
+void WorldPoolTake(WCell *w, uint32_t got)
+{   uint32_t rew;
+    int64_t a;
+    int t;
+
+    if (!WorldInflow || !got)
+        return;
+    refill();
+    rew = WorldRewarded();
+    for (t = 0; t < WORLD_NTASK; t++)
+        if (got & (1u << t))
+        {   a = 0;
+            if (rew & (1u << t))
+            {   a = pool[t] / WorldTakeDiv;
+                if (a > 1000)
+                    a = 1000;
+                pool[t] -= a;
+            }
+            wg[w - wc][t] = (uint16_t)a;
+        }
+}
+
+/* the share of the full bonus that record w got for task t, thousandths */
+uint32_t WorldGain(const WCell *w, int t)
+{   return WorldInflow && w ? wg[w - wc][t] : 0;
+}
+
+/*
+ * WorldPoolWrite - the pools section of core_out (checkpoint.c), after the
+ *                  world section and only with pools: "WPOL", u32 bytes
+ *                  after it, u64 work refilled to, the nine pools (u64,
+ *                  thousandths), u32 n, then n records of u32 a, u32 i
+ *                  and the nine gains (u16), for the live cells of the
+ *                  world section
+ */
+void WorldPoolWrite(void (*u16)(uint16_t), void (*u32)(uint32_t),
+    void (*u64)(uint64_t), void (*bytes)(const void *, size_t))
+{   uint32_t n = 0;
+    int32_t i, j;
+    WCell *w;
+    int t;
+
+    for (i = 0; i < NumCelAr; i++)
+        for (j = 0; j < CelArSiz; j++)
+            if (cells[i][j].ld && (w = WorldCell((uint32_t)i, (uint32_t)j))
+                && w->used)
+                n++;
+    bytes("WPOL", 4);
+    u32(8 + 8 * WORLD_NTASK + 4 + n * (8 + 2 * WORLD_NTASK));
+    u64(poolwork);
+    for (t = 0; t < WORLD_NTASK; t++)
+        u64((uint64_t)pool[t]);
+    u32(n);
+    for (i = 0; i < NumCelAr; i++)
+        for (j = 0; j < CelArSiz; j++)
+            if (cells[i][j].ld && (w = WorldCell((uint32_t)i, (uint32_t)j))
+                && w->used)
+            {   u32((uint32_t)i);
+                u32((uint32_t)j);
+                for (t = 0; t < WORLD_NTASK; t++)
+                    u16(wg[w - wc][t]);
+            }
+}
+
+/* WorldPoolRead - the pools section (after the "WPOL" tag) */
+void WorldPoolRead(uint16_t (*u16)(void), uint32_t (*u32)(void),
+    uint64_t (*u64)(void), void (*fail)(const char *))
+{   uint32_t len, n, a, e;
+    WCell *w;
+    int t;
+
+    len = u32();
+    poolwork = u64();
+    for (t = 0; t < WORLD_NTASK; t++)
+        pool[t] = (int64_t)u64();
+    n = u32();
+    if (len != 8 + 8 * WORLD_NTASK + 4 + n * (8 + 2 * WORLD_NTASK))
+        fail("pools section of the wrong length");
+    for (; n; n--)
+    {   a = u32();
+        e = u32();
+        w = a < (uint32_t)NumCelAr && e < (uint32_t)CelArSiz ?
+            WorldCell(a, e) : nullptr;
+        if (!w || !w->used)
+        {   fail("pool gains for a slot without world state");
+            return;
+        }
+        for (t = 0; t < WORLD_NTASK; t++)
+            wg[w - wc][t] = u16();
+    }
+}
+
+/* a pool's level in thousandths of a full bonus (the observer) */
+int64_t WorldPool(int t)
+{   return pool[t];
+}
+
+/* the merit of cell cp with pools, in thousandths: the product over the
+ * rewarded tasks of 1 + (F - 1) a, a the cell's gain, or in a colony the
+ * largest gain of a member who did the task (EcoTaskGains) */
+static int64_t merit1000(Pcells cp, const WCell *w)
+{   uint32_t g[WORLD_NTASK] = { 0 };
+    uint32_t rew = WorldRewarded();
+    int64_t m = 1000;
+    int t;
+
+    if (EcoColonies)
+        EcoTaskGains(cp, g);
+    else
+        for (t = 0; t < WORLD_NTASK; t++)
+            if (w->done & (1u << t))
+                g[t] = wg[w - wc][t];
+    for (t = 0; t < WORLD_NTASK; t++)
+        if ((rew & (1u << t)) && g[t])
+        {   m = m * (1000 + (int64_t)(WorldFactor[t] - 1) * g[t]) / 1000;
+            if (m >= (int64_t)WorldMeritMax * 1000)
+                return (int64_t)WorldMeritMax * 1000;
+        }
+    return m;
+}
+
+/*
+ * WorldMerit - the factor on the time slice of cell cp (with pools
+ *              rounded down, at least 1; WorldSlice uses thousandths)
  */
 int32_t WorldMerit(Pcells cp)
 {   WCell *w;
@@ -198,6 +371,13 @@ int32_t WorldMerit(Pcells cp)
 
     if (!WorldOn || WorldSham)
         return 1;
+    if (WorldInflow)
+    {   w = WorldCell(cp->q.htis.a, cp->q.htis.i);
+        if (!w || !w->used)
+            return 1;
+        m = merit1000(cp, w) / 1000;
+        return m < 1 ? 1 : (int32_t)m;
+    }
     w = WorldCell(cp->q.htis.a, cp->q.htis.i);
     if (!w || !w->used)
         return 1;
@@ -216,7 +396,14 @@ int32_t WorldMerit(Pcells cp)
  * WorldSlice - the time slice of the current cell, with its merit
  */
 int32_t WorldSlice(int32_t size_slice)
-{   int64_t s = (int64_t)size_slice * WorldMerit(ce);
+{   int64_t s;
+    WCell *w;
+
+    if (WorldInflow && WorldOn && !WorldSham &&
+        (w = WorldCell(ce->q.htis.a, ce->q.htis.i)) && w->used)
+        s = (int64_t)size_slice * merit1000(ce, w) / 1000;
+    else
+        s = (int64_t)size_slice * WorldMerit(ce);
 
     return s > INT32_MAX / 4 ? INT32_MAX / 4 : (int32_t)s;
 }
@@ -280,6 +467,7 @@ uint32_t WorldCheck(WCell *w, uint32_t v)
     w->outs++;
     got = WorldMatch(w, v) & ~(uint32_t)w->done;
     w->done |= (uint16_t)got;
+    WorldPoolTake(w, got);
     for (t = 0; t < WORLD_NTASK; t++)
         if (got & (1u << t))
             ExpCount[EXP_TASK0 + t]++;
@@ -372,6 +560,9 @@ int32_t WorldVar(const int8_t *data, int32_t alterflag, int32_t MonReq)
     WVAR_I("WorldBits", WorldBits)
     WVAR_I("WorldOutMax", WorldOutMax)
     WVAR_I("WorldMeritMax", WorldMeritMax)
+    WVAR_I("WorldInflow", WorldInflow)
+    WVAR_I("WorldPoolMax", WorldPoolMax)
+    WVAR_I("WorldTakeDiv", WorldTakeDiv)
     WVAR_L("WorldPeriod", WorldPeriod)
     WVAR_L("WorldOffset", WorldOffset)
     if (!strncmp(d, "WorldFactor", 11))
@@ -418,6 +609,11 @@ void WorldWriteVars(FILE *ouf)
     for (k = 0; k < WORLD_NTASK; k++)
         tfprintf(ouf, " %d", WorldFactor[k]);
     tfprintf(ouf, "\n");
+    if (WorldInflow)      /* task pools (ED38): only when on */
+    {   tfprintf(ouf, "WorldInflow = %d\n", WorldInflow);
+        tfprintf(ouf, "WorldPoolMax = %d\n", WorldPoolMax);
+        tfprintf(ouf, "WorldTakeDiv = %d\n", WorldTakeDiv);
+    }
 }
 
 const char *WorldTaskName(int t)

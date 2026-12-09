@@ -743,8 +743,33 @@ events of one frame per refresh.
 | `TakeMax` | 32 | 1..126 | instructions per `take` |
 | `TryMax` | 64 | 1..126 | steps per `try` |
 | `MaxCpuPerCell` | 4 in `si-E` | existing | threads per cell |
+| `ArtDiscount` | 0 | 0 or more | ED38: an instruction in an artifact costs only every `ArtDiscount`-th; 0 and 1 are off |
+| `WorldInflow` | 0 | 0 or more | ED38, world W: full bonuses a task pool gains per million work units; 0 is off |
+| `WorldPoolMax` | 1000 | 1..1000000 | ED38: full bonuses a pool holds |
+| `WorldTakeDiv` | 100 | 1 or more | ED38: a credit takes 1/`WorldTakeDiv` of the pool, at most one full bonus |
 
-Read only with `EcoOn`, checked at start (error 624 out of range).
+Read only with `EcoOn` (the pool variables with `WorldOn`), checked at
+start (error 624 or 623 out of range). The ED38 variables are written to
+`soup_out` only when on.
+
+**As built (E7, ED38).** Task pools: `world.c` keeps nine pools in
+thousandths of a full bonus, full at start, refilled from `ExpWork` (the
+inflow up to work w is `WorldInflow` w / 1000, so the steps do not
+matter) up to `WorldPoolMax`. When `WorldCheck` credits a task rewarded in
+the current phase (and when a royalty credits the layer), the record
+takes a = min(1000, pool / `WorldTakeDiv`) and keeps it for its life; an
+unrewarded task gets 0. The merit, in thousandths, is the product over
+the rewarded tasks of 1 + (F - 1) a / 1000, with the largest gain among a
+colony's members who did the task (`EcoTaskGains`), capped by
+`WorldMeritMax`; `WorldSlice` multiplies by it, `WorldMerit` rounds it
+down. The checkpoint holds a `WPOL` section after `WRLD` only with pools:
+u32 length, u64 work refilled to, nine u64 pools, u32 n and per live cell
+u32 array, u32 element and nine u16 gains; a checkpoint with pools is
+refused with `WorldInflow` 0 and one without with `WorldInflow` on. The
+artifact discount: `FetchDecode` sets the cost `is.dib` to 0 for an
+instruction inside an artifact unless `InstExe.i` is a multiple of
+`ArtDiscount`, so a free instruction adds no work units and no slice,
+and a loop in an artifact still ends; `try` keeps its own cost.
 
 **Soup files** (in `tierra/`):
 

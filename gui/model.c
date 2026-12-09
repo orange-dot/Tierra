@@ -111,6 +111,11 @@ static TgWorld *dec_world(const uint8_t *p, uint32_t n)
     w->artmem = obs_get32(p + 92);
     for (t = 0; t < 4; t++)
         w->cpus[t] = obs_get32(p + 96 + 4 * t);
+    if ((w->eco & 8u) && n >= 112 + 4 * TG_NTASK)
+        for (t = 0; t < TG_NTASK; t++)
+            w->pools[t] = obs_get32(p + 112 + 4 * t);
+    else
+        w->eco &= ~8u;
     return w;
 }
 

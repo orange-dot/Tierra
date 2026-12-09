@@ -40,9 +40,10 @@ def commit():
     return head + ('+dirty' if dirty else '')
 
 
-def make_si(base, settings, inoculum):
+def make_si(base, settings, inoculum, extra=None):
     """Text of a soup file: the variable lines of BASE with every
     KEY = VALUE of SETTINGS replaced (each key must occur once), then
+    the lines KEY = VALUE of EXTRA (variables BASE does not have), then
     the inoculation list INOCULUM (genotype names and 'space N' lines);
     NumCells is set to its length."""
     lines = open(base).read().split('\n')
@@ -65,6 +66,10 @@ def make_si(base, settings, inoculum):
         out[i] = re.sub(r'^(%s = )\S*%s' % (re.escape(key),
                                             r'(?:[ \t]+\S+)' * (n - 1)),
                         lambda m: m.group(1) + str(val), out[i])
+    for key, val in (extra or {}).items():
+        if any(re.match(r'%s = ' % re.escape(key), ln) for ln in out):
+            raise ValueError('%s: %s is not extra' % (base, key))
+        out.append('%s = %s' % (key, val))
     return '\n'.join(out) + '\n\n' + '\n'.join(inoculum) + '\n'
 
 

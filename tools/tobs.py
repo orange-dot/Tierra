@@ -214,7 +214,9 @@ class Client:
         tasks = struct.unpack_from('<9I', d, 44)
         col, mem, art, artmem = struct.unpack_from('<4I', d, 80)
         cpus = struct.unpack_from('<4I', d, 96)
-        return ie, dict(eco=bool(eflags & 1), colonies_on=bool(eflags & 2),
+        pools = (dict(zip(TASKS, struct.unpack_from('<9I', d, 112)))
+                 if eflags & 8 else None)     # thousandths of a bonus
+        return ie, dict(pools=pools, eco=bool(eflags & 1), colonies_on=bool(eflags & 2),
                         artifacts_on=bool(eflags & 4), phase=phase,
                         period=period, offset=offset, bits=bits,
                         rewarded=rewarded, cells=cells,

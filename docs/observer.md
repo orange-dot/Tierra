@@ -234,7 +234,8 @@ gets every event of the run after it subscribed.
 
 **`WORLD` (kind 10)**, world W and ecology E (`docs/world-sketch.md`,
 `docs/ecology-sketch.md`, section 14): `u32` world on (0: nothing
-follows), `u32` E flags (bit 0 E on, 1 colonies, 2 artifacts), then
+follows), `u32` E flags (bit 0 E on, 1 colonies, 2 artifacts, 3 task
+pools), then
 
 | Offset | Field |
 | ---: | --- |
@@ -244,7 +245,9 @@ follows), `u32` E flags (bit 0 E on, 1 colonies, 2 artifacts), then
 | 80 | `u32` colonies of two or more, their members, artifacts, artifact memory |
 | 96 | 4 `u32`: cells with 1, 2, 3, 4 or more CPUs |
 
-112 bytes. The task counts are over the cells of the slicer queue.
+112 bytes; with task pools (flag bit 3, `WorldInflow` not 0; ED38) 9
+`u32` more at 112, each pool's level in thousandths of a full bonus, 148
+bytes. The task counts are over the cells of the slicer queue.
 
 **`EMAP` (kind 11)**, the cells for the soup map of a world W run: `u32`
 world on (0: nothing follows), `u32` n, then per cell in slicer-queue

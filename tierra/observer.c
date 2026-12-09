@@ -426,7 +426,8 @@ static void snap_world(Buf *b)
 
     b32(b, WorldOn);
     b32(b, (uint32_t)EcoOn | (uint32_t)EcoColonies << 1 |
-        (uint32_t)EcoArtifacts << 2);
+        (uint32_t)EcoArtifacts << 2 |
+        (uint32_t)(WorldOn && WorldInflow) << 3);
     if (!WorldOn)
         return;
     b64(b, (uint64_t)WorldPhase());
@@ -454,6 +455,9 @@ static void snap_world(Buf *b)
     b32(b, artmem);
     for (t = 0; t < 4; t++)
         b32(b, cpus[t]);
+    if (WorldInflow)    /* task pools (ED38): levels in thousandths */
+        for (t = 0; t < WORLD_NTASK; t++)
+            b32(b, (uint32_t)WorldPool(t));
 }
 
 /*

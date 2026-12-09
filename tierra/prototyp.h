@@ -118,7 +118,15 @@ extern bool WorldSham;
 extern int32_t WorldBits, WorldOutMax, WorldMeritMax;
 extern int64_t WorldPeriod, WorldOffset;
 extern int32_t WorldFactor[WORLD_NTASK];
+extern int32_t WorldInflow, WorldPoolMax, WorldTakeDiv;
 extern void WorldInit (void);
+extern void WorldPoolTake (WCell *w, uint32_t got);
+extern uint32_t WorldGain (const WCell *w, int t);
+extern int64_t WorldPool (int t);
+extern void WorldPoolWrite (void (*u16)(uint16_t), void (*u32)(uint32_t),
+    void (*u64)(uint64_t), void (*bytes)(const void *, size_t));
+extern void WorldPoolRead (uint16_t (*u16)(void), uint32_t (*u32)(void),
+    uint64_t (*u64)(void), void (*fail)(const char *));
 extern WCell *WorldCell (uint32_t a, uint32_t i);
 extern uint32_t WorldMatch (const WCell *w, uint32_t v);
 extern WCell *WorldCellNew (uint32_t a, uint32_t i);
@@ -158,7 +166,8 @@ typedef struct
     uint32_t shields;       /* artifact: uses that moved the layer down */
 } ECell;
 extern bool EcoOn, EcoColonies, EcoArtifacts;
-extern int32_t ColonyMax, TakeMax, TryMax;
+extern int32_t ColonyMax, TakeMax, TryMax, ArtDiscount;
+extern bool EcoArtFree (int32_t ip);
 extern void EcoInit (void);
 extern ECell *EcoCell (uint32_t a, uint32_t i);
 extern ECell *EcoCellNew (uint32_t a, uint32_t i);
@@ -168,6 +177,7 @@ extern ECell *EcoOf (Pcells cp);
 extern ECell *EcoColonyOf (Pcells cp);
 extern uint16_t EcoTasks (Pcells cp);
 extern void EcoCredit (Pcells cp, uint32_t got);
+extern void EcoTaskGains (Pcells cp, uint32_t g[WORLD_NTASK]);
 extern bool EcoDivc;
 extern Pcells EcoEntry (Pcells cp);
 extern bool EcoMember (Pcells cp);

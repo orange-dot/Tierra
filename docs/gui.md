@@ -45,7 +45,8 @@ at full speed (step E7).
   and the most common genotype. Cells, genotypes and mean size have a
   sparkline of their history up to the instant shown. In a world W run a
   sixth tile, World, shows the rewarded set (A or B), the phase (or
-  "static") and the rewarded tasks; with ecology E a seventh, CPUs per
+  "static") and the rewarded tasks (with task pools, its tooltip shows
+  the full bonuses left in each pool); with ecology E a seventh, CPUs per
   cell, shows their mean and the cells with 2, 3 and 4 or more CPUs, an
   eighth, with colonies, the colonies of two or more cells and their mean
   size, and, live, a ninth, Trials with a task (step E6); the tiles go in

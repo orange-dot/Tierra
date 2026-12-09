@@ -58,6 +58,8 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         break;
     case 'A':
+        if ((rtncode = EcoVar(data, alterflag, MonReq)))  /* ArtDiscount */
+            break;
         if(!strncmp((const char *)data,
            (const char *)"AbsSearchLimit", 14))
         {   if (MonReq)

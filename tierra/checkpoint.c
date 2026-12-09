@@ -716,6 +716,8 @@ void CheckpointWrite(const char *name)
                         put_u32(w->in[k]);
                     put_u8(w->next); put_u8(w->outs); put_u32(w->done);
                 }
+        if (WorldInflow)    /* task pools (world.c, ED38) */
+            WorldPoolWrite(put_u16, put_u32, put_u64, put_bytes);
     }
     if (EcoOn)    /* ecology.c */
         EcoCheckpointWrite(put_u8, put_u16, put_u32, put_u64, put_bytes);
@@ -815,6 +817,19 @@ void CheckpointRead(const char *name)
             w->next = get_u8(); w->outs = get_u8();
             w->done = (uint16_t)get_u32();
             w->used = 1;
+        }
+        if (WorldInflow)
+        {   if (fread(tag, 1, 4, ckf) != 4 || memcmp(tag, "WPOL", 4))
+                ckfail("no task pools, but WorldInflow is on");
+            WorldPoolRead(get_u16, get_u32, get_u64, ckfail);
+        }
+        else
+        {   size_t got = fread(tag, 1, 4, ckf);
+
+            if (got == 4 && !memcmp(tag, "WPOL", 4))
+                ckfail("task pools, but WorldInflow is 0");
+            if (got && fseek(ckf, -(long)got, SEEK_CUR))
+                ckfail("seek failed");
         }
     }
     if (EcoOn)

@@ -684,6 +684,12 @@ static void world_tile(App *a, const TgView *v)
         if (w->rewarded & (1u << t))
             g_string_append_printf(s, " %s", tg_task_names[t]);
     tile_set(a, 5, b, s->str);
+    if (w->eco & 8u)   /* task pools (ED38): full bonuses left */
+    {   g_string_append(s, "\ntask pools, full bonuses left:");
+        for (t = 0; t < TG_NTASK; t++)
+            g_string_append_printf(s, " %s %.1f", tg_task_names[t],
+                w->pools[t] / 1000.0);
+    }
     gtk_widget_set_tooltip_text(a->tile[5], s->str);
     g_string_free(s, true);
 }

@@ -36,6 +36,8 @@ bool EcoArtifacts;          /* the map names lay without flag N */
 int32_t ColonyMax = 8;      /* members per colony, founder included */
 int32_t TakeMax = 32;       /* instructions per take */
 int32_t TryMax = 64;        /* steps per try */
+int32_t ArtDiscount = 0;    /* ED38: an instruction in an artifact costs
+                               only every ArtDiscount-th; 0 or 1: off */
 
 static ECell *ec;           /* the side table */
 static size_t ecn;          /* its length in records */
@@ -105,6 +107,19 @@ void EcoInit(void)
         efail("TakeMax must lie in 1..126");
     if (TryMax < 1 || TryMax > 126)
         efail("TryMax must lie in 1..126");
+    if (ArtDiscount < 0)
+        efail("ArtDiscount must not be negative");
+}
+
+/*
+ * EcoArtFree - ED38: the instruction at ip, inside an artifact, costs
+ *              nothing (FetchDecode), except on every ArtDiscount-th
+ *              instruction of the soup by InstExe, so that a loop in an
+ *              artifact still ends its slice
+ */
+bool EcoArtFree(int32_t ip)
+{   return ArtDiscount > 1 && amap && amap[ad(ip)] &&
+        InstExe.i % ArtDiscount != 0;
 }
 
 /*
@@ -395,6 +410,29 @@ uint16_t EcoTasks(Pcells cp)
 }
 
 /*
+ * EcoTaskGains - with task pools (world.c, ED38): per task the largest
+ *                gain, in thousandths, among the members of cp's colony
+ *                who did it, or cp's own gains outside a colony
+ */
+void EcoTaskGains(Pcells cp, uint32_t g[WORLD_NTASK])
+{   ECell *f = EcoColonyOf(cp);
+    WCell *w;
+    uint32_t n, k, v;
+    int t;
+
+    n = f ? f->nmem : 1;
+    for (k = 0; k < n; k++)
+    {   Pcells mp = f ? slotcell(f->mem[k]) : cp;
+
+        if (!(w = WorldCell(mp->q.htis.a, mp->q.htis.i)) || !w->used)
+            continue;
+        for (t = 0; t < WORLD_NTASK; t++)
+            if ((w->done & (1u << t)) && (v = WorldGain(w, t)) > g[t])
+                g[t] = v;
+    }
+}
+
+/*
  * EcoCredit - cell cp was credited the tasks got (out): they join the
  *             union of its colony
  */
@@ -604,7 +642,11 @@ void EcoRoyalty(Pcells cp, uint32_t got)
     if (!e || !(lp = layer(e)) || lp == cp)
         return;
     if ((w = WorldCell(lp->q.htis.a, lp->q.htis.i)) && w->used)
+    {   uint32_t fresh = got & ~(uint32_t)w->done;
+
         w->done |= (uint16_t)got;
+        WorldPoolTake(w, fresh);    /* task pools: the layer takes too */
+    }
     EcoCredit(lp, got);
     for (; got; got &= got - 1)
         e->royalties++;
@@ -990,8 +1032,9 @@ void ptry(void)
 /* ---- soup-file variables (GetAVar, WriteSoup) ---- */
 
 /*
- * EcoVar - a ColonyMax, TakeMax or TryMax line of a soup file, or a
- *          monitor request for one; returns 1 if the name is one of them
+ * EcoVar - a ColonyMax, TakeMax, TryMax or ArtDiscount line of a soup
+ *          file, or a monitor request for one; returns 1 if the name is
+ *          one of them
  */
 int32_t EcoVar(const int8_t *data, int32_t alterflag, int32_t MonReq)
 {   const char *d = (const char *)data;
@@ -1013,6 +1056,7 @@ int32_t EcoVar(const int8_t *data, int32_t alterflag, int32_t MonReq)
     EVAR("ColonyMax", ColonyMax)
     EVAR("TakeMax", TakeMax)
     EVAR("TryMax", TryMax)
+    EVAR("ArtDiscount", ArtDiscount)
 #undef EVAR
     return 0;
 }
@@ -1024,6 +1068,8 @@ void EcoWriteVars(FILE *ouf)
     tfprintf(ouf, "ColonyMax = %d\n", ColonyMax);
     tfprintf(ouf, "TakeMax = %d\n", TakeMax);
     tfprintf(ouf, "TryMax = %d\n", TryMax);
+    if (ArtDiscount > 1)  /* ED38: only when on */
+        tfprintf(ouf, "ArtDiscount = %d\n", ArtDiscount);
 }
 
 /* ---- the checkpoint (checkpoint.c, design section 13) ---- */

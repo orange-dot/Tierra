@@ -2263,6 +2263,27 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
 - **`tools/soup.py`:** `counters='all'` writes every counter of world W
   and ecology E into `exp.tsv`; `counters=True` keeps the S1 columns.
 - Decisions ED34 to ED36 (`docs/ecology-plan.md`).
+- **Demo defaults (ED37):** `WorldFactor` 8 for every task, `SlicePow`
+  0.9 and `WorldPeriod` 50 M, the variant that kept tasks and colonies in
+  headless probes of three soups.
+- **Task pools (ED38, B5)**, world W, off while `WorldInflow` is 0: each
+  task has a pool that gains `WorldInflow` full bonuses per million work
+  units, up to `WorldPoolMax`. A cell first credited with a task that is
+  rewarded now takes min(1, pool / `WorldTakeDiv`) of a full bonus, and
+  its factor for the task is 1 + (F - 1) times that share for its life;
+  a colony counts each task with the largest share among its members.
+  The checkpoint keeps the pools and shares in a new `WPOL` section only
+  when they are on; the `WORLD` frame of the observer carries the pool
+  levels (flag bit 3), shown in the tooltip of the GUI's World tile and
+  in the `pool_*` columns of the e-demo probe.
+- **Artifact discount (ED38, B6)**, off while `ArtDiscount` is 0 or 1:
+  an instruction executed inside an artifact costs its work units and
+  slice only on every `ArtDiscount`-th instruction of the soup.
+- The demo uses pools 200 / 1000 / 100 and `ArtDiscount` 4; new e-check
+  cases `pool-dry`, `pool-ckpt`, `art-discount` and compare-exp case
+  `E-pool`; `expkit.make_si` takes variables the base soup file lacks.
+  With both off every earlier run is unchanged (gates G1, GR, G5,
+  GS0/GSR).
 
 ## Ecology E, step E6: `try`
 

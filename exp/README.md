@@ -239,7 +239,10 @@ with `0080aaa` in a soup of 1,000,000 (`treat64-1M`, soup file
 `tierra/si-SI1-treat64-1M`), in `runs/compare-exp/`. The cases `W-anc`,
 `W-xor` and `W-sham-xor` are gates GW0 and GWR of world W
 (`docs/world-sketch.md`); for them the world section of `core_out` is
-compared too. GS1 is `tools/compare-ref --all` with the
+compared too. The E cases are gates GE0 and GER of ecology E;
+`E-pool` runs librarians, borrowers and colonial creatures with task
+pools and `ArtDiscount` 4 (ED38), and its pools section of `core_out` is
+compared with the others. GS1 is `tools/compare-ref --all` with the
 experiment code compiled in.
 
 ## Experiment S1: `tools/s1`
@@ -295,7 +298,10 @@ look at the artifacts every 2,000 instructions (`EMAP`, `SOUPMAP`,
 ED29); E5 the `take` cases `take-copy`, `take-art`, `take-dead`,
 `take-max`, `take-wild`, `take-70`, `take-self`, `take-sham` and
 `thread-cost`; E6 the `try` cases `try-mask`, `try-blocked`, `try-limit`,
-`try-tester`, `try-sham`, `try-art` and `matrix`. `-c PREFIX,...` runs only the cases
+`try-tester`, `try-sham`, `try-art` and `matrix`; E7 the task pool and
+artifact discount cases (ED38) `pool-dry`, `pool-ckpt` (which resumes the
+run with pools from its checkpoint and checks that the checkpoint is
+refused with `WorldInflow` 0) and `art-discount`. `-c PREFIX,...` runs only the cases
 whose names start with a prefix. It prints one line per case and exits
 with status 0 when all pass.
 
@@ -314,7 +320,10 @@ colonial creature `col-role`) in a soup of 1,000,000 from `tierra/si-E`
 (`-m`: `si-E-sham`) with the genetic operators on, a changing world
 (`WorldPeriod` 50 M work units), a cost for genome size
 (`SizDepSlice` 1, `SlicePow` 0.9; ED30) and `WorldFactor` 8 for every
-task (ED37). `-x KEY=VALUE` overrides a setting. Without `-r` it only
+task (ED37), task pools (`WorldInflow` 200, `WorldPoolMax` 1000,
+`WorldTakeDiv` 100) and the artifact discount (`ArtDiscount` 4; ED38).
+`-x KEY=VALUE` overrides a setting (`-x WorldInflow=0` and
+`-x ArtDiscount=0` turn the last two off). Without `-r` it only
 prepares `OUTDIR` for a live run; with `-r BUDGET` it runs the soup
 headless for `BUDGET` instructions and writes `census.tsv` (with a lineage
 per creature), `samples.tsv`, `genomes.tsv` and `exp.tsv` with every
@@ -328,8 +337,9 @@ setting of one soup. With `-k` and `-r BUDGET` the soups run headless and
 every `-i` seconds (default 5) each is sampled through its observer into
 `probe.tsv`: cells, mean size, the share of cells whose genome holds
 `inp`, `out`, `take`, `try`, `lay`, `split` or `divc`, colonies,
-artifacts, CPUs, the cells credited with each task and the experiment
-counters. The sampling points depend on timing.
+artifacts, CPUs, the cells credited with each task, the experiment
+counters and the level of each task pool in full bonuses. The sampling
+points depend on timing.
 
 ## Tool modules
 
