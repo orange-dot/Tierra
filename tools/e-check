@@ -9,7 +9,7 @@
 # Every case runs in a fresh soup with every genetic operator off, from
 # tierra/si-E (or si-E-sham) with SoupSize 60000, WorldBits 14 and a
 # static world, as tools/w-check does. The genomes are those of
-# tools/wgen.py. The experiment counters are read from the experiment
+# tools/wgen.py and tools/egen.py. The experiment counters are read from the experiment
 # section of core_out at the end, the ecology state from its ecology
 # section, and the copies of each genome from its soup.
 #
@@ -21,6 +21,20 @@
 #   need-world   a map with divc but without inp and out is refused at
 #                start
 #   params       ColonyMax 17 is refused at start
+#   thread-copy  the two-thread copier of tools/egen.py breeds true;
+#                split and join count, join <= split (a cell reaped while
+#                its second CPU copies never joins it) (2 M)
+#   thread-task  the second CPU computes XOR and joins: XOR is credited,
+#                no other task (2 M)
+#   thread-max-4 the second CPU splits four times: with MaxCpuPerCell 4,
+#                3 successful splits per cycle (one inp per cycle) (2 M)
+#   thread-max-16  the same with MaxCpuPerCell 16: more than 3.5 (2 M)
+#   thread-share both CPUs inp and out an echo once a cycle; with
+#                WorldOutMax 4 cells reach the cell's one out budget, no
+#                task is credited (2 M)
+#   thread-work  a cell whose second CPU loops for ever against one whose
+#                second CPU joins at once: every CPU runs a full slice, so
+#                the idle one copies as fast (share 0.35-0.65, 20 M)
 #
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
@@ -39,6 +53,7 @@ import expkit  # noqa: E402
 import gbank  # noqa: E402
 import soup  # noqa: E402
 import tobs  # noqa: E402
+import egen  # noqa: E402
 import wgen  # noqa: E402
 
 CK_HEADER_LEN = 48
@@ -70,6 +85,8 @@ if os.path.exists(outdir):
 
 GENOMES = dict([wgen.ancestor()] + [wgen.variant(t) for t in
                                     wgen.TASKS + tuple(wgen.EXTRA)])
+GENOMES.update(dict(egen.genome(k) for k in egen.KINDS))
+E = {k: egen.genome(k)[0] for k in egen.KINDS}
 A = wgen.ANCESTOR
 
 
@@ -125,6 +142,20 @@ def header(c):
     v = struct.unpack_from('<10I', c, 8)
     # header: magic, version, header length, SoupSize, NumCelAr, CelArSiz
     CELARSIZ = v[4]
+
+
+def world(c):
+    """The records of the world section: [(in0, in1, in2, next, outs,
+    done)]."""
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    j = c.rfind(b'ECOL', 0, i)
+    while j >= 0 and j + 8 + struct.unpack_from('<I', c, j + 4)[0] != i:
+        j = c.rfind(b'ECOL', 0, j)
+    end = j if j >= 0 else i
+    k = c.rfind(b'WRLD', 0, end)
+    (n,) = struct.unpack_from('<I', c, k + 4)
+    return [struct.unpack_from('<3IBBI', c, k + 8 + 26 * r + 8)
+            for r in range(n)]
 
 
 def copies(c, names):
@@ -241,6 +272,73 @@ record('need-world', good, 'exit %s  (must be refused)' % rc)
 rc, c = run('params', False, [A], 1000000, {'ColonyMax': 17})
 good = rc != 0 and refused('params', 'ColonyMax')
 record('params', good, 'exit %s  (must be refused)' % rc)
+
+# ---- E2: threads ----
+def thr(k):
+    return 'split %d join %d' % (k.get('split', 0), k.get('join', 0))
+
+
+def tasks(k):
+    return {t: k.get('task_' + t, 0) for t in wgen.TASKS}
+
+
+# a cell reaped while its second CPU copies never joins it, so joins lag
+# splits by about the deaths in thread-copy
+for case, kind in (('thread-copy', 'thread-copy'),
+                   ('thread-task', 'thread-task')):
+    g = E[kind]
+    rc, c = run(case, False, [g], 2000000)
+    if c is None:
+        record(case, False, 'exit %s, no core_out' % rc)
+        continue
+    k, n, tk = counters(c), copies(c, [g]), tasks(counters(c))
+    good = (rc == 0 and n.get(g, 0) >= 2 and k.get('split', 0) > 0 and
+            0 < k.get('join', 0) <= k.get('split', 0))
+    if kind == 'thread-task':
+        good = good and tk['XOR'] >= 1 and sum(tk.values()) == tk['XOR']
+    record(case, good, 'exit %s  copies %s  %s  tasks %s' % (
+        rc, n.get(g), thr(k), ' '.join('%s:%d' % kv for kv in tk.items()
+                                       if kv[1]) or '-'))
+
+# a fifth CPU: split fails, so each cycle (one inp) has 3 successful splits;
+# with MaxCpuPerCell 16 the tree of splits grows further
+g = E['thread-max']
+for maxcpu in (4, 16):
+    case = 'thread-max-%d' % maxcpu
+    rc, c = run(case, False, [g], 2000000, {'MaxCpuPerCell': maxcpu})
+    k = counters(c) if c else {}
+    ratio = k.get('split', 0) / k['inp'] if k.get('inp') else 0.0
+    want = (2.9 <= ratio <= 3.05) if maxcpu == 4 else ratio > 3.5
+    record(case, rc == 0 and want, 'exit %s  %s  cycles (inp) %s  '
+           'splits per cycle %.3f' % (rc, thr(k), k.get('inp'), ratio))
+
+# both CPUs inp and out once a cycle (echoes): one input pointer and one
+# out budget per cell (WorldOutMax 4: two cycles use it up); no task is
+# credited
+g = E['thread-share']
+rc, c = run('thread-share', False, [g], 2000000, {'WorldOutMax': 4})
+k = counters(c) if c else {}
+w = world(c) if c else []
+full = sum(1 for r in w if r[4] == 4)
+good = (rc == 0 and k.get('inp', 0) > 0 and
+        abs(k.get('inp', 0) - k.get('out', 0)) <= 2 * len(w) and
+        not any(tasks(k).values()) and full > 0 and
+        all(r[4] <= 4 for r in w))
+record('thread-share', good, 'exit %s  inp %s out %s  cells %d  at the '
+       'out budget (4) %d  tasks %s' % (rc, k.get('inp'), k.get('out'),
+                                         len(w), full,
+                                         sum(tasks(k).values())))
+
+# every CPU runs a full slice (V6.02): a cell with an idle second thread
+# copies as fast as one whose second thread quit at once
+gi, gq = E['thread-idle'], E['thread-quit']
+rc, c = run('thread-work', False, [gi, gq], 20000000)
+n = copies(c, [gi, gq]) if c else {}
+tot = sum(n.values())
+share = n.get(gi, 0) / tot if tot else 0.0
+record('thread-work', rc == 0 and tot > 0 and 0.35 <= share <= 0.65,
+       'exit %s  copies idle %s quit %s  share of idle %.3f' % (
+           rc, n.get(gi), n.get(gq), share))
 
 report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
 report.append('e-check: %s' % ('PASS' if ok else 'FAIL'))

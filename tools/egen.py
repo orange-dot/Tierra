@@ -1,0 +1,147 @@
+"""Ecology E genomes for tools/e-check and tools/compare-exp
+(docs/ecology-sketch.md, section 16), built on the world W ancestor
+0120aaa of tools/wgen.py. Every genome keeps the size 120: inserted code
+replaces nopX filler.
+
+Threads (step E2). The branch block
+
+    split  pushC  pushD popC  ifz  jmpo 0110  <CPU 1 code>  1001  <CPU 0>
+
+splits the cell: CPU 0 keeps dx = 0 (movix needs it), the new CPU 1 gets
+dx = 1. Both save cx; ifz lets CPU 0 (cx = dx = 0) take jmpo to the
+template 1001, while CPU 1 skips it and runs its own code, which ends in
+join (or loops for ever). CPU 0 then restores cx with popC. Templates
+0110/1001 and 0111/1000 are not used by the ancestor.
+
+  thread-copy   after 0082aaa (gb8): split before the call of the copy
+                procedure, join before divide; each CPU copies half of
+                the genome with movii (CPU 1 moves ax and bx by half)
+  thread-task   at the reproduction loop CPU 1 runs the XOR routine, out,
+                join
+  thread-max    CPU 1 runs split x4 and join; CPU 0 counts the cycle with
+                one inp
+  thread-share  both CPUs inp and out once a cycle (echoes, no credit)
+  thread-idle   in the prologue CPU 1 loops for ever
+  thread-quit   the same, but CPU 1 joins at once (the control)
+
+Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+all of it, under the terms of the Tierra license in tierra/license.h.
+"""
+import os
+import re
+
+import expkit
+import wgen
+
+SIZE = wgen.SIZE
+FILL = ('nopX', '110', 'filler (world W), never executed')
+
+BR_JUMP = ['nop0', 'nop1', 'nop1', 'nop0']       # after jmpo
+BR_HERE = ['nop1', 'nop0', 'nop0', 'nop1']       # its target
+LOOP_HERE = ['nop1', 'nop0', 'nop0', 'nop0']     # a loop's top
+LOOP_JUMP = ['nop0', 'nop1', 'nop1', 'nop1']     # after jmpb
+
+LABELS = {'thread-copy': 'eaa', 'thread-task': 'eba', 'thread-max': 'eca',
+          'thread-share': 'eda', 'thread-idle': 'eea',
+          'thread-quit': 'efa'}
+
+
+def branch(cpu1, cpu0=()):
+    """The branch block: CPU 1 runs CPU1 (which must end in join or loop),
+    CPU 0 runs CPU0 after the target, then restores cx."""
+    return (['split', 'pushC', 'pushD', 'popC', 'ifz', 'jmpo'] + BR_JUMP +
+            list(cpu1) + BR_HERE + list(cpu0) + ['popC'])
+
+
+def _find(code, seq):
+    names = [c[0] for c in code]
+    at = [k for k in range(len(names) - len(seq) + 1)
+          if names[k:k + len(seq)] == list(seq)]
+    assert len(at) == 1, (seq, at)
+    return at[0]
+
+
+def _insert(code, k, block, why):
+    code[k:k] = [(mn, '110', why) for mn in block]
+    for _ in block:
+        code.remove(FILL)
+
+
+def _at_loop(code, block, why):
+    """BLOCK right after the reproduction-loop template, before mal."""
+    _insert(code, _find(code, ['nop1', 'nop1', 'nop0', 'nop1', 'mal']) + 4,
+            block, why)
+
+
+def _build(code, name, comment):
+    ops = wgen.opcodes(os.path.join(expkit.ROOT, 'tierra/gb-E/opcode.map'))
+    head = wgen._base().split('\nCODE\n', 1)[0]
+    head = head.replace('genotype: 0080aab  genetic: 0,80',
+                        'genotype: %s  genetic: 0,%d' % (name, len(code)))
+    head = re.sub(r'(inst:)\s+\d+', r'\1 0', head)
+    head = head.split('; comments:')[0] + '; comments: ' + comment + '\n'
+    out = ['%-8s; %s %02x %3d %s' % (mn, bits, ops[mn], k, cm)
+           for k, (mn, bits, cm) in enumerate(code)]
+    return head + '\nCODE\n\ntrack 0:\n\n' + '\n'.join(out) + '\n'
+
+
+def _thread_copy(code):
+    why = 'two-thread copy (after 0082aaa)'
+    k = _find(code, ['call', 'nop0', 'nop0', 'nop1', 'nop1', 'divide'])
+    _insert(code, k + 5, ['join'], why)
+    _insert(code, k, ['split'], why)
+    # CPU 1 (dx = 1) moves ax and bx on by half; both copy half
+    cpu1 = ['popC', 'pushC',               # cx = half
+            'pushA', 'pushB', 'popA',      # ax = mother
+            'pushC', 'popB',               # bx = half
+            'add',                         # cx = mother + half
+            'popA', 'pushC',               # ax = daughter; stack: new mother
+            'add',                         # cx = daughter + half
+            'pushC', 'popA', 'popB']       # ax, bx moved on
+    block = (['shr', 'pushC', 'pushD', 'popC', 'ifz', 'jmpo'] + BR_JUMP +
+             cpu1 + BR_HERE + ['popC'])
+    k = _find(code, ['pushA', 'pushB', 'pushC', 'nop1', 'nop0', 'nop1',
+                     'nop0'])
+    _insert(code, k + 3, block, why)
+    k = [i for i, c in enumerate(code) if c[0] == 'movix']
+    assert len(k) == 1
+    code[k[0]] = ('movii', '110', 'copy [bx] to [ax] (any dx)')
+
+
+def _thread_idle(code, quit):
+    why = 'thread-quit: CPU 1 joins' if quit else 'thread-idle: CPU 1 loops'
+    # nopX keeps the loop's templates apart from the branch's: a template
+    # is every nop0/nop1 in a row
+    cpu1 = ['join'] if quit else (['nopX'] + LOOP_HERE + ['jmpb'] +
+                                  LOOP_JUMP + ['nopX'])
+    k = _find(code, ['zero', 'movDC', 'not0'])
+    _insert(code, k + 2, branch(cpu1), why)
+
+
+def genome(kind):
+    """(name, .tie text) of the ecology E test genome KIND."""
+    code = wgen._build_ancestor_code()
+    if kind == 'thread-copy':
+        _thread_copy(code)
+    elif kind == 'thread-task':
+        _at_loop(code, branch(wgen.ROUTINES['XOR'] + ['out', 'join']),
+                 'thread-task: CPU 1 computes XOR')
+    elif kind == 'thread-max':
+        _at_loop(code, branch(['split'] * 4 + ['join'],
+                              ['pushB', 'inp', 'popB']),
+                 'thread-max: CPU 1 splits four times')
+    elif kind == 'thread-share':
+        echo = ['inp', 'pushB', 'popC', 'out']
+        _at_loop(code, branch(echo + ['join'], ['pushB'] + echo + ['popB']),
+                 'thread-share: each CPU inp and out once')
+    elif kind in ('thread-idle', 'thread-quit'):
+        _thread_idle(code, kind == 'thread-quit')
+    else:
+        raise KeyError(kind)
+    assert len(code) == SIZE, (kind, len(code))
+    name = '%04d%s' % (SIZE, LABELS[kind])
+    return name, _build(code, name, 'ecology E test genome (tools/e-check): '
+                        + kind)
+
+
+KINDS = tuple(LABELS)

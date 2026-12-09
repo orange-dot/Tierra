@@ -70,7 +70,7 @@ typedef struct
     GtkWidget *soup, *pop, *stats, *legend, *soup_stack, *tasks;
     /* statistics tiles: caption, value, detail and an optional sparkline;
      * the sixth, world W, only in a world W run */
-    GtkWidget *tile_val[6], *tile_sub[6], *spark[6], *tile[6];
+    GtkWidget *tile_val[7], *tile_sub[7], *spark[7], *tile[7], *tiles;
     /* the wide layout: the genome pane beside the table, not in a tab */
     GtkWidget *rstack, *rswitcher, *genome_page, *split;
     bool wide, want_wide;
@@ -525,6 +525,18 @@ static void sparks_update(App *a, const TgView *v)
         g_free(y[j]);
 }
 
+/* show or hide tile i (its flow box child); five or six tiles stay in
+ * one row, seven go in two */
+static void tile_show(App *a, int i, bool on)
+{   gtk_widget_set_visible(gtk_widget_get_parent(a->tile[i]), on);
+    if (i == 6)
+    {   gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(a->tiles),
+            on ? 4 : 5);
+        gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(a->tiles),
+            on ? 4 : 7);
+    }
+}
+
 /* world W: the phase and the rewarded set */
 static void world_tile(App *a, const TgView *v)
 {   const TgWorld *w = v->world;
@@ -532,9 +544,21 @@ static void world_tile(App *a, const TgView *v)
     char b[64];
     int t;
 
-    gtk_widget_set_visible(a->tile[5], w != nullptr);
+    tile_show(a, 5, w != nullptr);
+    tile_show(a, 6, w && (w->eco & 1));
     if (!w)
         return;
+    if (w->eco & 1)    /* ecology E: CPUs per cell */
+    {   uint32_t n = w->cpus[0] + w->cpus[1] + w->cpus[2] + w->cpus[3];
+        double mean = n ? (w->cpus[0] + 2.0 * w->cpus[1] + 3.0 *
+            w->cpus[2] + 4.0 * w->cpus[3]) / n : 0;
+        char c[96];
+
+        g_snprintf(b, sizeof b, "%.2f", mean);
+        g_snprintf(c, sizeof c, "2: %u · 3: %u · 4+: %u", w->cpus[1],
+            w->cpus[2], w->cpus[3]);
+        tile_set(a, 6, b, c);
+    }
     g_snprintf(b, sizeof b, "set %s", (w->rewarded & 4u) ? "A" : "B");
     s = g_string_new(nullptr);
     if (w->period)
@@ -2082,15 +2106,23 @@ static void build_window(App *a)
     gtk_stack_set_visible_child(GTK_STACK(a->soup_stack),
         GTK_WIDGET(a->nosoup));
     gtk_widget_set_vexpand(a->soup_stack, true);
-    {   static const char *caps[6] = { "Instructions", "Cells",
-            "Genotypes", "Mean size", "Most common", "World" };
+    {   static const char *caps[7] = { "Instructions", "Cells",
+            "Genotypes", "Mean size", "Most common", "World",
+            "CPUs per cell" };
         /* one row of five tiles (six in a world W run), whatever the
-         * width */
-        GtkWidget *tiles = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6),
+         * width; with ecology E seven, in two rows (tile_show) */
+        GtkWidget *tiles = gtk_flow_box_new(),
             *paned, *popbox;
 
-        gtk_box_set_homogeneous(GTK_BOX(tiles), true);
-        for (int i = 0; i < 6; i++)
+        gtk_flow_box_set_homogeneous(GTK_FLOW_BOX(tiles), true);
+        gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(tiles),
+            GTK_SELECTION_NONE);
+        gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(tiles), 6);
+        gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(tiles), 6);
+        gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(tiles), 5);
+        gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(tiles), 7);
+        a->tiles = tiles;
+        for (int i = 0; i < 7; i++)
         {   GtkWidget *t = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0),
                 *cap = gtk_label_new(caps[i]);
 
@@ -2127,10 +2159,12 @@ static void build_window(App *a)
             gtk_widget_set_margin_top(gtk_widget_get_first_child(t), 6);
             gtk_widget_set_margin_bottom(gtk_widget_get_last_child(t), 6);
             gtk_label_set_ellipsize(GTK_LABEL(cap), PANGO_ELLIPSIZE_END);
-            gtk_box_append(GTK_BOX(tiles), t);
+            gtk_flow_box_append(GTK_FLOW_BOX(tiles), t);
+            gtk_widget_set_focusable(gtk_widget_get_parent(t), false);
             a->tile[i] = t;
         }
-        gtk_widget_set_visible(a->tile[5], false);
+        tile_show(a, 5, false);
+        tile_show(a, 6, false);
         /* the soup map and the heatmap share the height: drag the
          * divider to give either more */
         popbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);

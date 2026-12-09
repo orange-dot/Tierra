@@ -909,6 +909,8 @@ void split(void) /* create a new processor */
     {   ce->c.c->fl.E = 1;
         return;
     }
+    if (EcoOn)    /* ecology E counts threads (ecology.c) */
+        ExpCount[EXP_SPLIT]++;
     ce->c.ar = (Cpu *) trecalloc((void *) (ce->c.ar),
         (uint32_t) sizeof(Cpu) * (uint32_t) (ce->c.n + 1),
         (uint32_t) sizeof(Cpu) * (uint32_t) ce->c.n, 1902);
@@ -1158,6 +1160,8 @@ void join(void)
         }
     }
     ce->c.c->fl.E=0;
+    if (EcoOn)    /* ecology E counts threads (ecology.c) */
+        ExpCount[EXP_JOIN]++;
     AllocThrdAnaEvent(&(ce->cell_thrdanadat));
     /* the following code removes one cpu from the cell */
     ce->c.ar = (Cpu *) tcalloc((uint32_t) (ce->c.n - 1), (uint32_t) sizeof(Cpu), 1902);

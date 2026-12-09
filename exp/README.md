@@ -279,11 +279,14 @@ tools/e-check OUTDIR
 
 The functional check of ecology E (`docs/ecology-sketch.md`, section 16),
 in fresh soups of 60,000 without genetic operators from `tierra/si-E` or
-`si-E-sham`. It reads the experiment counters and the ecology section of
-`core_out` at the end. Cases are added step by step: E1 has `breed-E`,
-`breed-sham` (the ancestor breeds true, no E counter moves, colonies of
-one only in `gb-E`), `need-world` and `params` (refused at start). It
-prints one line per case and exits with status 0 when all pass.
+`si-E-sham`. It reads the experiment counters, the world and ecology
+sections of `core_out` at the end. Cases are added step by step: E1 has
+`breed-E`, `breed-sham` (the ancestor breeds true, no E counter moves,
+colonies of one only in `gb-E`), `need-world` and `params` (refused at
+start); E2 the thread cases `thread-copy`, `thread-task`, `thread-max-4`,
+`thread-max-16`, `thread-share` and `thread-work`, with genomes from
+`tools/egen.py`. It prints one line per case and exits with status 0 when
+all pass.
 
 ## Tool modules
 
@@ -295,5 +298,6 @@ prints one line per case and exits with status 0 when all pass.
 | `tools/expkit.py` | soup files, hashes, manifests |
 | `tools/s1a.py` | test variants for S1-A and the first value of the experiment stream |
 | `tools/wgen.py` | world W genomes: the ancestor `0120aaa` and the task routines of `tools/w-check` |
+| `tools/egen.py` | ecology E test genomes for `tools/e-check` and `tools/compare-exp` |
 | `tools/expstat.py` | sign test, Holm, the reproduction rule and assay results, for the reports |
 | `tools/obs-sample` | sample any observed run; used by gate G5 |

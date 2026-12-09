@@ -598,7 +598,7 @@ so it keeps these too; `--replay` serves them. `tools/tobs.py` reads
 | --- | --- | --- |
 | E1 | zoom and pan | mouse wheel zooms the soup map around the pointer, until a slot is 32 px (about 64x at 1M), dragging pans, a double click resets; when a slot is 8 px or more, each instruction is drawn inside its slot with its opcode's colour (`SOUP`, Q9) and its mnemonic is shown on hover |
 | E1 | tasks | a colouring mode "tasks": each cell by its highest credited task (own `done`, or the colony's union), grey for none; the phase and the rewarded set in the statistics row; a strip of task shares under the population heatmap with the phase changes marked; tasks on hover |
-| E2 | threads | CPUs on hover; a tile "CPUs per cell"; at zoom 8x and more, each instruction pointer as a dot |
+| E2 | threads | CPUs on hover; a tile "CPUs per cell" (with E on the tiles go in two rows); when a slot is 4 px or more, each instruction pointer as a dot |
 | E3 | colonies | a colouring mode "colonies" (colour by colony serial); members outlined, with a line from each member to its founder at zoom 4x and more; tiles for colonies and mean size; colony, members and union on hover |
 | E4 | artifacts | artifacts hatched in the layer's genotype colour, brighter the more recent the last use; layer, size, uses and age on hover; a click shows the code in the genome view (`REQ_ARTIFACT`) |
 | E5 | transfers | an arc from source to destination per transfer, coloured by class (cell, artifact, dead code), fading in 2 s |
@@ -640,10 +640,9 @@ case checks counters and state, not only survival.
 | E1 | `breed`, `breed-sham` | `0120aaa` breeds true in `gb-E` and `gb-E-sham`; no E counter moves |
 | E2 | `thread-copy` | a two-thread copier after `0082aaa` breeds true; `EXP_SPLIT`, `EXP_JOIN` count |
 | E2 | `thread-task` | a creature whose second thread computes XOR and joins: XOR credited once |
-| E2 | `thread-max` | a fifth CPU: `split` fails, `EXP_SPLIT` stops at 3 |
+| E2 | `thread-max` | a fifth CPU: `split` fails, `EXP_SPLIT` stops at 3 per cycle (with `MaxCpuPerCell` 16 for contrast) |
 | E2 | `thread-work` | two CPUs do twice the work units per slice of one |
 | E2 | `thread-share` | both threads `inp` from one input pointer and spend one `out` budget |
-| E2 | `thread-cost` | a second-thread `take` shortens the slice by its cost (section 5) |
 | E3 | `colony-grow` | a colony grows to 8; the ninth daughter is free (`EXP_DIVCFULL`) |
 | E3 | `colony-union` | members solving NOT and XOR: every member's slice has the merit of both |
 | E3 | `colony-reap` | reaping the entry kills every member; members are not in the reaper queue |
@@ -661,6 +660,7 @@ case checks counters and state, not only survival.
 | E5 | `take-limit`, `take-refused` | `TakeMax`; a write into another cell stops the copy |
 | E5 | `take-70` | a daughter built mostly by `take` cannot divide |
 | E5 | `take-sham` | the sham writes nothing, registers as the real one |
+| E5 | `thread-cost` | a second-thread `take` shortens the slice by its cost (section 5); moved from E2, where no instruction costs more than 1 |
 | E6 | `try-mask` | the mask of each of the nine routines; the echo rule gives 0 |
 | E6 | `try-blocked` | every blocked instruction fails; soup hash, RNG, experiment stream, `out` budget and input pointer unchanged |
 | E6 | `try-limit` | `TryMax` steps and the cost `1 + steps`; a nested `try` fails |

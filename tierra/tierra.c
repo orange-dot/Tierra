@@ -144,6 +144,7 @@ void life(void)
  */
 void TimeSlice(int32_t size_slice)
 {   int32_t c, di, newintrvl;
+    int32_t stepcost;    /* ecology E: the largest cost of the step */
 
 /*        USE FOR DEBUGGING PURPOSES  
     int8_t a = 0, b = 0;
@@ -154,6 +155,7 @@ void TimeSlice(int32_t size_slice)
     ce->c.ib += (int32_t)size_slice;
     for (is.ts = ce->c.ib; is.ts > 0;)  /* do each inst of the slice */
     {   CellHalt=0;
+        stepcost = 0;
         /* do each cpu of the cell */
         for (c = ce->c.n - 1; c >= 0; c--)
         {   CpuHalt=0;
@@ -223,6 +225,8 @@ void TimeSlice(int32_t size_slice)
 
                 Deconstruct((int32_t)di, is.oip, is.ocellmem.p,
                     is.othreadid, &is.odem);
+                if (is.dib > stepcost)
+                    stepcost = is.dib;
 
                 /* Both thread analysis calls do nothing unless GeneBnker
                  * and ThreadAnalysis are on: ThrdAnaCollTst is 0 without
@@ -270,8 +274,18 @@ void TimeSlice(int32_t size_slice)
 
     /* TIEAUDIO: audio clients are accepted in life(), between slices */
 
-        ce->c.ib -= is.dib;
-        is.ts -= is.dib;
+        /* with ecology E the CPUs run in lockstep: the step costs the
+         * largest cost any of them executed (docs/ecology-sketch.md,
+         * section 5); with one CPU, or with no CPU executing, the cost
+         * of the last instruction, as in V6.02 */
+        if (EcoOn && stepcost > 0)
+        {   ce->c.ib -= stepcost;
+            is.ts -= stepcost;
+        }
+        else
+        {   ce->c.ib -= is.dib;
+            is.ts -= is.dib;
+        }
         ce->d.instP++;
     }  /* do each inst of the slice */
 }

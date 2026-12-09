@@ -40,7 +40,9 @@ the `PATH`.
   and the most common genotype. Cells, genotypes and mean size have a
   sparkline of their history up to the instant shown. In a world W run a
   sixth tile, World, shows the rewarded set (A or B), the phase (or
-  "static") and the rewarded tasks.
+  "static") and the rewarded tasks; with ecology E a seventh, CPUs per
+  cell, shows their mean and the cells with 2, 3 and 4 or more CPUs, and
+  the tiles go in two rows.
 - **Soup map.** Every slot of the soup in a grid of the shape of its space,
   so that it fills a wide window as well as a narrow one; coloured by
   genotype (a colour from the size and the label, the same in every run
@@ -56,7 +58,8 @@ the `PATH`.
   more, each instruction is drawn inside its slot in its opcode's colour
   (`nop0` dark, `nop1` light), and hovering shows its mnemonic: live, the
   GUI asks for the slots in view (`REQ_SOUP`); a recording has them if it
-  was made with `-w ... soup`.
+  was made with `-w ... soup`. From 4 px, in a world W run, each CPU's
+  instruction pointer is a white dot.
 - **Population over time.** A heatmap of the population by genome size,
   time to the right, on a log scale: hosts and parasites show as bands at
   their sizes. For a genebank, it shows the archived genotypes by origin

@@ -23,6 +23,8 @@
 #                 section)
 #   E-anc         ecology E (tierra/gb-E, si-E, 1M): the ancestor 0120aaa
 #   E-sham-anc    the same in the sham map (gb-E-sham, si-E-sham)
+#   E-thread      ecology E: the thread-task genome of tools/egen.py,
+#                 whose second CPU computes XOR and joins each cycle
 #                 (gates GE0 and GER of docs/ecology-sketch.md; the
 #                 ecology section of core_out is compared with the world
 #                 and experiment sections)
@@ -60,6 +62,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import expkit  # noqa: E402
 import s1a  # noqa: E402
+import egen  # noqa: E402
 import wgen  # noqa: E402
 
 ROOT = expkit.ROOT
@@ -77,6 +80,7 @@ CASES = {   # genebank and soup file in tierra/, genome
     'W-sham-xor': ('gb-W-sham', 'si-W-sham', 'W:XOR'),
     'E-anc': ('gb-E', 'si-E', 'W:anc'),
     'E-sham-anc': ('gb-E-sham', 'si-E-sham', 'W:anc'),
+    'E-thread': ('gb-E', 'si-E', 'E:thread-task'),
 }
 
 
@@ -95,6 +99,8 @@ def setup(case, d, arg, alive):
         name, tie = wgen.ancestor()
     elif variant and variant.startswith('W:'):
         name, tie = wgen.variant(variant[2:])
+    elif variant and variant.startswith('E:'):
+        name, tie = egen.genome(variant[2:])
     elif variant:
         name, tie = s1a.variants()[variant]
     else:

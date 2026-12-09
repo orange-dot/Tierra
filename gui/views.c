@@ -94,6 +94,7 @@ struct _TgSoupView
     uint32_t ncells;
     TgECell *ecells;             /* world W: a copy of the EMAP cells */
     uint32_t necells, rewarded;
+    uint32_t *ips, nips;         /* and their instruction pointers */
     bool world;
     float zoom, ox, oy;          /* shown: from ox, oy (fractions), 1/zoom */
     double px, py;               /* the pointer, for zooming about it */
@@ -114,6 +115,8 @@ static void soup_clear(TgSoupView *v)
     g_clear_pointer(&v->map.slots, g_free);
     g_clear_pointer(&v->cells, g_free);
     g_clear_pointer(&v->ecells, g_free);
+    g_clear_pointer(&v->ips, g_free);
+    v->nips = 0;
     g_clear_pointer(&v->code.ops, g_free);
     v->code.n = 0;
     g_clear_pointer(&v->slotpx, g_free);
@@ -244,6 +247,31 @@ static void soup_code(TgSoupView *v, GtkSnapshot *s, graphene_rect_t clip,
     }
 }
 
+/* at a slot of 4 px or more: each CPU's instruction pointer as a dot
+ * with a dark rim, so that it shows on any colour */
+static void soup_ips(TgSoupView *v, GtkSnapshot *s, graphene_rect_t clip,
+    graphene_rect_t R)
+{   float sw = R.size.width / (float)v->gw, sh = R.size.height /
+        (float)v->gh, d = fmaxf(3.0f, sw * 0.5f);
+    GdkRGBA rim = { 0, 0, 0, 0.85f }, dot = { 1, 1, 1, 1 };
+    uint32_t k;
+
+    for (k = 0; k < v->nips; k++)
+    {   uint32_t a = v->ips[k] % v->map.nslots;
+        float x = R.origin.x + sw * ((float)(a % (uint32_t)v->gw) + 0.5f),
+            y = R.origin.y + sh * ((float)(a / (uint32_t)v->gw) + 0.5f);
+
+        if (x < clip.origin.x || y < clip.origin.y ||
+            x > clip.origin.x + clip.size.width ||
+            y > clip.origin.y + clip.size.height)
+            continue;
+        gtk_snapshot_append_color(s, &rim, &GRAPHENE_RECT_INIT(x - d / 2 - 1,
+            y - d / 2 - 1, d + 2, d + 2));
+        gtk_snapshot_append_color(s, &dot, &GRAPHENE_RECT_INIT(x - d / 2,
+            y - d / 2, d, d));
+    }
+}
+
 static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
 {   TgSoupView *v = TG_SOUP_VIEW(w);
     float a = widget_aspect(w);
@@ -258,6 +286,8 @@ static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
             GSK_SCALING_FILTER_NEAREST, &R);
         if (v->code.n && soup_slotpx(v) >= 8)
             soup_code(v, s, clip, R);
+        if (v->nips && soup_slotpx(v) >= 4)
+            soup_ips(v, s, clip, R);
         gtk_snapshot_pop(s);
     }
 }
@@ -627,6 +657,9 @@ void tg_soup_view_set(TgSoupView *v, const TgView *view, TgColorMode mode,
         v->ecells = g_memdup2(view->emap->cells, (v->necells ? v->necells :
             1) * sizeof *v->ecells);
         v->rewarded = view->world ? view->world->rewarded : 0;
+        v->nips = view->emap->nips;
+        v->ips = g_memdup2(view->emap->ips, (v->nips ? v->nips : 1) *
+            sizeof *v->ips);
     }
 
     for (i = 0; i < m->ngeno; i++)

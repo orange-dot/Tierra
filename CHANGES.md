@@ -2233,6 +2233,25 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   and `E-sham-anc` (gates GE0 and GER), which compare the ecology section
   too.
 
+## Ecology E, step E2: threads
+
+- **`split` and `join`** (V6.02) count in `EXP_SPLIT` and `EXP_JOIN` with
+  E on.
+- **Slice cost.** With E on, a step of `TimeSlice` costs the largest cost
+  any CPU of the cell executed in it (ED20); with one CPU, or while every
+  cost is 1, this is the old rule.
+- **GUI.** A tile "CPUs per cell" (the mean, and the cells with 2, 3, 4 or
+  more CPUs); with E on the seven tiles go in two rows. When a slot of the
+  zoomed soup map is 4 px or more, each instruction pointer is a dot.
+- **`tools/egen.py` (new):** ecology E test genomes built on `0120aaa`:
+  a two-thread copier after `0082aaa`, a creature whose second CPU
+  computes XOR, one whose second CPU splits four times, one whose CPUs
+  share inputs and `out`, and an idle-thread creature with its control.
+- **Checks.** `tools/e-check` gained `thread-copy`, `thread-task`,
+  `thread-max-4`, `thread-max-16`, `thread-share` and `thread-work`;
+  `tools/compare-exp` gained `E-thread`. `thread-cost` needs `take` and
+  moved to E5.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's
