@@ -725,7 +725,8 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             break;
         case OBS_REQ_ARTIFACT:
         {   /* u32 slot: the record as in EMAP, u32 hash of the code when
-             * laid, u32 n, the n opcodes */
+             * laid, u32 royalties, u32 shields, u32 the living layer's
+             * slot plus 1 (0: dead), u32 n, the n opcodes */
             uint32_t slot, k;
             Pcells cp;
             ECell *e;
@@ -746,6 +747,9 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             }
             bart(&b, cp, e);
             b32(&b, e->hash);
+            b32(&b, e->royalties);
+            b32(&b, e->shields);
+            b32(&b, EcoLayerSlot(e));
             b32(&b, (uint32_t)cp->mm.s);
             if ((p = bgrow(&b, (size_t)cp->mm.s)))
                 for (k = 0; k < (uint32_t)cp->mm.s; k++)

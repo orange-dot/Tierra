@@ -93,7 +93,9 @@ the `PATH`.
   common subsequence of the two). A parasite's missing code shows red in
   the host column. Live, a genome the simulator no longer holds says so
   instead of waiting. An artifact clicked in the soup map shows its code
-  (`REQ_ARTIFACT`) next to the genome of its layer, the parts of either
+  (`REQ_ARTIFACT`) next to the genome of its layer, with whether the
+  layer lives and the tasks and shields it gained from the artifact, the
+  parts of either
   without a counterpart in the other in red; a recording holds no
   artifact code, so a click there does nothing.
 - **Controls**, for a live simulator: pause and resume, step one million

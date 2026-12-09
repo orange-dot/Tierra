@@ -263,7 +263,7 @@ static void artifact_update(App *a)
     const TgArtCode *art = tg_model_artifact(a->model, slot);
     const TgGenome *lay = nullptr;
     TgGenome code;
-    char head[2][160];
+    char head[2][224];
 
     if (!art)
     {   genome_fill(a, 0, nullptr, nullptr,
@@ -281,8 +281,12 @@ static void artifact_update(App *a)
     g_snprintf(head[0], sizeof head[0], "artifact %u at %u, %u "
         "instructions, used %u time%s", art->rec.serial, art->rec.addr,
         art->n, art->rec.uses, art->rec.uses == 1 ? "" : "s");
-    g_snprintf(head[1], sizeof head[1], "laid by %04u%s%s", art->rec.lsize,
-        art->rec.label, lay ? "" : tg_model_genome_missing(a->model,
+    g_snprintf(head[1], sizeof head[1], "laid by %04u%s (%s; %u task%s "
+        "credited to it, %u shield%s)%s", art->rec.lsize, art->rec.label,
+        art->layer ? "alive" : "dead", art->royalties,
+        art->royalties == 1 ? "" : "s", art->shields,
+        art->shields == 1 ? "" : "s",
+        lay ? "" : tg_model_genome_missing(a->model,
         art->rec.lsize, art->rec.label) ?
         " (no longer in the simulator's memory)" :
         " (waiting for the simulator)");

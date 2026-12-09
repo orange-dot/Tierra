@@ -48,6 +48,7 @@ bool EcoDivc;               /* divide runs for divc */
 bool EcoQuiet;              /* InitCell draws no RanID (artifact records) */
 static int32_t *amap;       /* per soup slot: artifact record slot + 1 */
 static int32_t artnum;      /* live artifact records */
+static uint32_t cellserial; /* the last cell identity given (ED29) */
 
 /* the cell of slot k, and the slot of cell cp */
 static Pcells slotcell(uint32_t k)
@@ -145,6 +146,7 @@ void EcoBirth(uint32_t a, uint32_t i)
     e = EcoCellNew(a, i);
     memset(e, 0, sizeof *e);
     e->kind = ECO_CELL;
+    e->id = ++cellserial;
     if (EcoColonies)
     {   e->colony = k + 1;
         e->nmem = 1;
@@ -538,6 +540,8 @@ void lay(void)
         memcpy(e->llabel, cp->d.gen.label, sizeof e->llabel);
         e->llabel[3] = 0;
         e->hash = codehash(ar->mm);
+        e->lslot = slotof(cp);
+        e->lid = EcoOf(cp) ? EcoOf(cp)->id : 0;
         amap_set(ar, slot + 1);
         artnum++;
         /* the bottom of the reaper queue: the layer's entry is in it, so
@@ -563,6 +567,47 @@ void lay(void)
 
 void laysham(void)
 {   lay();
+}
+
+/* the living layer of artifact e, or nullptr: the cell in its slot, if
+ * it is the one that laid it (ED29) */
+static Pcells layer(const ECell *e)
+{   Pcells lp;
+    ECell *l;
+
+    if (!e->lid || e->lslot >= (uint32_t)(NumCelAr * CelArSiz))
+        return nullptr;
+    lp = slotcell(e->lslot);
+    return lp->ld && (l = EcoOf(lp)) && l->kind == ECO_CELL &&
+        l->id == e->lid ? lp : nullptr;
+}
+
+/* the layer's slot plus 1 while it lives, else 0 (the observer) */
+uint32_t EcoLayerSlot(const ECell *e)
+{   return layer(e) ? e->lslot + 1 : 0;
+}
+
+/*
+ * EcoRoyalty - out: tasks got by cell cp for an out executed in an
+ *              artifact are credited to its living layer too (ED29),
+ *              into its own tasks and its colony's union
+ */
+void EcoRoyalty(Pcells cp, uint32_t got)
+{   int32_t k;
+    ECell *e;
+    Pcells lp;
+    WCell *w;
+
+    if (!amap || !(k = amap[ad(is.oip)]))
+        return;
+    e = EcoOf(slotcell((uint32_t)k - 1));
+    if (!e || !(lp = layer(e)) || lp == cp)
+        return;
+    if ((w = WorldCell(lp->q.htis.a, lp->q.htis.i)) && w->used)
+        w->done |= (uint16_t)got;
+    EcoCredit(lp, got);
+    for (; got; got &= got - 1)
+        e->royalties++;
 }
 
 /*
@@ -597,12 +642,13 @@ bool EcoReapArtifact(Pcells cr)
 /*
  * EcoUse - after an instruction (SystemWork): a CPU that entered an
  *          artifact, from ip at oip, uses it (ED13): one place down the
- *          reaper queue, its last use now. Only when the CPU that ran
- *          the instruction is still the active one (join may change it).
+ *          reaper queue, its last use now; its living layer's entry one
+ *          place down too (ED29). Only when the CPU that ran the
+ *          instruction is still the active one (join may change it).
  */
 void EcoUse(int32_t ip, int32_t oip)
 {   int32_t k;
-    Pcells ar;
+    Pcells ar, lp;
     ECell *e;
 
     if (!amap || ce->c.ac != is.oac || !(k = amap[ad(ip)]) ||
@@ -614,6 +660,10 @@ void EcoUse(int32_t ip, int32_t oip)
     e->lastuse = ExpWork;
     e->uses++;
     ExpCount[EXP_ARTUSE]++;
+    if ((lp = layer(e)))    /* the shield (ED29) */
+    {   DownReaper(EcoEntry(lp));
+        e->shields++;
+    }
 }
 
 /* until their own steps, the E instructions fail (step E1) */
@@ -705,13 +755,18 @@ static size_t secsize(void)
                 }
                 else
                     n += 36;
+                n += e->kind == ECO_CELL ? 4 : 16;     /* the tail */
             }
-    return n;
+    return n + 4;
 }
 
 /*
  * EcoCheckpointWrite - "ECOL", u32 length of the rest, the two serial
- *                      counters, u32 n, then n records (design 13)
+ *                      counters, u32 n, then n records (design 13); then
+ *                      the tail of step E4b (ED29): u32 the last cell
+ *                      identity, and per record in the same order, a
+ *                      cell's identity, or an artifact's layer slot,
+ *                      layer identity, royalties and shields
  */
 void EcoCheckpointWrite(void (*u8)(uint8_t), void (*u16)(uint16_t),
     void (*u32)(uint32_t), void (*u64)(uint64_t),
@@ -757,6 +812,20 @@ void EcoCheckpointWrite(void (*u8)(uint8_t), void (*u16)(uint16_t),
                     u32(e->hash);
                 }
             }
+    u32(cellserial);
+    for (i = 0; i < NumCelAr; i++)
+        for (j = 0; j < CelArSiz; j++)
+            if (cells[i][j].ld && (e = EcoCell((uint32_t)i, (uint32_t)j))
+                && e->kind)
+            {   if (e->kind == ECO_CELL)
+                    u32(e->id);
+                else
+                {   u32(e->lslot);
+                    u32(e->lid);
+                    u32(e->royalties);
+                    u32(e->shields);
+                }
+            }
 }
 
 /*
@@ -766,7 +835,7 @@ void EcoCheckpointWrite(void (*u8)(uint8_t), void (*u16)(uint16_t),
 void EcoCheckpointRead(uint8_t (*u8)(void), uint16_t (*u16)(void),
     uint32_t (*u32)(void), uint64_t (*u64)(void),
     void (*bytes)(void *, size_t), void (*fail)(const char *))
-{   uint32_t n, a, i, k, len;
+{   uint32_t n, a, i, k, len, r, got = 12, *order;
     ECell *e;
 
     EcoReset();
@@ -774,19 +843,26 @@ void EcoCheckpointRead(uint8_t (*u8)(void), uint16_t (*u16)(void),
     colserial = u32();
     artserial = u32();
     n = u32();
-    for (; n; n--)
+    order = (uint32_t *) calloc(n ? n : 1, sizeof *order);
+    if (!order)
+        fail("out of memory for the ecology section");
+    for (r = 0; r < n; r++)
     {   a = u32();
         i = u32();
         if (a >= (uint32_t)NumCelAr || i >= (uint32_t)CelArSiz ||
             !cells[a][i].ld)
             fail("ecology state for a slot without a live record");
+        order[r] = a * (uint32_t)CelArSiz + i;
         e = EcoCellNew(a, i);
         memset(e, 0, sizeof *e);
         e->kind = u8();
+        got += 9;
         if (e->kind == ECO_CELL)
         {   e->colony = u32();
+            got += 4;
             if (e->colony == a * (uint32_t)CelArSiz + i + 1)
             {   e->nmem = u8();
+                got += 7 + 4u * e->nmem;
                 if (!e->nmem || e->nmem > ECO_MEMBERS)
                     fail("colony size out of range");
                 e->uni = u16();
@@ -803,6 +879,7 @@ void EcoCheckpointRead(uint8_t (*u8)(void), uint16_t (*u16)(void),
             e->lsize = (int32_t)u32();
             bytes(e->llabel, 4);
             e->hash = u32();
+            got += 36;
             if (!EcoArtifacts || !cells[a][i].mm.s)
                 fail("an artifact without lay in the map, or without code");
             amap_set(&cells[a][i], (int32_t)(a * (uint32_t)CelArSiz + i) + 1);
@@ -811,7 +888,36 @@ void EcoCheckpointRead(uint8_t (*u8)(void), uint16_t (*u16)(void),
         else
             fail("unknown kind of ecology record");
     }
-    (void)len;
+    /* the tail of step E4b; a section written before it has none: its
+     * cells have no identity, so its artifacts have no layer */
+    if (len > got)
+    {   cellserial = u32();
+        got += 4;
+        for (r = 0; r < n; r++)
+        {   e = EcoCell(order[r] / (uint32_t)CelArSiz,
+                order[r] % (uint32_t)CelArSiz);
+            if (e->kind == ECO_CELL)
+            {   e->id = u32();
+                got += 4;
+                if (e->id > cellserial)
+                    fail("a cell identity not given yet");
+            }
+            else
+            {   e->lslot = u32();
+                e->lid = u32();
+                e->royalties = u32();
+                e->shields = u32();
+                got += 16;
+                if (e->lid > cellserial)
+                    fail("an artifact's layer identity not given yet");
+            }
+        }
+    }
+    else
+        cellserial = 0;
+    free(order);
+    if (len != got)
+        fail("unexpected size of the ecology section");
     members = 0;
     /* every member must belong to a live founder that lists it */
     for (a = 0; a < (uint32_t)NumCelAr; a++)

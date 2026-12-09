@@ -151,6 +151,10 @@ typedef struct
     int32_t lsize;          /* artifact: genotype of the layer */
     int8_t llabel[4];
     uint32_t hash;          /* artifact: FNV-1a 32 of its code */
+    uint32_t id;            /* cell: identity, from 1 (ED29) */
+    uint32_t lslot, lid;    /* artifact: the layer's slot and identity */
+    uint32_t royalties;     /* artifact: tasks credited to the layer */
+    uint32_t shields;       /* artifact: uses that moved the layer down */
 } ECell;
 extern bool EcoOn, EcoColonies, EcoArtifacts;
 extern int32_t ColonyMax, TakeMax, TryMax;
@@ -176,6 +180,8 @@ extern int32_t EcoArtNum (void);
 extern bool EcoIsArt (Pcells cp);
 extern bool EcoReapArtifact (Pcells cr);
 extern void EcoUse (int32_t ip, int32_t oip);
+extern void EcoRoyalty (Pcells cp, uint32_t got);
+extern uint32_t EcoLayerSlot (const ECell *e);
 extern bool EcoLazyExempt (Pcells cp);
 extern bool EcoJoins (Pcells cp);
 extern void EcoDivided (Pcells cp, Pcells nc, bool join);

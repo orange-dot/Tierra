@@ -291,7 +291,8 @@ resumes the run from its checkpoint), `colony-role`, `colony-union`,
 `art-count`, `art-life` (which resumes a run with artifacts from its
 checkpoint), `art-write` and `art-sham`, which run under the observer and
 look at the artifacts every 2,000 instructions (`EMAP`, `SOUPMAP`,
-`ARTIFACT` and the events). `-c PREFIX,...` runs only the cases
+`ARTIFACT` and the events); E4b `art-royalty` (the layer's gain,
+ED29). `-c PREFIX,...` runs only the cases
 whose names start with a prefix. It prints one line per case and exits
 with status 0 when all pass.
 

@@ -2233,6 +2233,37 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   and `E-sham-anc` (gates GE0 and GER), which compare the ecology section
   too.
 
+## Ecology E, step E4b: the layer's gain
+
+The E4 demo (1M soup, 777 M instructions) showed librarians paying for
+`lay` without any return: they died out, while borrowers, and then
+hosts that carried a copy of the library in their own genome, took the
+tasks. ED29 amends ED13: the layer now gains from its artifacts while it
+lives.
+
+- **Royalty.** A task credited to a cell for an `out` executed in an
+  artifact is credited to the artifact's living layer too: its own tasks
+  (and so its merit) and its colony's union. A layer that runs its own
+  artifact gains nothing more.
+- **Shield.** Every use of an artifact also moves the living layer's
+  reaper entry (its colony's, in a colony) one place down.
+- **Layer identity.** Every cell record with E on gets an identity from
+  a counter; an artifact keeps its layer's slot and identity, so a later
+  cell in the same slot gains nothing. Each artifact counts its
+  royalties (tasks) and shields.
+- **Checkpoint.** The ecology section gets a tail: the identity counter,
+  then per record a cell's identity, or an artifact's layer slot and
+  identity, royalties and shields. Sections without the tail (written by
+  E1-E4) still read: their artifacts have no layer. The reader now
+  checks the section's length.
+- **Observer.** `ARTIFACT` gains royalties, shields and the living
+  layer's slot (plus 1, 0 when dead) before n; the GUI shows them above
+  the artifact's code.
+- **Checks.** `tools/e-check` gained `art-royalty`: librarians, which
+  never compute NAND, are credited it; every use of an artifact whose
+  layer lives shielded the layer. With the same seed, `art-call` now
+  sees 307 lays where E4 saw 86.
+
 ## Ecology E, step E4: artifacts
 
 - **`lay`** (ED13) turns the daughter block into an artifact after the

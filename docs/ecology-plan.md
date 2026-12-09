@@ -150,6 +150,11 @@ gives two kinds of rules:
   soup as dead code.
 - `lay` does not move the layer in the reaper queue, and it does not count
   as reproduction for laziness (ED13).
+- **The layer's gain (ED29, step E4b).** While the layer lives, a task
+  credited to any cell for an `out` executed in the artifact is credited
+  to the layer too (royalty), and each use of the artifact also moves the
+  layer's reaper entry one place down (shield). A layer that has died
+  gains nothing, and neither does a later cell in its record.
 
 ### 3.4 Messages: `take` (proposal 1)
 
@@ -439,6 +444,18 @@ that has threads.
 **Exit:** the cases pass, and all gates pass with an artifact case in
 `compare-exp`.
 
+### E4b. The layer's gain (ED29)
+
+- **Mechanics:** a per-cell identity, so that an artifact names its layer
+  exactly; royalty in `out`; shield in the uses; counts of royalties and
+  shields per artifact, in the checkpoint and the `ARTIFACT` frame.
+- **`tools/e-check` cases:** librarians are credited NAND, which they
+  never compute, while borrowers use their artifacts; every use of an
+  artifact whose layer lives shields it; and librarians hold out where
+  in E4 they died out.
+
+**Exit:** the cases pass, and all gates pass.
+
 ### E5. Messages: `take`
 
 - **Mechanics:** `take` and its sham; the source classes; events with the
@@ -616,6 +633,7 @@ prototype stands.
 | ED26 | each colony member has its own world inputs, `out` budget and credited tasks | user | 2026-12-08 |
 | ED27 | ED13-ED19 confirmed as worked out in `docs/ecology-sketch.md` | user | 2026-12-08 |
 | ED28 | opcodes on the zoomed soup map come from a new opt-in observer request `REQ_SOUP` (`0x0f`, frame `SOUP`, kind 14) for the slots in view | user | 2026-12-09 |
+| ED29 | the layer gains from its artifacts (after the E4 demo, where librarians paid for `lay` and died out while borrowers rode free): a task credited to a cell for an `out` executed in an artifact is credited to the artifact's living layer too (royalty), and every use of an artifact also moves the layer's reaper entry one place down (shield); amends ED13; built as step E4b | user | 2026-12-09 |
 
 ## 12. Relation to other work
 
@@ -638,6 +656,7 @@ prototype stands.
 | E2 | done | 2026-12-09 | 9a0f40b | `split`/`join` counters, largest-cost step (ED20), `tools/egen.py`, GUI CPU tile and IP dots; e-check 10/10 (thread-max 3.002 splits per cycle at 4 CPUs, thread-work share 0.510); `thread-cost` moved to E5; G3 8/8, G1 17, GR 2, G5 64, GS0/GSR 22/22 (`E-thread` included), s1a-check, w-check pass |
 | E3 | done | 2026-12-09 | 6986aa3 | `divc`, one reaper entry per colony (`EcoReapColony`), founder-only laziness, union merit, checkpoint queue check, GUI by colony and Colonies tile; e-check 16/16 (colony-grow largest 8, colony-reap 325 deaths / 1424 cells and resume, colony-role 59 of 66 colonies with both roles, colony-union 0 mismatches, colony-lazy 1 death of 2 cells, colony-sham 0); G3 8/8, G1 17, GR 2, G5 64, GS0/GSR 24/24 (`E-colony` included), s1a-check, w-check pass |
 | E4 | done | 2026-12-09 | 4e7e5f4 | `lay` (record outside `NumCells`, no draws), artifact reaper entries and uses, reaping with the code kept, sham, checkpoint map rebuild and check, events laid/reaped, `REQ_ARTIFACT` (with the hash when laid), `EMAP` work units, GUI hatching, hover and code view; e-check 21/21 (art-call 86 lays, 1164 uses, NAND only; art-count 449 artifacts seen, none in the owner map; art-life median life 638k with >= 10 uses vs 452k unused, 592 of 592 reaped codes kept, resume with 278 artifacts; art-write 549 read, 0 changed; art-sham 0 artifacts); G3 8/8, G1 17, GR 2, G5 64, GS0/GSR 26/26 (`E-art` included), s1a-check, w-check pass |
+| E4b | not started | | | |
 | E5 | not started | | | |
 | E6 | not started | | | |
 | E7 | not started | | | |

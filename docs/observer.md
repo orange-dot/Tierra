@@ -258,8 +258,11 @@ cell.
 
 **`ARTIFACT` (kind 13)**, the answer to `REQ_ARTIFACT` (ecology E with
 artifacts): the artifact record as in `EMAP` (44 bytes), `u32` the FNV-1a
-32 hash of its code when it was laid, `u32` n, then its n opcodes, one
-byte each. The hash shows whether the code has changed since (only a
+32 hash of its code when it was laid, `u32` royalties (tasks credited to
+its layer for an `out` in it), `u32` shields (uses that moved its layer
+down the reaper queue), `u32` the layer's slot plus 1 while the layer
+lives, else 0 (these three from step E4b), `u32` n, then its n opcodes,
+one byte each. The hash shows whether the code has changed since (only a
 mutation can change it: no cell can write an artifact).
 
 **`EVENTS` (kind 12)**, sent unasked (request id 0) to subscribed

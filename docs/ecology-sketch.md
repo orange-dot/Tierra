@@ -401,6 +401,24 @@ A use (ED13) moves the artifact down the reaper queue by one place
   reaped artifacts in a soup of librarians alone). Both are the design
   at work, not exceptions to it.
 
+**The layer's gain (ED29, step E4b).** The E4 demo showed `lay` as a
+pure cost: librarians died out, borrowers rode free, and the library
+moved into hosts' own genomes. ED29 amends ED13:
+
+- **Royalty.** In `out`, when the instruction (`is.oip`) lies in an
+  artifact whose layer lives and the cell is credited tasks, the layer's
+  world record gets the same tasks (`done`), and so does its colony's
+  union (`EcoCredit`). The task counters (`EXP_TASK0`...) count first
+  credits of `WorldCheck` only, so royalties are not in them; each
+  artifact counts its royalties (tasks, one per bit).
+- **Shield.** Each use (above) also calls `DownReaper` on the layer's
+  reaper entry (`EcoEntry`: the founder in a colony) while the layer
+  lives, and counts a shield.
+- **The living layer.** `EcoBirth` gives every cell record an identity
+  (`id`, from a counter that only grows); `lay` keeps the layer's slot
+  and identity in the artifact. The layer lives while that slot holds a
+  live cell record of kind 1 with that identity.
+
 ## 10. Messages: `take`
 
 `take` (`ptake`, regs `ac`; ED4, ED9, ED14) copies code that follows a
@@ -549,7 +567,18 @@ u32  n, then n records, one per record with kind != 0 whose cell is
                u8 nmem, u16 uni, u32 serial, then nmem x u32 member slot
        kind 2: u32 serial, u32 uses, u64 laid, u64 lastuse,
                i32 layer size, 4 bytes layer label, u32 hash
+then the tail (step E4b, ED29):
+u32  the last cell identity given
+     per record, in the same order:
+       kind 1: u32 identity
+       kind 2: u32 layer slot, u32 layer identity, u32 royalties,
+               u32 shields
 ```
+
+The reader takes a section without the tail (written before E4b) as
+cells without identity and artifacts without a layer, and refuses a
+section whose length is not that of its records, with or without the
+tail.
 
 - The artifact records themselves (`ld`, `mm`, reaper links) are in the
   cells section, like every record. The reader rebuilds `amap`,
@@ -623,7 +652,9 @@ no records; without E, the E parts are empty.
   client is subscribed, so a run without observer does no work for them.
 - **`ARTIFACT`:** the artifact record as in `EMAP`, then its code, one
   byte per instruction, for the genome view. As built (E4): between the
-  record and the code, `u32` the hash of the code when laid and `u32` n;
+  record and the code, `u32` the hash of the code when laid and `u32` n
+  (E4b adds royalties, shields and the living layer's slot plus 1 before
+  n);
   `EMAP` ends with `u64` the work units now, so that a client can show
   ages (`docs/observer.md`).
 - **`SOUP`** (Q9, added in E1): `u32` address (taken modulo the soup

@@ -269,8 +269,10 @@ class Client:
     def artifact(self, slot):
         """(InstExe, record, code) of the artifact in SLOT (REQ_ARTIFACT):
         the record as an artifact of emap() with 'hash', the FNV-1a 32 of
-        its code when laid, and its code as bytes; ObsError if SLOT holds
-        no artifact."""
+        its code when laid, 'royalties' (tasks credited to its layer),
+        'shields' (uses that moved its layer down) and 'layerslot' (the
+        living layer's slot, None if dead), and its code as bytes;
+        ObsError if SLOT holds no artifact."""
         rid = self._send(REQ_ARTIFACT, struct.pack('<I', slot))
         kind, ie, d = self._wait(rid, 'frame')
         slot, addr, size, serial, uses, laid, last, lsize = \
@@ -278,8 +280,10 @@ class Client:
         rec = dict(slot=slot, addr=addr, size=size, serial=serial,
                    uses=uses, laid=laid, lastuse=last,
                    layer='%04d%s' % (lsize, label(d[40:44])))
-        rec['hash'], n = struct.unpack_from('<II', d, 44)
-        return ie, rec, d[52:52 + n]
+        rec['hash'], rec['royalties'], rec['shields'], ls, n = \
+            struct.unpack_from('<5I', d, 44)
+        rec['layerslot'] = ls - 1 if ls else None
+        return ie, rec, d[64:64 + n]
 
     def soup(self, addr=0, n=2 ** 32 - 1):
         """(InstExe, address, opcodes) of N instructions of the soup from

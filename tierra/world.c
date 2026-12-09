@@ -303,7 +303,8 @@ void inp(void)
 }
 
 /* out - offer the register of the map to the world (decode prndD); with
- *       ecology E the tasks got join the colony's union (ecology.c) */
+ *       ecology E the tasks got join the colony's union, and, for an out
+ *       in an artifact, the layer's tasks too (ecology.c) */
 void out(void)
 {   uint32_t got;
 
@@ -311,6 +312,8 @@ void out(void)
     got = WorldCheck(cur(), (uint32_t)*(is.dreg));
     if (EcoOn)
         EcoCredit(ce, got);
+    if (EcoArtifacts && got)
+        EcoRoyalty(ce, got);    /* out in an artifact (ED29) */
 }
 
 /* the sham is the same instruction; WorldMerit gives no reward with it */

@@ -84,6 +84,13 @@
 #                the library (2 M)
 #   art-sham     art-call in gb-E-sham: lay counts, no artifact, no use,
 #                none reaped (2 M)
+#   art-royalty  the layer's gain (ED29, step E4b), librarians and
+#                borrowers: librarians, which never compute NAND, are
+#                credited it at some look; the artifacts read have
+#                royalties; every use of an artifact whose layer lives
+#                shielded the layer, and no artifact has more shields
+#                than uses; so in the checkpoint, where every artifact
+#                names its layer (3 M, ARTIFACT at every look)
 #
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
@@ -157,7 +164,9 @@ def counters(c):
 
 
 def ecology(c):
-    """The records of the ecology section: {slot: dict}, or None."""
+    """The records of the ecology section: {slot: dict}, or None; with
+    the tail of step E4b, a cell's 'id', an artifact's 'lslot', 'lid',
+    'royalties' and 'shields'."""
     i = c.rfind(b'EXPR', max(0, len(c) - 512))
     j = c.rfind(b'ECOL', 0, i)
     while j >= 0 and j + 8 + struct.unpack_from('<I', c, j + 4)[0] != i:
@@ -186,6 +195,16 @@ def ecology(c):
                      lsize=lsize, label=c[off + 28:off + 31].decode())
             off += 36
         recs[a * CELARSIZ + e] = r
+    if off < i:                 # the tail (ED29): u32 the last identity,
+        off += 4                # then per record in the same order
+        for r in recs.values():
+            if r['kind'] == 1:
+                (r['id'],) = struct.unpack_from('<I', c, off)
+                off += 4
+            else:
+                r['lslot'], r['lid'], r['royalties'], r['shields'] = \
+                    struct.unpack_from('<4I', c, off)
+                off += 16
     return recs
 
 
@@ -574,10 +593,15 @@ class Art:
     """What LOOK sees of artifacts: at each poll the events (the code of
     a reaped artifact is read at once, if no cell holds its memory); every
     FULL polls the artifacts against the cells, the owner map, the
-    population and (with CODE) their code."""
+    population and (with CODE) their code, royalties and shields; with
+    KIN, the cells whose genome is KIN and those of them credited NAND."""
 
-    def __init__(self, full, code=False):
-        self.full, self.code = full, code
+    def __init__(self, full, code=False, kin=None):
+        self.full, self.code, self.kin = full, code, kin
+        self.kins = []              # (cells of KIN, credited NAND), a look
+        self.royalties = self.shields = self.uses = 0
+        self.badshield = 0          # shields != uses with the layer alive,
+        self.alive = 0              # or > uses with it dead
         self.polls = self.seen = self.badcode = self.mapped = 0
         self.layers = {}            # layer: (artifacts read, holding LIB)
         self.names = {}             # genebank label: genome name
@@ -649,6 +673,19 @@ class Art:
                 lay_ = self.name(cl, a['layer'])
                 n, good = self.layers.get(lay_, (0, 0))
                 self.layers[lay_] = (n + 1, good + (code == LIB))
+                self.royalties += rec['royalties']
+                self.shields += rec['shields']
+                self.uses += rec['uses']
+                self.alive += rec['layerslot'] is not None
+                self.badshield += (rec['shields'] != rec['uses']
+                                   if rec['layerslot'] is not None
+                                   else rec['shields'] > rec['uses'])
+        if self.kin:
+            _, _, sp = cl.soup(0)
+            k = [cp for cp in cells
+                 if bytes(sp[(cp['addr'] + i) % SOUP]
+                          for i in range(cp['size'])) == self.kin]
+            self.kins.append((len(k), sum(1 for cp in k if cp['done'] & 2)))
 
 
 def median(v):
@@ -728,6 +765,27 @@ record('art-sham', rc == 0 and k.get('lay', 0) > 0 and
        'credited %s (dead code of freed blocks)' % (
            rc, k.get('lay'), k.get('artuse'), k.get('artreap'),
            look.maxart, tasks(k).get('NAND')))
+
+# the layer's gain (ED29): a librarian holds its library encoded, so its
+# NAND credit can only be a royalty
+kin = bytes(gbank.parse_tie(GENOMES[lib])['ops'])
+look = Art(25, code=True, kin=kin)
+rc, c = watch('art-royalty', False, [lib, bor], 3000000, 2000, look)
+credited = [n for _, n in look.kins]
+e = ecology(c) if c else {}
+ea = [r for r in (e or {}).values() if r['kind'] == 2]
+tail = bool(ea) and all(r.get('lid') and r['shields'] <= r['uses']
+                        for r in ea)
+record('art-royalty', rc == 0 and look.seen > 0 and max(credited or [0]) > 0
+       and look.royalties > 0 and look.alive > 0 and look.shields > 0 and
+       not look.badshield and tail,
+       'exit %s  looks %d, librarians at the last %s, credited NAND at '
+       'most %d; artifacts read %d, layer alive %d; royalties %d, uses %d, '
+       'shields %d, shields not matching %d; checkpoint: %d artifacts, '
+       'with a layer and shields <= uses: %s' % (
+           rc, len(look.kins), look.kins[-1][0] if look.kins else '-',
+           max(credited or [0]), look.seen, look.alive, look.royalties,
+           look.uses, look.shields, look.badshield, len(ea), tail))
 
 report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
 report.append('e-check: %s' % ('PASS' if ok else 'FAIL'))

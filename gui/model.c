@@ -429,7 +429,7 @@ static void apply(TgModel *m, uint32_t kind, uint64_t inst, const uint8_t *p,
         {   TgArtCode *x;
             uint32_t k;
 
-            if (n < 52 || (k = obs_get32(p + 48)) > n - 52)
+            if (n < 64 || (k = obs_get32(p + 60)) > n - 64)
                 break;
             x = g_new0(TgArtCode, 1);
             x->rec.slot = obs_get32(p);
@@ -442,8 +442,11 @@ static void apply(TgModel *m, uint32_t kind, uint64_t inst, const uint8_t *p,
             x->rec.lsize = obs_get32(p + 36);
             lbl(x->rec.label, p + 40);
             x->hash = obs_get32(p + 44);
+            x->royalties = obs_get32(p + 48);
+            x->shields = obs_get32(p + 52);
+            x->layer = obs_get32(p + 56);
             x->n = k;
-            x->ops = g_memdup2(p + 52, k ? k : 1);
+            x->ops = g_memdup2(p + 64, k ? k : 1);
             if (m->art)
                 g_free(m->art->ops);
             g_free(m->art);

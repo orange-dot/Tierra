@@ -121,6 +121,8 @@ typedef struct
 typedef struct
 {   TgArtifact rec;
     uint32_t hash;               /* FNV-1a 32 of the code when laid */
+    uint32_t royalties, shields; /* the layer's gains (ED29) */
+    uint32_t layer;              /* the living layer's slot + 1, or 0 */
     uint32_t n;
     uint8_t *ops;
 } TgArtCode;
