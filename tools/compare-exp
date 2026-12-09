@@ -25,6 +25,8 @@
 #   E-sham-anc    the same in the sham map (gb-E-sham, si-E-sham)
 #   E-thread      ecology E: the thread-task genome of tools/egen.py,
 #                 whose second CPU computes XOR and joins each cycle
+#   E-colony      ecology E: the col-role genome of tools/egen.py, whose
+#                 colonies hold members doing NOT and NAND (divc)
 #                 (gates GE0 and GER of docs/ecology-sketch.md; the
 #                 ecology section of core_out is compared with the world
 #                 and experiment sections)
@@ -81,6 +83,7 @@ CASES = {   # genebank and soup file in tierra/, genome
     'E-anc': ('gb-E', 'si-E', 'W:anc'),
     'E-sham-anc': ('gb-E-sham', 'si-E-sham', 'W:anc'),
     'E-thread': ('gb-E', 'si-E', 'E:thread-task'),
+    'E-colony': ('gb-E', 'si-E', 'E:col-role'),
 }
 
 

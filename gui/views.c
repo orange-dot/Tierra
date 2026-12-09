@@ -95,6 +95,9 @@ struct _TgSoupView
     TgECell *ecells;             /* world W: a copy of the EMAP cells */
     uint32_t necells, rewarded;
     uint32_t *ips, nips;         /* and their instruction pointers */
+    GHashTable *colsize;         /* colony serial -> live cells in it */
+    uint32_t hovered;            /* serial of the colony under the pointer */
+    TgColorMode mode;
     bool world;
     float zoom, ox, oy;          /* shown: from ox, oy (fractions), 1/zoom */
     double px, py;               /* the pointer, for zooming about it */
@@ -117,6 +120,7 @@ static void soup_clear(TgSoupView *v)
     g_clear_pointer(&v->ecells, g_free);
     g_clear_pointer(&v->ips, g_free);
     v->nips = 0;
+    g_clear_pointer(&v->colsize, g_hash_table_unref);
     g_clear_pointer(&v->code.ops, g_free);
     v->code.n = 0;
     g_clear_pointer(&v->slotpx, g_free);
@@ -272,6 +276,104 @@ static void soup_ips(TgSoupView *v, GtkSnapshot *s, graphene_rect_t clip,
     }
 }
 
+/* ecology E: the live cells of the colony of cell c (1 for none) */
+static uint32_t colony_size(const TgSoupView *v, const TgECell *c)
+{   return c->colony && v->colsize ? GPOINTER_TO_UINT(g_hash_table_lookup(
+        v->colsize, GUINT_TO_POINTER(c->colony))) : 1;
+}
+
+/* the colour of colony serial n: hues spread by the golden ratio */
+static void colony_color(uint32_t n, bool dark, float rgb[3])
+{   float h = fmodf((float)n * 0.618034f, 1.0f) * 6.0f, f = h - floorf(h);
+    float s = 0.65f, val = dark ? 0.85f : 0.80f;
+    float p = val * (1 - s), q = val * (1 - s * f), t = val * (1 - s * (1 -
+        f));
+
+    switch ((int)h % 6)
+    {   case 0: rgb[0] = val; rgb[1] = t; rgb[2] = p; break;
+        case 1: rgb[0] = q; rgb[1] = val; rgb[2] = p; break;
+        case 2: rgb[0] = p; rgb[1] = val; rgb[2] = t; break;
+        case 3: rgb[0] = p; rgb[1] = q; rgb[2] = val; break;
+        case 4: rgb[0] = t; rgb[1] = p; rgb[2] = val; break;
+        default: rgb[0] = val; rgb[1] = p; rgb[2] = q; break;
+    }
+}
+
+/* the cell whose slot (record) is slot, or nullptr */
+static const TgECell *ecell_of_slot(const TgSoupView *v, uint32_t slot)
+{   uint32_t i;
+
+    for (i = 0; i < v->necells; i++)
+        if (v->ecells[i].slot == slot)
+            return &v->ecells[i];
+    return nullptr;
+}
+
+/* the centre of soup slot a in widget coordinates */
+static void slot_xy(const TgSoupView *v, graphene_rect_t R, uint32_t a,
+    double *x, double *y)
+{   double sw = R.size.width / v->gw, sh = R.size.height / v->gh;
+
+    a %= v->map.nslots;
+    *x = R.origin.x + sw * ((double)(a % (uint32_t)v->gw) + 0.5);
+    *y = R.origin.y + sh * ((double)(a / (uint32_t)v->gw) + 0.5);
+}
+
+/* colouring by colony, at zoom 4x and more: when a slot is 4 px or
+ * more the cells of colonies of two or more outlined; the colony under
+ * the pointer outlined in white, with a line from each member to its
+ * founder (lines for every colony would cover the map: members lie
+ * anywhere in the soup) */
+static void soup_colonies(TgSoupView *v, GtkSnapshot *s,
+    graphene_rect_t clip, graphene_rect_t R)
+{   cairo_t *cr = gtk_snapshot_append_cairo(s, &clip);
+    double sw = R.size.width / v->gw, sh = R.size.height / v->gh;
+    uint32_t i;
+
+    for (i = 0; i < v->necells; i++)
+    {   const TgECell *c = &v->ecells[i];
+        uint32_t a = c->addr % v->map.nslots, left = c->size;
+        bool hot = v->hovered && c->colony == v->hovered;
+
+        if (colony_size(v, c) < 2 || (!hot && sw < 4))
+            continue;
+        if (hot)
+        {   cairo_set_source_rgba(cr, 1, 1, 1, 0.95);
+            cairo_set_line_width(cr, 2);
+        }
+        else
+        {   cairo_set_source_rgba(cr, 0, 0, 0, 0.6);
+            cairo_set_line_width(cr, 1);
+        }
+        while (left)    /* one rectangle per row of the block */
+        {   uint32_t col = a % (uint32_t)v->gw, run = (uint32_t)v->gw - col;
+
+            if (run > left)
+                run = left;
+            cairo_rectangle(cr, R.origin.x + sw * col, R.origin.y + sh *
+                (double)(a / (uint32_t)v->gw), sw * run, sh);
+            left -= run;
+            a = (a + run) % v->map.nslots;
+        }
+        cairo_stroke(cr);
+        if (hot && c->founder != c->slot)
+        {   const TgECell *f = ecell_of_slot(v, c->founder);
+            double x0, y0, x1, y1;
+
+            if (!f)
+                continue;
+            slot_xy(v, R, c->addr, &x0, &y0);
+            slot_xy(v, R, f->addr, &x1, &y1);
+            cairo_move_to(cr, x0, y0);
+            cairo_line_to(cr, x1, y1);
+            cairo_stroke(cr);
+            cairo_arc(cr, x1, y1, fmax(2.0, sw * 0.35), 0, 2 * G_PI);
+            cairo_fill(cr);
+        }
+    }
+    cairo_destroy(cr);
+}
+
 static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
 {   TgSoupView *v = TG_SOUP_VIEW(w);
     float a = widget_aspect(w);
@@ -286,6 +388,8 @@ static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
             GSK_SCALING_FILTER_NEAREST, &R);
         if (v->code.n && soup_slotpx(v) >= 8)
             soup_code(v, s, clip, R);
+        if (v->mode == TG_COLOR_COLONIES && v->colsize && v->zoom >= 4)
+            soup_colonies(v, s, clip, R);
         if (v->nips && soup_slotpx(v) >= 4)
             soup_ips(v, s, clip, R);
         gtk_snapshot_pop(s);
@@ -359,15 +463,30 @@ static gboolean soup_tooltip(GtkWidget *w, int x, int y, gboolean kb,
     {   const TgKey *k = &v->map.dict[(e & ~0x80000000u) - 1];
         const TgECell *c = soup_ecell(v, (uint64_t)slot);
         char *own = task_list(c->done, 0), *cnt = task_list(c->merit,
-            v->rewarded);
+            v->rewarded), *col;
+        uint32_t n = colony_size(v, c);
 
+        if (n >= 2 && c->founder == c->slot)
+            col = g_strdup_printf("\ncolony %u: %u cells, this is the "
+                "founder", c->colony, n);
+        else if (n >= 2)
+        {   const TgECell *f = ecell_of_slot(v, c->founder);
+
+            col = f ? g_strdup_printf("\ncolony %u: %u cells, founder at %u",
+                c->colony, n, f->addr) : g_strdup_printf("\ncolony %u: %u "
+                "cells", c->colony, n);
+        }
+        else
+            col = g_strdup(c->colony ? "\ncolony of one" : "");
         text = g_strdup_printf("slot %" G_GINT64_FORMAT ": %04u%s%s\n"
             "cell at %u, size %u, %u CPU%s\n"
-            "tasks done: %s\ncounted: %s", slot, k->size, k->label,
+            "tasks done: %s\ncounted: %s%s%s", slot, k->size, k->label,
             (e & 0x80000000u) ? " (daughter memory)" : "", c->addr,
-            c->size, c->ncpu, c->ncpu == 1 ? "" : "s", own, cnt);
+            c->size, c->ncpu, c->ncpu == 1 ? "" : "s", own, cnt,
+            n >= 2 ? " (the colony's union)" : "", col);
         g_free(own);
         g_free(cnt);
+        g_free(col);
     }
     else
     {   const TgKey *k = &v->map.dict[(e & ~0x80000000u) - 1];
@@ -437,6 +556,17 @@ static void soup_motion(GtkEventControllerMotion *c, double x, double y,
     (void)c;
     v->px = x;
     v->py = y;
+    if (v->mode == TG_COLOR_COLONIES && v->colsize && v->zoom >= 4)
+    {   int64_t slot = soup_slot(v, x, y);
+        const TgECell *e = slot < 0 ? nullptr : soup_ecell(v,
+            (uint64_t)slot);
+        uint32_t h = e && colony_size(v, e) >= 2 ? e->colony : 0;
+
+        if (h != v->hovered)
+        {   v->hovered = h;
+            gtk_widget_queue_draw(GTK_WIDGET(v));
+        }
+    }
 }
 
 /* the wheel zooms about the pointer */
@@ -580,9 +710,11 @@ void tg_soup_view_on_pick(TgSoupView *v,
 
 /* world W: every used slot by the tasks of the cell that owns it (those
  * that count: the colony's union with colonies on); grey where the cell
- * map has no cell (it may be a round older than the soup map) */
+ * map has no cell (it may be a round older than the soup map). With
+ * colonies (ecology E), by colony instead: the cells of colonies of two
+ * or more in the colony's colour, the others grey. */
 static void paint_tasks(TgSoupView *v, const TgSoupMap *m, uint8_t *px,
-    const TgKey *sel, bool dark)
+    const TgKey *sel, bool dark, bool colonies)
 {   float grey[3];
     uint32_t i, a;
 
@@ -597,7 +729,12 @@ static void paint_tasks(TgSoupView *v, const TgSoupMap *m, uint8_t *px,
         uint8_t col[3], dau[3];
         uint32_t s, e;
 
-        tg_task_color(c->merit, dark, rgb);
+        if (!colonies)
+            tg_task_color(c->merit, dark, rgb);
+        else if (colony_size(v, c) >= 2)
+            colony_color(c->colony, dark, rgb);
+        else
+            memcpy(rgb, grey, sizeof grey);
         for (a = 0; a < 3; a++)
         {   col[a] = (uint8_t)lrintf(255.0f * rgb[a]);
             dau[a] = (uint8_t)lrintf(255.0f * rgb[a] * 0.62f);
@@ -660,7 +797,19 @@ void tg_soup_view_set(TgSoupView *v, const TgView *view, TgColorMode mode,
         v->nips = view->emap->nips;
         v->ips = g_memdup2(view->emap->ips, (v->nips ? v->nips : 1) *
             sizeof *v->ips);
+        if (view->world && (view->world->eco & 2u))
+        {   v->colsize = g_hash_table_new(g_direct_hash, g_direct_equal);
+            for (i = 0; i < v->necells; i++)
+            {   gpointer key = GUINT_TO_POINTER(v->ecells[i].colony);
+
+                g_hash_table_insert(v->colsize, key, GUINT_TO_POINTER(
+                    GPOINTER_TO_UINT(g_hash_table_lookup(v->colsize, key))
+                    + 1));
+            }
+        }
     }
+    v->mode = mode;
+    v->hovered = 0;
 
     for (i = 0; i < m->ngeno; i++)
     {   if (m->dict[i].size < minsz)
@@ -700,7 +849,9 @@ void tg_soup_view_set(TgSoupView *v, const TgView *view, TgColorMode mode,
         p[2] = (uint8_t)(c[2] * k);
     }
     if (mode == TG_COLOR_TASKS && v->world)  /* else by genotype */
-        paint_tasks(v, m, px, sel, dark);
+        paint_tasks(v, m, px, sel, dark, false);
+    else if (mode == TG_COLOR_COLONIES && v->colsize)
+        paint_tasks(v, m, px, sel, dark, true);
     v->slotpx = px;
     soup_build(v, widget_aspect(GTK_WIDGET(v)));
     g_free(gc);

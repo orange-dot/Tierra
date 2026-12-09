@@ -4,7 +4,10 @@
 # its sham, and the rules of the design. Cases are added step by step
 # (docs/ecology-plan.md, E1-E6).
 #
-# usage: e-check [-t TIERRA] [-a ARG] [-s SEED] OUTDIR
+# usage: e-check [-t TIERRA] [-a ARG] [-s SEED] [-c PREFIX,...] OUTDIR
+#
+# -c runs only the cases whose names start with one of the prefixes (for
+# development; a gate runs them all).
 #
 # Every case runs in a fresh soup with every genetic operator off, from
 # tierra/si-E (or si-E-sham) with SoupSize 60000, WorldBits 14 and a
@@ -35,6 +38,28 @@
 #   thread-work  a cell whose second CPU loops for ever against one whose
 #                second CPU joins at once: every CPU runs a full slice, so
 #                the idle one copies as fast (share 0.35-0.65, 20 M)
+#   colony-grow  0120aaa with divc: colonies grow to 8 members
+#                (EXP_DIVCJOIN), never more; later daughters are free
+#                (EXP_DIVCFULL); it breeds true (3 M)
+#   colony-reap  the same run: colonies of two or more die whole
+#                (EXP_COLDEAD at least twice EXP_COLDEATH), and a resumed
+#                run accepts the checkpoint, which refuses a member in the
+#                reaper queue, a member without its founder and a queue
+#                that does not hold one entry per colony (+2 M)
+#   colony-role  role 0 does NOT, role 1 NAND, by the dx a daughter
+#                inherits: live cells are credited NOT alone or NAND
+#                alone, and colonies hold both (3 M)
+#   colony-union the same run: a colony's union (its merit mask) is the
+#                union of its members' credited tasks, and colonies with
+#                NOT and NAND exist
+#   colony-lazy  a founder that reproduces for ever with idle members,
+#                and a colony of two that never reproduces again: the
+#                idle members of the first are never reaped as lazy (its
+#                colony lives, 8 members, to the end), the lazy founder
+#                of the second takes its member with it (one colony
+#                death, two cells); no soup-full reaping (4 M)
+#   colony-sham  0120aaa with divc in gb-E-sham: divc acts as divide, no
+#                colonies, no colony counter moves (2 M)
 #
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
@@ -66,11 +91,12 @@ ECO = ('split', 'join', 'divc', 'divcjoin', 'divcfull', 'coldeath',
 
 
 def usage():
-    sys.exit('usage: e-check [-t TIERRA] [-a ARG] [-s SEED] OUTDIR')
+    sys.exit('usage: e-check [-t TIERRA] [-a ARG] [-s SEED] '
+             '[-c PREFIX,...] OUTDIR')
 
 
 try:
-    opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:')
+    opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:c:')
 except getopt.GetoptError:
     usage()
 o = dict(opts)
@@ -79,6 +105,11 @@ if len(rest) != 1:
 tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
 arg = os.path.realpath(o.get('-a', gbank.ARG))
 seed = int(o.get('-s', 20261209))
+only = tuple(p for p in o.get('-c', '').split(',') if p)
+
+
+def want(case):
+    return not only or case.startswith(only)
 outdir = os.path.realpath(rest[0])
 if os.path.exists(outdir):
     sys.exit('e-check: %s exists' % outdir)
@@ -188,6 +219,8 @@ def setup(name, sham, cells, mapedit=None):
 def run(name, sham, cells, budget, extra=None, mapedit=None):
     """Run CELLS, a list of genome names (one cell each), in a fresh soup;
     returns (exit status, core_out bytes or None)."""
+    if not want(name):
+        return 0, None
     d, template = setup(name, sham, cells, mapedit)
     base = os.path.join(expkit.ROOT,
                         'tierra/si-E-sham' if sham else 'tierra/si-E')
@@ -215,6 +248,8 @@ ok = True
 
 def record(case, good, detail):
     global ok
+    if not want(case):
+        return
     ok = ok and good
     report.append('%-12s %s  %s' % (case, 'PASS' if good else 'FAIL',
                                     detail))
@@ -227,6 +262,8 @@ def eco_moved(c):
 
 
 def refused(name, needle):
+    if not want(name):
+        return False
     out = open(os.path.join(outdir, name, 'run.out'),
                errors='replace').read()
     return needle in out
@@ -308,8 +345,8 @@ for maxcpu in (4, 16):
     rc, c = run(case, False, [g], 2000000, {'MaxCpuPerCell': maxcpu})
     k = counters(c) if c else {}
     ratio = k.get('split', 0) / k['inp'] if k.get('inp') else 0.0
-    want = (2.9 <= ratio <= 3.05) if maxcpu == 4 else ratio > 3.5
-    record(case, rc == 0 and want, 'exit %s  %s  cycles (inp) %s  '
+    inrange = (2.9 <= ratio <= 3.05) if maxcpu == 4 else ratio > 3.5
+    record(case, rc == 0 and inrange, 'exit %s  %s  cycles (inp) %s  '
            'splits per cycle %.3f' % (rc, thr(k), k.get('inp'), ratio))
 
 # both CPUs inp and out once a cycle (echoes): one input pointer and one
@@ -339,6 +376,119 @@ share = n.get(gi, 0) / tot if tot else 0.0
 record('thread-work', rc == 0 and tot > 0 and 0.35 <= share <= 0.65,
        'exit %s  copies idle %s quit %s  share of idle %.3f' % (
            rc, n.get(gi), n.get(gq), share))
+
+# ---- E3: colonies ----
+NOT, NAND = 1, 2
+
+
+def done_of(c):
+    """{slot: credited tasks} of the world section."""
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    j = c.rfind(b'ECOL', 0, i)
+    while j >= 0 and j + 8 + struct.unpack_from('<I', c, j + 4)[0] != i:
+        j = c.rfind(b'ECOL', 0, j)
+    k = c.rfind(b'WRLD', 0, j if j >= 0 else i)
+    (n,) = struct.unpack_from('<I', c, k + 4)
+    out = {}
+    for r in range(n):
+        a, e = struct.unpack_from('<II', c, k + 8 + 26 * r)
+        out[a * CELARSIZ + e] = struct.unpack_from('<I', c,
+                                                   k + 8 + 26 * r + 22)[0]
+    return out
+
+
+def _or(v):
+    r = 0
+    for x in v:
+        r |= x
+    return r
+
+
+def colonies(e):
+    return {s: r for s, r in e.items() if r.get('nmem', 0) >= 2}
+
+
+def resume(name):
+    """Run NAME on from its checkpoint (to its alive); exit status."""
+    d = os.path.join(outdir, name)
+    open(os.path.join(d, 'si-resume'), 'w').write(
+        open(os.path.join(d, 'gb', 'soup_out')).read())
+    with open(os.path.join(d, 'resume.out'), 'w') as out:
+        return subprocess.run([tierra, 'si-resume'], cwd=d,
+                              stdin=subprocess.DEVNULL, stdout=out,
+                              stderr=subprocess.STDOUT, timeout=1800,
+                              env=dict(os.environ,
+                                       HOSTNAME='localhost')).returncode
+
+
+g = E['col-grow']
+rc, c = run('colony-grow', False, [g], 3000000)
+k = counters(c) if c else {}
+e = ecology(c) if c else {}
+sizes = sorted((r['nmem'] for r in colonies(e).values()), reverse=True)
+n = copies(c, [g]) if c else {}
+record('colony-grow', rc == 0 and n.get(g, 0) >= 2 and
+       k.get('divcjoin', 0) > 0 and k.get('divcfull', 0) > 0 and
+       sizes[:1] == [8], 'exit %s  copies %s  divc %s join %s full %s  '
+       'colonies %d, largest %s' % (rc, n.get(g), k.get('divc'),
+                                    k.get('divcjoin'), k.get('divcfull'),
+                                    len(sizes), sizes[:3]))
+rr = resume('colony-grow') if c else None
+record('colony-reap', rc == 0 and k.get('coldeath', 0) > 0 and
+       k.get('coldead', 0) >= 2 * k.get('coldeath', 0) and rr == 0,
+       'colony deaths %s, cells in them %s  resumed: exit %s' % (
+           k.get('coldeath'), k.get('coldead'), rr))
+
+g = E['col-role']
+rc, c = run('colony-role', False, [g], 3000000)
+e = ecology(c) if c else {}
+dn = done_of(c) if c else {}
+cols = colonies(e)
+inc = {m for r in cols.values() for m in r['mem']}
+kinds = {}
+for s, v in dn.items():
+    kinds[v] = kinds.get(v, 0) + 1
+both = sum(1 for r in cols.values()
+           if {dn.get(m) for m in r['mem']} >= {NOT, NAND})
+record('colony-role', rc == 0 and set(kinds) <= {0, NOT, NAND} and
+       kinds.get(NOT, 0) > 0 and kinds.get(NAND, 0) > 0 and both > 0,
+       'exit %s  cells by tasks %s  colonies with both roles %d of %d' % (
+           rc, ' '.join('%d:%d' % kv for kv in sorted(kinds.items())),
+           both, len(cols)))
+bad = [s for s, r in cols.items()
+       if r['uni'] != _or([dn.get(m, 0) for m in r['mem']])] \
+    if cols else ['none']
+full = sum(1 for r in cols.values() if r['uni'] == NOT | NAND)
+record('colony-union', rc == 0 and not bad and full > 0,
+       'colonies %d, union = members\' tasks in all but %d, union NOT|NAND '
+       '%d  (members %d)' % (len(cols), len(bad), full, len(inc)))
+
+ga, gb = E['col-idle'], E['col-quit']
+rc, c = run('colony-lazy', False, [ga, gb], 4000000)
+k = counters(c) if c else {}
+e = ecology(c) if c else {}
+eight = [r for r in colonies(e).values() if r['nmem'] == 8]
+free = sum(1 for r in e.values() if r.get('nmem') == 1)
+record('colony-lazy', rc == 0 and k.get('coldeath') == 1 and
+       k.get('coldead') == 2 and len(eight) == 1 and
+       k.get('divcfull', 0) > free,
+       'exit %s  colony deaths %s, cells in them %s  colonies of 8 at the '
+       'end %d  free daughters %s, alive %d' % (
+           rc, k.get('coldeath'), k.get('coldead'), len(eight),
+           k.get('divcfull'), free))
+
+g = E['col-grow']
+rc, c = run('colony-sham', True, [g], 2000000)
+k = counters(c) if c else {}
+e = ecology(c) if c else {}
+n = copies(c, [g]) if c else {}
+record('colony-sham', rc == 0 and n.get(g, 0) >= 2 and
+       k.get('divc', 0) > 0 and not any(k.get(x) for x in (
+           'divcjoin', 'divcfull', 'coldeath', 'coldead')) and
+       bool(e) and all(r.get('colony', 0) == 0 for r in e.values()),
+       'exit %s  copies %s  divc %s  join %s full %s  colony deaths %s' % (
+           rc, n.get(g), k.get('divc'), k.get('divcjoin'),
+           k.get('divcfull'), k.get('coldeath')))
 
 report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
 report.append('e-check: %s' % ('PASS' if ok else 'FAIL'))

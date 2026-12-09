@@ -5,7 +5,7 @@
  *   tierra-gui --new CASE [--seed N] [--soups N]   (CASE "net": Ray's
  *                                                  network ancestor)
  *   tierra-gui --multi DIR/soups.list
- *   tierra-gui ... [--select SIZELABEL] [--color tasks|size]
+ *   tierra-gui ... [--select SIZELABEL] [--color tasks|colony|size]
  *                  [--zoom Z[,FX,FY]] [--screenshot FILE [--size WxH]]
  *
  * RECORDING is a file from tierra-observe --record; a GENEBANK-DIRECTORY
@@ -70,7 +70,7 @@ typedef struct
     GtkWidget *soup, *pop, *stats, *legend, *soup_stack, *tasks;
     /* statistics tiles: caption, value, detail and an optional sparkline;
      * the sixth, world W, only in a world W run */
-    GtkWidget *tile_val[7], *tile_sub[7], *spark[7], *tile[7], *tiles;
+    GtkWidget *tile_val[8], *tile_sub[8], *spark[8], *tile[8], *tiles;
     /* the wide layout: the genome pane beside the table, not in a tab */
     GtkWidget *rstack, *rswitcher, *genome_page, *split;
     bool wide, want_wide;
@@ -526,15 +526,17 @@ static void sparks_update(App *a, const TgView *v)
 }
 
 /* show or hide tile i (its flow box child); five or six tiles stay in
- * one row, seven go in two */
+ * one row, seven or eight (ecology E) go in two */
 static void tile_show(App *a, int i, bool on)
-{   gtk_widget_set_visible(gtk_widget_get_parent(a->tile[i]), on);
-    if (i == 6)
-    {   gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(a->tiles),
-            on ? 4 : 5);
-        gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(a->tiles),
-            on ? 4 : 7);
-    }
+{   bool e;
+
+    gtk_widget_set_visible(gtk_widget_get_parent(a->tile[i]), on);
+    e = gtk_widget_get_visible(gtk_widget_get_parent(a->tile[6])) ||
+        gtk_widget_get_visible(gtk_widget_get_parent(a->tile[7]));
+    gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(a->tiles),
+        e ? 4 : 5);
+    gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(a->tiles),
+        e ? 4 : 8);
 }
 
 /* world W: the phase and the rewarded set */
@@ -546,8 +548,20 @@ static void world_tile(App *a, const TgView *v)
 
     tile_show(a, 5, w != nullptr);
     tile_show(a, 6, w && (w->eco & 1));
+    tile_show(a, 7, w && (w->eco & 2));
     if (!w)
         return;
+    if (w->eco & 2)    /* ecology E: colonies of two or more */
+    {   char c[96];
+
+        g_snprintf(b, sizeof b, "%u", w->colonies);
+        g_snprintf(c, sizeof c, "mean size %.1f",
+            w->colonies ? (double)w->members / w->colonies : 0.0);
+        tile_set(a, 7, b, c);
+        g_snprintf(c, sizeof c, "%u colonies of two or more cells, %u "
+            "cells in them", w->colonies, w->members);
+        gtk_widget_set_tooltip_text(a->tile[7], c);
+    }
     if (w->eco & 1)    /* ecology E: CPUs per cell */
     {   uint32_t n = w->cpus[0] + w->cpus[1] + w->cpus[2] + w->cpus[3];
         double mean = n ? (w->cpus[0] + 2.0 * w->cpus[1] + 3.0 *
@@ -1214,6 +1228,7 @@ static void on_mode(GObject *o, GParamSpec *ps, void *data)
     switch (gtk_drop_down_get_selected(GTK_DROP_DOWN(o)))
     {   case 1: a->mode = TG_COLOR_SIZE; break;
         case 2: a->mode = TG_COLOR_TASKS; break;
+        case 3: a->mode = TG_COLOR_COLONIES; break;
         default: a->mode = TG_COLOR_GENOTYPE; break;
     }
     tg_soup_view_set(TG_SOUP_VIEW(a->soup), tg_model_view(a->model),
@@ -2008,7 +2023,7 @@ static void build_window(App *a)
     GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     GtkWidget *b;
     static const char *modes[] = { "By genotype", "By size",
-        "By tasks", nullptr };
+        "By tasks", "By colony", nullptr };
 
     a->win = GTK_WINDOW(adw_application_window_new(GTK_APPLICATION(a->app)));
     gtk_window_set_title(a->win, "Tierra");
@@ -2106,11 +2121,11 @@ static void build_window(App *a)
     gtk_stack_set_visible_child(GTK_STACK(a->soup_stack),
         GTK_WIDGET(a->nosoup));
     gtk_widget_set_vexpand(a->soup_stack, true);
-    {   static const char *caps[7] = { "Instructions", "Cells",
+    {   static const char *caps[8] = { "Instructions", "Cells",
             "Genotypes", "Mean size", "Most common", "World",
-            "CPUs per cell" };
+            "CPUs per cell", "Colonies" };
         /* one row of five tiles (six in a world W run), whatever the
-         * width; with ecology E seven, in two rows (tile_show) */
+         * width; with ecology E seven or eight, in two rows (tile_show) */
         GtkWidget *tiles = gtk_flow_box_new(),
             *paned, *popbox;
 
@@ -2120,9 +2135,9 @@ static void build_window(App *a)
         gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(tiles), 6);
         gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(tiles), 6);
         gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(tiles), 5);
-        gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(tiles), 7);
+        gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(tiles), 8);
         a->tiles = tiles;
-        for (int i = 0; i < 7; i++)
+        for (int i = 0; i < 8; i++)
         {   GtkWidget *t = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0),
                 *cap = gtk_label_new(caps[i]);
 
@@ -2165,6 +2180,7 @@ static void build_window(App *a)
         }
         tile_show(a, 5, false);
         tile_show(a, 6, false);
+        tile_show(a, 7, false);
         /* the soup map and the heatmap share the height: drag the
          * divider to give either more */
         popbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
@@ -2395,6 +2411,7 @@ static void on_activate(GApplication *app, void *data)
     }
     if (a->color_arg)
         gtk_drop_down_set_selected(GTK_DROP_DOWN(a->mode_dd),
+            !strcmp(a->color_arg, "colony") ? 3 :
             !strcmp(a->color_arg, "tasks") ? 2 :
             !strcmp(a->color_arg, "size") ? 1 : 0);
     if (a->zoom > 1)
@@ -2448,7 +2465,7 @@ int main(int argc, char **argv)
         else
         {   fprintf(stderr, "usage: tierra-gui [RECORDING | GENEBANK-DIR | "
                 "--connect [SOCKET] | --new CASE [--seed N]] [--select "
-                "SIZELABEL] [--color tasks|size] [--zoom Z[,FX,FY]] "
+                "SIZELABEL] [--color tasks|colony|size] [--zoom Z[,FX,FY]] "
                 "[--screenshot FILE [--size WxH]]\n");
             return 2;
         }

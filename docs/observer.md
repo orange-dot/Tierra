@@ -257,8 +257,10 @@ clients: `u32` events dropped since the last frame, `u32` n, then n
 records of 32 bytes: `u32` kind, `u64` work units, five `u32` fields
 (`docs/ecology-sketch.md`, section 14, gives the kinds 1-6 and their
 fields). At most 4,096 events are kept per poll. Events are gathered
-only while a client is subscribed. Nothing sends them before the
-mechanisms that make them (steps E3-E6 of `docs/ecology-plan.md`).
+only while a client is subscribed. Kinds 1 (a daughter joined her
+mother's colony) and 2 (a colony of two or more died; its cause is the
+`REAP_` code of `tierra.h`) come from step E3; kinds 3-6 come with the
+mechanisms that make them (steps E4-E6 of `docs/ecology-plan.md`).
 
 **`SOUP` (kind 14)**: `u32` address (the request's, modulo the soup
 size), `u32` n (the request's, at most the soup size), then the opcodes

@@ -201,7 +201,8 @@ int32_t WorldMerit(Pcells cp)
     w = WorldCell(cp->q.htis.a, cp->q.htis.i);
     if (!w || !w->used)
         return 1;
-    done = w->done & WorldRewarded();
+    /* ecology E: the union of the colony's tasks (ED6) */
+    done = (EcoColonies ? EcoTasks(cp) : w->done) & WorldRewarded();
     for (t = 0; t < WORLD_NTASK && done; t++)
         if (done & (1u << t))
         {   m *= WorldFactor[t];

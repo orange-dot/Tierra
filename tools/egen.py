@@ -24,6 +24,24 @@ join (or loops for ever). CPU 0 then restores cx with popC. Templates
   thread-idle   in the prologue CPU 1 loops for ever
   thread-quit   the same, but CPU 1 joins at once (the control)
 
+Colonies (step E3). divc copies the mother's registers into the
+daughter, so dx carries a role: right after the beginning marker
+
+    pushD popC  ifz  jmpo 0110  <role 1>  1001  <role 0>
+
+sends a cell with dx = 0 (the inoculated founder) to the role 0 code.
+The copy loop uses movii, which does not need dx = 0.
+
+  col-grow      0120aaa with divc for divide: colonies grow to
+                ColonyMax, then daughters are free
+  col-role      role 0 does NOT once, role 1 NAND, at birth; dx is kept
+                for life (no movDC) and flipped before each divc, so the
+                daughters alternate roles
+  col-idle      role 1 loops for ever; the mother sets dx = 1 before divc:
+                a founder that reproduces for ever, idle members
+  col-quit      the same, but the founder loops for ever too after its
+                first divc: a colony of two that never reproduces again
+
 Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
 all of it, under the terms of the Tierra license in tierra/license.h.
 """
@@ -43,7 +61,10 @@ LOOP_JUMP = ['nop0', 'nop1', 'nop1', 'nop1']     # after jmpb
 
 LABELS = {'thread-copy': 'eaa', 'thread-task': 'eba', 'thread-max': 'eca',
           'thread-share': 'eda', 'thread-idle': 'eea',
-          'thread-quit': 'efa'}
+          'thread-quit': 'efa', 'col-grow': 'gaa', 'col-role': 'gba',
+          'col-idle': 'gca', 'col-quit': 'gda'}
+END_JUMP = ['nop0', 'nop1', 'nop1', 'nop1']      # a second branch: jump
+END_HERE = ['nop1', 'nop0', 'nop0', 'nop0']      # its target
 
 
 def branch(cpu1, cpu0=()):
@@ -118,6 +139,41 @@ def _thread_idle(code, quit):
     _insert(code, k + 2, branch(cpu1), why)
 
 
+def _one(code, mn):
+    k = [i for i, c in enumerate(code) if c[0] == mn]
+    assert len(k) == 1, (mn, k)
+    return k[0]
+
+
+def _colony(code, kind):
+    why = 'colony test: ' + kind
+    code[_one(code, 'movix')] = ('movii', '110', 'copy [bx] to [ax] (any dx)')
+    code[_one(code, 'divide')] = ('divc', '110',
+                                  'divide, the daughter joins the colony')
+    if kind == 'col-grow':
+        return
+    idle = ['nopX'] + LOOP_HERE + ['jmpb'] + LOOP_JUMP + ['nopX']
+    if kind == 'col-role':
+        role1 = (wgen.ROUTINES['NAND'] + ['out', 'jmpo'] + END_JUMP +
+                 ['nopX'])
+        role0 = wgen.ROUTINES['NOT'] + ['out'] + END_HERE
+        before = ['pushC', 'pushD', 'popC', 'not0', 'movDC', 'popC']
+        after = []
+        del code[_one(code, 'movDC')]       # dx keeps the role for life
+        code.insert(_one(code, 'ret') + 1, FILL)
+    else:
+        role1, role0 = idle, []
+        before = ['pushC', 'zero', 'not0', 'movDC', 'popC']   # dx = 1
+        after = ['jmpb'] + LOOP_JUMP if kind == 'col-quit' else []
+    k = _one(code, 'divc')
+    _insert(code, k + 1, after, why)
+    _insert(code, k, before, why)
+    k = _find(code, ['zero', 'not0'] if kind == 'col-role' else
+              ['zero', 'movDC', 'not0'])
+    _insert(code, k, ['pushD', 'popC', 'ifz', 'jmpo'] + BR_JUMP + role1 +
+            BR_HERE + role0, why)
+
+
 def genome(kind):
     """(name, .tie text) of the ecology E test genome KIND."""
     code = wgen._build_ancestor_code()
@@ -136,6 +192,8 @@ def genome(kind):
                  'thread-share: each CPU inp and out once')
     elif kind in ('thread-idle', 'thread-quit'):
         _thread_idle(code, kind == 'thread-quit')
+    elif kind.startswith('col-'):
+        _colony(code, kind)
     else:
         raise KeyError(kind)
     assert len(code) == SIZE, (kind, len(code))

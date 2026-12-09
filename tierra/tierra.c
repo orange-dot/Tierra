@@ -536,7 +536,9 @@ void SystemWork(void)
     is.iip = 1;
     if (ce->c.c->fl.E)
     {   ce->d.flags++;
-        if (!(ce->d.dm))
+        if (EcoOn)
+            EcoUpRpr(ce);       /* the colony's entry (ecology E) */
+        else if (!(ce->d.dm))
             UpRprIf(ce);
     }
     if (RateMut && ++CountMutRate >= RateMut)
@@ -636,6 +638,8 @@ int32_t reaper(
 {   Pcells cr=NULL;             /* cell to be reaped */
     Event result;
     int32_t reap_range, i, j, ll, ul, goon, rtime, found = 0;
+    /* ecology E: the queue holds one entry per colony (EcoReapLen) */
+    int32_t len = EcoOn ? EcoReapLen() : NumCells;
 
     if (NumCells <= NumCellsMin)
         return 1;
@@ -648,9 +652,13 @@ int32_t reaper(
         ul = sad + MalLimit + 1;
         while (goon)
         {   goon = 0;
-            if (ex && cr == ce)
+            if (ex && (EcoOn ? EcoEntry(ce) == cr : cr == ce))
                 goon = 1;
-            if (cr->md.s)
+            if (EcoOn)
+            {   if (!EcoNear(cr, ll, ul))
+                    goon = 1;
+            }
+            else if (cr->md.s)
             {   if ((((cr->mm.p + cr->mm.s) < ll) || (cr->mm.p > ul))
                     && (((cr->md.p + cr->md.s) < ll) || (cr->md.p > ul)))
                     goon = 1;
@@ -664,7 +672,7 @@ int32_t reaper(
             {   cr = &cells[cr->q.n_reap.a][cr->q.n_reap.i];
                 i++;
             }
-            if (i > NumCells || (!cr)
+            if (i > len || (!cr)
                 || ((cr->q.htis.a == 0) && (cr->q.htis.i < 2)))
                 break;
             if (!goon)
@@ -675,7 +683,7 @@ int32_t reaper(
     }
     /* This is default: if we didn't locate a cell using the above, then: */
     if (!found)
-    {   reap_range = (int32_t)(ReapRndProp * NumCells);
+    {   reap_range = (int32_t)(ReapRndProp * len);
         if (reap_range < 2)
             cr = TopReap;
         else
@@ -692,9 +700,10 @@ int32_t reaper(
         }
     }
     /* now we have found the cell to reap, it is cr */
-    if (ex && cr == ce) /* if cr is executing now */
-    {   /* if cr is not the last cell, we will reap the next cell */
-        if (NumCells != 1)
+    if (ex && (EcoOn ? EcoEntry(ce) == cr : cr == ce))
+    {   /* if cr is executing now (with E: holds ce), and it is not the
+         * last entry, we will reap the next entry */
+        if (len != 1)
             cr=(cr==TopReap)?(&(cells[cr->q.n_reap.a][cr->q.n_reap.i])):
                 (&(cells[cr->q.p_reap.a][cr->q.p_reap.i]));
     }
@@ -735,6 +744,9 @@ void ReapCell(Pcells cr, int32_t extrmcod)
         FEError(-9, EXIT, WRITE,
             "Tierra ReapCell() error 1, attempt to reap non-existant cell");
 #endif /* ERRORTIE */
+    /* ecology E: a cell of a colony of two or more dies with its colony */
+    if (EcoColonies && EcoReapColony(cr, extrmcod))
+        return;
     extcelcallvlintrvl(cr);
     cr->cell_thrdanadat.mtad_base.btad_extrnterm=extrmcod;
     cr->cell_thrdanadat.mtad_base.btad_termInstP=cr->d.instP;
@@ -780,7 +792,8 @@ void ReapCell(Pcells cr, int32_t extrmcod)
         CellHalt=1;
     }
     RmvFrmSlicer(cr);
-    RmvFrmReaper(cr);
+    if (!EcoColonies || !EcoMember(cr))   /* a member has no entry */
+        RmvFrmReaper(cr);
     ReapBookeep(cr);  /* does InitCell(ci); and NumCells-- */
 }
 

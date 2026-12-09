@@ -285,8 +285,11 @@ sections of `core_out` at the end. Cases are added step by step: E1 has
 colonies of one only in `gb-E`), `need-world` and `params` (refused at
 start); E2 the thread cases `thread-copy`, `thread-task`, `thread-max-4`,
 `thread-max-16`, `thread-share` and `thread-work`, with genomes from
-`tools/egen.py`. It prints one line per case and exits with status 0 when
-all pass.
+`tools/egen.py`; E3 the colony cases `colony-grow`, `colony-reap` (which
+resumes the run from its checkpoint), `colony-role`, `colony-union`,
+`colony-lazy` and `colony-sham`. `-c PREFIX,...` runs only the cases
+whose names start with a prefix. It prints one line per case and exits
+with status 0 when all pass.
 
 ## Tool modules
 

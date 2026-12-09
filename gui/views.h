@@ -13,6 +13,7 @@ typedef enum
 {   TG_COLOR_GENOTYPE,
     TG_COLOR_SIZE,
     TG_COLOR_TASKS,              /* world W: by credited tasks (EMAP) */
+    TG_COLOR_COLONIES,           /* ecology E: by colony (EMAP) */
 } TgColorMode;
 
 /* colour of a task mask: grey for none, the hue of the hardest task,

@@ -41,17 +41,21 @@ the `PATH`.
   sparkline of their history up to the instant shown. In a world W run a
   sixth tile, World, shows the rewarded set (A or B), the phase (or
   "static") and the rewarded tasks; with ecology E a seventh, CPUs per
-  cell, shows their mean and the cells with 2, 3 and 4 or more CPUs, and
-  the tiles go in two rows.
+  cell, shows their mean and the cells with 2, 3 and 4 or more CPUs, an
+  eighth, with colonies, the colonies of two or more cells and their mean
+  size, and the tiles go in two rows.
 - **Soup map.** Every slot of the soup in a grid of the shape of its space,
   so that it fills a wide window as well as a narrow one; coloured by
   genotype (a colour from the size and the label, the same in every run
   and view), by genome size, or, in a world W run, by tasks: each cell
   in the colour of the hardest task credited to it (NOT red through EQU
   violet, brighter with more tasks; with colonies, the colony's union),
-  grey for none. Daughter memory is darker, free memory light. Hovering
-  over a slot shows its genotype and cell, and in a world W run the tasks
-  done and those that count, marking the ones not rewarded now; clicking
+  grey for none; or, with ecology E colonies, by colony: every colony of
+  two or more cells in its own colour, other cells grey. Daughter memory
+  is darker, free memory light. Hovering over a slot shows its genotype
+  and cell, and in a world W run the tasks done and those that count,
+  marking the ones not rewarded now, and the cell's colony (its serial,
+  size and founder); clicking
   selects the genotype, and the soup map then dims every other one. The
   mouse wheel zooms about the pointer, until a slot is 32 px; dragging
   pans; a double click shows the whole soup again. When a slot is 8 px or
@@ -59,7 +63,10 @@ the `PATH`.
   (`nop0` dark, `nop1` light), and hovering shows its mnemonic: live, the
   GUI asks for the slots in view (`REQ_SOUP`); a recording has them if it
   was made with `-w ... soup`. From 4 px, in a world W run, each CPU's
-  instruction pointer is a white dot.
+  instruction pointer is a white dot. Coloured by colony and zoomed 4x or
+  more, the colony under the pointer is outlined in white, with a line
+  from each member to its founder; from 4 px every colony cell is
+  outlined.
 - **Population over time.** A heatmap of the population by genome size,
   time to the right, on a log scale: hosts and parasites show as bands at
   their sizes. For a genebank, it shows the archived genotypes by origin
@@ -119,7 +126,8 @@ GDK_BACKEND=broadway BROADWAY_DISPLAY=:7 \
 ```
 
 `--screenshot FILE` renders the window into a PNG once the data is in
-(1.5 s for a recording, 4 s live) and quits. `--color tasks` (or `size`)
+(1.5 s for a recording, 4 s live) and quits. `--color tasks` (or
+`colony`, or `size`)
 sets the soup map's colouring and `--zoom Z[,FX,FY]` zooms it Z times
 about the point FX, FY (fractions of the map, 0.5 by default). A world W
 recording for these needs the world frames:

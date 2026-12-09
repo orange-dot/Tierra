@@ -2233,6 +2233,34 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   and `E-sham-anc` (gates GE0 and GER), which compare the ecology section
   too.
 
+## Ecology E, step E3: colonies
+
+- **`divc`** runs `divide` (mode 2) without shipping or emigrating the
+  daughter. In a colony with fewer than `ColonyMax` members she joins it:
+  she enters the slicer queue but not the reaper queue, with a copy of
+  her mother's registers; in a full colony she is free. The sham, in
+  `gb-E-sham`, acts as `divide`. Counters `EXP_DIVC`, `EXP_DIVCJOIN`,
+  `EXP_DIVCFULL`; event "joined".
+- **One reaper entry per colony** (ED7, ED25): errors of any member move
+  the founder's entry up by the sum of the members' error counts; `mal`
+  and divisions move it down; `reaper()` walks `EcoReapLen` entries and
+  skips the entry that holds the executing cell; reaping any cell of a
+  colony reaps all of it, the executing cell last (`EcoReapColony`,
+  `EXP_COLDEATH`, `EXP_COLDEAD`, event "colony died").
+- **Laziness** (ED8, ED21): only the founder is checked; the division of
+  any member resets its count.
+- **Merit** (ED6): with colonies, `WorldMerit` multiplies over the
+  colony's union of credited tasks.
+- **Checkpoint.** The reader also checks the colonies against the
+  restored queues: no member in the reaper queue, one entry per colony.
+- **GUI.** A colouring "By colony" (`--color colony`), the colony under
+  the pointer outlined and linked to its founder at zoom 4x and more, a
+  Colonies tile, and the colony on hover.
+- **Checks.** `tools/egen.py` gained four colony genomes (a role carried
+  in `dx`); `tools/e-check` gained `colony-grow`, `colony-reap`,
+  `colony-role`, `colony-union`, `colony-lazy`, `colony-sham` and an
+  option `-c` to run a subset; `tools/compare-exp` gained `E-colony`.
+
 ## Ecology E, step E2: threads
 
 - **`split` and `join`** (V6.02) count in `EXP_SPLIT` and `EXP_JOIN` with

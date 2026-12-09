@@ -341,7 +341,10 @@ int32_t mal(int32_t *sug_addr, int32_t sug_size, int32_t mode)
     ce->md.s = size;
     HostMapSync(ce);    /* hostmap.c (Phase 3b) */
     ce->c.c->fl.E = 0;
-    DownReperIf(ce);
+    if (EcoOn)
+        EcoDownRpr(ce);     /* the colony's entry (ecology E) */
+    else
+        DownReperIf(ce);
     return size;
 }
 

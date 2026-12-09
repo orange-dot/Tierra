@@ -163,6 +163,18 @@ extern ECell *EcoOf (Pcells cp);
 extern ECell *EcoColonyOf (Pcells cp);
 extern uint16_t EcoTasks (Pcells cp);
 extern void EcoCredit (Pcells cp, uint32_t got);
+extern bool EcoDivc;
+extern Pcells EcoEntry (Pcells cp);
+extern bool EcoMember (Pcells cp);
+extern int32_t EcoReapLen (void);
+extern void EcoUpRpr (Pcells cp);
+extern void EcoDownRpr (Pcells cp);
+extern bool EcoNear (Pcells cr, int32_t ll, int32_t ul);
+extern bool EcoReapColony (Pcells cr, int32_t code);
+extern bool EcoLazyExempt (Pcells cp);
+extern bool EcoJoins (Pcells cp);
+extern void EcoDivided (Pcells cp, Pcells nc, bool join);
+extern void EcoCheckpointCheck (void (*fail)(const char *));
 extern int32_t EcoVar (const int8_t *data, int32_t alterflag,
     int32_t MonReq);
 extern void EcoWriteVars (FILE *ouf);

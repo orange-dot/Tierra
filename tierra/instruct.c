@@ -1885,7 +1885,7 @@ void divide(void) /* cell division */
     /* divide with a node address (Phase 7b, soups run with netdivide):
      * checked before anything changes, as in V6.02's network version; -2
      * when not used, -1 for an address that is no node */
-    ship = (is.mode == 2) ? MsDivideTarget(is.sval) : -2;
+    ship = (is.mode == 2 && !EcoDivc) ? MsDivideTarget(is.sval) : -2;
     if (ship == -1)
     {   ce->c.c->fl.E = 1;
         return;
@@ -1964,12 +1964,15 @@ void divide(void) /* cell division */
             break;
         }
         case 2:  /* split cells */
-        {   GeneticOps();
+        {   bool join;  /* ecology E: divc, the daughter joins the colony */
+
+            GeneticOps();
             DGenMemSiz = ce->d.MovOffMax - ce->d.MovOffMin + 1;
             if (ce->md.s < MinCellSize || DGenMemSiz < MinGenMemSiz)
             {   ce->c.c->fl.E = 1;
                 return;
             }
+            join = EcoOn && EcoJoins(ce);
 
 
             if ((ce->d.ne.a == ce->q.htis.a) &&
@@ -1997,7 +2000,8 @@ void divide(void) /* cell division */
                 nc = &cells[ce->d.ne.a][ce->d.ne.i];
             if (!nc->d.is)  /* no slicer, div 2 before div 1 */
             {   EntBotSlicer(nc);
-                EntBotReaper(nc);
+                if (!join)  /* a member has no reaper entry */
+                    EntBotReaper(nc);
                 nc->d.is = 1;
             }
             ce->md.s = ce->md.p = 0;
@@ -2005,8 +2009,13 @@ void divide(void) /* cell division */
             ce->d.ne = ce->q.htis;  /* clean up if div 0 or 1 before 2 */
             nc->d.dm = 0;
 
-            DownReperIf(ce);
+            if (EcoOn)
+                EcoDownRpr(ce);     /* the colony's entry */
+            else
+                DownReperIf(ce);
             DivideBookeep(ce, nc, index);
+            if (EcoOn)
+                EcoDivided(ce, nc, join);
 
 #ifdef EXEINSTSIZTIMSLC
             nc->d.PExeSegSiz=ce->d.ExeSegSiz;
@@ -2014,9 +2023,10 @@ void divide(void) /* cell division */
 
             if((is.mode==2)&&(ship>=0)&&MsShipDaughter(nc, ship))
                 ReapCell(nc, REAP_MIGRATE);     /* shipped (7b) */
-            else if((is.mode==2)&&MsEmigrate(nc))    /* island (7a) */
+            else if((is.mode==2)&&!EcoDivc&&MsEmigrate(nc))  /* island */
                 ReapCell(nc, REAP_MIGRATE);
-            else if((is.mode==2)&&(EjectRate)&&(!(tlrand()%EjectRate)))
+            else if((is.mode==2)&&!join&&(EjectRate)&&
+                (!(tlrand()%EjectRate)))
                 ReapCell(nc, REAP_NON_NET_EJECT);
 #ifdef EXEINSTSIZTIMSLC
             else

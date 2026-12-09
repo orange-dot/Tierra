@@ -133,7 +133,8 @@ void SlicerQueue(void)
     TimeSlice(size_slice);
     IncrSliceQueue();  /* increment ThisSlice to next cell in queue */
     while (InstExe.m && NumCells > NumCellsMin && LazyTol &&
-        ce->d.repinst > RepInst * LazyTol)
+        ce->d.repinst > RepInst * LazyTol &&
+        !(EcoColonies && EcoLazyExempt(ce)))   /* ecology E (ED8) */
     {
         ReapCell(ce, REAP_LAZY);
     }
@@ -174,7 +175,8 @@ void RanSlicerQueue(void)
         return;
     IncrSliceQueue();  /* increment ThisSlice to next cell in queue */
     while (InstExe.m && NumCells > NumCellsMin && LazyTol &&
-        ce->d.repinst > RepInst * LazyTol)
+        ce->d.repinst > RepInst * LazyTol &&
+        !(EcoColonies && EcoLazyExempt(ce)))   /* ecology E (ED8) */
     {
         ReapCell(ce, REAP_LAZY);
     }

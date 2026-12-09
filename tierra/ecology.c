@@ -15,8 +15,10 @@
  * design).
  *
  * Step E1: the mode, the table, the parameters, the counters and the
- * checkpoint section. divc, lay, take and try fail with the error flag
- * until their own steps (E3-E6).
+ * checkpoint section. Step E3: colonies (divc, the reaper entry of a
+ * colony, its death, the founder's laziness; design sections 6 and 7).
+ * lay, take and try fail with the error flag until their own steps
+ * (E4-E6).
  *
  * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
  * all of it, under the terms of the Tierra license in tierra/license.h.
@@ -25,6 +27,7 @@
 #include "license.h"
 #include "tierra.h"
 #include "globals.h"
+#include "observer_proto.h"
 
 bool EcoOn;                 /* the map names divc, lay, take or try */
 bool EcoColonies;           /* the map names divc without flag N */
@@ -37,6 +40,19 @@ static ECell *ec;           /* the side table */
 static size_t ecn;          /* its length in records */
 static uint32_t colserial;  /* serial numbers given to colonies */
 static uint32_t artserial;  /* serial numbers given to artifacts */
+static int32_t members;     /* live colony members that are not founders:
+                               cells outside the reaper queue */
+static bool reaping;        /* inside EcoReapColony */
+bool EcoDivc;               /* divide runs for divc */
+
+/* the cell of slot k, and the slot of cell cp */
+static Pcells slotcell(uint32_t k)
+{   return &cells[k / (uint32_t)CelArSiz][k % (uint32_t)CelArSiz];
+}
+
+static uint32_t slotof(Pcells cp)
+{   return cp->q.htis.a * (uint32_t)CelArSiz + cp->q.htis.i;
+}
 
 static void efail(const char *what)
 {   tsnprintf((char *)(&(Fbuf[0])), TARRAYSIZE(Fbuf),
@@ -139,6 +155,7 @@ void EcoBirth(uint32_t a, uint32_t i)
 void EcoReset(void)
 {   if (ec)
         memset(ec, 0, ecn * sizeof(ECell));
+    members = 0;
 }
 
 /* the record of cell cp, or nullptr */
@@ -157,6 +174,191 @@ ECell *EcoColonyOf(Pcells cp)
         return nullptr;
     f = e->colony - 1;
     return EcoCell(f / (uint32_t)CelArSiz, f % (uint32_t)CelArSiz);
+}
+
+/*
+ * EcoEntry - the reaper entry of cell cp: the founder of its colony; cp
+ *            itself for a colony of one, or with colonies off
+ */
+Pcells EcoEntry(Pcells cp)
+{   ECell *e;
+
+    if (!EcoColonies || !(e = EcoOf(cp)) || e->kind != ECO_CELL ||
+        !e->colony || e->colony == slotof(cp) + 1)
+        return cp;
+    return slotcell(e->colony - 1);
+}
+
+/* a member that is not the founder: outside the reaper queue, never
+ * checked for laziness */
+bool EcoMember(Pcells cp)
+{   return EcoColonies && EcoEntry(cp) != cp;
+}
+
+/* the entries of the reaper queue (design section 7) */
+int32_t EcoReapLen(void)
+{   return NumCells - members;
+}
+
+/* the error count of a reaper entry: the sum over its colony (ED25) */
+static int64_t errors(Pcells cp)
+{   ECell *e = EcoColonies ? EcoOf(cp) : nullptr;
+    int64_t n = 0;
+    int k;
+
+    if (!e || e->kind != ECO_CELL || e->nmem < 2 ||
+        e->colony != slotof(cp) + 1)
+        return cp->d.flags;
+    for (k = 0; k < e->nmem; k++)
+        n += slotcell(e->mem[k])->d.flags;
+    return n;
+}
+
+/*
+ * EcoUpRpr, EcoDownRpr - UpRprIf and DownReperIf for the entry of cell
+ *                        cp, by the error counts of the entries (ED7):
+ *                        an error of cp moves it up (SystemWork), mal
+ *                        and divisions move it down
+ */
+void EcoUpRpr(Pcells cp)
+{   Pcells f = EcoEntry(cp);
+
+    if (f->d.dm)
+        return;
+    if (errors(f) >= errors(&cells[f->q.p_reap.a][f->q.p_reap.i]))
+        UpReaper(f);
+}
+
+void EcoDownRpr(Pcells cp)
+{   Pcells f = EcoEntry(cp);
+
+    if (errors(f) <= errors(&cells[f->q.n_reap.a][f->q.n_reap.i]))
+        DownReaper(f);
+}
+
+/* V6.02's test of reaper(): a block of cell cp lies within [ll, ul] */
+static bool near1(Pcells cp, int32_t ll, int32_t ul)
+{   if (cp->md.s)
+        return !((((cp->mm.p + cp->mm.s) < ll) || (cp->mm.p > ul))
+            && (((cp->md.p + cp->md.s) < ll) || (cp->md.p > ul)));
+    return !(((cp->mm.p + cp->mm.s) < ll) || (cp->mm.p > ul));
+}
+
+/*
+ * EcoNear - reaper() with MalReapTol: a block of any member of the
+ *           entry cr lies within [ll, ul]
+ */
+bool EcoNear(Pcells cr, int32_t ll, int32_t ul)
+{   ECell *e = EcoColonies ? EcoOf(cr) : nullptr;
+    int k;
+
+    if (!e || e->kind != ECO_CELL || e->nmem < 2 ||
+        e->colony != slotof(cr) + 1)
+        return near1(cr, ll, ul);
+    for (k = 0; k < e->nmem; k++)
+        if (near1(slotcell(e->mem[k]), ll, ul))
+            return true;
+    return false;
+}
+
+/*
+ * EcoReapColony - ReapCell of a cell in a colony of two or more reaps
+ *                 the whole colony (ED7): the members in the order of
+ *                 joining, then the founder, and the executing cell
+ *                 last, so that V6.02's handling of reaping it happens
+ *                 once, with the others gone. Returns false for any
+ *                 other cell (ReapCell goes on as V6.02).
+ */
+bool EcoReapColony(Pcells cr, int32_t code)
+{   ECell *f;
+    Pcells fc, cc = ce, m;
+    uint32_t mem[ECO_MEMBERS];
+    int n, k;
+    bool last = false;
+
+    if (reaping || !EcoColonies || !(f = EcoColonyOf(cr)) || f->nmem < 2)
+        return false;
+    fc = EcoEntry(cr);
+    n = f->nmem;
+    memcpy(mem, f->mem, (size_t)n * sizeof mem[0]);
+    ExpCount[EXP_COLDEATH]++;
+    ExpCount[EXP_COLDEAD] += (uint64_t)n;
+    if (ObsEcoWanted())
+        ObsEco(OBS_ECO_COLDIED, f->serial, (uint32_t)n, f->uni,
+            (uint32_t)code, (uint32_t)fc->mm.p);
+    reaping = true;
+    for (k = 1; k < n; k++)
+    {   m = slotcell(mem[k]);
+        if (m == cc)
+        {   last = true;
+            continue;
+        }
+        members--;
+        ReapCell(m, code);
+    }
+    if (fc == cc)
+        last = true;
+    else
+        ReapCell(fc, code);
+    if (last)
+    {   if (cc != fc)
+            members--;
+        ReapCell(cc, code);
+    }
+    reaping = false;
+    return true;
+}
+
+/* the lazy check of SlicerQueue: a member is never checked (ED8) */
+bool EcoLazyExempt(Pcells cp)
+{   return EcoMember(cp);
+}
+
+/*
+ * EcoJoins - divide, case 2: will the daughter of cell cp join its
+ *            colony? Only for divc, with colonies, in a colony with room
+ */
+bool EcoJoins(Pcells cp)
+{   ECell *f;
+
+    return EcoDivc && EcoColonies && (f = EcoColonyOf(cp)) &&
+        f->nmem < ColonyMax;
+}
+
+/*
+ * EcoDivided - cell cp divided (divide, case 2) and nc is the daughter;
+ *              join: she joins cp's colony (EcoJoins said so before she
+ *              entered the queues)
+ */
+void EcoDivided(Pcells cp, Pcells nc, bool join)
+{   Pcells fc;
+    ECell *f, *d;
+
+    if (EcoDivc)
+    {   ExpCount[EXP_DIVC]++;
+        if (EcoColonies)
+            ExpCount[join ? EXP_DIVCJOIN : EXP_DIVCFULL]++;
+    }
+    if (!EcoColonies)
+        return;
+    fc = EcoEntry(cp);
+    if (fc != cp)           /* the colony reproduced: the founder is not
+                               lazy (ED21) */
+        fc->d.repinst = 0;
+    if (!join)
+        return;
+    f = EcoColonyOf(cp);
+    d = EcoOf(nc);
+    colserial--;            /* EcoBirth gave her a colony of her own */
+    d->colony = f->colony;
+    d->nmem = 0;
+    d->uni = 0;
+    d->serial = 0;
+    f->mem[f->nmem++] = slotof(nc);
+    members++;
+    if (ObsEcoWanted())
+        ObsEco(OBS_ECO_JOINED, f->serial, f->colony - 1, slotof(nc),
+            (uint32_t)nc->mm.p, (uint32_t)nc->mm.s);
 }
 
 /* the tasks of the cell's colony: the union, or the cell's own tasks */
@@ -208,13 +410,29 @@ void EcoSummary(uint32_t *colonies, uint32_t *members, uint32_t *artifacts,
 
 /* ---- instructions (map entries in soup_in.h) ---- */
 
+/*
+ * divc - divide, with the daughter joining the mother's colony (design
+ *        section 6): mode 2 and eject address 0, so it never ships a
+ *        daughter; with registers copied (no flag C). The sham, and divc
+ *        in a full colony, act as divide.
+ */
+void divc(void)
+{   is.mode = 2;
+    is.sval = 0;
+    EcoDivc = true;
+    divide();
+    EcoDivc = false;
+}
+
+void divcsham(void)
+{   divc();
+}
+
 /* until their own steps, the E instructions fail (step E1) */
 static void notyet(void)
 {   ce->c.c->fl.E = 1;
 }
 
-void divc(void) { notyet(); }
-void divcsham(void) { notyet(); }
 void lay(void) { notyet(); }
 void laysham(void) { notyet(); }
 void take(void) { notyet(); }
@@ -404,6 +622,7 @@ void EcoCheckpointRead(uint8_t (*u8)(void), uint16_t (*u16)(void),
             fail("unknown kind of ecology record");
     }
     (void)len;
+    members = 0;
     /* every member must belong to a live founder that lists it */
     for (a = 0; a < (uint32_t)NumCelAr; a++)
         for (i = 0; i < (uint32_t)CelArSiz; i++)
@@ -421,5 +640,57 @@ void EcoCheckpointRead(uint8_t (*u8)(void), uint16_t (*u16)(void),
                 ;
             if (k == f->nmem)
                 fail("a colony member its founder does not list");
+            if (f != e)
+                members++;
         }
+}
+
+/*
+ * EcoCheckpointCheck - after the queues are restored: every member a
+ *                      founder lists is live and in its colony, members
+ *                      are outside the reaper queue, and the queue holds
+ *                      EcoReapLen entries, none of them a member
+ */
+void EcoCheckpointCheck(void (*fail)(const char *))
+{   int32_t i, j, k, n = 0;
+    ECell *e, *m;
+    Pcells cp;
+
+    if (!EcoOn)
+        return;
+    for (i = 0; i < NumCelAr; i++)
+        for (j = 0; j < CelArSiz; j++)
+        {   cp = &cells[i][j];
+            if (!cp->ld || !(e = EcoCell((uint32_t)i, (uint32_t)j)) ||
+                e->kind != ECO_CELL || !e->colony)
+                continue;
+            if (e->colony == slotof(cp) + 1)
+            {   if (e->mem[0] != slotof(cp))
+                    fail("a founder that is not the first member");
+                for (k = 1; k < e->nmem; k++)
+                {   Pcells mc = slotcell(e->mem[k]);
+
+                    m = EcoOf(mc);
+                    if (!mc->ld || !m || m->colony != e->colony)
+                        fail("a founder lists a cell outside its colony");
+                }
+            }
+            else if (cp->q.n_reap.a != cp->q.htis.a ||
+                cp->q.n_reap.i != cp->q.htis.i ||
+                cp->q.p_reap.a != cp->q.htis.a ||
+                cp->q.p_reap.i != cp->q.htis.i)
+                fail("a colony member in the reaper queue");
+        }
+    if (!NumCells)
+        return;
+    for (cp = TopReap; ; cp = &cells[cp->q.n_reap.a][cp->q.n_reap.i])
+    {   if (cp->q.htis.a == 0 && cp->q.htis.i < 2)
+            break;
+        if (EcoMember(cp) || ++n > EcoReapLen())
+            fail("the reaper queue does not hold the colonies' entries");
+        if (cp == BottomReap)
+            break;
+    }
+    if (n != EcoReapLen())
+        fail("the reaper queue does not hold the colonies' entries");
 }

@@ -184,7 +184,9 @@ Without E, `TimeSlice` is unchanged.
 ## 6. Colonies: `divc`
 
 `divc` (`dec2s`, regs `ac`, no flag `C`; ED5) runs `divide` with mode 2
-(split cells) and eject address 0 (it never ships a daughter). All checks
+(split cells) and eject address 0 (it never ships a daughter, nor
+emigrates one; a daughter that joins makes no `EjectRate` draw, a free
+one makes it as with `divide`). All checks
 of `divide` apply unchanged: daughter size, `MinGenMemSiz`, and the 70 %
 copy rule. If they fail, `divc` fails as `divide` does. If they pass:
 
@@ -236,8 +238,15 @@ are not in use. If a member's last CPU halts in another map, the whole
 colony is reaped.
 
 **Counters:** `EXP_DIVC`, `EXP_DIVCJOIN`, `EXP_DIVCFULL`, `EXP_COLDEATH`
-(colonies of two or more that died), `EXP_COLDEAD` (members that died in
-them).
+(colonies of two or more that died), `EXP_COLDEAD` (the cells that died
+in them, founders included).
+
+**As built (E3).** `ReapCell` of any cell of a colony of two or more
+calls `EcoReapColony`, which reaps the whole colony; so every path that
+reaps a cell (`reaper()`, the lazy check, a disturbance, `halt`) takes
+the colony. A joining daughter's colony of one, made by `EcoBirth`, is
+undone, its serial too, so serials count colonies that kept a cell of
+their own.
 
 ## 7. The reaper with colonies and artifacts
 
@@ -517,7 +526,10 @@ u32  n, then n records, one per record with kind != 0 whose cell is
   `ArtNum` and `ReapLen` from the ecology section.
 - The reader refuses a record for a slot without a live record, a member
   whose founder is not a founder, and an `ECOL` section whose presence
-  does not match the map (as for `EXPR`).
+  does not match the map (as for `EXPR`). After the queues are restored
+  (added in E3) it also refuses a founder that lists a cell outside its
+  colony, a member in the reaper queue, and a reaper queue that does not
+  hold exactly one entry per colony.
 - The length after the tag lets tools find the section without parsing
   it: `tools/compare-exp` and `tools/e-check` step back from `EXPR` to an
   `ECOL` whose length ends where `EXPR` begins. (Added in E1.)
@@ -570,7 +582,7 @@ no records; without E, the E parts are empty.
   | kind | event | fields |
   | --- | --- | --- |
   | 1 | member joined | colony serial, founder slot, member slot, address, size |
-  | 2 | colony died | colony serial, size, union mask, cause (reaper, lazy, disturbance), founder address |
+  | 2 | colony died | colony serial, size, union mask, cause (the `REAP_` code of `tierra.h`: 1 lazy, 2 disturbance, 3 halt, 5 soup full, ...), founder address |
   | 3 | artifact laid | artifact serial, slot, address, size, layer slot |
   | 4 | artifact reaped | artifact serial, slot, address, uses, age in M work units |
   | 5 | transfer | source address, destination address, `n` and class (`n | class << 8 | sham << 15`), hash, taker slot |
@@ -599,7 +611,7 @@ so it keeps these too; `--replay` serves them. `tools/tobs.py` reads
 | E1 | zoom and pan | mouse wheel zooms the soup map around the pointer, until a slot is 32 px (about 64x at 1M), dragging pans, a double click resets; when a slot is 8 px or more, each instruction is drawn inside its slot with its opcode's colour (`SOUP`, Q9) and its mnemonic is shown on hover |
 | E1 | tasks | a colouring mode "tasks": each cell by its highest credited task (own `done`, or the colony's union), grey for none; the phase and the rewarded set in the statistics row; a strip of task shares under the population heatmap with the phase changes marked; tasks on hover |
 | E2 | threads | CPUs on hover; a tile "CPUs per cell" (with E on the tiles go in two rows); when a slot is 4 px or more, each instruction pointer as a dot |
-| E3 | colonies | a colouring mode "colonies" (colour by colony serial); members outlined, with a line from each member to its founder at zoom 4x and more; tiles for colonies and mean size; colony, members and union on hover |
+| E3 | colonies | a colouring mode "By colony" (colonies of two or more in a colour from the serial, other cells grey); at zoom 4x and more the colony under the pointer outlined, with a line from each member to its founder, and from a slot of 4 px every colony cell outlined (lines for every colony would cover the map: members lie anywhere in the soup); a tile for colonies and their mean size; colony, size, founder and union on hover |
 | E4 | artifacts | artifacts hatched in the layer's genotype colour, brighter the more recent the last use; layer, size, uses and age on hover; a click shows the code in the genome view (`REQ_ARTIFACT`) |
 | E5 | transfers | an arc from source to destination per transfer, coloured by class (cell, artifact, dead code), fading in 2 s |
 | E6 | trials | a flash at the trying cell, green for a non-zero mask; tiles for tries and hit rate |
@@ -644,10 +656,10 @@ case checks counters and state, not only survival.
 | E2 | `thread-work` | two CPUs do twice the work units per slice of one |
 | E2 | `thread-share` | both threads `inp` from one input pointer and spend one `out` budget |
 | E3 | `colony-grow` | a colony grows to 8; the ninth daughter is free (`EXP_DIVCFULL`) |
-| E3 | `colony-union` | members solving NOT and XOR: every member's slice has the merit of both |
-| E3 | `colony-reap` | reaping the entry kills every member; members are not in the reaper queue |
-| E3 | `colony-lazy` | members are never reaped as lazy; a lazy founder takes the colony |
-| E3 | `colony-role` | the daughter starts with the mother's registers (`dx` picks the task) |
+| E3 | `colony-union` | members solving NOT and NAND: a colony's union, which `WorldMerit` multiplies for every member, is the union of the members' credited tasks |
+| E3 | `colony-reap` | colonies die whole; a resumed run accepts the checkpoint, whose reader refuses a member in the reaper queue, a member without its founder and a queue that does not hold one entry per colony |
+| E3 | `colony-lazy` | idle members are never reaped as lazy (their colony lives to the end); a lazy founder takes its member with it (one colony death of two cells, in a soup without soup-full reaping) |
+| E3 | `colony-role` | the daughter starts with the mother's registers: `dx` picks NOT or NAND, and colonies hold both |
 | E3 | `colony-sham` | in `gb-E-sham` `divc` acts as `divide` |
 | E4 | `art-call` | a librarian lays a routine; a borrower calls it and is credited the task |
 | E4 | `art-write` | no cell can write an artifact, the layer included |
@@ -675,7 +687,7 @@ case checks counters and state, not only survival.
 | `E-anc` | `gb-E`, `si-E` | `0120aaa` (E1) |
 | `E-sham-anc` | `gb-E-sham`, `si-E-sham` | `0120aaa` (E1) |
 | `E-thread` | `gb-E` | the thread-task creature (E2) |
-| `E-colony` | `gb-E` | the colonial creature (E3) |
+| `E-colony` | `gb-E` | the colonial creature `col-role` of `tools/egen.py` (E3) |
 | `E-art` | `gb-E` | librarian and borrower (E4) |
 | `E-take` | `gb-E` | the taker with a neighbour (E5) |
 | `E-try` | `gb-E` | the tester (E6) |
