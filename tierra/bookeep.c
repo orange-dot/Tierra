@@ -466,7 +466,7 @@ void CalcAverages(void) /* call this function only on Tierra nodes */
         {   if (ar == 0 && ci < 2)
                 continue;
             tc = &cells[ar][ci];
-            if (tc->ld)
+            if (tc->ld && !EcoIsArt(tc))    /* ecology E: no artifacts */
             {   tNumCells++;
                 AverageSize += tc->d.gen.size;
             }
@@ -690,7 +690,7 @@ SList Fp Fp MkGBFromSoup(int32_t *lsiz_sl, SList Fp Fp Fp lsl, int32_t flag)
         {   if((ar==0)&&(ci<2))
                 continue;
             tc=&cells[ar][ci];
-            if(tc->ld)
+            if(tc->ld&&!EcoIsArt(tc))    /* ecology E: no artifacts */
             {   si=tc->d.gen.size;
                 gi=tc->d.gi;
                 tNumCells++;

@@ -19,6 +19,7 @@ import time
 MAGIC = b'TOBS'
 HDR = struct.Struct('<4sHHI')
 
+REQ_SOUPMAP = 0x01
 REQ_GENOTYPES = 0x03
 REQ_STATS = 0x04
 REQ_GENOME = 0x05
@@ -27,6 +28,7 @@ REQ_EXP = 0x0a
 REQ_WORLD = 0x0b
 REQ_EMAP = 0x0c
 SUB_EVENTS = 0x0d
+REQ_ARTIFACT = 0x0e
 REQ_SOUP = 0x0f
 CMD_STEP = 0x12
 CMD_QUIT = 0x15
@@ -70,6 +72,14 @@ class Closed(Exception):
 
 class ObsError(Exception):
     pass
+
+
+def fnv1a(code):
+    """FNV-1a 32 of CODE (bytes), as the simulator hashes an artifact."""
+    h = 2166136261
+    for x in code:
+        h = ((h ^ x) * 16777619) & 0xffffffff
+    return h
 
 
 def label(b):
@@ -244,6 +254,32 @@ class Client:
                              uses=uses, laid=laid, lastuse=last,
                              layer='%04d%s' % (lsize, lab)))
         return ie, cells, arts
+
+    def soupmap(self):
+        """(InstExe, map) of the SOUPMAP frame: per soup slot 0 for memory
+        of no cell in the slicer queue, else 1 plus a genotype index (bit
+        31 for daughter memory)."""
+        rid = self._send(REQ_SOUPMAP)
+        kind, ie, d = self._wait(rid, 'frame')
+        (n,) = struct.unpack_from('<I', d)
+        off = 4 + 8 * n
+        (size,) = struct.unpack_from('<I', d, off)
+        return ie, struct.unpack_from('<%dI' % size, d, off + 4)
+
+    def artifact(self, slot):
+        """(InstExe, record, code) of the artifact in SLOT (REQ_ARTIFACT):
+        the record as an artifact of emap() with 'hash', the FNV-1a 32 of
+        its code when laid, and its code as bytes; ObsError if SLOT holds
+        no artifact."""
+        rid = self._send(REQ_ARTIFACT, struct.pack('<I', slot))
+        kind, ie, d = self._wait(rid, 'frame')
+        slot, addr, size, serial, uses, laid, last, lsize = \
+            struct.unpack_from('<5IQQI', d)
+        rec = dict(slot=slot, addr=addr, size=size, serial=serial,
+                   uses=uses, laid=laid, lastuse=last,
+                   layer='%04d%s' % (lsize, label(d[40:44])))
+        rec['hash'], n = struct.unpack_from('<II', d, 44)
+        return ie, rec, d[52:52 + n]
 
     def soup(self, addr=0, n=2 ** 32 - 1):
         """(InstExe, address, opcodes) of N instructions of the soup from

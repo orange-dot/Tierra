@@ -2233,6 +2233,45 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   and `E-sham-anc` (gates GE0 and GER), which compare the ecology section
   too.
 
+## Ecology E, step E4: artifacts
+
+- **`lay`** (ED13) turns the daughter block into an artifact after the
+  checks of `divide`: a cell record outside `NumCells` (`ArtNum`), with
+  no world inputs, colony or `RanID` draw, at the bottom of the reaper
+  queue and not in the slicer queue, so not in the owner map, the
+  genebank or the population statistics. The layer's copy counts are
+  reset; nothing else of it changes. The sham frees the block. Counter
+  `EXP_LAY`; event "laid".
+- **Uses.** A CPU that enters an artifact's memory (a call, a jump, a
+  return or running into it) moves the artifact one place down the
+  reaper queue and sets its last use (`EXP_ARTUSE`).
+- **Reaping.** An artifact the reaper takes frees its memory and keeps
+  its code as dead code (`EXP_ARTREAP`, event "reaped"); no genebank
+  bookkeeping, no death counted.
+- **Write protection** is V6.02's: the memory of an artifact is no cell's,
+  so `MemModeProt` (write bit set in every E soup file) applies to every
+  cell, its layer included.
+- **Loops over cell records** that compute statistics or the genebank
+  (`CalcAverages`, `MkGBFromSoup`, `VerifyGB`, the genome rebuild after a
+  load, the genebank reset) skip artifacts; `GetFreeCell` counts them as
+  records in use.
+- **Checkpoint.** The ecology section's artifact records rebuild the
+  artifact map and `ArtNum`; the reader checks them against the records
+  and the reaper queue.
+- **Observer.** `REQ_ARTIFACT` (0x0e) answers with frame `ARTIFACT`: the
+  record, the hash of the code when laid and the code. `EMAP` ends with
+  the work units now.
+- **GUI.** Artifacts filled and hatched in their layer's colour, more
+  opaque the more recently used; serial, layer, size, uses and age on
+  hover; a click shows the code next to the layer's genome.
+- **Checks.** `tools/egen.py` gained a librarian (`art-lib`, which keeps
+  the NAND routine encoded and decodes it with `movix` into the block it
+  lays), `art-scribe` (which then tries to write its artifact) and a
+  borrower (`art-borrow`); `tools/e-check` gained `art-call`,
+  `art-count`, `art-life`, `art-write` and `art-sham`, which watch the
+  run through the observer; `tools/tobs.py` gained `soupmap()` and
+  `artifact()`; `tools/compare-exp` gained `E-art`.
+
 ## Ecology E, step E3: colonies
 
 - **`divc`** runs `divide` (mode 2) without shipping or emigrating the

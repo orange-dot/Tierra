@@ -439,6 +439,19 @@ static void snap_world(Buf *b)
  *             colony and instruction pointers; then the artifacts in
  *             reaper-queue order (docs/observer.md)
  */
+/* an artifact record of EMAP and ARTIFACT: 44 bytes */
+static void bart(Buf *b, Pcells cp, ECell *e)
+{   b32(b, cp->q.htis.a * (uint32_t)CelArSiz + cp->q.htis.i);
+    b32(b, (uint32_t)cp->mm.p);
+    b32(b, (uint32_t)cp->mm.s);
+    b32(b, e->serial);
+    b32(b, e->uses);
+    b64(b, e->laid);
+    b64(b, e->lastuse);
+    b32(b, (uint32_t)e->lsize);
+    blabel(b, e->llabel);
+}
+
 static void snap_emap(Buf *b)
 {   Pcells cp = ce;
     WCell *w;
@@ -485,20 +498,13 @@ static void snap_emap(Buf *b)
             if (!e || e->kind != ECO_ARTIFACT)
                 continue;
             na++;
-            b32(b, cp->q.htis.a * (uint32_t)CelArSiz + cp->q.htis.i);
-            b32(b, (uint32_t)cp->mm.p);
-            b32(b, (uint32_t)cp->mm.s);
-            b32(b, e->serial);
-            b32(b, e->uses);
-            b64(b, e->laid);
-            b64(b, e->lastuse);
-            b32(b, (uint32_t)e->lsize);
-            blabel(b, e->llabel);
+            bart(b, cp, e);
             if (na > (uint32_t)(NumCelAr * CelArSiz))
                 break;
         }
     if (!b->fail)
         obs_put32(b->p + at, na);
+    b64(b, ExpWork);    /* the work units now, for the artifacts' ages */
 }
 
 typedef struct
@@ -717,6 +723,36 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             snap_emap(&b);
             obs_frame(c, reqid, OBS_FRAME_EMAP, &b);
             break;
+        case OBS_REQ_ARTIFACT:
+        {   /* u32 slot: the record as in EMAP, u32 hash of the code when
+             * laid, u32 n, the n opcodes */
+            uint32_t slot, k;
+            Pcells cp;
+            ECell *e;
+            uint8_t *p;
+
+            if (len < 8)
+            {   obs_error(c, reqid, OBS_ERR_BADMSG, "short artifact request");
+                break;
+            }
+            slot = obs_get32(pay + 4);
+            cp = slot < (uint32_t)(NumCelAr * CelArSiz) ?
+                &cells[slot / (uint32_t)CelArSiz][slot % (uint32_t)CelArSiz] :
+                nullptr;
+            if (!EcoArtifacts || !cp || !cp->ld || !(e = EcoOf(cp)) ||
+                e->kind != ECO_ARTIFACT)
+            {   obs_error(c, reqid, OBS_ERR_NOGENOME, "no artifact in slot");
+                break;
+            }
+            bart(&b, cp, e);
+            b32(&b, e->hash);
+            b32(&b, (uint32_t)cp->mm.s);
+            if ((p = bgrow(&b, (size_t)cp->mm.s)))
+                for (k = 0; k < (uint32_t)cp->mm.s; k++)
+                    p[k] = (uint8_t)soup[ad(cp->mm.p + (int32_t)k)];
+            obs_frame(c, reqid, OBS_FRAME_ARTIFACT, &b);
+            break;
+        }
         case OBS_REQ_SOUP:
         {   uint32_t at, n, k;
             uint8_t *p;

@@ -114,6 +114,7 @@ typedef struct
     guint play_timer;
     bool updating;
     TgKey selected;
+    uint32_t artsel;             /* ecology E: artifact record slot + 1 */
     TgColorMode mode;
 
     /* options */
@@ -254,12 +255,51 @@ static const TgGeno *find_geno(App *a, const TgKey *k)
     return nullptr;
 }
 
+/* ecology E: the artifact picked in the soup map, beside its layer's
+ * genome (the parts that differ marked, as for a genotype and its
+ * parent) */
+static void artifact_update(App *a)
+{   uint32_t slot = a->artsel - 1;
+    const TgArtCode *art = tg_model_artifact(a->model, slot);
+    const TgGenome *lay = nullptr;
+    TgGenome code;
+    char head[2][160];
+
+    if (!art)
+    {   genome_fill(a, 0, nullptr, nullptr,
+            tg_model_artifact_missing(a->model, slot) ?
+            "artifact (no longer in the soup)" :
+            "artifact (waiting for the simulator)");
+        genome_fill(a, 1, nullptr, nullptr, "");
+        return;
+    }
+    code.key.size = art->n;
+    memcpy(code.key.label, "art", 4);
+    code.n = art->n;
+    code.ops = art->ops;
+    lay = tg_model_genome(a->model, art->rec.lsize, art->rec.label);
+    g_snprintf(head[0], sizeof head[0], "artifact %u at %u, %u "
+        "instructions, used %u time%s", art->rec.serial, art->rec.addr,
+        art->n, art->rec.uses, art->rec.uses == 1 ? "" : "s");
+    g_snprintf(head[1], sizeof head[1], "laid by %04u%s%s", art->rec.lsize,
+        art->rec.label, lay ? "" : tg_model_genome_missing(a->model,
+        art->rec.lsize, art->rec.label) ?
+        " (no longer in the simulator's memory)" :
+        " (waiting for the simulator)");
+    genome_fill(a, 0, &code, lay, head[0]);
+    genome_fill(a, 1, lay, &code, head[1]);
+}
+
 static void genome_update(App *a)
 {   const TgGeno *g = a->selected.size ? find_geno(a, &a->selected) :
         nullptr;
     const TgGenome *mine = nullptr, *par = nullptr;
     char head[2][128];
 
+    if (a->artsel)
+    {   artifact_update(a);
+        return;
+    }
     if (!a->selected.size)
     {   genome_fill(a, 0, nullptr, nullptr, "Select a genotype in the soup "
             "map or the table");
@@ -293,6 +333,7 @@ static void select_genotype(App *a, const TgKey *k)
 {   const TgGeno *g;
 
     a->selected = *k;
+    a->artsel = 0;
     if (tg_model_is_live(a->model))
     {   tg_model_request_genome(a->model, k->size, k->label);
         if ((g = find_geno(a, k)) && g->psize)
@@ -727,6 +768,22 @@ static void on_model(TgModel *m, unsigned what, void *data)
     if ((what & TG_CHANGED_ERROR) && tg_model_last_error(m))
         toast(a, tg_model_last_error(m));
     stats_update(a);
+}
+
+static void on_pick_artifact(uint32_t slot, void *data)
+{   App *a = data;
+    const TgView *v = tg_model_view(a->model);
+    uint32_t i;
+
+    if (!tg_model_is_live(a->model))
+        return;     /* recordings hold no artifact code */
+    a->artsel = slot + 1;
+    tg_model_request_artifact(a->model, slot);
+    for (i = 0; v->emap && i < v->emap->nart; i++)
+        if (v->emap->arts[i].slot == slot)
+            tg_model_request_genome(a->model, v->emap->arts[i].lsize,
+                v->emap->arts[i].label);
+    genome_update(a);
 }
 
 static void on_pick(const TgKey *k, void *data)
@@ -2101,6 +2158,8 @@ static void build_window(App *a)
     gtk_widget_add_css_class(a->stats, "dim-label");
     a->soup = tg_soup_view_new();
     tg_soup_view_on_pick(TG_SOUP_VIEW(a->soup), on_pick, a);
+    tg_soup_view_on_pick_artifact(TG_SOUP_VIEW(a->soup), on_pick_artifact,
+        a);
     tg_soup_view_on_view(TG_SOUP_VIEW(a->soup), soup_moved, a);
     a->pop = tg_pop_view_new();
     a->tasks = tg_task_view_new();

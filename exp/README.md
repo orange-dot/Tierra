@@ -287,7 +287,11 @@ start); E2 the thread cases `thread-copy`, `thread-task`, `thread-max-4`,
 `thread-max-16`, `thread-share` and `thread-work`, with genomes from
 `tools/egen.py`; E3 the colony cases `colony-grow`, `colony-reap` (which
 resumes the run from its checkpoint), `colony-role`, `colony-union`,
-`colony-lazy` and `colony-sham`. `-c PREFIX,...` runs only the cases
+`colony-lazy` and `colony-sham`; E4 the artifact cases `art-call`,
+`art-count`, `art-life` (which resumes a run with artifacts from its
+checkpoint), `art-write` and `art-sham`, which run under the observer and
+look at the artifacts every 2,000 instructions (`EMAP`, `SOUPMAP`,
+`ARTIFACT` and the events). `-c PREFIX,...` runs only the cases
 whose names start with a prefix. It prints one line per case and exits
 with status 0 when all pass.
 
@@ -295,7 +299,7 @@ with status 0 when all pass.
 
 | Module | Role |
 | --- | --- |
-| `tools/tobs.py` | observer client: step, `STEP_DONE`, genotypes, stats, genome, quit; world W and ecology E frames (`world`, `emap`, `events`, `soup`) |
+| `tools/tobs.py` | observer client: step, `STEP_DONE`, genotypes, stats, genome, quit; world W and ecology E frames (`world`, `emap`, `events`, `soup`, `soupmap`, `artifact`) |
 | `tools/gbank.py` | read a genebank directory through `arg x` on copies |
 | `tools/soup.py` | build a genebank of chosen genotypes, run a soup, count it |
 | `tools/expkit.py` | soup files, hashes, manifests |

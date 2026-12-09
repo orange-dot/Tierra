@@ -17,8 +17,9 @@
  * Step E1: the mode, the table, the parameters, the counters and the
  * checkpoint section. Step E3: colonies (divc, the reaper entry of a
  * colony, its death, the founder's laziness; design sections 6 and 7).
- * lay, take and try fail with the error flag until their own steps
- * (E4-E6).
+ * Step E4: artifacts (lay, their reaper entries and uses; sections 8 and
+ * 9). take and try fail with the error flag until their own steps (E5,
+ * E6).
  *
  * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
  * all of it, under the terms of the Tierra license in tierra/license.h.
@@ -44,6 +45,9 @@ static int32_t members;     /* live colony members that are not founders:
                                cells outside the reaper queue */
 static bool reaping;        /* inside EcoReapColony */
 bool EcoDivc;               /* divide runs for divc */
+bool EcoQuiet;              /* InitCell draws no RanID (artifact records) */
+static int32_t *amap;       /* per soup slot: artifact record slot + 1 */
+static int32_t artnum;      /* live artifact records */
 
 /* the cell of slot k, and the slot of cell cp */
 static Pcells slotcell(uint32_t k)
@@ -156,6 +160,9 @@ void EcoReset(void)
 {   if (ec)
         memset(ec, 0, ecn * sizeof(ECell));
     members = 0;
+    artnum = 0;
+    if (amap)
+        memset(amap, 0, (size_t)SoupSize * sizeof *amap);
 }
 
 /* the record of cell cp, or nullptr */
@@ -197,7 +204,21 @@ bool EcoMember(Pcells cp)
 
 /* the entries of the reaper queue (design section 7) */
 int32_t EcoReapLen(void)
-{   return NumCells - members;
+{   return NumCells - members + artnum;
+}
+
+/* live artifact records (GetFreeCell: cell records in use besides
+ * NumCells) */
+int32_t EcoArtNum(void)
+{   return artnum;
+}
+
+/* is record cp an artifact? (loops over cell records skip them) */
+bool EcoIsArt(Pcells cp)
+{   ECell *e;
+
+    return EcoArtifacts && (e = EcoCell(cp->q.htis.a, cp->q.htis.i)) &&
+        e->kind == ECO_ARTIFACT;
 }
 
 /* the error count of a reaper entry: the sum over its colony (ED25) */
@@ -428,13 +449,178 @@ void divcsham(void)
 {   divc();
 }
 
+/* ---- artifacts (design sections 8 and 9) ---- */
+
+static void amap_set(Pcells ar, int32_t v)
+{   int32_t k;
+
+    if (!amap)
+    {   amap = (int32_t *) calloc((size_t)SoupSize, sizeof *amap);
+        if (!amap)
+            efail("out of memory for the artifact map");
+    }
+    for (k = 0; k < ar->mm.s; k++)
+        amap[ad(ar->mm.p + k)] = v;
+}
+
+/* FNV-1a 32 of the code of a block */
+static uint32_t codehash(Mem m)
+{   uint32_t h = 2166136261u;
+    int32_t k;
+
+    for (k = 0; k < m.s; k++)
+    {   h ^= (uint8_t)soup[ad(m.p + k)];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+/*
+ * artrecord - a free cell record for an artifact, as GetFreeCell finds
+ *             one, but outside NumCells and without draws: no world
+ *             inputs, no colony, no RanID (EcoQuiet)
+ */
+static Pcells artrecord(void)
+{   int32_t i, j = 0;
+    Pcells fc = nullptr;
+    WCell *w;
+
+    if (NumCells + artnum + 1 > CellsSize - 2)
+        CheckCells();
+    for (i = 0; i < NumCelAr && !fc; i++)
+        for (j = 0; j < CelArSiz; j++)
+            if (!cells[i][j].ld)
+            {   fc = &cells[i][j];
+                break;
+            }
+    if (!fc)
+        efail("no free cell record for an artifact");
+    EcoQuiet = true;
+    InitCell((int32_t)fc->q.htis.a, (int32_t)fc->q.htis.i, fc);
+    EcoQuiet = false;
+    if ((w = WorldCell(fc->q.htis.a, fc->q.htis.i)))
+        w->used = 0;    /* a former cell's inputs; the WRLD record skips it */
+    return fc;
+}
+
+/*
+ * lay - turn the daughter block of the executing cell into an artifact
+ *       (design section 8): the checks of divide; a record in the
+ *       reaper queue, at the bottom, not in the slicer queue; the layer's
+ *       copy counts reset, nothing else of it changes (ED13). The sham
+ *       (lay with flag N) frees the block instead.
+ */
+void lay(void)
+{   Pcells cp = ce, ar;
+    int32_t gsz = cp->d.MovOffMax - cp->d.MovOffMin + 1, slot;
+    int32_t thresh = (int32_t)(cp->md.s * MovPropThrDiv * PLOIDY);
+    ECell *e;
+
+    if (cp->md.s < MinCellSize || gsz < MinGenMemSiz || gsz < thresh ||
+        cp->d.mov_daught < thresh || cp->d.ne.a != cp->q.htis.a ||
+        cp->d.ne.i != cp->q.htis.i)
+    {   cp->c.c->fl.E = 1;
+        return;
+    }
+    ExpCount[EXP_LAY]++;
+    if (EcoArtifacts)
+    {   ar = artrecord();
+        slot = (int32_t)slotof(ar);
+        ar->ld = 1;
+        ar->mm = cp->md;
+        ar->d.genome = soup + ar->mm.p;
+        e = EcoCellNew(ar->q.htis.a, ar->q.htis.i);
+        memset(e, 0, sizeof *e);
+        e->kind = ECO_ARTIFACT;
+        e->serial = ++artserial;
+        e->laid = e->lastuse = ExpWork;
+        e->lsize = cp->d.gen.size;
+        memcpy(e->llabel, cp->d.gen.label, sizeof e->llabel);
+        e->llabel[3] = 0;
+        e->hash = codehash(ar->mm);
+        amap_set(ar, slot + 1);
+        artnum++;
+        /* the bottom of the reaper queue: the layer's entry is in it, so
+         * EntBotReaper's case of the first cell never applies */
+        ar->q.p_reap = BottomReap->q.htis;
+        ar->q.n_reap = BottomDummy->q.htis;
+        BottomReap->q.n_reap = ar->q.htis;
+        BottomDummy->q.p_reap = ar->q.htis;
+        BottomReap = ar;
+        if (ObsEcoWanted())
+            ObsEco(OBS_ECO_LAID, e->serial, (uint32_t)slot,
+                (uint32_t)ar->mm.p, (uint32_t)ar->mm.s, slotof(cp));
+    }
+    else    /* the sham: the block is freed */
+    {   MemDealloc(cp->md.p, cp->md.s);
+        InitDeadMem(cp->md.p, cp->md.s, DeadMemInit);
+    }
+    cp->md.s = cp->md.p = 0;
+    HostMapSync(cp);    /* hostmap.c: the block is no longer the layer's */
+    cp->d.mov_daught = cp->d.MovOffMin = cp->d.MovOffMax = 0;
+    cp->c.c->fl.E = 0;
+}
+
+void laysham(void)
+{   lay();
+}
+
+/*
+ * EcoReapArtifact - ReapCell of an artifact record (the reaper took its
+ *                   entry): its memory is freed as a cell's, the code
+ *                   stays as dead code (DeadMemInit 0); no genebank
+ *                   bookkeeping, no DeathNum. Returns false for a cell.
+ */
+bool EcoReapArtifact(Pcells cr)
+{   ECell *e;
+    uint32_t slot;
+
+    if (!EcoArtifacts || !(e = EcoOf(cr)) || e->kind != ECO_ARTIFACT)
+        return false;
+    slot = slotof(cr);
+    ExpCount[EXP_ARTREAP]++;
+    if (ObsEcoWanted())
+        ObsEco(OBS_ECO_REAPED, e->serial, slot, (uint32_t)cr->mm.p,
+            e->uses, (uint32_t)((ExpWork - e->laid) / 1000000u));
+    MemDealloc(cr->mm.p, cr->mm.s);
+    InitDeadMem(cr->mm.p, cr->mm.s, DeadMemInit);
+    amap_set(cr, 0);
+    RmvFrmReaper(cr);
+    memset(e, 0, sizeof *e);
+    artnum--;
+    EcoQuiet = true;
+    InitCell((int32_t)cr->q.htis.a, (int32_t)cr->q.htis.i, cr);
+    EcoQuiet = false;
+    return true;
+}
+
+/*
+ * EcoUse - after an instruction (SystemWork): a CPU that entered an
+ *          artifact, from ip at oip, uses it (ED13): one place down the
+ *          reaper queue, its last use now. Only when the CPU that ran
+ *          the instruction is still the active one (join may change it).
+ */
+void EcoUse(int32_t ip, int32_t oip)
+{   int32_t k;
+    Pcells ar;
+    ECell *e;
+
+    if (!amap || ce->c.ac != is.oac || !(k = amap[ad(ip)]) ||
+        amap[ad(oip)] == k)
+        return;
+    ar = slotcell((uint32_t)k - 1);
+    e = EcoOf(ar);
+    DownReaper(ar);
+    e->lastuse = ExpWork;
+    e->uses++;
+    ExpCount[EXP_ARTUSE]++;
+}
+
 /* until their own steps, the E instructions fail (step E1) */
 static void notyet(void)
 {   ce->c.c->fl.E = 1;
 }
 
-void lay(void) { notyet(); }
-void laysham(void) { notyet(); }
 void take(void) { notyet(); }
 void takesham(void) { notyet(); }
 void tryins(void) { notyet(); }
@@ -617,6 +803,10 @@ void EcoCheckpointRead(uint8_t (*u8)(void), uint16_t (*u16)(void),
             e->lsize = (int32_t)u32();
             bytes(e->llabel, 4);
             e->hash = u32();
+            if (!EcoArtifacts || !cells[a][i].mm.s)
+                fail("an artifact without lay in the map, or without code");
+            amap_set(&cells[a][i], (int32_t)(a * (uint32_t)CelArSiz + i) + 1);
+            artnum++;
         }
         else
             fail("unknown kind of ecology record");
@@ -652,7 +842,7 @@ void EcoCheckpointRead(uint8_t (*u8)(void), uint16_t (*u16)(void),
  *                      EcoReapLen entries, none of them a member
  */
 void EcoCheckpointCheck(void (*fail)(const char *))
-{   int32_t i, j, k, n = 0;
+{   int32_t i, j, k, n = 0, na = 0, nm = 0;
     ECell *e, *m;
     Pcells cp;
 
@@ -661,6 +851,16 @@ void EcoCheckpointCheck(void (*fail)(const char *))
     for (i = 0; i < NumCelAr; i++)
         for (j = 0; j < CelArSiz; j++)
         {   cp = &cells[i][j];
+            if (cp->ld && (e = EcoCell((uint32_t)i, (uint32_t)j)) &&
+                e->kind == ECO_ARTIFACT)
+            {   na++;
+                if (cp->md.s || !cp->mm.s)
+                    fail("an artifact with a daughter block or no code");
+                for (k = 0; k < cp->mm.s; k++)
+                    if (!amap || amap[ad(cp->mm.p + k)] != slotof(cp) + 1)
+                        fail("an artifact's memory not in the map");
+                continue;
+            }
             if (!cp->ld || !(e = EcoCell((uint32_t)i, (uint32_t)j)) ||
                 e->kind != ECO_CELL || !e->colony)
                 continue;
@@ -681,6 +881,11 @@ void EcoCheckpointCheck(void (*fail)(const char *))
                 cp->q.p_reap.i != cp->q.htis.i)
                 fail("a colony member in the reaper queue");
         }
+    if (amap)
+        for (k = 0; k < SoupSize; k++)
+            nm += amap[k] != 0;
+    if (na != artnum || (!na && nm))
+        fail("the artifact count or map does not match the records");
     if (!NumCells)
         return;
     for (cp = TopReap; ; cp = &cells[cp->q.n_reap.a][cp->q.n_reap.i])

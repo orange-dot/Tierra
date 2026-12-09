@@ -45,6 +45,7 @@ enum ObsType : uint16_t
     OBS_REQ_WORLD = 0x0b,        /* frame of kind OBS_FRAME_WORLD */
     OBS_REQ_EMAP = 0x0c,         /* frame of kind OBS_FRAME_EMAP */
     OBS_SUB_EVENTS = 0x0d,       /* subscribe to EVENTS frames; ACK */
+    OBS_REQ_ARTIFACT = 0x0e,     /* + u32 slot: frame ARTIFACT, or ERROR 2 */
     OBS_REQ_SOUP = 0x0f,         /* u32 address, u32 n: frame OBS_FRAME_SOUP */
     OBS_CMD_PAUSE = 0x10,
     OBS_CMD_RESUME = 0x11,
@@ -78,6 +79,7 @@ enum ObsFrameKind : uint32_t
     OBS_FRAME_WORLD = 10,        /* world W and ecology E summary */
     OBS_FRAME_EMAP = 11,         /* per cell: tasks, colony, CPUs */
     OBS_FRAME_EVENTS = 12,       /* ecology events since the last poll */
+    OBS_FRAME_ARTIFACT = 13,     /* an artifact's record and code */
     OBS_FRAME_SOUP = 14,         /* opcodes of a stretch of the soup */
 };
 

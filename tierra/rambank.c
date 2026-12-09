@@ -922,7 +922,7 @@ void VerifyGB(int32_t zeropopchk, int32_t cellgbgenchk) /* verify genebank */
         {   if (ar == 0 && ci < 2)
                 continue;
             cp = &cells[ar][ci];
-            if (cp->ld)
+            if (cp->ld && !EcoIsArt(cp))    /* ecology E: no artifacts */
             {   cNumCells++;
                 si = cp->d.gen.size;
                 if (si >= siz_sl)

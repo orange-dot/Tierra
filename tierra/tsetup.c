@@ -2928,6 +2928,8 @@ void ReadGeneBank(void)
             if (!cr->ld || (ar == 0 && ci < 2))
                 continue;
             cr->d.genome = soup + cr->mm.p;
+            if (EcoIsArt(cr))       /* ecology E: not in the genebank */
+                continue;
             if (!GeneBnker)
                 continue;
             old_hash = cr->d.hash;
@@ -3148,7 +3150,7 @@ void InitCell(int32_t ar, int32_t ci, Pcells cp)
     InitThrdAnaDat(&(cp->cell_thrdanadat));
     tstrcpy((char *)(&(cp->d.gen.label[0])),(const char *)"---", TARRAYSIZE(cp->d.gen.label));
     tstrcpy((char *)(&(cp->d.parent.label[0])),(const char *)"---", TARRAYSIZE(cp->d.parent.label));
-    cp->d.RanID = tintrand();
+    cp->d.RanID = EcoQuiet ? 0 : tintrand();   /* ecology E: artifacts */
     cp->d.origgi = cp->d.gi = (int32_t) -1L;  /* index to genome in bank */
     cp->d.ploidy = (int8_t) PLOIDY;  /* how many tracks */
     cp->q.htis.a = (uint32_t)ar;

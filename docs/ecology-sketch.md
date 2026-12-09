@@ -371,6 +371,36 @@ A use (ED13) moves the artifact down the reaper queue by one place
 `EXP_ARTUSE` counts uses. Uses send no event; the artifact's `uses` and
 `lastuse` are in the `EMAP` frame.
 
+**As built (E4).**
+
+- `lay` makes the checks of `divide` (with `PLOIDY` in the threshold, as
+  `divide` has it); `DivSameSiz` and `DivSameGen` do not apply. The sham
+  frees the block with `MemDealloc` and `InitDeadMem`, so its code stays
+  as dead code too.
+- The record (`artrecord` in `ecology.c`, the sketch's `EcoArtRecord`)
+  keeps `d.gen` at `---` and `d.gi` at -1: the layer's genotype is only in
+  the ecology record (`lsize`, `llabel`), so the genebank and
+  `MutBookeep` never take the artifact for a genotype. A world W record
+  left in the slot by a former cell is marked unused, so the `WRLD`
+  section skips the artifact. `InitCell` skips the `RanID` draw while
+  `EcoQuiet` is set.
+- A use is counted only when the CPU that ran the instruction is still
+  the cell's active CPU (`join` can change it).
+- When the whole soup dies (the last cell is reaped), V6.02 clears every
+  record: artifacts left go with them, without the "reaped" event.
+- The checkpoint check also counts the artifact records against
+  `ArtNum` and the map, and checks that each artifact's memory is marked
+  for it in `amap` and that it has code and no daughter block.
+- What `tools/e-check` showed besides the cases: a borrower whose `call`
+  finds the template 1000 in dead code that a later block partly covered
+  runs whatever follows; now and then that is the dead prologue of a
+  librarian, and the borrower lays a block of what it copied (68 of 549
+  artifacts read in `art-write`, 60 of them not the library). And a
+  librarian's call of its own copy procedure can find the template in
+  dead code right before an artifact, which is then used (10 of 748
+  reaped artifacts in a soup of librarians alone). Both are the design
+  at work, not exceptions to it.
+
 ## 10. Messages: `take`
 
 `take` (`ptake`, regs `ac`; ED4, ED9, ED14) copies code that follows a
@@ -592,7 +622,10 @@ no records; without E, the E parts are empty.
   counted (the GUI only draws them). Events are gathered only while a
   client is subscribed, so a run without observer does no work for them.
 - **`ARTIFACT`:** the artifact record as in `EMAP`, then its code, one
-  byte per instruction, for the genome view.
+  byte per instruction, for the genome view. As built (E4): between the
+  record and the code, `u32` the hash of the code when laid and `u32` n;
+  `EMAP` ends with `u64` the work units now, so that a client can show
+  ages (`docs/observer.md`).
 - **`SOUP`** (Q9, added in E1): `u32` address (taken modulo the soup
   size), `u32` n (at most the soup size), then the opcodes of the n slots
   from the address, wrapping, one byte each. It works with or without
@@ -688,6 +721,7 @@ case checks counters and state, not only survival.
 | `E-sham-anc` | `gb-E-sham`, `si-E-sham` | `0120aaa` (E1) |
 | `E-thread` | `gb-E` | the thread-task creature (E2) |
 | `E-colony` | `gb-E` | the colonial creature `col-role` of `tools/egen.py` (E3) |
+| `E-art` | `gb-E` | `art-lib` and `art-borrow` of `tools/egen.py` side by side (E4) |
 | `E-art` | `gb-E` | librarian and borrower (E4) |
 | `E-take` | `gb-E` | the taker with a neighbour (E5) |
 | `E-try` | `gb-E` | the tester (E6) |

@@ -27,6 +27,9 @@
 #                 whose second CPU computes XOR and joins each cycle
 #   E-colony      ecology E: the col-role genome of tools/egen.py, whose
 #                 colonies hold members doing NOT and NAND (divc)
+#   E-art         ecology E: the art-lib and art-borrow genomes of
+#                 tools/egen.py, side by side: librarians lay the NAND
+#                 routine as artifacts, borrowers call it (lay)
 #                 (gates GE0 and GER of docs/ecology-sketch.md; the
 #                 ecology section of core_out is compared with the world
 #                 and experiment sections)
@@ -84,6 +87,7 @@ CASES = {   # genebank and soup file in tierra/, genome
     'E-sham-anc': ('gb-E-sham', 'si-E-sham', 'W:anc'),
     'E-thread': ('gb-E', 'si-E', 'E:thread-task'),
     'E-colony': ('gb-E', 'si-E', 'E:col-role'),
+    'E-art': ('gb-E', 'si-E', 'E:art-lib+art-borrow'),
 }
 
 
@@ -103,14 +107,21 @@ def setup(case, d, arg, alive):
     elif variant and variant.startswith('W:'):
         name, tie = wgen.variant(variant[2:])
     elif variant and variant.startswith('E:'):
-        name, tie = egen.genome(variant[2:])
+        name, tie = egen.genome(variant[2:].split('+')[0])
     elif variant:
         name, tie = s1a.variants()[variant]
     else:
         name = '0080aaa'
         tie = open(os.path.join(gbsrc, name + '.tie')).read()
+    names = [name]
     open(os.path.join(gb, name + '.tie'), 'w').write(tie)
-    subprocess.run([arg, 'c', name[:4] + '.gen', name + '.tie'], cwd=gb,
+    if variant and variant.startswith('E:'):   # more genomes, same size
+        for kind in variant[2:].split('+')[1:]:
+            n, t = egen.genome(kind)
+            names.append(n)
+            open(os.path.join(gb, n + '.tie'), 'w').write(t)
+    subprocess.run([arg, 'c', name[:4] + '.gen'] +
+                   [n + '.tie' for n in names], cwd=gb,
                    check=True, stdout=subprocess.DEVNULL)
     shutil.copy(os.path.join(gb, name[:4] + '.gen'),
                 os.path.join(gb, name[:4] + 'gen.vir'))
@@ -119,7 +130,7 @@ def setup(case, d, arg, alive):
                 'SaveFreq': HALF}
     base = os.path.join(ROOT, 'tierra', siname)
     open(os.path.join(d, 'si'), 'w').write(
-        expkit.make_si(base, settings, ['center', name]))
+        expkit.make_si(base, settings, ['center'] + names))
 
 
 def run_leg(d, tierra, si):

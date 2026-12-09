@@ -101,6 +101,7 @@ Every request starts with a `u32` request id, which the reply carries.
 | `0x0b` | `REQ_WORLD` | | frame `WORLD` |
 | `0x0c` | `REQ_EMAP` | | frame `EMAP` |
 | `0x0d` | `SUB_EVENTS` | | `ACK`; then an `EVENTS` frame at every poll with an ecology event |
+| `0x0e` | `REQ_ARTIFACT` | `u32` slot | frame `ARTIFACT`, or `ERROR` 2 when the slot holds no artifact |
 | `0x0f` | `REQ_SOUP` | `u32` address, `u32` n | frame `SOUP` |
 | `0x10` | `CMD_PAUSE` | | `ACK` |
 | `0x11` | `CMD_RESUME` | | `ACK` |
@@ -250,7 +251,16 @@ serial (0 without colonies), `u32` founder slot (the own slot without
 colonies), `u16` CPUs c, `u16` 0, then c `u32` instruction pointers. Then
 `u32` m artifacts in reaper-queue order, 44 bytes each: `u32` slot,
 address, size, serial, uses, `u64` work units when laid, `u64` at the last
-use, `u32` layer size, layer label. About 40 bytes a cell.
+use, `u32` layer size, layer label. Then (from step E4) `u64` the work
+units now, for the artifacts' ages; a client that reads older frames
+takes the field as absent when the frame ends before it. About 40 bytes a
+cell.
+
+**`ARTIFACT` (kind 13)**, the answer to `REQ_ARTIFACT` (ecology E with
+artifacts): the artifact record as in `EMAP` (44 bytes), `u32` the FNV-1a
+32 hash of its code when it was laid, `u32` n, then its n opcodes, one
+byte each. The hash shows whether the code has changed since (only a
+mutation can change it: no cell can write an artifact).
 
 **`EVENTS` (kind 12)**, sent unasked (request id 0) to subscribed
 clients: `u32` events dropped since the last frame, `u32` n, then n
@@ -259,8 +269,11 @@ records of 32 bytes: `u32` kind, `u64` work units, five `u32` fields
 fields). At most 4,096 events are kept per poll. Events are gathered
 only while a client is subscribed. Kinds 1 (a daughter joined her
 mother's colony) and 2 (a colony of two or more died; its cause is the
-`REAP_` code of `tierra.h`) come from step E3; kinds 3-6 come with the
-mechanisms that make them (steps E4-E6 of `docs/ecology-plan.md`).
+`REAP_` code of `tierra.h`) come from step E3, kinds 3 (an artifact was
+laid) and 4 (an artifact was reaped; its age in whole millions of work
+units) from step E4; kinds 5 and 6 come with `take` and `try` (steps E5
+and E6 of `docs/ecology-plan.md`). Artifacts dropped when the whole soup
+dies (the last cell is reaped) send no event.
 
 **`SOUP` (kind 14)**: `u32` address (the request's, modulo the soup
 size), `u32` n (the request's, at most the soup size), then the opcodes

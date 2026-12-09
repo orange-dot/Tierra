@@ -66,6 +66,9 @@ struct TgModel
     uint32_t map_every, rounds;  /* a soup map every map_every rounds */
     GHashTable *genreq;          /* request id -> "size:label" asked */
     GHashTable *missing;         /* "size:label" the simulator lacks */
+    TgArtCode *art;              /* the artifact last asked for */
+    uint32_t artreq, artslot;    /* its request id and slot */
+    bool artmissing;             /* the slot held no artifact */
     GArray *hist;                /* of TgHistPoint */
     GArray *taskhist;            /* of TgTaskPoint */
     int world;                   /* live: -1 unknown, 0 off, 1 on */
@@ -172,6 +175,8 @@ static TgEMap *dec_emap(const uint8_t *p, uint32_t n, uint64_t inst)
         a->lsize = obs_get32(p + off + 36);
         lbl(a->label, p + off + 40);
     }
+    if (off + 8 <= n)
+        e->work = obs_get64(p + off);
     e->nips = nip;
     e->ips = (uint32_t *)g_array_free(ips, false);
     return e;
@@ -420,6 +425,31 @@ static void apply(TgModel *m, uint32_t kind, uint64_t inst, const uint8_t *p,
             g_clear_pointer(&v->emap, free_emap);
             v->emap = dec_emap(p, n, inst);
             break;
+        case OBS_FRAME_ARTIFACT:
+        {   TgArtCode *x;
+            uint32_t k;
+
+            if (n < 52 || (k = obs_get32(p + 48)) > n - 52)
+                break;
+            x = g_new0(TgArtCode, 1);
+            x->rec.slot = obs_get32(p);
+            x->rec.addr = obs_get32(p + 4);
+            x->rec.size = obs_get32(p + 8);
+            x->rec.serial = obs_get32(p + 12);
+            x->rec.uses = obs_get32(p + 16);
+            x->rec.laid = obs_get64(p + 20);
+            x->rec.lastuse = obs_get64(p + 28);
+            x->rec.lsize = obs_get32(p + 36);
+            lbl(x->rec.label, p + 40);
+            x->hash = obs_get32(p + 44);
+            x->n = k;
+            x->ops = g_memdup2(p + 52, k ? k : 1);
+            if (m->art)
+                g_free(m->art->ops);
+            g_free(m->art);
+            m->art = x;
+            break;
+        }
         case OBS_FRAME_SOUP:
         {   TgSoupCode *x = dec_code(p, n, inst);
             if (x)
@@ -540,6 +570,11 @@ static void reset(TgModel *m)
     m->world = -1;
     g_hash_table_remove_all(m->genreq);
     g_hash_table_remove_all(m->missing);
+    if (m->art)
+        g_free(m->art->ops);
+    g_clear_pointer(&m->art, g_free);
+    m->artreq = 0;
+    m->artmissing = false;
     m->rounds = 0;
     g_clear_pointer(&m->last_error, g_free);
     free_view(&m->view);
@@ -715,7 +750,8 @@ void tg_model_seek(TgModel *m, uint32_t i)
 
         if (r->inst <= t && r->kind <= OBS_FRAME_SOUP &&
             r->kind != OBS_FRAME_GENOME && r->kind != OBS_FRAME_BIRTHS &&
-            r->kind != OBS_FRAME_EXP && r->kind != OBS_FRAME_EVENTS)
+            r->kind != OBS_FRAME_EXP && r->kind != OBS_FRAME_EVENTS &&
+            r->kind != OBS_FRAME_ARTIFACT)
             latest[r->kind] = (int32_t)f;
     }
     free_view(&m->view);
@@ -1088,10 +1124,13 @@ static void live_frame_end(TgModel *m)
             m->rate_inst = m->view.stats->inst;
         }
     }
-    m->notify(m, m->cur_kind == OBS_FRAME_GENOME ? TG_CHANGED_GENOME :
+    m->notify(m, m->cur_kind == OBS_FRAME_GENOME ||
+        m->cur_kind == OBS_FRAME_ARTIFACT ? TG_CHANGED_GENOME :
         TG_CHANGED_FRAME, m->data);
-    /* genomes and soup stretches are asked outside the rounds */
-    if (m->cur_kind != OBS_FRAME_GENOME && m->cur_kind != OBS_FRAME_SOUP)
+    /* genomes, artifacts and soup stretches are asked outside the
+     * rounds */
+    if (m->cur_kind != OBS_FRAME_GENOME && m->cur_kind != OBS_FRAME_SOUP &&
+        m->cur_kind != OBS_FRAME_ARTIFACT)
         round_done(m);
     g_clear_pointer(&m->cur, g_free);
 }
@@ -1148,7 +1187,13 @@ static void live_packet(TgModel *m, const uint8_t *b, size_t n)
         case OBS_ERROR:
             /* a genotype table without the genebank, or a genome not in
              * memory: the round still counts this request as answered */
-            if (len >= 8 && obs_get32(p + 4) == OBS_ERR_NOGENOME)
+            if (len >= 8 && obs_get32(p + 4) == OBS_ERR_NOGENOME &&
+                m->artreq && obs_get32(p) == m->artreq)
+            {   m->artmissing = true;
+                m->artreq = 0;
+                m->notify(m, TG_CHANGED_GENOME, m->data);
+            }
+            else if (len >= 8 && obs_get32(p + 4) == OBS_ERR_NOGENOME)
             {   char *k = g_hash_table_lookup(m->genreq,
                     GUINT_TO_POINTER(obs_get32(p)));
 
@@ -1335,6 +1380,26 @@ void tg_model_request_genome(TgModel *m, uint32_t size, const char *label)
     g_hash_table_remove(m->missing, k);
     sendreq(m, OBS_REQ_GENOME, x, 8);
     g_hash_table_replace(m->genreq, GUINT_TO_POINTER(m->reqid), k);
+}
+
+void tg_model_request_artifact(TgModel *m, uint32_t slot)
+{   uint8_t x[4];
+
+    if (!m->sock)
+        return;
+    obs_put32(x, slot);
+    sendreq(m, OBS_REQ_ARTIFACT, x, 4);
+    m->artreq = m->reqid;
+    m->artslot = slot;
+    m->artmissing = false;
+}
+
+const TgArtCode *tg_model_artifact(const TgModel *m, uint32_t slot)
+{   return m->art && m->art->rec.slot == slot ? m->art : nullptr;
+}
+
+bool tg_model_artifact_missing(const TgModel *m, uint32_t slot)
+{   return m->artmissing && m->artslot == slot;
 }
 
 void tg_model_request_soup(TgModel *m, uint32_t addr, uint32_t n)

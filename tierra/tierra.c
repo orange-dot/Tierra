@@ -541,6 +541,8 @@ void SystemWork(void)
         else if (!(ce->d.dm))
             UpRprIf(ce);
     }
+    if (EcoArtifacts)
+        EcoUse(ce->c.c->ip, is.oip);    /* entering an artifact (E) */
     if (RateMut && ++CountMutRate >= RateMut)
     {   mutate();
         TotMut++;
@@ -744,7 +746,10 @@ void ReapCell(Pcells cr, int32_t extrmcod)
         FEError(-9, EXIT, WRITE,
             "Tierra ReapCell() error 1, attempt to reap non-existant cell");
 #endif /* ERRORTIE */
-    /* ecology E: a cell of a colony of two or more dies with its colony */
+    /* ecology E: an artifact is reaped apart; a cell of a colony of two
+     * or more dies with its colony */
+    if (EcoArtifacts && EcoReapArtifact(cr))
+        return;
     if (EcoColonies && EcoReapColony(cr, extrmcod))
         return;
     extcelcallvlintrvl(cr);

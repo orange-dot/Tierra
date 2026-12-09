@@ -61,6 +61,30 @@
 #   colony-sham  0120aaa with divc in gb-E-sham: divc acts as divide, no
 #                colonies, no colony counter moves (2 M)
 #
+# The artifact cases run under the observer and look every 2,000
+# instructions at the events (the code of a reaped artifact is read at
+# once when no cell holds its memory) and every 50 polls at the
+# artifacts (EMAP, SOUPMAP, STATS, GENOTYPES and, for art-write,
+# ARTIFACT):
+#
+#   art-call     librarians (art-lib) and borrowers (art-borrow): lay
+#                and uses count, and NAND, which only an artifact or its
+#                dead code holds, is credited, no other task (3 M)
+#   art-count    the same run: no artifact in the owner map or on a cell,
+#                and the cells of EMAP, NumCells and the genotypes'
+#                population agree at every look
+#   art-life     artifacts used 10 times or more live longer, in the
+#                art-call run, than unused ones; librarians alone: their
+#                artifacts are reaped, nearly all unused, and the code of
+#                every reaped one is still there; the run resumes from a
+#                checkpoint with artifacts (2 M + 2 M)
+#   art-write    scribes (art-scribe, movii into the artifact just laid)
+#                and borrowers: the code of every artifact read hashes to
+#                its hash when laid, and every artifact of a scribe holds
+#                the library (2 M)
+#   art-sham     art-call in gb-E-sham: lay counts, no artifact, no use,
+#                none reaped (2 M)
+#
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
 #
@@ -216,14 +240,7 @@ def setup(name, sham, cells, mapedit=None):
     return d, template
 
 
-def run(name, sham, cells, budget, extra=None, mapedit=None):
-    """Run CELLS, a list of genome names (one cell each), in a fresh soup;
-    returns (exit status, core_out bytes or None)."""
-    if not want(name):
-        return 0, None
-    d, template = setup(name, sham, cells, mapedit)
-    base = os.path.join(expkit.ROOT,
-                        'tierra/si-E-sham' if sham else 'tierra/si-E')
+def _settings(budget, extra):
     settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 0,
                 'AliveGen': 0, 'alive': budget // 1000000 + 2,
                 'seed': seed, 'SoupSize': SOUP, 'WorldBits': BITS,
@@ -231,15 +248,73 @@ def run(name, sham, cells, budget, extra=None, mapedit=None):
     for k in expkit.OPERATORS:
         settings[k] = 0
     settings.update(extra or {})
+    return settings
+
+
+def _base(sham):
+    return os.path.join(expkit.ROOT,
+                        'tierra/si-E-sham' if sham else 'tierra/si-E')
+
+
+def _core(d, rc):
+    p = os.path.join(d, 'gb', 'core_out')
+    if rc != 0 or not os.path.exists(p):
+        return None
+    c = open(p, 'rb').read()
+    header(c)
+    return c
+
+
+def watch(name, sham, cells, budget, every, look, extra=None):
+    """Run CELLS as run() does, under the observer, subscribed to the
+    events: every EVERY instructions LOOK(client) is called. Returns
+    (exit status, core_out bytes or None)."""
+    if not want(name):
+        return 0, None
+    d, template = setup(name, sham, cells)
+    os.makedirs(d)
+    shutil.copytree(template, os.path.join(d, 'gb'),
+                    ignore=shutil.ignore_patterns('*.tie', 'original'))
+    open(os.path.join(d, 'si'), 'w').write(expkit.make_si(
+        _base(sham), _settings(budget, extra),
+        soup.inoculum(SOUP, [(n, 1) for n in cells])))
+    sock = tobs.sockpath(d)
+    p = subprocess.Popen([tierra, 'si', '--observe-paused=' + sock], cwd=d,
+                         stdin=subprocess.DEVNULL,
+                         stdout=open(os.path.join(d, 'run.out'), 'w'),
+                         stderr=subprocess.STDOUT,
+                         env=dict(os.environ, HOSTNAME='localhost'))
+    try:
+        cl = tobs.Client(sock, timeout=120)
+        cl.subscribe_events()
+        end = 0
+        while end < budget:
+            end = cl.step(min(every, budget - end))
+            look(cl)
+        cl.quit()
+    except (tobs.Closed, tobs.ObsError, ConnectionError) as e:
+        open(os.path.join(d, 'client.err'), 'w').write(repr(e) + '\n')
+        p.kill()
+    try:
+        rc = p.wait(timeout=600)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        rc = p.wait()
+    return rc, _core(d, rc)
+
+
+def run(name, sham, cells, budget, extra=None, mapedit=None):
+    """Run CELLS, a list of genome names (one cell each), in a fresh soup;
+    returns (exit status, core_out bytes or None)."""
+    if not want(name):
+        return 0, None
+    d, template = setup(name, sham, cells, mapedit)
+    base = _base(sham)
+    settings = _settings(budget, extra)
     inoc = soup.inoculum(SOUP, [(n, 1) for n in cells])
     rc, last, _ = soup.run(d, template, base, settings, inoc,
                            {n: n for n in cells}, budget, 1000000, tierra)
-    p = os.path.join(d, 'gb', 'core_out')
-    if rc != 0 or not os.path.exists(p):
-        return rc, None
-    c = open(p, 'rb').read()
-    header(c)
-    return rc, c
+    return rc, _core(d, rc)
 
 
 report = []
@@ -489,6 +564,170 @@ record('colony-sham', rc == 0 and n.get(g, 0) >= 2 and
        'exit %s  copies %s  divc %s  join %s full %s  colony deaths %s' % (
            rc, n.get(g), k.get('divc'), k.get('divcjoin'),
            k.get('divcfull'), k.get('coldeath')))
+
+# ---- E4: artifacts ----
+LIB = egen.library()
+OPS = {bytes(gbank.parse_tie(GENOMES[n])['ops']): n for n in GENOMES}
+
+
+class Art:
+    """What LOOK sees of artifacts: at each poll the events (the code of
+    a reaped artifact is read at once, if no cell holds its memory); every
+    FULL polls the artifacts against the cells, the owner map, the
+    population and (with CODE) their code."""
+
+    def __init__(self, full, code=False):
+        self.full, self.code = full, code
+        self.polls = self.seen = self.badcode = self.mapped = 0
+        self.layers = {}            # layer: (artifacts read, holding LIB)
+        self.names = {}             # genebank label: genome name
+        self.overlap = self.cellsdiff = 0
+        self.maxart = 0
+        self.laidat = {}            # serial: work units when laid
+        self.reaped = []            # (uses, lifetime in work units)
+        self.kept = self.dead = 0   # reaped code: still there, checked
+
+    def name(self, cl, layer):
+        """The inoculated genome whose code LAYER has, else LAYER."""
+        if layer not in self.names:
+            try:
+                g = bytes(cl.genome(int(layer[:4]), layer[4:]))
+            except tobs.ObsError:
+                g = None
+            self.names[layer] = OPS.get(g, layer)
+        return self.names[layer]
+
+    def __call__(self, cl):
+        self.polls += 1
+        evs = cl.take_events()
+        if any(ev['kind'] == 'reaped' for ev in evs):
+            _, cells, arts = cl.emap()
+            own = set()
+            for cp in cells:
+                for a, s in ((cp['addr'], cp['size']),
+                             (cp['daddr'], cp['dsize'])):
+                    own.update((a + k) % SOUP for k in range(s))
+            for a in arts:
+                own.update((a['addr'] + k) % SOUP for k in range(a['size']))
+        for ev in evs + cl.take_events():
+            if ev['kind'] == 'laid':
+                self.laidat[ev['f'][0]] = ev['work']
+            elif ev['kind'] == 'reaped':
+                ser, slot, addr, uses, age = ev['f']
+                self.reaped.append((uses, ev['work'] -
+                                    self.laidat.get(ser, 0)))
+                if not any((addr + k) % SOUP in own
+                           for k in range(len(LIB))):
+                    self.dead += 1
+                    _, _, s = cl.soup(addr, len(LIB))
+                    self.kept += s == LIB
+        if self.polls % self.full:
+            return
+        ie, cells, arts = cl.emap()
+        _, m = cl.soupmap()
+        _, st = cl.stats()
+        _, gs = cl.genotypes()
+        own = set()
+        for cp in cells:
+            for a, s in ((cp['addr'], cp['size']), (cp['daddr'],
+                                                     cp['dsize'])):
+                own.update((a + k) % SOUP for k in range(s))
+        if not (len(cells) == st['cells'] == sum(g['pop'] for g in gs)):
+            self.cellsdiff += 1
+        self.maxart = max(self.maxart, len(arts))
+        artmem = set()
+        for a in arts:
+            span = [(a['addr'] + k) % SOUP for k in range(a['size'])]
+            artmem.update(span)
+            self.seen += 1
+            self.mapped += any(m[k] for k in span)
+            self.overlap += any(k in own for k in span)
+            if self.code:
+                _, rec, code = cl.artifact(a['slot'])
+                self.badcode += (tobs.fnv1a(code) != rec['hash'] or
+                                 rec['addr'] != a['addr'])
+                lay_ = self.name(cl, a['layer'])
+                n, good = self.layers.get(lay_, (0, 0))
+                self.layers[lay_] = (n + 1, good + (code == LIB))
+
+
+def median(v):
+    v = sorted(v)
+    return v[len(v) // 2] if v else 0
+
+
+def artifacts(e):
+    return sum(1 for r in e.values() if r['kind'] == 2)
+
+
+lib, scribe, bor = E['art-lib'], E['art-scribe'], E['art-borrow']
+look = Art(50)
+rc, c = watch('art-call', False, [lib, bor], 3000000, 2000, look)
+k = counters(c) if c else {}
+tk = tasks(k)
+record('art-call', rc == 0 and k.get('lay', 0) > 0 and
+       k.get('artuse', 0) > 0 and tk.get('NAND', 0) > 0 and
+       not any(v for t, v in tk.items() if t != 'NAND'),
+       'exit %s  lay %s  uses %s  first credits %s' % (
+           rc, k.get('lay'), k.get('artuse'),
+           ' '.join('%s:%d' % kv for kv in tk.items() if kv[1]) or '-'))
+record('art-count', rc == 0 and look.seen > 0 and not look.mapped and
+       not look.overlap and not look.cellsdiff,
+       'polls %d, artifacts seen %d (at most %d): in the owner map %d, '
+       'on a cell %d; polls where cells, NumCells and the genotypes\' '
+       'population differ %d' % (look.polls // look.full, look.seen,
+                                 look.maxart, look.mapped, look.overlap,
+                                 look.cellsdiff))
+used = [t for u, t in look.reaped if u >= 10]
+unused = [t for u, t in look.reaped if not u]
+
+look = Art(50)
+rc, c = watch('art-life', False, [lib], 2000000, 2000, look)
+k = counters(c) if c else {}
+e = ecology(c) if c else {}
+rr = resume('art-life') if c and artifacts(e) else None
+# a librarian's call of its copy procedure can find the template in dead
+# code right before an artifact and run into it: a few uses without
+# borrowers
+idle = sum(1 for u, t in look.reaped if not u)
+record('art-life', rc == 0 and used and unused and
+       median(used) > median(unused) and k.get('artreap', 0) > 0 and
+       idle * 10 > 9 * len(look.reaped) and look.dead > 0 and
+       look.kept == look.dead and rr == 0,
+       'art-call: median life of %d reaped with >= 10 uses %d, of %d '
+       'unused %d  art-life: reaped %s, %d unused; code kept %d of %d; '
+       '%d artifacts in the checkpoint, resumed: exit %s' % (
+           len(used), median(used), len(unused), median(unused),
+           k.get('artreap'), idle, look.kept, look.dead, artifacts(e), rr))
+
+# a borrower that calls a template 1000 in dead code may run into the
+# dead prologue of a librarian and lay a block of whatever it copied: the
+# code of every artifact must be as laid (the hash of lay), and every
+# artifact of the scribe must hold the library
+look = Art(25, code=True)
+rc, c = watch('art-write', False, [scribe, bor], 2000000, 2000, look)
+n = copies(c, [scribe]) if c else {}
+sv = look.layers.get(scribe, (0, -1))
+record('art-write', rc == 0 and look.seen > 0 and not look.badcode and
+       n.get(scribe, 0) >= 2 and sv[0] > 0 and sv[0] == sv[1],
+       'exit %s  scribe copies %s  artifacts read %d, changed since laid '
+       '%d; by layer (read, holding the library): %s' % (
+           rc, n.get(scribe), look.seen, look.badcode,
+           ' '.join('%s %d %d' % ((lay_,) + v)
+                    for lay_, v in sorted(look.layers.items()))))
+
+look = Art(50)
+rc, c = watch('art-sham', True, [lib, bor], 2000000, 2000, look)
+k = counters(c) if c else {}
+e = ecology(c) if c else {}
+record('art-sham', rc == 0 and k.get('lay', 0) > 0 and
+       not k.get('artuse') and not k.get('artreap') and
+       not look.maxart and not look.reaped and e is not None and
+       not artifacts(e),
+       'exit %s  lay %s  uses %s reaped %s  artifacts seen %d  NAND '
+       'credited %s (dead code of freed blocks)' % (
+           rc, k.get('lay'), k.get('artuse'), k.get('artreap'),
+           look.maxart, tasks(k).get('NAND')))
 
 report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
 report.append('e-check: %s' % ('PASS' if ok else 'FAIL'))

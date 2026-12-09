@@ -96,6 +96,10 @@ struct _TgSoupView
     uint32_t necells, rewarded;
     uint32_t *ips, nips;         /* and their instruction pointers */
     GHashTable *colsize;         /* colony serial -> live cells in it */
+    TgArtifact *arts;            /* ecology E: a copy of the EMAP artifacts */
+    uint32_t narts;
+    uint64_t work;               /* the work units of that EMAP */
+    uint32_t minsz, maxsz;       /* the genotype sizes of the soup map */
     uint32_t hovered;            /* serial of the colony under the pointer */
     TgColorMode mode;
     bool world;
@@ -109,6 +113,8 @@ struct _TgSoupView
     void *moved_data;
     void (*pick)(const TgKey *key, void *data);
     void *pick_data;
+    void (*pick_art)(uint32_t slot, void *data);
+    void *pick_art_data;
 };
 
 G_DEFINE_FINAL_TYPE(TgSoupView, tg_soup_view, GTK_TYPE_WIDGET)
@@ -121,6 +127,8 @@ static void soup_clear(TgSoupView *v)
     g_clear_pointer(&v->ips, g_free);
     v->nips = 0;
     g_clear_pointer(&v->colsize, g_hash_table_unref);
+    g_clear_pointer(&v->arts, g_free);
+    v->narts = 0;
     g_clear_pointer(&v->code.ops, g_free);
     v->code.n = 0;
     g_clear_pointer(&v->slotpx, g_free);
@@ -374,6 +382,82 @@ static void soup_colonies(TgSoupView *v, GtkSnapshot *s,
     cairo_destroy(cr);
 }
 
+/* how recently artifact a was used, 0 (the oldest last use of those
+ * alive) to 1 (now) */
+static float art_fresh(const TgSoupView *v, const TgArtifact *a)
+{   uint64_t old = UINT64_MAX;
+    uint32_t i;
+
+    for (i = 0; i < v->narts; i++)
+        if (v->arts[i].lastuse < old)
+            old = v->arts[i].lastuse;
+    if (v->work <= old || a->lastuse <= old)
+        return 0.0f;
+    return (float)((double)(a->lastuse - old) / (double)(v->work - old));
+}
+
+/* ecology E: artifacts are in no cell's memory (the soup map shows them
+ * free): each one filled in its layer's colour, more opaque the more
+ * recently it was used, and hatched once a slot is 4 px or more */
+static void soup_artifacts(TgSoupView *v, GtkSnapshot *s,
+    graphene_rect_t clip, graphene_rect_t R)
+{   cairo_t *cr = gtk_snapshot_append_cairo(s, &clip);
+    double sw = R.size.width / v->gw, sh = R.size.height / v->gh;
+    bool dark = dark_style();
+    uint32_t i;
+
+    for (i = 0; i < v->narts; i++)
+    {   const TgArtifact *ar = &v->arts[i];
+        uint32_t a = ar->addr % v->map.nslots, left = ar->size;
+        float rgb[3], t = art_fresh(v, ar);
+
+        tg_genotype_color(ar->lsize, ar->label, v->mode == TG_COLOR_SIZE ?
+            TG_COLOR_SIZE : TG_COLOR_GENOTYPE, v->minsz, v->maxsz, rgb);
+        while (left)    /* one rectangle per row of the block */
+        {   uint32_t col = a % (uint32_t)v->gw, run = (uint32_t)v->gw - col;
+            double x, y, w, h, d;
+
+            if (run > left)
+                run = left;
+            x = R.origin.x + sw * col;
+            y = R.origin.y + sh * (double)(a / (uint32_t)v->gw);
+            w = sw * run;
+            h = sh;
+            left -= run;
+            a = (a + run) % v->map.nslots;
+            if (x + w < clip.origin.x || y + h < clip.origin.y ||
+                x > clip.origin.x + clip.size.width ||
+                y > clip.origin.y + clip.size.height)
+                continue;
+            cairo_set_source_rgba(cr, rgb[0], rgb[1], rgb[2],
+                0.35 + 0.65 * t);
+            cairo_rectangle(cr, x, y, w, h);
+            cairo_fill(cr);
+            if (sw < 4)
+                continue;
+            cairo_save(cr);
+            cairo_rectangle(cr, x, y, w, h);
+            cairo_clip(cr);
+            if (dark)
+                cairo_set_source_rgba(cr, 0, 0, 0, 0.55);
+            else
+                cairo_set_source_rgba(cr, 1, 1, 1, 0.7);
+            cairo_set_line_width(cr, fmax(1.0, sw * 0.12));
+            for (d = -h; d < w; d += fmax(4.0, sw * 0.6))
+            {   cairo_move_to(cr, x + d, y + h);
+                cairo_line_to(cr, x + d + h, y);
+            }
+            cairo_stroke(cr);
+            cairo_restore(cr);
+            cairo_set_source_rgb(cr, rgb[0], rgb[1], rgb[2]);
+            cairo_set_line_width(cr, 1);
+            cairo_rectangle(cr, x + 0.5, y + 0.5, w - 1, h - 1);
+            cairo_stroke(cr);
+        }
+    }
+    cairo_destroy(cr);
+}
+
 static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
 {   TgSoupView *v = TG_SOUP_VIEW(w);
     float a = widget_aspect(w);
@@ -388,6 +472,8 @@ static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
             GSK_SCALING_FILTER_NEAREST, &R);
         if (v->code.n && soup_slotpx(v) >= 8)
             soup_code(v, s, clip, R);
+        if (v->narts)
+            soup_artifacts(v, s, clip, R);
         if (v->mode == TG_COLOR_COLONIES && v->colsize && v->zoom >= 4)
             soup_colonies(v, s, clip, R);
         if (v->nips && soup_slotpx(v) >= 4)
@@ -430,6 +516,20 @@ static const TgECell *soup_ecell(TgSoupView *v, uint64_t slot)
     return nullptr;
 }
 
+/* the artifact whose memory holds slot */
+static const TgArtifact *soup_art(TgSoupView *v, uint64_t slot)
+{   uint32_t i;
+
+    for (i = 0; i < v->narts; i++)
+    {   const TgArtifact *a = &v->arts[i];
+        uint64_t k = (slot + v->map.nslots - a->addr) % v->map.nslots;
+
+        if (k < a->size)
+            return a;
+    }
+    return nullptr;
+}
+
 /* "NOT, XOR" ("-" for none); with rewarded, those outside it marked */
 static char *task_list(uint32_t mask, uint32_t rewarded)
 {   GString *s = g_string_new(nullptr);
@@ -457,7 +557,20 @@ static gboolean soup_tooltip(GtkWidget *w, int x, int y, gboolean kb,
     if (slot < 0)
         return false;
     e = v->map.slots[slot];
-    if (!e)
+    if (!e && soup_art(v, (uint64_t)slot))
+    {   const TgArtifact *a = soup_art(v, (uint64_t)slot);
+
+        text = g_strdup_printf("slot %" G_GINT64_FORMAT ": artifact %u, "
+            "laid by %04u%s\nat %u, size %u, used %u time%s\n"
+            "age %.2f M work units, last use %.2f M ago\n"
+            "click: its code in the genome view", slot, a->serial,
+            a->lsize, a->label, a->addr, a->size, a->uses,
+            a->uses == 1 ? "" : "s",
+            v->work > a->laid ? (double)(v->work - a->laid) / 1e6 : 0.0,
+            v->work > a->lastuse ? (double)(v->work - a->lastuse) / 1e6 :
+            0.0);
+    }
+    else if (!e)
         text = g_strdup_printf("slot %" G_GINT64_FORMAT ": free", slot);
     else if (v->world && soup_ecell(v, (uint64_t)slot))
     {   const TgKey *k = &v->map.dict[(e & ~0x80000000u) - 1];
@@ -542,6 +655,11 @@ static void soup_click(GtkGestureClick *g, int n, double x, double y,
     {   v->zoom = 1.0f;
         v->ox = v->oy = 0.0f;
         gtk_widget_queue_draw(GTK_WIDGET(v));
+        return;
+    }
+    if (slot >= 0 && !v->map.slots[slot] && v->pick_art &&
+        soup_art(v, (uint64_t)slot))
+    {   v->pick_art(soup_art(v, (uint64_t)slot)->slot, v->pick_art_data);
         return;
     }
     if (slot < 0 || !v->pick || !(e = v->map.slots[slot]))
@@ -708,6 +826,12 @@ void tg_soup_view_on_pick(TgSoupView *v,
     v->pick_data = data;
 }
 
+void tg_soup_view_on_pick_artifact(TgSoupView *v,
+    void (*pick)(uint32_t slot, void *data), void *data)
+{   v->pick_art = pick;
+    v->pick_art_data = data;
+}
+
 /* world W: every used slot by the tasks of the cell that owns it (those
  * that count: the colony's union with colonies on); grey where the cell
  * map has no cell (it may be a round older than the soup map). With
@@ -797,6 +921,10 @@ void tg_soup_view_set(TgSoupView *v, const TgView *view, TgColorMode mode,
         v->nips = view->emap->nips;
         v->ips = g_memdup2(view->emap->ips, (v->nips ? v->nips : 1) *
             sizeof *v->ips);
+        v->narts = view->emap->nart;
+        v->arts = g_memdup2(view->emap->arts, (v->narts ? v->narts : 1) *
+            sizeof *v->arts);
+        v->work = view->emap->work;
         if (view->world && (view->world->eco & 2u))
         {   v->colsize = g_hash_table_new(g_direct_hash, g_direct_equal);
             for (i = 0; i < v->necells; i++)
@@ -817,6 +945,8 @@ void tg_soup_view_set(TgSoupView *v, const TgView *view, TgColorMode mode,
         if (m->dict[i].size > maxsz)
             maxsz = m->dict[i].size;
     }
+    v->minsz = minsz;
+    v->maxsz = maxsz;
     gc = g_malloc_n(m->ngeno ? m->ngeno : 1, sizeof *gc);
     for (i = 0; i < m->ngeno; i++)
     {   float rgb[3], k = 1.0f;

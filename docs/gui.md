@@ -66,7 +66,13 @@ the `PATH`.
   instruction pointer is a white dot. Coloured by colony and zoomed 4x or
   more, the colony under the pointer is outlined in white, with a line
   from each member to its founder; from 4 px every colony cell is
-  outlined.
+  outlined. With ecology E artifacts, which belong to no cell (the soup
+  map shows their memory as free), each artifact is filled in its layer's
+  genotype colour, more opaque the more recently it was used (from the
+  artifact whose last use is oldest to now), and hatched and outlined
+  from 4 px. Hovering over one shows its serial, layer, address, size,
+  uses, age and the time since its last use; clicking it, live, shows
+  its code in the genome view.
 - **Population over time.** A heatmap of the population by genome size,
   time to the right, on a log scale: hosts and parasites show as bands at
   their sizes. For a genebank, it shows the archived genotypes by origin
@@ -86,7 +92,10 @@ the `PATH`.
   in red the lines that have no counterpart in the other genome (a longest
   common subsequence of the two). A parasite's missing code shows red in
   the host column. Live, a genome the simulator no longer holds says so
-  instead of waiting.
+  instead of waiting. An artifact clicked in the soup map shows its code
+  (`REQ_ARTIFACT`) next to the genome of its layer, the parts of either
+  without a counterpart in the other in red; a recording holds no
+  artifact code, so a click there does nothing.
 - **Controls**, for a live simulator: pause and resume, step one million
   instructions, save the soup, stop (the simulator saves and exits), and
   Parameters: the mutation, slicing, reaper and genebank variables read

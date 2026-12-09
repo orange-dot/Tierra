@@ -114,7 +114,16 @@ typedef struct
     uint32_t *ips;
     uint32_t nart;
     TgArtifact *arts;
+    uint64_t work;               /* the simulator's work units (ExpWork) */
 } TgEMap;
+
+/* an artifact's record and code (ARTIFACT frames, ecology E) */
+typedef struct
+{   TgArtifact rec;
+    uint32_t hash;               /* FNV-1a 32 of the code when laid */
+    uint32_t n;
+    uint8_t *ops;
+} TgArtCode;
 
 /* opcodes of a stretch of the soup (SOUP frames) */
 typedef struct
@@ -207,6 +216,12 @@ uint32_t tg_model_npop(const TgModel *m);
 const TgPopSample *tg_model_pop(const TgModel *m, uint32_t i);
 const TgGenome *tg_model_genome(const TgModel *m, uint32_t size,
     const char *label);
+
+/* ecology E: ask for the artifact in a cell record slot; the answer, if
+ * it is for that slot; whether the slot held no artifact (ERROR 2) */
+void tg_model_request_artifact(TgModel *m, uint32_t slot);
+const TgArtCode *tg_model_artifact(const TgModel *m, uint32_t slot);
+bool tg_model_artifact_missing(const TgModel *m, uint32_t slot);
 
 /* a genome the simulator no longer has in memory (ERROR 2) */
 bool tg_model_genome_missing(const TgModel *m, uint32_t size,

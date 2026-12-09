@@ -1304,7 +1304,7 @@ void ChangeGeneBnker(int32_t gb)
             {   if (ar == 0 && ci < 2)
                     continue;
                 cp = &cells[ar][ci];
-                if (cp->ld)
+                if (cp->ld && !EcoIsArt(cp))    /* ecology E */
                 {   FreeThrdAnaDatCell(cp);
                     tsnprintf((char *)(&((cp->d.
                         gen.label)[0])), TARRAYSIZE(cp->d.gen.label), "---");

@@ -42,6 +42,32 @@ The copy loop uses movii, which does not need dx = 0.
   col-quit      the same, but the founder loops for ever too after its
                 first divc: a colony of two that never reproduces again
 
+Artifacts (step E4). The library is the 12 instructions
+
+    nopX  1000  inp pushB popA inp nand  out  ret
+
+(the NAND routine after the template 1000). The librarian keeps it
+encoded, each opcode XOR 1, after the locator 0110, so that no living
+cell holds the template 1000 or the routine: the artifact is the only
+copy a borrower can call (and, once reaped, its dead code). Once per life,
+before the ancestor's prologue:
+
+    adrf 1001  pushA  zero not0 movDC  shl not0 shl shl  mal  popB
+    call 0011  lay
+
+finds the encoded library, sets dx = 1 and cx = 12, allocates a block and
+copies the library into it with the ancestor's copy procedure, whose
+movix XORs each opcode with dx and so decodes it; lay turns the block
+into an artifact. The prologue then sets dx = 0 again.
+
+  art-lib       the librarian
+  art-scribe    the librarian, with movii after lay: it tries to write its
+                artifact (ax still holds its address)
+  art-borrow    0120aaa that calls the template 1000 once a cycle (pushA
+                pushB pushC call 0111 popC popB popA, at the reproduction
+                loop): NAND is credited only from an artifact or its dead
+                code
+
 Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
 all of it, under the terms of the Tierra license in tierra/license.h.
 """
@@ -62,9 +88,17 @@ LOOP_JUMP = ['nop0', 'nop1', 'nop1', 'nop1']     # after jmpb
 LABELS = {'thread-copy': 'eaa', 'thread-task': 'eba', 'thread-max': 'eca',
           'thread-share': 'eda', 'thread-idle': 'eea',
           'thread-quit': 'efa', 'col-grow': 'gaa', 'col-role': 'gba',
-          'col-idle': 'gca', 'col-quit': 'gda'}
+          'col-idle': 'gca', 'col-quit': 'gda', 'art-lib': 'haa',
+          'art-scribe': 'hba', 'art-borrow': 'hca'}
 END_JUMP = ['nop0', 'nop1', 'nop1', 'nop1']      # a second branch: jump
 END_HERE = ['nop1', 'nop0', 'nop0', 'nop0']      # its target
+
+LIB_HERE = ['nop0', 'nop1', 'nop1', 'nop0']      # the librarian's locator
+LIB_FIND = ['nop1', 'nop0', 'nop0', 'nop1']      # after adrf
+ART_HERE = ['nop1', 'nop0', 'nop0', 'nop0']      # the artifact's entry
+ART_CALL = ['nop0', 'nop1', 'nop1', 'nop1']      # after the borrower's call
+LIBRARY = ['nopX'] + ART_HERE + ['inp', 'pushB', 'popA', 'inp', 'nand',
+                                 'out', 'ret']
 
 
 def branch(cpu1, cpu0=()):
@@ -174,6 +208,63 @@ def _colony(code, kind):
             BR_HERE + role0, why)
 
 
+def _slots():
+    """The mnemonic of every opcode of gb-E, by opcode."""
+    out = []
+    for ln in open(os.path.join(expkit.ROOT, 'tierra/gb-E/opcode.map')):
+        m = re.search(r'\{\s*\d+,\s*\d+,\s*"([^"]+)"', ln)
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def library():
+    """The opcodes of the library, as an artifact holds it."""
+    s = _slots()
+    return bytes(s.index(mn) for mn in LIBRARY)
+
+
+def _encoded():
+    """The library with each opcode XOR 1, as mnemonics (each the first
+    slot of its name, checked)."""
+    s = _slots()
+    out = []
+    for mn in LIBRARY:
+        e = s[s.index(mn) ^ 1]
+        assert s.index(e) == s.index(mn) ^ 1, (mn, e)
+        out.append(e)
+    return out
+
+
+def _art(code, kind):
+    why = 'artifact test: ' + kind
+    if kind == 'art-borrow':
+        _at_loop(code, ['pushA', 'pushB', 'pushC', 'call'] + ART_CALL +
+                 ['popC', 'popB', 'popA'], why)
+        return
+    _insert(code, _one(code, 'ret') + 1, LIB_HERE + _encoded(),
+            'the library, each opcode XOR 1')
+    block = (['adrf'] + LIB_FIND + ['pushA', 'zero', 'not0', 'movDC', 'shl',
+                                    'not0', 'shl', 'shl', 'mal', 'popB',
+                                    'call', 'nop0', 'nop0', 'nop1', 'nop1',
+                                    'lay'])
+    if kind == 'art-scribe':
+        block.append('movii')
+    _insert(code, _find(code, ['zero', 'movDC', 'not0']), block, why)
+
+
+def _runs(code):
+    """Every run of nop0/nop1 in CODE, as a string of bits."""
+    out, cur = [], ''
+    for mn, _, _ in code + [('end', '', '')]:
+        if mn in ('nop0', 'nop1'):
+            cur += mn[3]
+        elif cur:
+            out.append(cur)
+            cur = ''
+    return out
+
+
 def genome(kind):
     """(name, .tie text) of the ecology E test genome KIND."""
     code = wgen._build_ancestor_code()
@@ -194,6 +285,10 @@ def genome(kind):
         _thread_idle(code, kind == 'thread-quit')
     elif kind.startswith('col-'):
         _colony(code, kind)
+    elif kind.startswith('art-'):
+        _art(code, kind)
+        # no living cell holds the artifact's entry template
+        assert not any('1000' in r for r in _runs(code)), kind
     else:
         raise KeyError(kind)
     assert len(code) == SIZE, (kind, len(code))

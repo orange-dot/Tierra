@@ -2050,7 +2050,8 @@ Pcells GetFreeCell(void)
 {   Pcells fc=0;
     int32_t i, j=0, found = 0;
 
-    if (++NumCells > CellsSize - 2)
+    /* ecology E: artifact records are in use besides NumCells */
+    if (++NumCells + (EcoOn ? EcoArtNum() : 0) > CellsSize - 2)
         CheckCells();
     for (i = 0; i < NumCelAr; i++)  /* find unoccupied cell struct */
     {   for (j = 0; j < CelArSiz; j++)

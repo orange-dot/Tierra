@@ -49,6 +49,9 @@ void tg_opcode_color(uint8_t op, float rgb[3]);
 /* called with the genotype of a clicked slot */
 void tg_soup_view_on_pick(TgSoupView *v,
     void (*pick)(const TgKey *key, void *data), void *data);
+/* ecology E: a click on an artifact gives its cell record slot */
+void tg_soup_view_on_pick_artifact(TgSoupView *v,
+    void (*pick)(uint32_t slot, void *data), void *data);
 
 /* population by size over time: a heatmap, size up, time to the right */
 #define TG_TYPE_POP_VIEW (tg_pop_view_get_type())
