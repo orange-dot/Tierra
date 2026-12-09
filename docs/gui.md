@@ -72,7 +72,11 @@ the `PATH`.
   artifact whose last use is oldest to now), and hatched and outlined
   from 4 px. Hovering over one shows its serial, layer, address, size,
   uses, age and the time since its last use; clicking it, live, shows
-  its code in the genome view.
+  its code in the genome view. Live, each `take` draws an arc from its
+  source to its destination, blue from a living cell, orange from an
+  artifact, grey from dead code, dashed for the sham, with a dot at the
+  destination; it fades in two seconds (the GUI subscribes to the
+  observer's events, `SUB_EVENTS`, once the simulator sends `EMAP`).
 - **Population over time.** A heatmap of the population by genome size,
   time to the right, on a log scale: hosts and parasites show as bands at
   their sizes. For a genebank, it shows the archived genotypes by origin

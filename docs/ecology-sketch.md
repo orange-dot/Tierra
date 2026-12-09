@@ -467,6 +467,29 @@ registers of the map field (`ax` destination, `cx` count) are read with
 `take` can write into the own genome, the own daughter and free memory;
 never into another cell or an artifact (`PrivWrite`).
 
+**As built (E5).**
+
+- `ptake` draws each register's `flaw()` once, before `mo()`; the
+  address found gets its `flaw()` once, before `ad()`. Both macros
+  evaluate their argument more than once, and a second draw there gave a
+  register outside the CPU (`re[-1]`) and heap corruption in the first
+  `E-take` runs.
+- The event "transfer" is sent for every `take` that found a source,
+  also when nothing was copied (`n = 0`, the first slot refused), so the
+  GUI and `tools/e-check` see refused takes.
+- Step 5 extends `MovOffMin` and `MovOffMax` only once `movii` has
+  written into the daughter (`mov_daught` > 0); before that they may
+  hold the last daughter's extent. A daughter must be begun by `movii`.
+- Each written slot gets the copy mutation, the thread-analysis and
+  watch hooks and the genebank bookkeeping of `MovCopy`, as step 4 says;
+  a write into the own daughter is left to `divide`, as for `movii`.
+- `thread-cost`, in `gb-E-sham`: cells whose second CPU takes 32 for
+  ever (`thread-take`, cost 33 a step) against cells whose second CPU
+  loops at cost 1 (`thread-idle`), in one soup for 1 M work units. With
+  `TakeMax` 32 the takers died out (0 against 267); with `TakeMax` 1
+  (cost 2) they held 65 against 223.
+- `gb-E` is unchanged: `take` sits at slot 0x3a since E1.
+
 ## 11. Trial: `try`
 
 `try` (`ptry`; ED10, ED15) runs code in a sandbox and returns in `cx`
@@ -600,6 +623,9 @@ tail.
 - E parameters (`ColonyMax`, `TakeMax`, `TryMax`) go into `soup_out` after
   the world parameters, only with `EcoOn`.
 - Versions 1-4 still read (no ecology section).
+- Version 6 (step E5, K4 in `tierra/checkpoint.c`) adds `AgeSum` at the
+  end of the sums section, before the world section; gate GSR found it
+  missing with `E-take`.
 
 ## 14. Observer, recording, GUI
 
@@ -730,11 +756,11 @@ case checks counters and state, not only survival.
 | E4 | `art-life` | an unused artifact rises and is reaped, a used one stays; its code remains |
 | E4 | `art-count` | artifacts are not in `NumCells`, the genebank or the owner map |
 | E4 | `art-sham` | `lay` in the sham frees the block |
-| E5 | `take-cell`, `take-art`, `take-dead` | the three source classes; the artifact use |
-| E5 | `take-daughter` | a taker puts a neighbour's routine into its daughter; the daughter is credited |
+| E5 | `take-copy` | a taker puts a neighbour's routine into its daughter; the daughter is credited (built as `take-daughter` was planned) |
+| E5 | `take-art`, `take-dead` | taking from an artifact is a use; taking from dead code (with `take-copy`, the three source classes) |
 | E5 | `take-self` | never from the own cell or daughter |
-| E5 | `take-limit`, `take-refused` | `TakeMax`; a write into another cell stops the copy |
-| E5 | `take-70` | a daughter built mostly by `take` cannot divide |
+| E5 | `take-max`, `take-wild` | `TakeMax`; a write into another cell stops the copy (planned as `take-limit` and `take-refused`) |
+| E5 | `take-70` | a daughter built mostly by `take` cannot divide; a control that takes less divides |
 | E5 | `take-sham` | the sham writes nothing, registers as the real one |
 | E5 | `thread-cost` | a second-thread `take` shortens the slice by its cost (section 5); moved from E2, where no instruction costs more than 1 |
 | E6 | `try-mask` | the mask of each of the nine routines; the echo rule gives 0 |
@@ -753,8 +779,7 @@ case checks counters and state, not only survival.
 | `E-thread` | `gb-E` | the thread-task creature (E2) |
 | `E-colony` | `gb-E` | the colonial creature `col-role` of `tools/egen.py` (E3) |
 | `E-art` | `gb-E` | `art-lib` and `art-borrow` of `tools/egen.py` side by side (E4) |
-| `E-art` | `gb-E` | librarian and borrower (E4) |
-| `E-take` | `gb-E` | the taker with a neighbour (E5) |
+| `E-take` | `gb-E` | `take-donor` and `take-copy` of `tools/egen.py` side by side (E5) |
 | `E-try` | `gb-E` | the tester (E6) |
 
 GE0 compares two runs (soup, RNG, world, ecology and experiment

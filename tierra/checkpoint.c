@@ -28,6 +28,11 @@
  *            (%f), so a resumed run went on from rounded values (K3, found
  *            by gate GSR). Applied over the soup_out values. Version 2;
  *            a version 1 checkpoint has no sums section and is still read.
+ *            Then AgeSum, int32, which soup_out does not hold at all: a
+ *            run resumed after deaths in the current million printed a
+ *            wrong AgeAvg ("aa") at the end of that million (K4, found by
+ *            gate GSR in step E5 of docs/ecology-plan.md). Version 6; an
+ *            older checkpoint reads AgeSum as 0, as before.
  *   world    only with world W on (world.c): "WRLD", a uint32 count of
  *            records, then per live cell with world state, in slot
  *            order: uint32 array, element, in[0..2], then uint8 next,
@@ -59,10 +64,11 @@
 #endif /* EXEINSTSIZTIMSLC */
 
 #define CK_MAGIC "TIERRACK"
-#define CK_VERSION 5         /* 1: without the sums section;
+#define CK_VERSION 6         /* 1: without the sums section;
                                 2: experiment section without counters;
                                 3: without the world section;
-                                4: without the ecology section */
+                                4: without the ecology section;
+                                5: sums without AgeSum */
 #define CK_HEADER_LEN 48     /* magic 8, then 10 uint32 */
 
 static FILE *ckf;            /* the open checkpoint */
@@ -689,6 +695,7 @@ void CheckpointWrite(const char *name)
     put_stats();
     put_f64(AvgPop); put_f64(Generations);
     put_f64(RepInstEffSum); put_f64(TimePop);
+    put_i32(AgeSum);
     if (WorldOn)
     {   uint32_t n = 0;
         WCell *w;
@@ -786,6 +793,8 @@ void CheckpointRead(const char *name)
     {   AvgPop = get_f64(); Generations = get_f64();
         RepInstEffSum = get_f64(); TimePop = get_f64();
     }
+    if (ckversion >= 6)
+        AgeSum = get_i32();
     if (WorldOn)
     {   char tag[4];
         uint32_t n, a, e;

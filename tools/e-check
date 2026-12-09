@@ -91,6 +91,31 @@
 #                shielded the layer, and no artifact has more shields
 #                than uses; so in the checkpoint, where every artifact
 #                names its layer (3 M, ARTIFACT at every look)
+#   take-copy    takers (take-copy) and donors (take-donor, which hold
+#                the NAND routine after a 1000 and never call it): the
+#                taker takes the 6 instructions after a 1000 into its
+#                daughter's landing (01101, run once in her prologue); the
+#                daughters are credited NAND, the inoculated taker and the
+#                donors never, no other task (3 M)
+#   take-art     takers and librarians: taking from an artifact counts
+#                as a use; the daughters are credited NAND (3 M)
+#   take-dead    take-copy and take-art took from dead code
+#   take-max     take-copy with TakeMax 4: every take copies 4 (2 M)
+#   take-wild    takers that take to 64 slots before themselves: written
+#                in free memory, refused in another cell; every cell stays
+#                a donor or a taker (2 M)
+#   take-70      the 70 % rule (ED9): movix copies 80 of 120 and take the
+#                last 40 (TakeMax 40): never a daughter; the control
+#                copies 92 and takes 28 and divides (2 M + 2 M)
+#   take-self    in take-70, where each taker holds a 1000, no take found
+#                its template in the taker itself or its daughter
+#   take-sham    take-copy in gb-E-sham: takes found and counted, events
+#                marked sham, nothing written, no NAND (2 M)
+#   thread-cost  in gb-E-sham, cells whose CPU 1 takes for ever
+#                (thread-take) against cells whose CPU 1 loops at cost 1
+#                (thread-idle): with TakeMax 32 the takers lose more than
+#                twice as much ground as with TakeMax 1 (section 5;
+#                1 M + 1 M)
 #
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
@@ -786,6 +811,201 @@ record('art-royalty', rc == 0 and look.seen > 0 and max(credited or [0]) > 0
            rc, len(look.kins), look.kins[-1][0] if look.kins else '-',
            max(credited or [0]), look.seen, look.alive, look.royalties,
            look.uses, look.shields, look.badshield, len(ea), tail))
+
+# ---- E5: take ----
+donor, taker, wild = E['take-donor'], E['take-copy'], E['take-wild']
+short, shortc, ttake = E['take-short'], E['take-short-ctl'], E['thread-take']
+
+
+def ops_of(n):
+    return bytes(gbank.parse_tie(GENOMES[n])['ops'])
+
+
+def fed_of(n):
+    """The genome N with the 6 slots after its landing 01101 holding the
+    NAND routine, as take puts them into a daughter."""
+    g, land = ops_of(n), bytes(egen._slots().index(m) for m in egen.LAND_HERE)
+    k = g.index(land) + len(land)
+    return g[:k] + LIB[5:11] + g[k + 6:]
+
+
+FED = fed_of(taker)
+
+
+def inside(a, s, x):
+    return s > 0 and (x - a) % SOUP < s
+
+
+class Take:
+    """What LOOK sees of take: the transfer events at each poll (with
+    the cells of that moment: a source in the taker's own memory or
+    daughter counts as taken from itself); every FULL polls the cells
+    by genome (KNOWN: name -> opcodes) and their NAND credit."""
+
+    def __init__(self, full, known):
+        self.full, self.known, self.polls = full, known, 0
+        self.cls = [0, 0, 0]        # transfers by source class
+        self.ns = {}                # transfers by n
+        self.sham = self.checked = self.selfsrc = self.intocell = 0
+        self.looks = []             # {genome: (cells, credited NAND)}
+        self.maxcells = 0
+
+    def __call__(self, cl):
+        self.polls += 1
+        evs = [ev for ev in cl.take_events() if ev['kind'] == 'transfer']
+        _, cells, _ = cl.emap()
+        self.maxcells = max(self.maxcells, len(cells))
+        if evs:
+            byslot = {cp['slot']: cp for cp in cells}
+            for ev in evs:
+                src, dst, f2, _, slot = ev['f']
+                n = f2 & 0xff
+                self.cls[(f2 >> 8) & 0x7f] += 1
+                self.ns[n] = self.ns.get(n, 0) + 1
+                self.sham += f2 >> 15 & 1
+                cp = byslot.get(slot)
+                if cp:
+                    self.checked += 1
+                    t = (src - 1) % SOUP     # the template's last slot
+                    self.selfsrc += (inside(cp['addr'], cp['size'], t) or
+                                     inside(cp['daddr'], cp['dsize'], t))
+                if not n and any(o['slot'] != slot and (
+                        inside(o['addr'], o['size'], dst) or
+                        inside(o['daddr'], o['dsize'], dst)) for o in cells):
+                    self.intocell += 1  # refused: another cell's memory
+        if self.polls % self.full:
+            return
+        _, _, sp = cl.soup(0)
+        names = {v: k for k, v in self.known.items()}
+        look = {}
+        for cp in cells:
+            g = bytes(sp[(cp['addr'] + i) % SOUP] for i in range(cp['size']))
+            k = names.get(g, 'other')
+            c, nd = look.get(k, (0, 0))
+            look[k] = (c + 1, nd + bool(cp['done'] & 2))
+        self.looks.append(look)
+
+    def most(self, k, i):
+        return max((lk.get(k, (0, 0))[i] for lk in self.looks), default=0)
+
+    def ever(self, k):
+        return any(k in lk for lk in self.looks)
+
+
+KNOWN = {'donor': ops_of(donor), 'taker': ops_of(taker), 'fed': FED}
+
+# a taker puts a donor's routine into its daughter's landing, which she
+# runs once: the daughters (fed) are credited NAND, the inoculated taker
+# and the donors never
+look = Take(25, KNOWN)
+rc, c = watch('take-copy', False, [donor, taker], 3000000, 2000, look)
+k = counters(c) if c else {}
+tk = tasks(k)
+record('take-copy', rc == 0 and k.get('take', 0) > 0 and
+       look.most('fed', 1) > 0 and not look.most('taker', 1) and
+       not look.most('donor', 1) and k.get('takecell', 0) > 0 and
+       not any(v for t, v in tk.items() if t != 'NAND') and
+       set(look.ns) <= {0, 6},
+       'exit %s  take %s taken %s (cell %s, artifact %s, dead %s)  by n %s  '
+       'fed cells at most %d, credited NAND at most %d; NAND credited to '
+       'takers %d, donors %d; first credits %s' % (
+           rc, k.get('take'), k.get('taken'), k.get('takecell'),
+           k.get('takeart'), k.get('takedead'), look.ns,
+           look.most('fed', 0), look.most('fed', 1), look.most('taker', 1),
+           look.most('donor', 1),
+           ' '.join('%s:%d' % kv for kv in tk.items() if kv[1]) or '-'))
+deadc = k.get('takedead', 0)
+
+# librarians' artifacts are the only 1000 in the soup: taking from one
+# is a use
+look = Take(25, KNOWN)
+rc, c = watch('take-art', False, [lib, taker], 3000000, 2000, look)
+k = counters(c) if c else {}
+record('take-art', rc == 0 and k.get('takeart', 0) > 0 and
+       k.get('artuse', 0) >= k.get('takeart', 0) and
+       look.most('fed', 1) > 0,
+       'exit %s  take %s (cell %s, artifact %s, dead %s)  artifact uses %s  '
+       'fed cells credited NAND at most %d' % (
+           rc, k.get('take'), k.get('takecell'), k.get('takeart'),
+           k.get('takedead'), k.get('artuse'), look.most('fed', 1)))
+deada = k.get('takedead', 0)
+record('take-dead', deadc + deada > 0,
+       'taken from dead code: take-copy %d, take-art %d' % (deadc, deada))
+
+look = Take(25, KNOWN)
+rc, c = watch('take-max', False, [donor, taker], 2000000, 2000, look,
+              {'TakeMax': 4})
+k = counters(c) if c else {}
+record('take-max', rc == 0 and k.get('take', 0) > 0 and
+       k.get('taken') == 4 * k.get('take', 0) and set(look.ns) == {4} and
+       not look.ever('fed'),
+       'exit %s  TakeMax 4: take %s taken %s, by n %s' % (
+           rc, k.get('take'), k.get('taken'), look.ns))
+
+# take 6 to 64 slots before the taker: written into free memory, refused
+# in another cell; every cell stays a donor or a taker
+look = Take(25, {'donor': ops_of(donor), 'wild': ops_of(wild)})
+rc, c = watch('take-wild', False, [donor, wild], 2000000, 2000, look)
+k = counters(c) if c else {}
+record('take-wild', rc == 0 and look.ns.get(6, 0) > 0 and
+       look.intocell > 0 and look.ever('wild') and not look.ever('other'),
+       'exit %s  by n %s; refused in another cell %d; looks with a cell '
+       'neither donor nor taker %d' % (
+           rc, look.ns, look.intocell,
+           sum(1 for lk in look.looks if 'other' in lk)))
+
+# the 70 %% rule (ED9): movix copies size - 40 = 80 < 84 and take the
+# last 40: never a daughter; the control copies 92 and takes 28. The two
+# takers hold a 1000 each: each takes from the other, never from itself
+look = Take(25, {})
+rc, c = watch('take-70', False, [short, short], 2000000, 2000, look,
+              {'TakeMax': 40})
+k = counters(c) if c else {}
+n70 = look.maxcells
+rc2, c2 = run('take-70-ctl', False, [shortc, shortc], 2000000,
+              {'TakeMax': 28})
+n70c = len(world(c2)) if c2 else -1
+record('take-70', rc == 0 and rc2 == 0 and k.get('taken', 0) > 0 and
+       n70 == 2 and n70c > 2,
+       'exit %s, %s  taking 40 after copying 80: taken %s, cells at most '
+       '%d; '
+       'taking 28 after copying 92: cells %d' % (rc, rc2, k.get('taken'),
+                                                 n70, n70c))
+record('take-self', rc == 0 and look.checked > 0 and not look.selfsrc,
+       'transfers checked %d, from the taker itself or its daughter %d' % (
+           look.checked, look.selfsrc))
+
+# the sham: found, counted and sent, nothing written
+look = Take(25, KNOWN)
+rc, c = watch('take-sham', True, [donor, taker], 2000000, 2000, look)
+k = counters(c) if c else {}
+record('take-sham', rc == 0 and k.get('take', 0) > 0 and
+       k.get('taken', 0) > 0 and look.sham == sum(look.cls) and
+       not look.ever('fed') and not look.ever('other') and
+       not tasks(k).get('NAND'),
+       'exit %s  take %s taken %s  events %d, sham %d  fed cells %d  NAND '
+       'credited %s' % (rc, k.get('take'), k.get('taken'), sum(look.cls),
+                        look.sham, look.most('fed', 0),
+                        tasks(k).get('NAND')))
+
+# thread-cost (section 5): CPU 1 takes for ever (thread-take), against
+# cells whose CPU 1 loops at cost 1 (thread-idle), in one soup. With
+# TakeMax 32 a take costs 33 and so does the step with it: the takers'
+# CPU 0 gets fewer steps a slice and they lose ground (or die out); with
+# TakeMax 1 (cost 2) much less. The sham writes nothing
+idle = E['thread-idle']
+rc, c = run('thread-cost', True, [ttake, idle], 1000000, {'TakeMax': 32})
+rc2, c2 = run('thread-cost-1', True, [ttake, idle], 1000000, {'TakeMax': 1})
+n32 = copies(c, [ttake, idle]) if c else {}
+n1 = copies(c2, [ttake, idle]) if c2 else {}
+r32 = n32.get(idle, 0) / max(n32.get(ttake, 0), 1)
+r1 = n1.get(idle, 0) / max(n1.get(ttake, 0), 1)
+record('thread-cost', rc == 0 and rc2 == 0 and n1.get(ttake, 0) > 0 and
+       r32 > 2 * r1,
+       'exit %s, %s  TakeMax 32: takers %d, idlers %d (%.2f); TakeMax 1: '
+       'takers %d, idlers %d (%.2f)' % (
+           rc, rc2, n32.get(ttake, 0), n32.get(idle, 0), r32,
+           n1.get(ttake, 0), n1.get(idle, 0), r1))
 
 report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
 report.append('e-check: %s' % ('PASS' if ok else 'FAIL'))

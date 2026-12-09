@@ -72,6 +72,8 @@ struct TgModel
     GArray *hist;                /* of TgHistPoint */
     GArray *taskhist;            /* of TgTaskPoint */
     int world;                   /* live: -1 unknown, 0 off, 1 on */
+    bool events;                 /* live: subscribed to EVENTS */
+    GArray *transfers;           /* of TgTransfer, oldest first */
     char *last_error;
 };
 
@@ -554,6 +556,7 @@ TgModel *tg_model_new(TgNotify notify, void *data)
         g_free);
     m->missing = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
         nullptr);
+    m->transfers = g_array_new(false, false, sizeof(TgTransfer));
     return m;
 }
 
@@ -571,6 +574,8 @@ static void reset(TgModel *m)
     g_array_set_size(m->hist, 0);
     g_array_set_size(m->taskhist, 0);
     m->world = -1;
+    m->events = false;
+    g_array_set_size(m->transfers, 0);
     g_hash_table_remove_all(m->genreq);
     g_hash_table_remove_all(m->missing);
     if (m->art)
@@ -592,6 +597,7 @@ static void reset(TgModel *m)
 
 void tg_model_free(TgModel *m)
 {   reset(m);
+    g_array_unref(m->transfers);
     g_ptr_array_unref(m->mnem);
     g_ptr_array_unref(m->frames);
     g_array_unref(m->instants);
@@ -1102,8 +1108,64 @@ static void round_done(TgModel *m)
     }
 }
 
+/* drop the transfers shown long enough */
+static void prune_transfers(TgModel *m, gint64 now)
+{   guint k = 0;
+
+    while (k < m->transfers->len && now - g_array_index(m->transfers,
+        TgTransfer, k).at > TG_TRANSFER_US)
+        k++;
+    if (k)
+        g_array_remove_range(m->transfers, 0, k);
+}
+
+/* an EVENTS frame (sent unasked): u32 dropped, u32 n, n records of 32
+ * bytes (u32 kind, u64 work units, five u32); the transfers are kept */
+static void events_frame(TgModel *m, const uint8_t *p, uint32_t len)
+{   gint64 now = g_get_monotonic_time();
+    uint32_t n, k;
+
+    prune_transfers(m, now);
+    if (len < 8)
+        return;
+    n = obs_get32(p + 4);
+    for (k = 0; k < n && 8 + 32 * (k + 1) <= len; k++)
+    {   const uint8_t *e = p + 8 + 32 * k;
+        uint32_t f2 = obs_get32(e + 20);
+        TgTransfer t;
+
+        if (obs_get32(e) != OBS_ECO_TRANSFER)
+            continue;
+        t.src = obs_get32(e + 12);
+        t.dst = obs_get32(e + 16);
+        t.n = f2 & 0xffu;
+        t.cls = (uint8_t)((f2 >> 8) & 0x7fu);
+        t.sham = (f2 >> 15) & 1u;
+        t.at = now;
+        g_array_append_val(m->transfers, t);
+    }
+    if (m->transfers->len > 4096)
+        g_array_remove_range(m->transfers, 0, m->transfers->len - 4096);
+    m->notify(m, TG_CHANGED_FRAME, m->data);
+}
+
+const TgTransfer *tg_model_transfers(const TgModel *m, uint32_t *n)
+{   prune_transfers((TgModel *)m, g_get_monotonic_time());
+    *n = m->transfers->len;
+    return (const TgTransfer *)m->transfers->data;
+}
+
 static void live_frame_end(TgModel *m)
-{   apply(m, m->cur_kind, m->cur_inst, m->cur, m->cur_len);
+{   if (m->cur_kind == OBS_FRAME_EVENTS)    /* unasked: not in the round */
+    {   events_frame(m, m->cur, m->cur_len);
+        g_clear_pointer(&m->cur, g_free);
+        return;
+    }
+    apply(m, m->cur_kind, m->cur_inst, m->cur, m->cur_len);
+    if (m->cur_kind == OBS_FRAME_EMAP && !m->events)
+    {   m->events = true;   /* ecology E: the transfers of take */
+        sendreq(m, OBS_SUB_EVENTS, nullptr, 0);
+    }
     if (m->cur_kind == OBS_FRAME_GENOTYPES)
         add_pop(m, m->cur_inst, m->view.genos, m->view.ngenos);
     if (m->cur_kind == OBS_FRAME_WORLD)

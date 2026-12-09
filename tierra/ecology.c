@@ -639,23 +639,12 @@ bool EcoReapArtifact(Pcells cr)
     return true;
 }
 
-/*
- * EcoUse - after an instruction (SystemWork): a CPU that entered an
- *          artifact, from ip at oip, uses it (ED13): one place down the
- *          reaper queue, its last use now; its living layer's entry one
- *          place down too (ED29). Only when the CPU that ran the
- *          instruction is still the active one (join may change it).
- */
-void EcoUse(int32_t ip, int32_t oip)
-{   int32_t k;
-    Pcells ar, lp;
-    ECell *e;
+/* a use of artifact ar (ED13): one place down the reaper queue, its last
+ * use now; its living layer's entry one place down too (ED29) */
+static void artuse(Pcells ar)
+{   ECell *e = EcoOf(ar);
+    Pcells lp;
 
-    if (!amap || ce->c.ac != is.oac || !(k = amap[ad(ip)]) ||
-        amap[ad(oip)] == k)
-        return;
-    ar = slotcell((uint32_t)k - 1);
-    e = EcoOf(ar);
     DownReaper(ar);
     e->lastuse = ExpWork;
     e->uses++;
@@ -666,20 +655,182 @@ void EcoUse(int32_t ip, int32_t oip)
     }
 }
 
+/*
+ * EcoUse - after an instruction (SystemWork): a CPU that entered an
+ *          artifact, from ip at oip, uses it (ED13): one place down the
+ *          reaper queue, its last use now; its living layer's entry one
+ *          place down too (ED29). Only when the CPU that ran the
+ *          instruction is still the active one (join may change it).
+ */
+void EcoUse(int32_t ip, int32_t oip)
+{   int32_t k;
+
+    if (!amap || ce->c.ac != is.oac || !(k = amap[ad(ip)]) ||
+        amap[ad(oip)] == k)
+        return;
+    artuse(slotcell((uint32_t)k - 1));
+}
+
 /* until their own steps, the E instructions fail (step E1) */
 static void notyet(void)
 {   ce->c.c->fl.E = 1;
 }
 
-void take(void) { notyet(); }
-void takesham(void) { notyet(); }
+/* ---- take (step E5, design section 10) ---- */
+
+enum { TAKE_CELL, TAKE_ART, TAKE_DEAD };
+
+/* the complement of the template of size s at o starts at a */
+static bool tmatches(int32_t o, int32_t a, int32_t s)
+{   int32_t k;
+
+    for (k = 0; k < s; k++)
+        if (soup[ad(o + k)] + soup[ad(a + k)] != NopS)
+            return false;
+    return true;
+}
+
+/* address a lies in region m */
+static bool inmem(Mem m, int32_t a)
+{   return m.s > 0 && ad(a - m.p) < m.s;
+}
+
+/*
+ * search - take: the nearest complement of the template of size s after
+ *          the instruction, outward from it as ctemplate does for adro
+ *          (forward first at the same distance, flaw() on the address
+ *          found), skipping candidates that start in the cell's own
+ *          memory or daughter (ED14); its first address, or -1
+ */
+static int32_t search(int32_t s)
+{   int32_t o = ad(ce->c.c->ip + 1), f = ad(o + s), b = ad(ce->c.c->ip - 1);
+    int32_t l, a;
+
+    if (s < MinTemplSize || s > SoupSize)
+        return -1;
+    for (l = 1; l <= Search_limit; l++)
+    {   a = -1;
+        if (tmatches(o, f, s) && !inmem(ce->mm, f) && !inmem(ce->md, f))
+            a = f;
+        else if (tmatches(o, b, s) && !inmem(ce->mm, b) &&
+            !inmem(ce->md, b))
+            a = b;
+        if (a >= 0)
+        {   a += flaw();    /* once: ad() evaluates its argument more
+                             * than once */
+            return ad(a);
+        }
+        f = ad(f + 1);
+        b = ad(b - 1);
+    }
+    return -1;
+}
+
+/* write instruction v at d for take, with the bookkeeping of MovCopy;
+ * a copy into the own daughter extends MovOffMin and MovOffMax, once
+ * movii has written into her, but not mov_daught, the count of the 70 %
+ * rule (ED9) */
+static void takewrite(int32_t d, int32_t sv, Instruction v, Pcells **clist,
+    int32_t *nclist)
+{   Instruction old = soup[d];
+    int32_t off;
+
+    soup[d] = v;
+    if (RateMovMut && ++CountMovMut >= RateMovMut)
+    {   mut_site(soup + d, 0);
+        CountMovMut = tlrand() % RateMovMut;
+        TotMovMut++;
+        ce->d.nonslfmut = 1;
+    }
+    ThrdAnaDatCollMov(sv - ce->mm.p, sv, d);
+    if (GeneBnker && WatchMov)
+        GenExMov(d, sv, sv - ce->mm.p, d - ce->mm.p);
+    AllocSoupUpdEvent(&(ce->cell_thrdanadat), sv, d);
+    if (inmem(ce->md, d))
+    {   /* until movii writes into this daughter, MovOffMin and MovOffMax
+         * may hold the last daughter's extent, which the genetic
+         * operators of divide would trust: left alone then */
+        off = ad(d - ce->md.p);
+        if (ce->d.mov_daught && off < ce->d.MovOffMin)
+            ce->d.MovOffMin = off;
+        if (ce->d.mov_daught && off > ce->d.MovOffMax)
+            ce->d.MovOffMax = off;
+    }
+    else if (GeneBnker && soup[d] != old)
+        MutBookeep(d, 1, clist, nclist);
+}
+
+/*
+ * dotake - take and its sham (ED4, ED9, ED14): copies min(cx, TakeMax)
+ *          instructions after the nearest complement of the template
+ *          outside the own cell to [ax], slot by slot under the write
+ *          rule of movii, stopping at the first refused slot; ax += n,
+ *          cx = n, cost 1 + n, error if n = 0. The sham does all of it
+ *          but the writes (Q5).
+ */
+static void dotake(bool sham)
+{   Cpu *c = ce->c.c;
+    int32_t t, src, dst, n0, n = 0, k, cls, ht;
+    uint32_t h = 2166136261u, k1;
+    Pcells *clist = nullptr;
+    int32_t nclist = 0;
+
+    c->fl.E = c->fl.S = c->fl.Z = 0;
+    if ((t = search(is.sval2)) < 0)
+    {   c->fl.E = 1;
+        return;
+    }
+    src = ad(t + is.sval2);
+    if (amap && (k1 = (uint32_t)amap[t]))
+        cls = TAKE_ART;
+    else
+    {   (void)HostMapFind(t, &ht);
+        cls = ht ? TAKE_CELL : TAKE_DEAD;
+    }
+    n0 = *(is.dreg2) > 0 ? (int32_t)(*(is.dreg2) < TakeMax ? *(is.dreg2) :
+        TakeMax) : 0;
+    dst = ad((int32_t)*(is.dreg));
+    for (k = 0; k < n0; k++)
+    {   int32_t d = ad(dst + k), sv = ad(src + k);
+
+        if (d == sv || !PrivWrite(ce, d))
+            break;
+        h = (h ^ (uint8_t)soup[sv]) * 16777619u;
+        if (!sham)
+            takewrite(d, sv, soup[sv], &clist, &nclist);
+        n++;
+    }
+    if (!sham)
+        CellMutBookeep(clist, nclist);
+    ExpCount[EXP_TAKE]++;
+    ExpCount[EXP_TAKEN] += (uint64_t)n;
+    ExpCount[cls == TAKE_CELL ? EXP_TAKECELL : cls == TAKE_ART ?
+        EXP_TAKEART : EXP_TAKEDEAD]++;
+    if (cls == TAKE_ART)
+        artuse(slotcell(k1 - 1));
+    if (ObsEcoWanted())
+        ObsEco(OBS_ECO_TRANSFER, (uint32_t)src, (uint32_t)dst,
+            (uint32_t)n | (uint32_t)cls << 8 | (uint32_t)sham << 15, h,
+            slotof(ce));
+    *(is.dreg) = (Reg)ad((int32_t)*(is.dreg) + n);
+    *(is.dreg2) = (Reg)n;
+    is.dib = (uint8_t)(1 + n);
+    if (!n)
+        c->fl.E = 1;
+}
+
+void take(void)
+{   dotake(false);
+}
+
+void takesham(void)
+{   dotake(true);
+}
+
 void tryins(void) { notyet(); }
 void trysham(void) { notyet(); }
 
-/*
- * ptake, ptry - decode take and try: the template after the instruction
- *               is skipped (step E1; the searches come in E5 and E6)
- */
+/* the size of the template after the instruction */
 static int32_t tsize(void)
 {   int32_t a = ad(ce->c.c->ip + 1), s = 0;
 
@@ -688,10 +839,28 @@ static int32_t tsize(void)
     return s;
 }
 
+/* decode take: the template, and with one the registers of the map's
+ * field (ax the destination, cx the count) read with flaw() as decadr
+ * does (design section 10) */
 void ptake(void)
-{   is.iip = tsize() + 1;
+{   int32_t s = tsize(), r0, r1;
+
+    is.sval2 = s;
+    is.iip = s + 1;
+    if (s)
+    {   /* one flaw() each, before mo(), which evaluates its argument
+         * more than once */
+        r0 = tadd32(flaw(), ce->c.d->re[0]);
+        r1 = tadd32(flaw(), ce->c.d->re[1]);
+        is.dreg = &(ce->c.c->re[mo(r0, NUMREG)]);
+        is.dreg2 = &(ce->c.c->re[mo(r1, NUMREG)]);
+    }
+    else
+        is.dreg = is.dreg2 = &BitBucket;
 }
 
+/* decode try: the template after the instruction is skipped (step E1;
+ * the trial comes in E6) */
 void ptry(void)
 {   is.iip = tsize() + 1;
 }

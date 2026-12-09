@@ -127,6 +127,18 @@ typedef struct
     uint8_t *ops;
 } TgArtCode;
 
+/* ecology E: a transfer by take (EVENTS frames, live), with the GUI's
+ * monotonic time when it arrived */
+enum { TG_TAKE_CELL, TG_TAKE_ART, TG_TAKE_DEAD };
+typedef struct
+{   uint32_t src, dst;           /* soup addresses */
+    uint32_t n;                  /* instructions copied */
+    uint8_t cls;                 /* TG_TAKE_* */
+    bool sham;
+    gint64 at;
+} TgTransfer;
+#define TG_TRANSFER_US 2000000   /* shown this long after arriving */
+
 /* opcodes of a stretch of the soup (SOUP frames) */
 typedef struct
 {   uint64_t inst;
@@ -224,6 +236,10 @@ const TgGenome *tg_model_genome(const TgModel *m, uint32_t size,
 void tg_model_request_artifact(TgModel *m, uint32_t slot);
 const TgArtCode *tg_model_artifact(const TgModel *m, uint32_t slot);
 bool tg_model_artifact_missing(const TgModel *m, uint32_t slot);
+
+/* ecology E, live: the transfers of the last TG_TRANSFER_US (the model
+ * subscribes to the events once an EMAP frame arrives) */
+const TgTransfer *tg_model_transfers(const TgModel *m, uint32_t *n);
 
 /* a genome the simulator no longer has in memory (ERROR 2) */
 bool tg_model_genome_missing(const TgModel *m, uint32_t size,

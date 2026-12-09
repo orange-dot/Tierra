@@ -30,6 +30,9 @@
 #   E-art         ecology E: the art-lib and art-borrow genomes of
 #                 tools/egen.py, side by side: librarians lay the NAND
 #                 routine as artifacts, borrowers call it (lay)
+#   E-take        ecology E: the take-donor and take-copy genomes of
+#                 tools/egen.py: takers take the donors' NAND routine into
+#                 their daughters (take)
 #                 (gates GE0 and GER of docs/ecology-sketch.md; the
 #                 ecology section of core_out is compared with the world
 #                 and experiment sections)
@@ -88,6 +91,7 @@ CASES = {   # genebank and soup file in tierra/, genome
     'E-thread': ('gb-E', 'si-E', 'E:thread-task'),
     'E-colony': ('gb-E', 'si-E', 'E:col-role'),
     'E-art': ('gb-E', 'si-E', 'E:art-lib+art-borrow'),
+    'E-take': ('gb-E', 'si-E', 'E:take-donor+take-copy'),
 }
 
 

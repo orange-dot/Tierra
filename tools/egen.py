@@ -89,7 +89,9 @@ LABELS = {'thread-copy': 'eaa', 'thread-task': 'eba', 'thread-max': 'eca',
           'thread-share': 'eda', 'thread-idle': 'eea',
           'thread-quit': 'efa', 'col-grow': 'gaa', 'col-role': 'gba',
           'col-idle': 'gca', 'col-quit': 'gda', 'art-lib': 'haa',
-          'art-scribe': 'hba', 'art-borrow': 'hca'}
+          'art-scribe': 'hba', 'art-borrow': 'hca', 'take-donor': 'iaa',
+          'take-copy': 'iba', 'take-wild': 'ica', 'take-short': 'ida',
+          'take-short-ctl': 'iea', 'thread-take': 'ifa'}
 END_JUMP = ['nop0', 'nop1', 'nop1', 'nop1']      # a second branch: jump
 END_HERE = ['nop1', 'nop0', 'nop0', 'nop0']      # its target
 
@@ -99,6 +101,9 @@ ART_HERE = ['nop1', 'nop0', 'nop0', 'nop0']      # the artifact's entry
 ART_CALL = ['nop0', 'nop1', 'nop1', 'nop1']      # after the borrower's call
 LIBRARY = ['nopX'] + ART_HERE + ['inp', 'pushB', 'popA', 'inp', 'nand',
                                  'out', 'ret']
+TAKE_T = ['nop0', 'nop1', 'nop1', 'nop1']        # after take: finds 1000
+LAND_HERE = ['nop0', 'nop1', 'nop1', 'nop0', 'nop1']   # the taker's landing
+LAND_FIND = ['nop1', 'nop0', 'nop0', 'nop1', 'nop0']   # after adrb
 
 
 def branch(cpu1, cpu0=()):
@@ -253,6 +258,62 @@ def _art(code, kind):
     _insert(code, _find(code, ['zero', 'movDC', 'not0']), block, why)
 
 
+def _cx(k):
+    """Instructions that set cx = K (zero, then not0 and shl by bits)."""
+    out = ['zero']
+    for i, b in enumerate(bin(k)[2:]):
+        if i:
+            out.append('shl')
+        if b == '1':
+            out.append('not0')
+    return out
+
+
+def _take(code, kind):
+    why = 'take test: ' + kind
+    if kind == 'take-donor':
+        _insert(code, _one(code, 'ret') + 1, LIBRARY,
+                'the library (never called)')
+        return
+    call = _find(code, ['call', 'nop0', 'nop0', 'nop1', 'nop1', 'divide'])
+    if kind == 'take-copy':
+        # after the copy: take the 6 instructions after a 1000 elsewhere
+        # into the daughter's landing, the slots after 01101 near her
+        # beginning, which she runs once in her prologue
+        _insert(code, call + 5,
+                ['pushC', 'pushB', 'pushA', 'adrb'] + LAND_FIND +
+                ['pushB', 'popC', 'subAAC', 'popB', 'add', 'pushC', 'popA'] +
+                _cx(6) + ['take'] + TAKE_T + ['popB', 'popC'], why)
+        _insert(code, _find(code, ['zero', 'movDC', 'not0']),
+                ['nopX'] + LAND_HERE + ['nopX'] * 6, 'the landing')
+    elif kind == 'take-wild':
+        # before mal: take 6 to 64 slots before the cell
+        _at_loop(code, ['pushC', 'pushB', 'pushB', 'popA'] + _cx(64) +
+                 ['subAAC'] + _cx(6) + ['take'] + TAKE_T + ['popB', 'popC'],
+                 why)
+    elif kind in ('take-short', 'take-short-ctl'):
+        # movix copies size - k, take the last k after a 1000 elsewhere
+        # (TakeMax = k; cx is the address there, larger than k)
+        k = 40 if kind == 'take-short' else 28
+        _insert(code, call + 5, ['pushB', 'pushC', 'popB', 'add', 'pushC',
+                                 'popA', 'take'] + TAKE_T + ['popB', 'popC'],
+                why)
+        _insert(code, call, ['pushA', 'pushC', 'popA'] + _cx(k) +
+                ['subAAC', 'pushA', 'popC', 'popA'], why)
+        _insert(code, _one(code, 'mal'), ['pushC'], why)
+        _insert(code, _one(code, 'ret') + 1, ['nopX'] + ART_HERE,
+                'a 1000 for the other takers')
+    elif kind == 'thread-take':
+        # CPU 1 takes TakeMax instructions after the 1000 of a sibling
+        # into the start of its own genome, for ever (the sham: nothing
+        # is written); ax = bx = the start here
+        cpu1 = (_cx(32) + ['nopX'] + LOOP_HERE + ['pushA', 'take'] +
+                LOOP_JUMP + ['popA', 'jmpb'] + LOOP_JUMP + ['nopX'])
+        _insert(code, _one(code, 'movBA') + 1, branch(cpu1), why)
+    else:
+        raise KeyError(kind)
+
+
 def _runs(code):
     """Every run of nop0/nop1 in CODE, as a string of bits."""
     out, cur = [], ''
@@ -285,6 +346,8 @@ def genome(kind):
         _thread_idle(code, kind == 'thread-quit')
     elif kind.startswith('col-'):
         _colony(code, kind)
+    elif kind.startswith('take-') or kind == 'thread-take':
+        _take(code, kind)
     elif kind.startswith('art-'):
         _art(code, kind)
         # no living cell holds the artifact's entry template

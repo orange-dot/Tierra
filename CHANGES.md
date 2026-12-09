@@ -2233,6 +2233,47 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   and `E-sham-anc` (gates GE0 and GER), which compare the ecology section
   too.
 
+## Ecology E, step E5: `take`
+
+- **`take`** (ED4, ED9, ED14, ED24) finds the nearest complement of its
+  template outside the own cell and daughter, outward as `adro` does,
+  and copies `min(cx, TakeMax)` instructions after it to `[ax]`, slot by
+  slot under the write rule of `movii`, stopping at the first refused
+  slot. `ax += n`, `cx = n`, error if `n = 0`, cost `1 + n`. The source
+  is a living cell, an artifact (a use, so it moves down the reaper
+  queue and shields its layer) or dead code. Copies into the daughter
+  are part of her genome but do not count toward the 70 % rule of
+  `divide`. The sham, in `gb-E-sham`, does everything but the writes.
+  Counters `EXP_TAKE`, `EXP_TAKEN`, `EXP_TAKECELL`, `EXP_TAKEART`,
+  `EXP_TAKEDEAD`; event "transfer" (kind 5) for every `take` that found
+  a source, with source, destination, `n`, class, sham and the FNV-1a
+  hash of the copied code.
+- **Thread cost.** A `take` on a second CPU costs its cell the slice
+  steps of its cost (ED20, built in E2): `thread-cost` shows it.
+- **Checkpoint K4.** `AgeSum`, the sum of the ages at death in the
+  current million, was saved nowhere: a run resumed after deaths in that
+  million printed a wrong `aa` in `tierra.log` at its end. Gate GSR found
+  it with `E-take`, whose soup is full when it is saved; no earlier case
+  had deaths at that point. The sums section of `core_out` now ends with
+  `AgeSum`. Checkpoint version 6; version 1-5 files still read, with
+  `AgeSum` 0 as before.
+- **GUI.** Each transfer draws an arc from source to destination over
+  the soup map, blue from a cell, orange from an artifact, grey from
+  dead code, dashed for the sham, fading in two seconds. The live GUI
+  subscribes to events once it sees an `EMAP` frame.
+- **Checks.** `tools/egen.py` gained the donor (`take-donor`, the NAND
+  routine after a `1000`, never called), the taker (`take-copy`, which
+  takes it into a landing in its daughter's prologue), `take-wild`,
+  `take-short`, `take-short-ctl` and `thread-take`; `tools/e-check`
+  gained `take-copy`, `take-art`, `take-dead`, `take-max`, `take-wild`,
+  `take-70`, `take-self`, `take-sham` and `thread-cost`;
+  `tools/compare-exp` gained `E-take`.
+- **Found on the way.** `mo()` and `ad()` evaluate their argument more
+  than once, so `flaw()` inside them draws more than once and can give
+  a value out of range: in the first `ptake` a register pointer one
+  before the CPU's registers, and heap corruption after some 15 M
+  instructions. The draws now come before the macros.
+
 ## Ecology E, step E4b: the layer's gain
 
 The E4 demo (1M soup, 777 M instructions) showed librarians paying for

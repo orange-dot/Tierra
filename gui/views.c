@@ -107,6 +107,7 @@ struct _TgSoupView
     double px, py;               /* the pointer, for zooming about it */
     float ox0, oy0;              /* at the start of a drag */
     bool dragged;
+    bool arcs;                   /* transfers were drawn last frame */
     TgSoupCode code;             /* a copy of the view's stretch, if any */
     const TgModel *model;
     void (*moved)(void *data);
@@ -458,6 +459,64 @@ static void soup_artifacts(TgSoupView *v, GtkSnapshot *s,
     cairo_destroy(cr);
 }
 
+/* ecology E, live: each transfer by take as an arc from the source to
+ * the destination, coloured by the source class (cell blue, artifact
+ * orange, dead code grey), dashed for the sham, fading out over
+ * TG_TRANSFER_US */
+static void soup_transfers(TgSoupView *v, GtkSnapshot *s,
+    graphene_rect_t clip, graphene_rect_t R)
+{   static const double col[3][3] = { { 0.20, 0.55, 1.00 },
+        { 1.00, 0.55, 0.10 }, { 0.60, 0.60, 0.60 } };
+    const double dash[] = { 4.0, 3.0 };
+    gint64 now = g_get_monotonic_time();
+    const TgTransfer *t;
+    uint32_t n, k;
+    cairo_t *cr;
+
+    if (!v->model || !(t = tg_model_transfers(v->model, &n)) || !n)
+        return;
+    cr = gtk_snapshot_append_cairo(s, &clip);
+    cairo_set_line_width(cr, 1.5);
+    for (k = 0; k < n; k++)
+    {   double x0, y0, x1, y1, mx, my, dx, dy, a;
+        const double *c = col[t[k].cls < 3 ? t[k].cls : 2];
+
+        a = 1.0 - (double)(now - t[k].at) / TG_TRANSFER_US;
+        if (a <= 0)
+            continue;
+        slot_xy(v, R, t[k].src, &x0, &y0);
+        slot_xy(v, R, t[k].dst, &x1, &y1);
+        dx = x1 - x0;
+        dy = y1 - y0;
+        mx = (x0 + x1) / 2 - dy * 0.25;     /* bulge to one side */
+        my = (y0 + y1) / 2 + dx * 0.25;
+        cairo_set_source_rgba(cr, c[0], c[1], c[2], 0.9 * a);
+        cairo_set_dash(cr, dash, t[k].sham ? 2 : 0, 0);
+        cairo_move_to(cr, x0, y0);
+        cairo_curve_to(cr, mx, my, mx, my, x1, y1);
+        cairo_stroke(cr);
+        cairo_arc(cr, x1, y1, 2.5, 0, 2 * G_PI);
+        cairo_fill(cr);
+    }
+    cairo_destroy(cr);
+}
+
+/* keep redrawing while transfers fade */
+static gboolean soup_tick(GtkWidget *w, GdkFrameClock *fc, void *data)
+{   TgSoupView *v = TG_SOUP_VIEW(w);
+    uint32_t n = 0;
+
+    (void)fc;
+    (void)data;
+    if (v->model && v->tex)
+    {   tg_model_transfers(v->model, &n);
+        if (n || v->arcs)
+            gtk_widget_queue_draw(w);
+        v->arcs = n > 0;
+    }
+    return G_SOURCE_CONTINUE;
+}
+
 static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
 {   TgSoupView *v = TG_SOUP_VIEW(w);
     float a = widget_aspect(w);
@@ -478,6 +537,7 @@ static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
             soup_colonies(v, s, clip, R);
         if (v->nips && soup_slotpx(v) >= 4)
             soup_ips(v, s, clip, R);
+        soup_transfers(v, s, clip, R);
         gtk_snapshot_pop(s);
     }
 }
@@ -809,6 +869,8 @@ static void tg_soup_view_init(TgSoupView *v)
     gtk_widget_add_controller(GTK_WIDGET(v), sc);
     g_signal_connect(mo, "motion", G_CALLBACK(soup_motion), v);
     gtk_widget_add_controller(GTK_WIDGET(v), mo);
+    gtk_widget_add_tick_callback(GTK_WIDGET(v), soup_tick, nullptr,
+        nullptr);
     v->zoom = 1.0f;
     gtk_widget_set_hexpand(GTK_WIDGET(v), true);
     gtk_widget_set_vexpand(GTK_WIDGET(v), true);

@@ -274,9 +274,13 @@ only while a client is subscribed. Kinds 1 (a daughter joined her
 mother's colony) and 2 (a colony of two or more died; its cause is the
 `REAP_` code of `tierra.h`) come from step E3, kinds 3 (an artifact was
 laid) and 4 (an artifact was reaped; its age in whole millions of work
-units) from step E4; kinds 5 and 6 come with `take` and `try` (steps E5
-and E6 of `docs/ecology-plan.md`). Artifacts dropped when the whole soup
-dies (the last cell is reaped) send no event.
+units) from step E4; kind 5 (a transfer: source address, destination
+address, `n | class << 8 | sham << 15` with class 0 a living cell, 1 an
+artifact, 2 dead code, the FNV-1a 32 hash of the copied code, the
+taker's slot) from step E5, sent for every `take` that found a source,
+also when nothing was copied; kind 6 comes with `try` (step E6 of
+`docs/ecology-plan.md`). Artifacts dropped when the whole soup dies (the
+last cell is reaped) send no event.
 
 **`SOUP` (kind 14)**: `u32` address (the request's, modulo the soup
 size), `u32` n (the request's, at most the soup size), then the opcodes
