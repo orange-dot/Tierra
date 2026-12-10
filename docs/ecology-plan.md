@@ -529,7 +529,7 @@ These steps are not planned in detail here:
 - a new track (ED31, ED32): the agora, a shared soup of artifacts with a
   quota per soup, then a tournament of soups, then a fast shared memory
   tier ("RAM"); it starts by checking that multi-soup runs are
-  deterministic, and gets its own plan;
+  deterministic; its plan is `docs/agora-plan.md`;
 - then, with the user, a pre-registered experiment.
 
 ## 6. What the prototype shows in the GUI

@@ -1,0 +1,253 @@
+# The agora, the tournament and RAM: plan
+
+The track the user set after the ecology E prototype (ED31, ED32 of
+`docs/ecology-plan.md`, accepted 2026-12-10, `docs/ecology-prototype.md`):
+
+1. the **agora**, a shared store of code for all soups of a multi-soup
+   run, with a quota per soup;
+2. then a **tournament** of soups: the weakest is replaced by a copy of the
+   best;
+3. then **RAM**, a small fast memory tier that the cells of a soup share.
+
+Section 6 is the progress log, section 5 the decisions (AD rows, dated).
+
+## 1. Goal
+
+In the E7 demo, code shared within a soup (artifacts) lost to code kept in
+the own genome: artifacts were laid rarely and used less. The agora gives
+shared code a wider market: the cells of every soup can call, take and try
+it. Each soup's place in the agora is earned by how much the other soups use
+its code (AD3).
+
+The tournament then puts selection on whole soups. RAM makes shared code
+cheaper to run than private code.
+
+The plan describes mechanisms and their tests. As in E, a demo shows them,
+and a pilot or an experiment comes later, with the user.
+
+## 2. Rules
+
+- **The old world does not change.** With the agora off (`AgoraSize` 0,
+  the default), every gate passes as before:
+  - G3: all builds, no warnings;
+  - G1, GR, G5;
+  - GS0/GSR;
+  - `s1a-check`, `w-check`, `e-check`.
+- **Determinism.**
+  - The agora changes only at the epoch barrier.
+  - Every soup computes the same new agora from the same data in the same
+    order.
+  - Random draws come only from each soup's own streams.
+  - G7 (`tools/compare-multi`: five placements, fast clock) passes on
+    every agora case.
+- **One process per soup**, as now (`docs/multisoup.md`). There is no
+  coordinator process, and no soup reads another's memory between
+  barriers.
+- **Decisions.** The user makes every decision. Each is recorded in
+  section 5 with its date.
+
+## 3. Design
+
+### 3.1 The mirror (AD1)
+
+- **The reserved block.** Each soup reserves the last `AgoraSize` slots of
+  its own soup for a copy of the agora, the mirror. The allocator never
+  hands them out: `MemInit` builds the free tree over the first
+  `SoupSize - AgoraSize` slots.
+- **Agora entries are artifact records.** Each entry of the mirror is an
+  artifact record (ecology E, `docs/ecology-sketch.md` section 8) with two
+  new fields: an agora flag and the soup it came from. Nothing else about
+  it is new:
+  - template searches find it;
+  - `call` and jumps run it;
+  - `take` copies from it and `try` tries it;
+  - a use counts as for an artifact (`EcoUse`).
+- **Nothing writes the mirror but the barrier.**
+  - A write into it fails, as a write into another cell does.
+  - A cosmic ray that would land in it is skipped: the draw is the same,
+    the mutation is dropped.
+  - The reaper never reaps an agora entry.
+- **The checkpoint and the memory check.** The checkpoint check of step E7
+  (every slot free or a live record's) counts the reserved block as the
+  agora's.
+
+### 3.2 The barrier
+
+At the end of each epoch every soup writes to its slot in the shared
+segment:
+
+- **promotions:** the code of each own artifact whose uses since it was
+  laid reached `AgoraPromote` (AD2), once per artifact, in order of laying;
+- **uses:** per agora entry, the uses by this soup during the epoch.
+
+After the barrier every soup reads all slots in soup order and computes
+the same result:
+
+- the use counts of the entries, decayed (3.3);
+- each soup's share;
+- the entries that leave;
+- the entries that enter;
+- the layout of the mirror (first fit from the start of the block, in
+  entry order).
+
+It then rewrites its mirror and the records. A CPU whose instruction
+pointer lies in a block that changed goes on executing what is there now,
+as in any Tierra soup where code changes under a running cell.
+
+### 3.3 Quota earned by uses (AD3)
+
+Each soup's share of the agora grows with the uses of its entries by the
+**other** soups (uses within the publishing soup do not count). A
+candidate form, to be fixed at A3 with the user:
+
+- `share(i) = AgoraMinShare + (AgoraSize - N * AgoraMinShare) * u(i) / sum u`;
+- `u(i)` is the uses of soup i's entries by other soups, halved every
+  `AgoraHalfLife` epochs;
+- with no uses yet, the shares are equal.
+
+A promotion that does not fit soup i's share pushes out i's own entries
+with the fewest decayed uses, until it fits. If it is larger than the
+share, it is dropped.
+
+When the shares move, a soup over its share loses its least-used entries
+at the next barrier.
+
+**Royalties do not cross soups.** The gain of the layer (ED29) and the
+shield stay within the soup. Across soups the reward is the place in the
+agora (and, later, the tournament's score).
+
+### 3.4 What a soup sees
+
+- The observer's `EMAP` and `ARTIFACT` frames mark agora entries and their
+  origin soup.
+- A new `AGORA` frame lists the entries:
+  - origin soup;
+  - size;
+  - uses per soup;
+  - the epoch each was published.
+- The GUI's multi-soup view shows the agora as a strip under the maps,
+  each entry in the colour of its origin soup, brighter when used.
+
+## 4. Steps
+
+### A0. Determinism with world W and ecology E
+
+This is the exit of W4 (`docs/world-plan.md`) and the first step ED31
+asks for.
+
+- Add an `eco` case to `tools/compare-multi`: three soups of the E7 demo
+  settings (1M, world W, ecology E, pools, phases shifted per soup).
+  Enough epochs that colonies, artifacts, `take` and `try` all occur.
+- G7 on it: five placements and the fast clock, every soup identical.
+- `WorldOffset` per soup comes from each soup's `si` (as `tools/e-demo`
+  writes it). Whether `tierra-multi` should set it from the soup index is
+  asked at this step.
+
+**Exit:** G7 passes on `eco`; W4 is logged in `docs/world-plan.md`.
+
+### A1. Design note
+
+- `docs/agora-sketch.md`, covering:
+  - the mirror and its protection;
+  - the barrier protocol and the shared segment's new layout;
+  - promotion;
+  - the quota (the form of 3.3, decided here);
+  - the records, the checkpoint, the observer frame and the GUI;
+  - the shams.
+- A review with the user. The open questions are put to the user here.
+
+**Exit:** the user accepts the sketch.
+
+### A2. The mirror
+
+- `AgoraSize` reserves the block. An agora seeded from a file
+  (`tierra-multi` line `agora FILE`, genomes in `.tie` form), so that the
+  mirror can be tested before promotion exists.
+- Barrier copy, records, protection against writes, cosmic rays and the
+  reaper, and the memory check.
+- `tools/agora-check` (in the manner of `e-check`):
+  - the mirrors of all soups are identical at every barrier;
+  - a borrower calls a seeded NAND routine and is credited;
+  - writes into the mirror fail;
+  - cosmic rays leave it unchanged;
+  - nothing is reaped from it.
+
+**Exit:** `agora-check` A2 cases; G7 on an agora case; the old gates.
+
+### A3. Promotion and the quota
+
+- Promotion by use (`AgoraPromote`, AD2).
+- Use accounting across soups, the quota by uses (AD3, form from A1), and
+  removal.
+- Cases:
+  - an artifact used `AgoraPromote` times appears in every mirror at the
+    next barrier;
+  - uses by other soups move the shares;
+  - a soup over its share loses its least-used entry;
+  - a promotion larger than the share is dropped;
+  - the sham.
+
+**Exit:** `agora-check` A3 cases, G7, the old gates.
+
+### A4. Observer, GUI and demo tooling
+
+- The `AGORA` frame and the `EMAP`/`ARTIFACT` marks.
+- The GUI strip.
+- `tools/e-demo -k N` with the agora.
+- A recording.
+
+**Exit:** a short multi-soup run shows the agora live and in a recording.
+
+### A5. Demo
+
+- A multi-soup GUI demo for the user, analysed as in E7:
+  - which code reached the agora;
+  - who used it;
+  - how the shares moved.
+- Long runs only with the user's OK.
+
+**Exit:** the user has watched the demo and decides what follows.
+
+### A6. Tournament
+
+Decided at this step with the user:
+
+- the score of a soup (for example tasks credited, births, the agora share
+  or a mix);
+- the cadence;
+- how the loser takes the winner's state at a barrier (the winner saves,
+  the loser reloads the winner's checkpoint with its own index and
+  streams);
+- how determinism and G7 cover it.
+
+It gets its own sketch and cases.
+
+### A7. RAM (ED32)
+
+A small fast memory tier per soup: code there costs less per instruction,
+and cells compete for its space. It is not private memory of a cell (the
+body sketch stays a separate track).
+
+Designed after A6, with the user. It may reuse the discount of
+`ArtDiscount` and the reserved-block mechanism of A2.
+
+## 5. Decisions
+
+| # | decision | by | date |
+| --- | --- | --- | --- |
+| AD1 | a soup sees the agora as a mirror: a reserved block at the end of its own soup, rewritten only at the epoch barrier, its entries artifact records marked as the agora's; cells cannot write it; no change to addressing | user | 2026-12-10 |
+| AD2 | code enters the agora by promotion: an artifact used `AgoraPromote` times in its own soup is copied to the agora at the next barrier; no new instruction | user | 2026-12-10 |
+| AD3 | each soup's share of the agora is earned by the uses of its entries by the other soups (the form is fixed at A1); a soup over its share loses its least-used entries | user | 2026-12-10 |
+
+## 6. Progress
+
+| step | state | date | commit | notes |
+| --- | --- | --- | --- | --- |
+| A0 | not started | | | |
+| A1 | not started | | | |
+| A2 | not started | | | |
+| A3 | not started | | | |
+| A4 | not started | | | |
+| A5 | not started | | | |
+| A6 | not started | | | |
+| A7 | not started | | | |
