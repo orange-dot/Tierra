@@ -284,6 +284,8 @@ void CrossoverInstSamSiz(void)
         MateSize = mp->d.mg.s;
 
         Siz = DaughtSize <= MateSize ? DaughtSize: MateSize;
+        if (Siz < 2)    /* V6.02 divided by 0 here (step E7) */
+            return;
         CrossPoint = 1 + (tlrand() % (Siz - 1));
 
         if (2 * CrossPoint > DaughtSize)
@@ -348,6 +350,9 @@ int32_t SharedGenOps(int32_t NumFrag, int32_t Adr1, int32_t Siz1, int32_t Adr2, 
         (NDaughtGenSize < MinGenMemSiz) ||
         (NDaughtGenSize < Thresh))
         return 1;
+    if (MaxCellSize > 0 && NDaughtCellSize > MaxCellSize)
+        return 1;   /* ED39: mal below would refuse it and leave the
+                       daughter empty */
 
     /*  2) Allocate an instruction array the size of the daughter
      *     to be assembled
@@ -485,6 +490,10 @@ void DeletionInst(void)
 
         ODaughtGenStart = ce->md.p + ce->d.MovOffMin;
         ODaughtGenSize  = ce->d.MovOffMax - ce->d.MovOffMin + 1;
+        if (ODaughtGenSize < 2)     /* V6.02 divided by 0 here: a divide
+                                       with an empty daughter block, as
+                                       after a mal that failed (step E7) */
+            return;
         DelSiz = 1 + (tlrand() % (ODaughtGenSize / 2));
         DelOff = tlrand() % (ODaughtGenSize - DelSiz + 1);
 
@@ -520,11 +529,15 @@ void CrossoverInst(void)
 
         ODaughtGenStart = ce->md.p + ce->d.MovOffMin;
         ODaughtGenSize  = ce->d.MovOffMax - ce->d.MovOffMin + 1;
+        if (ODaughtGenSize < 2)     /* V6.02 divided by 0 here (step E7) */
+            return;
         DCrossPoint = 1 + (tlrand() % (ODaughtGenSize - 1));
 
         mp = RandomCell(ce);
         MateGenStart = mp->mm.p + mp->d.mg.p;
         MateSize = mp->d.mg.s;
+        if (MateSize < 2)
+            return;
         MCrossPoint = 1 + (tlrand() % (MateSize - 1));
 
         if (2 * DCrossPoint > ODaughtGenSize)

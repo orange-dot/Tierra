@@ -304,7 +304,8 @@ run with pools from its checkpoint and checks that the checkpoint is
 refused with `WorldInflow` 0) and `art-discount`, then `colony-alone` (a
 soup that one colony fills: the cell whose `mal` asks for memory is not
 reaped with its colony, and the checkpoint has no lost memory) and
-`cell-max` (`MaxCellSize`, ED39). `-c PREFIX,...` runs only the cases
+`cell-max` and `cell-max-ops` (`MaxCellSize`, ED39, and the genetic
+operators on a daughter left empty). `-c PREFIX,...` runs only the cases
 whose names start with a prefix. It prints one line per case and exits
 with status 0 when all pass.
 
@@ -325,7 +326,8 @@ colonial creature `col-role`) in a soup of 1,000,000 from `tierra/si-E`
 (`SizDepSlice` 1, `SlicePow` 0.9; ED30) and `WorldFactor` 8 for every
 task (ED37), task pools (`WorldInflow` 50, `WorldPoolMax` 1000,
 `WorldTakeDiv` 100), the artifact discount (`ArtDiscount` 4) and no
-daughter larger than 2000 (`MaxCellSize`; ED38, ED39). `-x KEY=VALUE`
+daughter larger than 2000 (`MaxCellSize`) and merit capped at 64
+(`WorldMeritMax`; ED38 to ED40). `-x KEY=VALUE`
 overrides a setting (`-x WorldInflow=0`, `-x ArtDiscount=0` and
 `-x MaxCellSize=0` turn the last three off). Without `-r` it only
 prepares `OUTDIR` for a live run; with `-r BUDGET` it runs the soup

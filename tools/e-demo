@@ -80,7 +80,8 @@
 #
 # The demo runs with task pools (WorldInflow 50, WorldPoolMax 1000,
 # WorldTakeDiv 100) and the artifact discount (ArtDiscount 4), ED38 and
-# ED39, and no daughter larger than 2000 (MaxCellSize, ED39);
+# ED39, no daughter larger than 2000 (MaxCellSize, ED39) and merit
+# capped at 64 (WorldMeritMax, ED40);
 # -x WorldInflow=0, -x ArtDiscount=0 and -x MaxCellSize=0 turn them off.
 #
 # Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
@@ -102,7 +103,7 @@ SETTINGS = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'SoupSize': 1000000,
             'SizDepSlice': 1, 'SlicePow': 0.9, 'alive': 0, 'AliveGen': 0,
             'WorldFactor': '8 8 8 8 8 8 8 8 8',
             'WorldInflow': 50, 'WorldPoolMax': 1000, 'WorldTakeDiv': 100,
-            'ArtDiscount': 4, 'MaxCellSize': 2000}
+            'ArtDiscount': 4, 'MaxCellSize': 2000, 'WorldMeritMax': 64}
 # variables si-E does not name: the demo's base soup file adds them (off)
 EXTRA = {'WorldInflow': 0, 'WorldPoolMax': 1000, 'WorldTakeDiv': 100,
          'ArtDiscount': 0, 'MaxCellSize': 0}

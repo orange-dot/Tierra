@@ -2293,9 +2293,17 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   executing cell, as V6.02 does for a single cell. `CheckpointRead`
   checks that every soup slot is free or in a block of a live record, and
   refuses lost memory. e-check case `colony-alone`.
-- **`MaxCellSize` (ED39)**, off while 0: `mal` refuses a daughter larger.
-  The demo uses 2000 and `WorldInflow` 50 (the first demo's pools at 200
-  stayed nearly full); e-check case `cell-max`.
+- **`MaxCellSize` (ED39)**, off while 0: `mal` refuses a daughter larger,
+  and a genetic operator at birth that would make the daughter larger is
+  refused (`SharedGenOps`). The demo uses 2000 and `WorldInflow` 50 (the
+  first demo's pools at 200 stayed nearly full); e-check case `cell-max`.
+- **Fix (V6.02):** when the `mal` of a size-changing operator at birth
+  (`SharedGenOps`) failed, the daughter was left empty (`MovOffMax` -1)
+  and the next `DeletionInst` divided by 0 (SIGFPE); `CrossoverInst` and
+  `CrossoverInstSamSiz` could do the same with a daughter or mate of 1.
+  They now return, as the segment operators of V6.02 do. Only runs that
+  crashed change. The second demo with `MaxCellSize` stopped on it after
+  ~600 M; e-check case `cell-max-ops`.
 
 ## Ecology E, step E6: `try`
 

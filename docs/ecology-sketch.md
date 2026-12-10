@@ -747,7 +747,7 @@ events of one frame per refresh.
 | `WorldInflow` | 0 | 0 or more | ED38, world W: full bonuses a task pool gains per million work units; 0 is off |
 | `WorldPoolMax` | 1000 | 1..1000000 | ED38: full bonuses a pool holds |
 | `WorldTakeDiv` | 100 | 1 or more | ED38: a credit takes 1/`WorldTakeDiv` of the pool, at most one full bonus |
-| `MaxCellSize` | 0 | 0 or more | ED39: `mal` refuses a daughter larger; 0 is off |
+| `MaxCellSize` | 0 | 0 or more | ED39: `mal` refuses a daughter larger, `SharedGenOps` an operator that makes one; 0 is off |
 
 Read only with `EcoOn` (the pool variables with `WorldOn`), checked at
 start (error 624 or 623 out of range). The ED38 variables are written to

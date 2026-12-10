@@ -161,6 +161,11 @@
 #   cell-max     MaxCellSize (ED39) 100 against the 120 of col-grow: one
 #                cell at the end, it never divides; MaxCellSize 120: more
 #                (1 M + 1 M)
+#   cell-max-ops the ancestor 0120aaa with MaxCellSize 130 and insertion
+#                and deletion at every second divide: an insertion past
+#                130 is refused, and no operator divides by 0 on an empty
+#                daughter (as V6.02 did when the mal of an operator
+#                failed; 1 M)
 #
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
@@ -1442,6 +1447,15 @@ def last_cells(name):
 n, n2 = last_cells('cell-max'), last_cells('cell-max120')
 record('cell-max', rc == 0 and rc2 == 0 and n == 1 and (n2 or 0) >= 2,
        'cells at 1 M with MaxCellSize 100: %s, with 120: %s' % (n, n2))
+
+# insertions and deletions at every second divide with MaxCellSize 130:
+# an insertion past 130 made mal in SharedGenOps fail and left the
+# daughter empty, and the deletion after it divided by 0 (V6.02 did the
+# same whenever that mal failed)
+rc, c = run_with('cell-max-ops', [wgen.ancestor()[0]], 1000000,
+                 {'MaxCellSize': 130, 'GenPerInsIns': 2, 'GenPerDelIns': 2})
+record('cell-max-ops', rc == 0 and c is not None,
+       'exit %s  (a crash: SIGFPE)' % rc)
 
 report.append('seed %d, soup %d, WorldBits %d' % (seed, SOUP, BITS))
 report.append('e-check: %s' % ('PASS' if ok else 'FAIL'))
