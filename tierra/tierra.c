@@ -732,6 +732,11 @@ int32_t reaper(
         if (len != 1)
             cr=(cr==TopReap)?(&(cells[cr->q.n_reap.a][cr->q.n_reap.i])):
                 (&(cells[cr->q.p_reap.a][cr->q.p_reap.i]));
+        else if (EcoOn)
+            return 1;   /* ecology E: the soup is one colony, ce's; reaping
+                           it would kill ce in its own instruction (mal
+                           then gave a block to a dead cell, and the
+                           block was lost) */
     }
     if (cr->mm.s) /* if cr is a cell, we call ReapCell() */
     {   if (ex && DistFreq > -.00001 && !DistNext.m && !DistNext.i)

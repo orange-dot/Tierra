@@ -2284,6 +2284,18 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   `E-pool`; `expkit.make_si` takes variables the base soup file lacks.
   With both off every earlier run is unchanged (gates G1, GR, G5,
   GS0/GSR).
+- **Fix (ecology E, since E3):** when one colony was the whole reaper
+  queue, the reaper called from a member's `mal` reaped that colony with
+  the executing cell; `mal` then gave the block to the dead cell and the
+  memory was lost for good. A soup of the demo lost 273,646 slots and
+  stopped at the first cosmic ray into them (`WhichCell() error`). With
+  ecology E the reaper now reaps nothing when the only entry holds the
+  executing cell, as V6.02 does for a single cell. `CheckpointRead`
+  checks that every soup slot is free or in a block of a live record, and
+  refuses lost memory. e-check case `colony-alone`.
+- **`MaxCellSize` (ED39)**, off while 0: `mal` refuses a daughter larger.
+  The demo uses 2000 and `WorldInflow` 50 (the first demo's pools at 200
+  stayed nearly full); e-check case `cell-max`.
 
 ## Ecology E, step E6: `try`
 

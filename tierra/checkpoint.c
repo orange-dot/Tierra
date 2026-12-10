@@ -735,6 +735,54 @@ void CheckpointWrite(const char *name)
 }
 
 /*
+ * memcheck - every soup slot of the checkpoint is in exactly one block:
+ *            a free block of the allocator's tree, or the memory or
+ *            daughter block of a live cell record (artifacts included).
+ *            A slot in none is lost memory (step E7: mal once gave a
+ *            block to a dead cell), a slot in two a double owner.
+ */
+static void memcheck(void)
+{   uint8_t *own = (uint8_t *) calloc((size_t)SoupSize, 1);
+    int32_t *stack = (int32_t *) malloc((size_t)MaxFreeBlocks *
+        sizeof *stack);
+    int32_t i, j, n = 0, k, a;
+    const Mem *b[2];
+
+    if (!own || !stack)
+        ckfail("out of memory for the memory check");
+    if (FreeMemry[0].r > 0 && FreeMemry[0].r < MaxFreeBlocks)
+        stack[n++] = FreeMemry[0].r;
+    while (n)
+    {   k = stack[--n];
+        for (a = 0; a < FreeMemry[k].s; a++)
+            if (own[ad(FreeMemry[k].p + a)]++)
+                ckfail("a soup slot is free twice");
+        if (FreeMemry[k].l > 0 && FreeMemry[k].l < MaxFreeBlocks &&
+            n < MaxFreeBlocks)
+            stack[n++] = FreeMemry[k].l;
+        if (FreeMemry[k].r > 0 && FreeMemry[k].r < MaxFreeBlocks &&
+            n < MaxFreeBlocks)
+            stack[n++] = FreeMemry[k].r;
+    }
+    for (i = 0; i < NumCelAr; i++)
+        for (j = 0; j < CelArSiz; j++)
+            if (cells[i][j].ld && (i || j >= 2))
+            {   b[0] = &cells[i][j].mm;
+                b[1] = &cells[i][j].md;
+                for (k = 0; k < 2; k++)
+                    for (a = 0; a < b[k]->s; a++)
+                        if (own[ad(b[k]->p + a)]++)
+                            ckfail("a soup slot is owned twice");
+            }
+    for (a = 0; a < SoupSize; a++)
+        if (!own[a])
+            ckfail("a soup slot is neither free nor a cell's (lost "
+                "memory)");
+    free(stack);
+    free(own);
+}
+
+/*
  * CheckpointRead - read core_out (called by ReadDynMem): allocate the
  *                  soup, the cells and the free-memory nodes and fill them
  */
@@ -873,5 +921,6 @@ void CheckpointRead(const char *name)
     TopReap = &cells[cind[1].a][cind[1].i];
     ce = &cells[cind[2].a][cind[2].i];
     EcoCheckpointCheck(ckfail);     /* ecology E: the colonies' queues */
+    memcheck();                     /* every slot free or a cell's */
     HostMapRebuild();    /* hostmap.c (Phase 3b) */
 }

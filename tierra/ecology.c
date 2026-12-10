@@ -38,6 +38,7 @@ int32_t TakeMax = 32;       /* instructions per take */
 int32_t TryMax = 64;        /* steps per try */
 int32_t ArtDiscount = 0;    /* ED38: an instruction in an artifact costs
                                only every ArtDiscount-th; 0 or 1: off */
+int32_t MaxCellSize = 0;    /* ED39: mal refuses a daughter larger; 0 off */
 
 static ECell *ec;           /* the side table */
 static size_t ecn;          /* its length in records */
@@ -109,6 +110,8 @@ void EcoInit(void)
         efail("TryMax must lie in 1..126");
     if (ArtDiscount < 0)
         efail("ArtDiscount must not be negative");
+    if (MaxCellSize < 0)
+        efail("MaxCellSize must not be negative");
 }
 
 /*
@@ -1032,9 +1035,9 @@ void ptry(void)
 /* ---- soup-file variables (GetAVar, WriteSoup) ---- */
 
 /*
- * EcoVar - a ColonyMax, TakeMax, TryMax or ArtDiscount line of a soup
- *          file, or a monitor request for one; returns 1 if the name is
- *          one of them
+ * EcoVar - a ColonyMax, TakeMax, TryMax, ArtDiscount or MaxCellSize
+ *          line of a soup file, or a monitor request for one; returns 1
+ *          if the name is one of them
  */
 int32_t EcoVar(const int8_t *data, int32_t alterflag, int32_t MonReq)
 {   const char *d = (const char *)data;
@@ -1057,6 +1060,7 @@ int32_t EcoVar(const int8_t *data, int32_t alterflag, int32_t MonReq)
     EVAR("TakeMax", TakeMax)
     EVAR("TryMax", TryMax)
     EVAR("ArtDiscount", ArtDiscount)
+    EVAR("MaxCellSize", MaxCellSize)
 #undef EVAR
     return 0;
 }
@@ -1070,6 +1074,8 @@ void EcoWriteVars(FILE *ouf)
     tfprintf(ouf, "TryMax = %d\n", TryMax);
     if (ArtDiscount > 1)  /* ED38: only when on */
         tfprintf(ouf, "ArtDiscount = %d\n", ArtDiscount);
+    if (MaxCellSize > 0)  /* ED39: only when on */
+        tfprintf(ouf, "MaxCellSize = %d\n", MaxCellSize);
 }
 
 /* ---- the checkpoint (checkpoint.c, design section 13) ---- */

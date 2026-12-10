@@ -266,6 +266,8 @@ int32_t mal(int32_t *sug_addr, int32_t sug_size, int32_t mode)
     if (sug_size <= 0 || sug_size == ce->md.s ||
         sug_size > MaxMalMult * ce->mm.s)
         return 0;
+    if (MaxCellSize > 0 && sug_size > MaxCellSize)
+        return 0;   /* ED39 (ecology.c): no daughter larger */
     size = (int32_t) sug_size + flaw();
     if (MalSamSiz)
         size = ce->mm.s;

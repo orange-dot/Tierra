@@ -166,7 +166,7 @@ typedef struct
     uint32_t shields;       /* artifact: uses that moved the layer down */
 } ECell;
 extern bool EcoOn, EcoColonies, EcoArtifacts;
-extern int32_t ColonyMax, TakeMax, TryMax, ArtDiscount;
+extern int32_t ColonyMax, TakeMax, TryMax, ArtDiscount, MaxCellSize;
 extern bool EcoArtFree (int32_t ip);
 extern void EcoInit (void);
 extern ECell *EcoCell (uint32_t a, uint32_t i);

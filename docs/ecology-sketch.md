@@ -747,6 +747,7 @@ events of one frame per refresh.
 | `WorldInflow` | 0 | 0 or more | ED38, world W: full bonuses a task pool gains per million work units; 0 is off |
 | `WorldPoolMax` | 1000 | 1..1000000 | ED38: full bonuses a pool holds |
 | `WorldTakeDiv` | 100 | 1 or more | ED38: a credit takes 1/`WorldTakeDiv` of the pool, at most one full bonus |
+| `MaxCellSize` | 0 | 0 or more | ED39: `mal` refuses a daughter larger; 0 is off |
 
 Read only with `EcoOn` (the pool variables with `WorldOn`), checked at
 start (error 624 or 623 out of range). The ED38 variables are written to
@@ -770,6 +771,17 @@ artifact discount: `FetchDecode` sets the cost `is.dib` to 0 for an
 instruction inside an artifact unless `InstExe.i` is a multiple of
 `ArtDiscount`, so a free instruction adds no work units and no slice,
 and a loop in an artifact still ends; `try` keeps its own cost.
+
+**Fixed in E7 (since E3).** When one colony was the whole reaper queue
+(`EcoReapLen` 1, every cell a member, no artifact), `reaper` called from
+the `mal` of a member reaped that colony, the executing cell with it;
+`mal` then gave the new block to the dead record, and the block was lost
+when the record was reused. A soup of the E7 demo lost 273,646 slots
+this way and stopped when a cosmic ray hit them (`WhichCell`). With
+ecology E the reaper now reaps nothing when the only entry holds the
+executing cell, as V6.02 does for a single cell; an immigrant (multi-soup)
+then finds no room. `CheckpointRead` now checks that every slot is in
+exactly one free block or block of a live record.
 
 **Soup files** (in `tierra/`):
 
