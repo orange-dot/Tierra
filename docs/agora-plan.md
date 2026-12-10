@@ -244,7 +244,7 @@ Designed after A6, with the user. It may reuse the discount of
 
 | step | state | date | commit | notes |
 | --- | --- | --- | --- | --- |
-| A0 | done | 2026-12-10 | | `tierra-multi` `offset=N` (AD4); `compare-multi` case `eco`: G7 12 of 12 `IDENTICAL` (3 soups, 3,000 epochs, `-m 5`); G7 R0-a 8 of 8; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
+| A0 | done | 2026-12-10 | 884b4b6 | `tierra-multi` `offset=N` (AD4); `compare-multi` case `eco`: G7 12 of 12 `IDENTICAL` (3 soups, 3,000 epochs, `-m 5`); G7 R0-a 8 of 8; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A1 | not started | | | |
 | A2 | not started | | | |
 | A3 | not started | | | |

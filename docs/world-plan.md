@@ -283,6 +283,6 @@ the budget per soup from the speed of the world W runs.
 | W1 | done | 2026-12-08 | 7185758 | 1M soup files for S1; GS0/GSR `treat64-1M` IDENTICAL; 2 G run, lineage, assay and GUI work at 1M; speed and output in section 8 |
 | W2 | done | 2026-12-08 | a07ba5c | processor W, tasks, reward, checkpoint v4; inputs in general position (found by `w-check`); G3 8, G1 17, GR 2, G5 64, GS0/GSR 16 of 16 incl. GW0/GWR on `W-anc`, `W-xor`, `W-sham-xor`; `s1a-check` and `w-check` pass |
 | W3 | not started | | | the probe can run on any night (D15) |
-| W4 | done | 2026-12-10 | | as step A0 of `docs/agora-plan.md`: `tierra-multi` `offset=N` (D16); G7 on `compare-multi` case `eco` (world W and ecology E), 12 of 12 `IDENTICAL` |
+| W4 | done | 2026-12-10 | 884b4b6 | as step A0 of `docs/agora-plan.md`: `tierra-multi` `offset=N` (D16); G7 on `compare-multi` case `eco` (world W and ecology E), 12 of 12 `IDENTICAL` |
 | W5 | not started | | | GUI part moved to step E1 of `docs/ecology-plan.md` (D15) |
 | W6 | not started | | | after the E prototype, with E conditions (D15) |
