@@ -2614,6 +2614,47 @@ changes.
   - G3: 8 builds, no warnings. G1: 17. GR: 2. G5: 64. GS0/GSR: 32 of 32.
   - `s1a-check`, `w-check` and `e-check` pass.
 
+## Agora track, step A3: promotion and the quota
+
+Step A3 of `docs/agora-plan.md` (AD2, AD3, AD6, AD8; sketch sections 7
+to 9).
+
+- **The publication** (`tierra/multisoup.h`, `MsAgPub`, one per soup and
+  epoch parity). Before the barrier each soup writes there:
+  - its uses of every entry in the epoch;
+  - its promotions: `EcoPromote` (`tierra/ecology.c`) publishes every own
+    artifact used `promote` times or more, once, in order of laying.
+- **The update** (`AgoraUpdate`, `tierra/agora.c`). After the barrier
+  every soup computes the same, in soup order:
+  - the uses by the other soups and their decay every `halflife`
+    barriers;
+  - the shares, `floor + (size - N floor) u(i) / U`, in 128-bit
+    integers;
+  - the least-used entries of a soup over its share leave;
+  - the promotions: duplicates of an entry are dropped, as is code
+    larger than its soup's share; the soup's least-used entries make
+    room; then first fit, with compaction when no gap fits.
+  - Records and slots of entries that leave are freed (`EcoAgoraFree`).
+- **`AGOR`** gains the counters of the update (promotions; dropped as
+  duplicates, as too big, for no room; entries that left; compactions).
+- **`tierra-multi`:** `entries` may not exceed 1,024.
+- **`tools/agora-check`:** the cases `promote`, `promote-none`, `dedupe`,
+  `quota`, `big` and `sham-promote`.
+- **`tools/compare-multi` case `agora`** now promotes after 2 uses.
+- **Checks.**
+  - `agora-check`: 15 of 15 pass.
+    - Soup 0's library entered the agora, and borrowers alone in soup 1
+      were credited NAND 982 times through it.
+    - With flaws, 36 entries were promoted and 563 copies dropped as
+      duplicates.
+    - In an agora of 96 slots, 75 entries left. The soup whose code the
+      other used held 84 slots, its share; the other held its floor, 12.
+  - G7 `agora`, 3 soups, 3,000 epochs, `-m 5`: 12 of 12 `IDENTICAL`, with
+    3 promotions and 5 duplicates dropped.
+  - G7 R0-a 8, `eco` 12.
+  - G3: 8 builds, no warnings. G1: 17. GR: 2. G5: 64. GS0/GSR: 32 of 32.
+  - `s1a-check`, `w-check` and `e-check` pass.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

@@ -31,6 +31,8 @@
 #define MS_MAXSOUPS 16
 #define MS_BOX 65536             /* bytes of migrants per mailbox and epoch */
 #define MS_AGSEEDS 8             /* agora-seed lines at most */
+#define MS_AGMAX 1024            /* agora entries at most */
+#define MS_AGPUB 65536           /* bytes of promotions a soup and epoch */
 
 /* the agora (agora.c, docs/agora-sketch.md): the run's parameters */
 typedef struct
@@ -40,6 +42,16 @@ typedef struct
     uint32_t nseed;              /* agora-seed genotypes, entered at start */
     char seed[MS_AGSEEDS][32];
 } MsAgora;
+
+/* a soup's agora publication of one epoch (docs/agora-sketch.md, 7) */
+typedef struct
+{   uint32_t nuses;              /* entries the uses are of, table order */
+    uint32_t uses[MS_AGMAX];     /* this soup's uses of each entry */
+    uint32_t count;              /* promotions */
+    uint32_t used;               /* bytes of them in data */
+    uint8_t data[MS_AGPUB];      /* per promotion: u32 size, u32 hash, the
+                                    code */
+} MsAgPub;
 
 typedef struct
 {   uint32_t used;               /* bytes of data in use */
@@ -86,10 +98,15 @@ typedef struct
     uint8_t setwoffset[MS_MAXSOUPS]; /* 1: woffset replaces the si value */
     MsAgora agora;
     uint64_t aghash[MS_MAXSOUPS][2]; /* each soup's agora hash, by parity */
+    MsAgPub agpub[MS_MAXSOUPS][2];   /* each soup's publication, by parity */
     pthread_barrier_t barrier;
     MsState state[MS_MAXSOUPS];
     MsPub pub[MS_MAXSOUPS][2];
     MsBox box[MS_MAXSOUPS][MS_MAXSOUPS][2];  /* [from][to][parity] */
 } MsShm;
+
+/* agora.c: the update after the barrier, from every soup's publication */
+extern void AgoraUpdate (const MsAgPub *const pub[], uint32_t n,
+    uint32_t barrier);
 
 #endif /* MULTISOUP_H */

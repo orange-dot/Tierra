@@ -182,6 +182,8 @@ int main(int argc, char **argv)
                 !agora.halflife)
                 die("the agora needs size, entries, promote and halflife "
                     "of at least 1%s", "");
+            if (agora.entries > MS_AGMAX)
+                die("the agora holds at most 1024 entries%s", "");
         }
         else if (!strcmp(w, "agora-seed") &&
             (w = strtok_r(nullptr, " \t\r\n", &save)))

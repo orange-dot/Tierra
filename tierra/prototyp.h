@@ -225,6 +225,10 @@ extern int32_t AgoraEntries (void);
 extern bool AgoraEntry (int32_t k, uint32_t *aid, uint32_t *origin,
     int32_t *place, int32_t *size, uint64_t *u, uint64_t *usesum);
 extern void MsAgoraStart (void);
+extern int32_t AgoraUses (uint32_t *uses, int32_t max);
+extern void EcoPromote (int (*pub)(const Instruction *c, int32_t n,
+    uint32_t h));
+extern void EcoAgoraFree (Pcells ar);
 extern int32_t EcoVar (const int8_t *data, int32_t alterflag,
     int32_t MonReq);
 extern void EcoWriteVars (FILE *ouf);

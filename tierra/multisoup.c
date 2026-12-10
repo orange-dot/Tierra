@@ -108,6 +108,26 @@ bool MsOn(void)
 {   return shm != nullptr;
 }
 
+/* the agora's promotions of this epoch go to this slot (boundary) */
+static MsAgPub *promo;
+
+/* EcoPromote: publish code c of n instructions with hash h; 1 done, 0
+ * the slot is full (next epoch), -1 it can never fit */
+static int publish(const Instruction *c, int32_t n, uint32_t h)
+{   uint32_t size = (uint32_t)n;
+
+    if (8 + (size_t)size > MS_AGPUB)
+        return -1;
+    if (promo->used + 8 + (size_t)size > MS_AGPUB)
+        return 0;
+    memcpy(promo->data + promo->used, &size, 4);
+    memcpy(promo->data + promo->used + 4, &h, 4);
+    memcpy(promo->data + promo->used + 8, c, size);
+    promo->used += 8 + size;
+    promo->count++;
+    return 1;
+}
+
 /*
  * MsAgoraStart - after the soup is set up (main): the agora's seeds and
  *                mirror (agora.c); nothing without an agora line
@@ -606,15 +626,24 @@ static void boundary(void)
         .ncells = NumCells, .budget = shm->budget[me],
         .fecundavg = (int32_t)FecundityAvg, .ageavg = AgeAvg,
         .soupsize = SoupSize, .stop = stopreq };
-    if (AgoraOn)    /* agora.c: the self-check of the soups' tables */
+    if (AgoraOn)    /* agora.c: uses, promotions, the self-check */
+    {   promo = &shm->agpub[me][p];
+        promo->nuses = (uint32_t)AgoraUses(promo->uses, MS_AGMAX);
+        promo->count = promo->used = 0;
+        EcoPromote(publish);
         shm->aghash[me][p] = AgoraHash();
+    }
     pthread_barrier_wait(&shm->barrier);
     if (AgoraOn)
-    {   uint32_t k;
+    {   const MsAgPub *pubs[MS_MAXSOUPS];
+        uint32_t k;
 
         for (k = 0; k < shm->nsoups; k++)
-            if (shm->aghash[k][p] != shm->aghash[me][p])
+        {   if (shm->aghash[k][p] != shm->aghash[me][p])
                 AgoraMismatch();
+            pubs[k] = &shm->agpub[k][p];
+        }
+        AgoraUpdate(pubs, shm->nsoups, epoch + 1);
         AgoraEpoch();
     }
     for (from = 0; from < shm->nsoups; from++)

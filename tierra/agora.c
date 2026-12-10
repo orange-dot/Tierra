@@ -15,7 +15,8 @@
  *
  * Step A2: the block, the mirror and its records, seeding from the
  * genebank (agora-seed), the fallback search (AD5), the uses, the
- * self-check and the AGOR section. Promotion and the quota are step A3.
+ * self-check and the AGOR section. Step A3: promotion (AD2, AD8) and
+ * the quota (AD3, AD6) at the barrier, AgoraUpdate.
  *
  * Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
  * all of it, under the terms of the Tierra license in tierra/license.h.
@@ -24,6 +25,7 @@
 #include "license.h"
 #include "tierra.h"
 #include "globals.h"
+#include "multisoup.h"
 
 bool AgoraOn;               /* tierra-multi's agora line */
 bool AgoraSham;             /* AD10: the block stays empty */
@@ -52,6 +54,14 @@ static AgEntry *ent;        /* the entries, in aid order */
 static int32_t nent;
 static uint32_t nextaid = 1;
 static uint32_t nsoup, soupidx;
+
+/* what the barriers did, for the AGOR section and the tests */
+static uint32_t npromo;     /* promotions entered */
+static uint32_t ndup;       /* dropped: the same code is an entry */
+static uint32_t nbig;       /* dropped: larger than the soup's share */
+static uint32_t nfull;      /* dropped: no entry of the soup to free */
+static uint32_t nevict;     /* entries that left */
+static uint32_t ncompact;   /* compactions of the block */
 
 /* the fallback index: for templates of 1..IDX_MAX instructions, the
  * first address (in aid order, then by address) where the complement of
@@ -193,6 +203,162 @@ static bool agadd(const Instruction *c, int32_t n, uint32_t origin,
     g->epoch = epoch;
     mirror(g);
     return true;
+}
+
+/* take entry g out of the mirror: its record freed, its slots 0 */
+static void unmirror(AgEntry *g)
+{   if (g->rec)
+        EcoAgoraFree(g->rec);
+    g->rec = nullptr;
+    if (!AgoraSham)
+        memset(soup + base() + g->place, 0,
+            (size_t)g->size * sizeof *soup);
+}
+
+/* entry k leaves the agora */
+static void evict(int32_t k)
+{   unmirror(&ent[k]);
+    free(ent[k].code);
+    memmove(&ent[k], &ent[k + 1], (size_t)(nent - k - 1) * sizeof *ent);
+    nent--;
+    nevict++;
+}
+
+/* every entry to the start of the block, in aid order (sketch 7.1) */
+static void compact(void)
+{   int32_t k, p = 0;
+
+    for (k = 0; k < nent; k++)
+        unmirror(&ent[k]);
+    for (k = 0; k < nent; k++)
+    {   ent[k].place = p;
+        p += ent[k].size;
+        mirror(&ent[k]);
+    }
+    ncompact++;
+}
+
+/* the slots of soup s's entries */
+static int64_t used(uint32_t s)
+{   int64_t n = 0;
+    int32_t k;
+
+    for (k = 0; k < nent; k++)
+        if (ent[k].origin == s)
+            n += ent[k].size;
+    return n;
+}
+
+/* soup s's entry with the least u, the oldest on ties; -1 if none */
+static int32_t least(uint32_t s)
+{   int32_t k, m = -1;
+
+    for (k = 0; k < nent; k++)
+        if (ent[k].origin == s && (m < 0 || ent[k].u < ent[m].u))
+            m = k;
+    return m;
+}
+
+/* is code c of n instructions already an entry? */
+static bool known(const Instruction *c, int32_t n, uint32_t h)
+{   int32_t k;
+
+    for (k = 0; k < nent; k++)
+        if (ent[k].hash == h && ent[k].size == n &&
+            !memcmp(ent[k].code, c, (size_t)n * sizeof *c))
+            return true;
+    return false;
+}
+
+/*
+ * AgoraUpdate - after the barrier (multisoup.c), in every soup the same:
+ *               from the publications of soups 0..n-1, the uses (and
+ *               their decay every AgoraHalfLife barriers), the shares,
+ *               the entries over a share, then the promotions in soup
+ *               and publication order (docs/agora-sketch.md, 7 to 9)
+ */
+void AgoraUpdate(const MsAgPub *const pub[], uint32_t n, uint32_t barrier)
+{   uint64_t u[MS_MAXSOUPS] = { 0 }, all = 0;
+    int64_t share[MS_MAXSOUPS];
+    int32_t k, before = nent;
+    uint32_t s, j, aid0 = nextaid;
+    bool changed = false;
+
+    for (k = 0; k < nent; k++)
+        for (s = 0; s < n; s++)
+            if (s != ent[k].origin && (uint32_t)k < pub[s]->nuses)
+                ent[k].u += pub[s]->uses[k];
+    if (barrier % (uint32_t)AgoraHalfLife == 0)
+        for (k = 0; k < nent; k++)
+            ent[k].u >>= 1;
+    for (k = 0; k < nent; k++)
+        if (ent[k].origin < n)
+        {   u[ent[k].origin] += ent[k].u;
+            all += ent[k].u;
+        }
+    for (s = 0; s < n; s++)
+        share[s] = all ? AgoraFloor + (int64_t)((unsigned __int128)
+            (uint64_t)(AgoraSize - (int64_t)n * AgoraFloor) * u[s] / all) :
+            AgoraSize / (int64_t)n;
+    for (s = 0; s < n; s++)
+        while (used(s) > share[s])
+        {   evict(least(s));
+            changed = true;
+        }
+    for (s = 0; s < n; s++)
+    {   const uint8_t *d = pub[s]->data;
+        uint32_t off = 0, size, h;
+
+        for (j = 0; j < pub[s]->count && off + 8 <= pub[s]->used; j++)
+        {   const Instruction *c;
+            int32_t m, p;
+
+            memcpy(&size, d + off, 4);
+            memcpy(&h, d + off + 4, 4);
+            if (off + 8 + size > pub[s]->used)
+                break;
+            c = (const Instruction *)(d + off + 8);
+            off += 8 + size;
+            if (known(c, (int32_t)size, h))
+            {   ndup++;
+                continue;
+            }
+            if ((int64_t)size > share[s])
+            {   nbig++;
+                continue;
+            }
+            while ((used(s) + size > share[s] || nent >= AgoraMaxEntries)
+                && (m = least(s)) >= 0)
+            {   evict(m);
+                changed = true;
+            }
+            if (used(s) + size > share[s] || nent >= AgoraMaxEntries)
+            {   nfull++;
+                continue;
+            }
+            if ((p = fit((int32_t)size)) < 0)
+                compact();
+            if (!agadd(c, (int32_t)size, s, barrier))
+            {   nfull++;    /* cannot happen: the shares sum to at most
+                               the size */
+                continue;
+            }
+            npromo++;
+            changed = true;
+        }
+    }
+    if (changed || nent != before || nextaid != aid0)
+        reindex();
+}
+
+/* multisoup.c, before the barrier: this soup's uses of each entry in
+ * this epoch, in table order; the number of entries */
+int32_t AgoraUses(uint32_t *uses, int32_t max)
+{   int32_t k;
+
+    for (k = 0; k < nent && k < max; k++)
+        uses[k] = ent[k].uses;
+    return k;
 }
 
 /*
@@ -347,7 +513,10 @@ void AgoraEpoch(void)
 /*
  * AgoraCheckpointWrite - "AGOR", u32 length of the rest, the parameters
  *                        (size, entries, promote, halflife, floor, sham),
- *                        u32 the next aid, u32 n, then per entry: aid,
+ *                        u32 the next aid, the counters (promotions,
+ *                        dropped as duplicate, as too big, as no room;
+ *                        entries that left; compactions), u32 n, then
+ *                        per entry: aid,
  *                        origin, place, size, hash, u64 u, epoch, u64
  *                        this soup's uses in the run. For analysis: a
  *                        checkpoint with it is not read (a multi-soup run
@@ -358,7 +527,7 @@ void AgoraCheckpointWrite(void (*u32)(uint32_t), void (*u64)(uint64_t),
 {   int32_t k;
 
     bytes("AGOR", 4);
-    u32((uint32_t)(4 * 8 + (size_t)nent * 40));
+    u32((uint32_t)(4 * 14 + (size_t)nent * 40));
     u32((uint32_t)AgoraSize);
     u32((uint32_t)AgoraMaxEntries);
     u32((uint32_t)AgoraPromote);
@@ -366,6 +535,12 @@ void AgoraCheckpointWrite(void (*u32)(uint32_t), void (*u64)(uint64_t),
     u32((uint32_t)AgoraFloor);
     u32(AgoraSham);
     u32(nextaid);
+    u32(npromo);
+    u32(ndup);
+    u32(nbig);
+    u32(nfull);
+    u32(nevict);
+    u32(ncompact);
     u32((uint32_t)nent);
     for (k = 0; k < nent; k++)
     {   u32(ent[k].aid);

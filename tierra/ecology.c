@@ -686,6 +686,68 @@ Pcells EcoAgoraRecord(Mem m, uint32_t aid, uint32_t origin)
 }
 
 /*
+ * EcoAgoraFree - agora.c: the record of an agora entry that left; its
+ *                slots are agora.c's
+ */
+void EcoAgoraFree(Pcells ar)
+{   ECell *e = EcoOf(ar);
+
+    amap_set(ar, 0);
+    if (e)
+        memset(e, 0, sizeof *e);
+    agnum--;
+    EcoQuiet = true;
+    InitCell((int32_t)ar->q.htis.a, (int32_t)ar->q.htis.i, ar);
+    EcoQuiet = false;
+}
+
+static int byserial(const void *a, const void *b)
+{   uint32_t x = ((const uint32_t *)a)[0], y = ((const uint32_t *)b)[0];
+
+    return x < y ? -1 : x > y;
+}
+
+/*
+ * EcoPromote - at the barrier, the agora (docs/agora-sketch.md, 8):
+ *              every own artifact used AgoraPromote times or more and
+ *              not yet promoted is published with PUB, in order of
+ *              laying, until PUB says the epoch's slot is full; each one
+ *              published (or one that can never fit) is marked promoted
+ */
+void EcoPromote(int (*pub)(const Instruction *c, int32_t n, uint32_t h))
+{   uint32_t (*l)[2] = nullptr;
+    size_t n = 0, cap = 0, k;
+    int32_t i, j;
+    ECell *e;
+
+    for (i = 0; i < NumCelAr; i++)
+        for (j = 0; j < CelArSiz; j++)
+            if (cells[i][j].ld && (e = EcoCell((uint32_t)i, (uint32_t)j))
+                && e->kind == ECO_ARTIFACT && !e->agora && !e->promoted &&
+                e->uses >= (uint32_t)AgoraPromote)
+            {   if (n == cap)
+                {   cap = cap ? 2 * cap : 64;
+                    l = (uint32_t (*)[2]) realloc(l, cap * sizeof *l);
+                    if (!l)
+                        efail("out of memory for the promotions");
+                }
+                l[n][0] = e->serial;
+                l[n++][1] = (uint32_t)(i * CelArSiz + j);
+            }
+    if (n)
+        qsort(l, n, sizeof *l, byserial);
+    for (k = 0; k < n; k++)
+    {   Pcells ar = slotcell(l[k][1]);
+        int r = pub(soup + ar->mm.p, ar->mm.s, codehash(ar->mm));
+
+        if (!r)
+            break;
+        EcoOf(ar)->promoted = 1;
+    }
+    free(l);
+}
+
+/*
  * EcoReapArtifact - ReapCell of an artifact record (the reaper took its
  *                   entry): its memory is freed as a cell's, the code
  *                   stays as dead code (DeadMemInit 0); no genebank

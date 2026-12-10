@@ -239,6 +239,35 @@ share(i) = floor + (AgoraSize - N * floor) * u(i) / U
 - Decay keeps the market current: an entry no longer used loses `u`, and
   then its place.
 
+### 9.1 As built (A3)
+
+- **The publication.** Each soup has a slot per epoch parity in the
+  shared memory (`MsAgPub`):
+  - its uses of every entry, in table order, for at most 1,024 entries
+    (`entries` may not be larger);
+  - its promotions, at most 64 KB an epoch. An artifact that would never
+    fit is marked promoted and skipped.
+- **Decay.** The `u` of every entry is halved at every barrier whose
+  number is a multiple of `AgoraHalfLife`.
+- **Seeds** have origin 0. Their uses by the other soups count toward
+  soup 0's share.
+- **No room.** If a promotion still does not fit its share after the
+  soup's own entries have left, or the table is full of other soups'
+  entries, it is dropped as "no room".
+- **Counters.** `AGOR` counts, over the run:
+  - the promotions entered;
+  - those dropped as duplicates, as too big and for no room;
+  - the entries that left;
+  - the compactions.
+- **What `agora-check` showed.**
+  - The soup that promotes keeps running its own artifacts, which its
+    local search finds first.
+  - The soups without such code run the agora's: borrowers alone in a
+    soup were credited NAND 982 times in 2 M through an entry that a
+    librarian's soup promoted.
+  - In an agora of 96 slots, the soup whose entries the other used took
+    84 slots (floor 12 plus all the rest), and the other kept its floor.
+
 ## 10. Checkpoint, observer, GUI
 
 - **Checkpoint.**
@@ -246,7 +275,9 @@ share(i) = floor + (AgoraSize - N * floor) * u(i) / U
     the end of a run, for analysis:
     - the parameters;
     - the epoch;
-    - per entry: `aid`, origin, place, size, hash and `u`.
+    - the counters of section 9.1;
+    - per entry: `aid`, origin, place, size, hash, `u`, the barrier it
+      entered at, and this soup's uses of it over the run.
   - The mirror records are not written as artifact records.
   - A multi-soup run cannot be resumed (`docs/multisoup.md`), so reading
     a checkpoint with `AGOR` is refused with a message.
@@ -292,7 +323,7 @@ share(i) = floor + (AgoraSize - N * floor) * u(i) / U
   Up to 8 lines.
 - **Gates.**
   - G7 gets an `agora` case of `compare-multi`: the `eco` case with the
-    agora line (8,192 slots of 100,000) and the library of
+    agora line (8,192 slots of 100,000, `promote=2`) and the library of
     `tools/egen.py` as its seed.
   - The old gates must stay identical: G3, G1, GR, G5, GS0/GSR, G7 R0-a
     and `eco`, `s1a-check`, `w-check`, `e-check`.

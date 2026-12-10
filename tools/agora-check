@@ -35,6 +35,27 @@
 #   one-soup     the agora in a run of one soup is refused
 #   no-art       the agora with gb-E-sham (lay with flag N) is refused
 #
+# Step A3, without seeds, promote 2:
+#
+#   promote      librarians and borrowers (art-lib, art-borrow) in soup
+#                0, borrowers alone in soup 1: soup 0's artifacts enter
+#                the agora, both soups list the same entries (of origin
+#                0), and soup 1's borrowers, which lay nothing, are
+#                credited NAND through them
+#   promote-none the same with promote 1,000,000: no entry, no NAND in
+#                soup 1
+#   dedupe       librarians and borrowers in both soups, flaws every 4
+#                generations (GenPerFlaw 4), 10 M a soup: copies of code
+#                already in the agora are dropped, and no two entries
+#                hold the same code
+#   quota        the same in an agora of 96 slots (floor 12): entries
+#                leave, and at the end each soup's entries fit the share
+#                that the uses by the other soup give it, which differ
+#   big          promote in an agora of 16 (shares of 8): the library
+#                (12) is too large for a share and is dropped
+#   sham-promote promote with the sham: the entry is in the table, the
+#                block is empty, no NAND in soup 1
+#
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
 #
@@ -188,7 +209,8 @@ def block(c):
 
 
 def agor(c):
-    """The AGOR section: (parameters, next aid, [entry dicts]) or None."""
+    """The AGOR section: (parameters, counters and the next aid,
+    [entry dicts]) or None."""
     i = c.rfind(b'EXPR', max(0, len(c) - 512))
     j = c.rfind(b'AGOR', 0, i)
     while j >= 0 and j + 8 + struct.unpack_from('<I', c, j + 4)[0] != i:
@@ -196,8 +218,11 @@ def agor(c):
     if j < 0:
         return None
     par = struct.unpack_from('<6I', c, j + 8)
-    nextaid, n = struct.unpack_from('<II', c, j + 32)
-    off, ents = j + 40, []
+    nextaid = struct.unpack_from('<I', c, j + 32)[0]
+    cnt = dict(zip(('promo', 'dup', 'big', 'full', 'evict', 'compact'),
+                   struct.unpack_from('<6I', c, j + 36)))
+    n = struct.unpack_from('<I', c, j + 60)[0]
+    off, ents = j + 64, []
     for _ in range(n):
         aid, origin, place, size, h = struct.unpack_from('<5I', c, off)
         u, = struct.unpack_from('<Q', c, off + 20)
@@ -206,7 +231,7 @@ def agor(c):
         ents.append(dict(aid=aid, origin=origin, place=place, size=size,
                          hash=h, u=u, epoch=epoch, usesum=usesum))
         off += 40
-    return par, nextaid, ents
+    return par, dict(cnt, nextaid=nextaid), ents
 
 
 report = []
@@ -322,6 +347,123 @@ if want('no-art'):
                                        dict(cells=[bor], sham=True)])
     said = any('needs ecology E with artifacts' in t for t in outs)
     record('no-art', rc != 0 and said, 'exit %s  refused %s' % (rc, said))
+
+# ---- A3: promotion and the quota ----
+lib = E['art-lib']
+
+
+def entries(a):
+    return [{k: v for k, v in e.items() if k != 'usesum'} for e in a[2]] \
+        if a else None
+
+
+def codes(c, a):
+    b = block(c)
+    return [b[e['place']:e['place'] + e['size']] for e in a[2]]
+
+
+def shares(a, n=2):
+    par, ents = a[0], a[2]
+    size, floor = par[0], par[4]
+    u = [sum(e['u'] for e in ents if e['origin'] == s) for s in range(n)]
+    if not sum(u):
+        return [size // n] * n, u
+    return [floor + (size - n * floor) * x // sum(u) for x in u], u
+
+
+if want('promote'):
+    rc, cs, _ = run_multi('promote', [dict(cells=[lib, bor]),
+                                      dict(cells=[bor])],
+                          agora='agora size=%d promote=2' % BLOCK,
+                          seeds=())
+    ks = [counters(c) if c else {} for c in cs]
+    ags = [agor(c) if c else None for c in cs]
+    ok_ = rc == 0 and all(ags)
+    origins = {e['origin'] for e in ags[0][2]} if ok_ else None
+    record('promote', ok_ and ags[0][1]['promo'] > 0 and
+           entries(ags[0]) == entries(ags[1]) and origins == {0} and
+           ks[1].get('lay') == 0 and ks[1].get('task_NAND', 0) > 0 and
+           sum(e['usesum'] for e in ags[1][2]) > 0,
+           'exit %s  promoted %s, origins %s; soup 1: lay %s, NAND %s, '
+           'uses of the agora %s' % (
+               rc, ags[0][1]['promo'] if ok_ else '-', origins,
+               ks[1].get('lay'), ks[1].get('task_NAND'),
+               sum(e['usesum'] for e in ags[1][2]) if ok_ else '-'))
+
+if want('promote-none'):
+    rc, cs, _ = run_multi('promote-none', [dict(cells=[lib, bor]),
+                                           dict(cells=[bor])],
+                          agora='agora size=%d promote=1000000' % BLOCK,
+                          seeds=())
+    ks = [counters(c) if c else {} for c in cs]
+    ags = [agor(c) if c else None for c in cs]
+    record('promote-none', rc == 0 and all(ags) and not ags[0][2] and
+           ks[1].get('task_NAND') == 0 and ks[0].get('lay', 0) > 0,
+           'exit %s  entries %s, soup 1 NAND %s' % (
+               rc, len(ags[0][2]) if ags[0] else '-',
+               ks[1].get('task_NAND')))
+
+flawed = dict(cells=[lib, bor], extra={'GenPerFlaw': 4})
+if want('dedupe'):
+    rc, cs, _ = run_multi('dedupe', [flawed, flawed],
+                          agora='agora size=%d promote=2' % BLOCK, seeds=(),
+                          epochs=1000)
+    ags = [agor(c) if c else None for c in cs]
+    ok_ = rc == 0 and all(ags)
+    cd = codes(cs[0], ags[0]) if ok_ else []
+    record('dedupe', ok_ and ags[0][1]['dup'] > 0 and
+           ags[0][1]['promo'] > 1 and len(set(cd)) == len(cd) and
+           entries(ags[0]) == entries(ags[1]),
+           'exit %s  promoted %s, dropped as duplicates %s, entries %d, '
+           'distinct codes %d' % (
+               rc, ags[0][1]['promo'] if ok_ else '-',
+               ags[0][1]['dup'] if ok_ else '-', len(cd), len(set(cd))))
+
+if want('quota'):
+    rc, cs, _ = run_multi('quota', [flawed, flawed],
+                          agora='agora size=96 promote=2', seeds=(),
+                          epochs=1000)
+    ags = [agor(c) if c else None for c in cs]
+    ok_ = rc == 0 and all(ags)
+    if ok_:
+        sh, u = shares(ags[0])
+        used = [sum(e['size'] for e in ags[0][2] if e['origin'] == s)
+                for s in range(2)]
+    else:
+        sh = u = used = None
+    record('quota', ok_ and ags[0][1]['evict'] > 0 and
+           all(x <= y for x, y in zip(used, sh)) and sh[0] != sh[1] and
+           entries(ags[0]) == entries(ags[1]),
+           'exit %s  left %s, compactions %s; u by soup %s, shares %s, '
+           'used %s' % (rc, ags[0][1]['evict'] if ok_ else '-',
+                        ags[0][1]['compact'] if ok_ else '-', u, sh, used))
+
+if want('big'):
+    rc, cs, _ = run_multi('big', [dict(cells=[lib, bor]),
+                                  dict(cells=[bor])],
+                          agora='agora size=16 promote=2', seeds=())
+    ags = [agor(c) if c else None for c in cs]
+    ok_ = rc == 0 and all(ags)
+    record('big', ok_ and ags[0][1]['big'] > 0 and not ags[0][2],
+           'exit %s  dropped as too big %s, entries %s' % (
+               rc, ags[0][1]['big'] if ok_ else '-',
+               len(ags[0][2]) if ok_ else '-'))
+
+if want('sham-promote'):
+    rc, cs, _ = run_multi('sham-promote', [dict(cells=[lib, bor]),
+                                           dict(cells=[bor])],
+                          agora='agora size=%d promote=2 sham' % BLOCK,
+                          seeds=())
+    ks = [counters(c) if c else {} for c in cs]
+    ags = [agor(c) if c else None for c in cs]
+    ok_ = rc == 0 and all(ags)
+    record('sham-promote', ok_ and ags[0][2] and
+           [block(c) for c in cs] == [empty, empty] and
+           ks[1].get('task_NAND') == 0,
+           'exit %s  entries %s, blocks empty %s, soup 1 NAND %s' % (
+               rc, len(ags[0][2]) if ok_ else '-',
+               ok_ and [block(c) for c in cs] == [empty, empty],
+               ks[1].get('task_NAND')))
 
 open(os.path.join(outdir, 'check.txt'), 'w').write('\n'.join(report) + '\n')
 print('agora-check: %s' % ('PASS' if ok else 'FAIL'))
