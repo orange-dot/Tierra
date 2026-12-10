@@ -2233,7 +2233,7 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   and `E-sham-anc` (gates GE0 and GER), which compare the ecology section
   too.
 
-## Ecology E, step E7 (in progress): demo tooling
+## Ecology E, step E7: demo and prototype
 
 - **`tools/e-demo`** prepares the demo soup of E7: two of each demo
   creature of `tools/egen.py` (librarian, borrower, donor, taker, tester,
@@ -2293,6 +2293,9 @@ The first step of ecology E (`docs/ecology-plan.md`, design in
   executing cell, as V6.02 does for a single cell. `CheckpointRead`
   checks that every soup slot is free or in a block of a live record, and
   refuses lost memory. e-check case `colony-alone`.
+- **`docs/ecology-prototype.md`:** the demo runs, what evolution kept and
+  the bugs the demos found; the user accepted the prototype (ED40
+  settings) on 2026-12-10.
 - **`MaxCellSize` (ED39)**, off while 0: `mal` refuses a daughter larger,
   and a genetic operator at birth that would make the daughter larger is
   refused (`SharedGenOps`). The demo uses 2000 and `WorldInflow` 50 (the

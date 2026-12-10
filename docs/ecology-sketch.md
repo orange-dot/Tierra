@@ -788,8 +788,8 @@ exactly one free block or block of a live record.
 - `si-E`: `si-W` with `GenebankPath = gb-E/`, `MaxCpuPerCell = 4` and
   the three E variables; 1M, ancestor `0120aaa` (copied into `gb-E/`).
 - `si-E-sham`: the same with `gb-E-sham/`.
-- `si-E-demo` (E7): `si-E` with `WorldPeriod = 200000000` and the demo
-  creatures placed near each other (`tools/egen.py`).
+- No `si-E-demo`: the E7 demo is built by `tools/e-demo` from `si-E`
+  (`docs/ecology-prototype.md`).
 
 ## 16. Tests, gates and the demo
 
