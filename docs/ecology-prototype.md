@@ -129,13 +129,16 @@ largest population) that hold each:
 ## What evolution kept
 
 - **`inp`, `out`, NOT and NAND** in every run with a factor of 8.
-- **Colonies (`divc`)** in 92 to 99 % of the genotypes of every run with
-  pools.
+- **`divc`** in 92 to 99 % of the genotypes of every run with pools. In
+  the accepted run, colonies formed (39 k to 61 k joins a soup over the
+  run), but at the end no colony of two or more lived in any soup.
 - **AND, ORN and, at a small scale, ANDN.** They lasted once the pools made
   a common task pay less.
-- **`lay`.** It was carried by most genotypes only once merit was capped
-  (`WorldMeritMax` 64). Before that it was held by 0 to 5 %. Most
-  artifacts are reaped unused: uses are a tenth to a third of lays.
+- **`lay` as an instruction.** It was carried by most genotypes only once
+  merit was capped (`WorldMeritMax` 64), and by every banked genotype after
+  1.5 G (6 to 13 copies a genome). Laying itself stayed rare: 1,222 to
+  1,880 artifacts a soup over the run, against roughly 450,000 births. At
+  the end 1 to 19 artifacts lived, none of them used.
 - **`take` and `try`.** They stayed alive but rare. A wave of `take`/`try`
   appeared between 200 and 400 M in the v1 probe. In pool3 one soup
   carried `try` in 57 % of its genotypes.
@@ -143,6 +146,47 @@ largest population) that hold each:
   one pool3 soup), not in others.
 - **XOR.** It appeared in several runs and was lost again in all but one
   soup.
+
+## Dynamics of the accepted run
+
+The three soups went through the same three eras at about the same time.
+
+| era | cells | genome | births per M | what the genomes held |
+| --- | ---: | ---: | ---: | --- |
+| 0 to 0.5 G | 1,800 to 2,900 | 180 to 350 | 115 to 370 | 3 to 5 `out`; threads in soup a (52 to 66 % of genotypes) |
+| 0.5 to 1.5 G | 1,200 to 1,900 | 320 to 530 | 100 to 240 | `lay` spread (b, c by 0.75 G, a by 1 G); `take` in 28 to 57 % of soup a's genotypes and 10 to 21 % of soup c's |
+| 1.5 to 3.1 G | 760 to 990 | 670 to 910 | 120 to 150 | every genotype `lay` and `divc`; `take` and `split` nearly gone; 11 to 17 `out` a genome; `try` back in 20 to 23 % of soup b's genotypes after 2.75 G |
+
+**The sweep at 1.5 G.**
+
+- One genotype, 636 instructions with 10 `out` and 5 `lay`, appeared in
+  soup b at 1,393 M. The same code reached soup c at 1,404 M and soup a at
+  1,471 M by migration.
+- Its descendants took over all three soups. Genomes jumped from about
+  450 to 700, cells fell from about 1,500 to 950, and genotypes halved.
+- Work per instruction copied (`RepInstEf`) fell from 8 to 21 to 7.2 in
+  every soup, and generations per 100 M doubled in soup a.
+- After the sweep genomes kept growing slowly, to 800 to 910, by adding
+  more copies of the task code: `out` and `nand` per genome rose from 11
+  to 17.
+
+**The world phases.** In all three soups births ran 8 to 10 % higher and
+cells 4 to 8 % higher in phase B (ANDN, ORN, EQU) than in phase A (AND,
+OR, XOR). ORN was the more common task. Genome size did not follow the
+phases.
+
+**Turnover.**
+
+- The most common genotype changed 653 to 780 times a soup, among 173 to
+  239 distinct genotypes. After the first 0.5 G it held a median of 4 to
+  6 % of the cells.
+- 21 genotypes with 10 or more cells had the same code in all three soups.
+- The soups went through 359 to 468 generations.
+
+**The end state.**
+
+- 48 to 66 % of the live cells had not yet been credited a task.
+- Of the rest, most did NOT, NAND, AND and ORN, or these and ANDN.
 
 ## Bugs the demos found
 
