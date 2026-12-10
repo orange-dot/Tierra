@@ -2264,10 +2264,7 @@ int32_t ctemplate(
                 bv = ad_dec(bv);
             l++;
             if (l > slimv)  /* if we exceed the search limit abort */
-            {   adrt = -1;
-                modev = 0;
-                goto finish;
-            }
+                goto notfound;
         } /* inner while(1) this skips code that are not templates */
 
         /* forward */
@@ -2352,11 +2349,20 @@ int32_t ctemplate(
             fv = ad_inc(fv);
         l++;
         if (l > slimv)  /* if we exceed the search limit abort */
-        {   adrt = -1;
-            modev = 0;
-            goto finish;
-        }
+            goto notfound;
     }           /* outermost while(1) */
+    notfound:
+    adrt = -1;
+    modev = 0;
+    if (AgoraOn)    /* agora.c: the agora's entries (AD5) */
+    {   int32_t ag = AgoraFind(o, tz);
+
+        if (ag >= 0)
+        {   fv = ag + flaw();
+            adrt = ad(fv + tz);
+            modev = 1;
+        }
+    }
     finish:
     *f = fv;
     *b = bv;

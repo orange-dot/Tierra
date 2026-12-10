@@ -31,6 +31,14 @@ work units (`docs/world-sketch.md`), in place of the value in its `si`
 file; it reaches the soup through the shared memory, and a soup without
 world W ignores it. `tools/e-demo -k` writes it for every soup.
 
+`agora size=N [entries=N] [promote=N] [halflife=N] [floor=N] [sham]` on
+a line of its own gives the run an agora (`docs/agora-sketch.md`): the
+last N slots of every soup hold the code the soups share, and every soup
+checks at each barrier that its agora equals the others'. `agora-seed
+NAME` (up to 8 lines) enters a genotype of each soup's genebank at the
+start. Step A2 of `docs/agora-plan.md` builds the block, the mirror and
+the seeds; promotion and the quota come in step A3.
+
 Also `observe` on a line of its own (every soup gets an observer socket)
 and `netdivide` (model 7b, below). `tierra-multi` writes `soups.list` next
 to the configuration: index, directory and observer socket of each soup,
@@ -156,6 +164,9 @@ that threads, colonies, artifacts, `take`, `try` and migrants all occur:
 ```
 tools/compare-multi -n 3 -e 3000 -m 5 eco # about 47 million each soup
 ```
+
+CASE `agora` is `eco` with an agora of 8,192 slots seeded with the
+library of `tools/egen.py` (`docs/agora-sketch.md`); run it the same way.
 
 The fast clock run exists because of D15: until 2026-12-01 `ttime` read
 the wall clock, and runs of the network ancestor parted after 55-115

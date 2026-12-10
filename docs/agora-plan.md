@@ -160,9 +160,9 @@ asks for.
 
 ### A2. The mirror
 
-- `AgoraSize` reserves the block. An agora seeded from a file
-  (`tierra-multi` line `agora FILE`, genomes in `.tie` form), so that the
-  mirror can be tested before promotion exists.
+- `AgoraSize` reserves the block. An agora seeded from the genebank
+  (`tierra-multi` line `agora-seed NAME`), so that the mirror can be
+  tested before promotion exists.
 - Barrier copy, records, protection against writes, cosmic rays and the
   reaper, and the memory check.
 - `tools/agora-check` (in the manner of `e-check`):
@@ -245,7 +245,7 @@ Designed after A6, with the user. It may reuse the discount of
 | AD8 | every use of an artifact in its own soup (the layer's too) counts toward `AgoraPromote` (10); code equal to an agora entry is not promoted again | user | 2026-12-10 |
 | AD9 | `ArtDiscount` applies to code run in the agora, as to any artifact | user | 2026-12-10 |
 | AD10 | the sham: the block reserved and the barrier computing as usual, but nothing written to the mirror | user | 2026-12-10 |
-| AD11 | the origin soup holds the copy too (its own uses count only toward promotion); `agora-seed FILE` stays as a test tool; `docs/agora-sketch.md` accepted | user | 2026-12-10 |
+| AD11 | the origin soup holds the copy too (its own uses count only toward promotion); `agora-seed` stays as a test tool; `docs/agora-sketch.md` accepted | user | 2026-12-10 |
 
 ## 6. Progress
 
@@ -253,7 +253,7 @@ Designed after A6, with the user. It may reuse the discount of
 | --- | --- | --- | --- | --- |
 | A0 | done | 2026-12-10 | 884b4b6 | `tierra-multi` `offset=N` (AD4); `compare-multi` case `eco`: G7 12 of 12 `IDENTICAL` (3 soups, 3,000 epochs, `-m 5`); G7 R0-a 8 of 8; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A1 | done | 2026-12-10 | 8b16e2f | `docs/agora-sketch.md` accepted; AD5-AD11 |
-| A2 | not started | | | |
+| A2 | done | 2026-12-10 | | `tierra/agora.c`; block, mirror, seeds, fallback search (AD5), self-check, `AGOR`; `agora-check` 9 of 9; G7 `agora` 12 of 12, R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A3 | not started | | | |
 | A4 | not started | | | |
 | A5 | not started | | | |

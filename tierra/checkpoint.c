@@ -42,6 +42,9 @@
  *            counters, a uint32 count, then per live record with E state,
  *            in slot order, its kind and its colony or artifact data
  *            (docs/ecology-sketch.md, section 13). Version 5.
+ *   agora    only with the agora (agora.c, docs/agora-sketch.md): "AGOR",
+ *            its table, for analysis. Such a checkpoint is refused: a
+ *            multi-soup run cannot be resumed.
  *   exp      only with an experiment active (experiment.c, X8): "EXPR",
  *            a uint32 count n, then n uint64: the work-unit counter, the
  *            experiment stream state and the use counters (ExpCount).
@@ -721,6 +724,8 @@ void CheckpointWrite(const char *name)
     }
     if (EcoOn)    /* ecology.c */
         EcoCheckpointWrite(put_u8, put_u16, put_u32, put_u64, put_bytes);
+    if (AgoraOn)    /* agora.c */
+        AgoraCheckpointWrite(put_u32, put_u64, put_bytes);
     if (ExpOn)
     {   put_bytes("EXPR", 4);
         put_u32(2 + EXP_NCOUNT);
@@ -889,6 +894,13 @@ void CheckpointRead(const char *name)
                 " take or try");
         EcoCheckpointRead(get_u8, get_u16, get_u32, get_u64, get_bytes,
             ckfail);
+        {   size_t got = fread(tag, 1, 4, ckf);
+
+            if (got == 4 && !memcmp(tag, "AGOR", 4))
+                ckfail("the agora: a multi-soup run cannot be resumed");
+            if (got && fseek(ckf, -(long)got, SEEK_CUR))
+                ckfail("seek failed");
+        }
     }
     if (ExpOn)
     {   char tag[4];

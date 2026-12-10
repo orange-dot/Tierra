@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+# agora-check: the agora's cases (docs/agora-sketch.md, section 11).
+#
+#   tools/agora-check [-t TIERRA] [-a ARG] [-s SEED] [-c PREFIX,...] OUTDIR
+#
+# Every case runs two soups of 60,000 (WorldBits 14, the ecology E soup
+# files si-E and gb-E) under tierra-multi, 200 epochs of 10,000
+# instructions (2 M a soup), with one cell of each named genome from the
+# middle of each soup, and reads each soup's core_out. The agora is the
+# last 4,096 slots; agora-seed enters the library of tools/egen.py (12
+# instructions: nopX, the entry template 1000, then a NAND of two inputs,
+# out and ret; genotype 0012aaa of each soup's genebank) at place 0.
+#
+# Step A2:
+#
+#   reach        borrowers alone (art-borrow), whose call finds the
+#                library's template only in the agora, about 28,000 slots
+#                away: NAND is credited in both soups, the agora's entry
+#                is used, and the run ends with the self-check passed at
+#                every barrier
+#   mirror       the same run: both soups' blocks are equal, hold the
+#                library at place 0 and nothing else, and both AGOR
+#                sections list the same one entry
+#   reach-off    the same soups without the agora line: no NAND
+#   reach-sham   the same with the sham (AD10): the block stays empty, no
+#                NAND, no use
+#   block-write  take-wild at address 0 and a donor: its takes write 6 to
+#                64 slots before it, into the end of the block, which
+#                stays unchanged (also under cosmic rays, GenPerBkgMut 32);
+#                without the agora the same slots are written
+#   differ       soup b's genebank holds a different 0012aaa: the
+#                self-check stops the run at the first barrier
+#   resume       a checkpoint of the reach run is refused (a multi-soup
+#                run cannot be resumed)
+#   one-soup     the agora in a run of one soup is refused
+#   no-art       the agora with gb-E-sham (lay with flag N) is refused
+#
+# Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
+# exist; it keeps the runs and check.txt.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import shutil
+import struct
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import gbank  # noqa: E402
+import tobs  # noqa: E402
+import egen  # noqa: E402
+import wgen  # noqa: E402
+
+CK_HEADER_LEN = 48
+SOUP = 60000
+BITS = 14
+BLOCK = 4096
+EPOCHS = 200
+NAMES = ('work', 'stream') + tobs.EXP_NAMES[1:]
+
+
+def usage():
+    sys.exit('usage: agora-check [-t TIERRA] [-a ARG] [-s SEED] '
+             '[-c PREFIX,...] OUTDIR')
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:c:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 1:
+    usage()
+tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
+multi = os.path.join(os.path.dirname(tierra), 'tierra-multi')
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+seed = int(o.get('-s', 20261210))
+only = tuple(p for p in o.get('-c', '').split(',') if p)
+outdir = os.path.realpath(rest[0])
+if os.path.exists(outdir):
+    sys.exit('agora-check: %s exists' % outdir)
+
+GENOMES = dict([wgen.ancestor()])
+GENOMES.update(dict(egen.genome(k) for k in egen.KINDS))
+E = {k: egen.genome(k)[0] for k in egen.KINDS}
+
+
+def library(swap=None):
+    """(name, .tie text) of the library as a genome of its own; SWAP
+    (old, new) replaces an instruction, for a different code under the
+    same name."""
+    code = list(egen.LIBRARY)
+    if swap:
+        code[code.index(swap[0])] = swap[1]
+    name = '%04daaa' % len(code)
+    return name, egen._build([(mn, '110', 'the library') for mn in code],
+                             name, 'agora seed (tools/agora-check)')
+
+
+LIB, LIBTIE = library()
+LIBOPS = bytes(gbank.parse_tie(LIBTIE)['ops'])
+
+
+def want(case):
+    return not only or case.startswith(only)
+
+
+def make_soup(d, cells, sham=False, lib=LIBTIE, inoc=None, extra=None):
+    """Soup directory D: si, and gb/ with the map, the cells' genomes
+    and the library."""
+    gb = os.path.join(d, 'gb')
+    os.makedirs(gb)
+    src = os.path.join(expkit.ROOT,
+                       'tierra/gb-E-sham' if sham else 'tierra/gb-E')
+    shutil.copy(os.path.join(src, 'opcode.map'), gb)
+    ties = []
+    for n in sorted(set(cells)):
+        open(os.path.join(gb, n + '.tie'), 'w').write(GENOMES[n])
+        ties.append(n + '.tie')
+    subprocess.run([arg, 'c', '0120.gen'] + ties, cwd=gb, check=True,
+                   stdout=subprocess.DEVNULL)
+    open(os.path.join(gb, LIB + '.tie'), 'w').write(lib)
+    subprocess.run([arg, 'c', '%s.gen' % LIB[:4], LIB + '.tie'], cwd=gb,
+                   check=True, stdout=subprocess.DEVNULL)
+    settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 0,
+                'AliveGen': 0, 'alive': 0, 'seed': seed, 'SoupSize': SOUP,
+                'WorldBits': BITS, 'WorldPeriod': 0, 'WorldOffset': 0}
+    for k in expkit.OPERATORS:
+        settings[k] = 0
+    settings.update(extra or {})
+    base = os.path.join(expkit.ROOT,
+                        'tierra/si-E-sham' if sham else 'tierra/si-E')
+    if inoc is None:
+        inoc = ['center'] + list(cells)
+    open(os.path.join(d, 'si'), 'w').write(
+        expkit.make_si(base, settings, inoc))
+
+
+def run_multi(name, soups, agora='agora size=%d' % BLOCK, seeds=(LIB,),
+              epochs=EPOCHS):
+    """Run SOUPS, a list of make_soup keyword dicts, under tierra-multi;
+    returns (exit status, [core_out bytes or None], [run.out text])."""
+    d = os.path.join(outdir, name)
+    os.makedirs(d)
+    conf = ['seed %d' % seed, 'epochs %d' % epochs, 'budget 10000',
+            'migrate 0', 'topology ring']
+    if agora:
+        conf.append(agora)
+        conf += ['agora-seed %s' % s for s in seeds]
+    for i, kw in enumerate(soups):
+        s = 's%d' % i
+        make_soup(os.path.join(d, s), **kw)
+        conf.append('soup %s' % s)
+    open(os.path.join(d, 'run.conf'), 'w').write('\n'.join(conf) + '\n')
+    with open(os.path.join(d, 'multi.out'), 'w') as out:
+        try:
+            rc = subprocess.run([multi, '-t', tierra,
+                                 os.path.join(d, 'run.conf')],
+                                stdin=subprocess.DEVNULL, stdout=out,
+                                stderr=subprocess.STDOUT,
+                                timeout=1800).returncode
+        except subprocess.TimeoutExpired:
+            rc = -1
+    cores, outs = [], []
+    for i in range(len(soups)):
+        s = os.path.join(d, 's%d' % i)
+        p = os.path.join(s, 'gb', 'core_out')
+        cores.append(open(p, 'rb').read() if rc == 0 and
+                     os.path.exists(p) else None)
+        p = os.path.join(s, 'run.out')
+        outs.append(open(p, errors='replace').read()
+                    if os.path.exists(p) else '')
+    return rc, cores, outs
+
+
+def counters(c):
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    n = struct.unpack_from('<I', c, i + 4)[0]
+    return dict(zip(NAMES, struct.unpack_from('<%dQ' % n, c, i + 8)))
+
+
+def block(c):
+    s = c[CK_HEADER_LEN:CK_HEADER_LEN + SOUP]
+    return s[SOUP - BLOCK:]
+
+
+def agor(c):
+    """The AGOR section: (parameters, next aid, [entry dicts]) or None."""
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    j = c.rfind(b'AGOR', 0, i)
+    while j >= 0 and j + 8 + struct.unpack_from('<I', c, j + 4)[0] != i:
+        j = c.rfind(b'AGOR', 0, j)
+    if j < 0:
+        return None
+    par = struct.unpack_from('<6I', c, j + 8)
+    nextaid, n = struct.unpack_from('<II', c, j + 32)
+    off, ents = j + 40, []
+    for _ in range(n):
+        aid, origin, place, size, h = struct.unpack_from('<5I', c, off)
+        u, = struct.unpack_from('<Q', c, off + 20)
+        epoch, = struct.unpack_from('<I', c, off + 28)
+        usesum, = struct.unpack_from('<Q', c, off + 32)
+        ents.append(dict(aid=aid, origin=origin, place=place, size=size,
+                         hash=h, u=u, epoch=epoch, usesum=usesum))
+        off += 40
+    return par, nextaid, ents
+
+
+report = []
+ok = True
+
+
+def record(case, good, detail):
+    global ok
+    if not want(case):
+        return
+    line = '%-12s %s  %s' % (case, 'PASS' if good else 'FAIL', detail)
+    print(line, flush=True)
+    report.append(line)
+    if not good:
+        ok = False
+
+
+os.makedirs(outdir)
+bor = E['art-borrow']
+empty = bytes(BLOCK)
+lib_block = LIBOPS + bytes(BLOCK - len(LIBOPS))
+
+# ---- A2: the block, the mirror, the fallback search ----
+if want('reach') or want('mirror') or want('resume'):
+    rc, cs, outs = run_multi('reach', [dict(cells=[bor]),
+                                       dict(cells=[bor])])
+    ks = [counters(c) if c else {} for c in cs]
+    ags = [agor(c) if c else None for c in cs]
+    nand = [k.get('task_NAND', 0) for k in ks]
+    used = [a[2][0]['usesum'] if a and a[2] else 0 for a in ags]
+    record('reach', rc == 0 and all(nand) and all(used),
+           'exit %s  NAND credited %s  uses of the entry %s' % (
+               rc, nand, used))
+    blocks = [block(c) if c else None for c in cs]
+    ents = [[{k: v for k, v in e.items() if k != 'usesum'} for e in a[2]]
+            if a else None for a in ags]
+    record('mirror', rc == 0 and blocks[0] == blocks[1] == lib_block and
+           ents[0] == ents[1] and len(ents[0]) == 1 and
+           ents[0][0]['place'] == 0 and ents[0][0]['size'] == len(LIBOPS),
+           'blocks equal %s, the library alone at 0 %s; entries %s' % (
+               blocks[0] == blocks[1], blocks[0] == lib_block, ents[0]))
+    if want('resume'):
+        d = os.path.join(outdir, 'reach', 's0')
+        open(os.path.join(d, 'si-resume'), 'w').write(
+            open(os.path.join(d, 'gb', 'soup_out')).read())
+        with open(os.path.join(d, 'resume.out'), 'w') as out:
+            rr = subprocess.run([tierra, 'si-resume'], cwd=d,
+                                stdin=subprocess.DEVNULL, stdout=out,
+                                stderr=subprocess.STDOUT, timeout=600,
+                                env=dict(os.environ,
+                                         HOSTNAME='localhost')).returncode
+        text = open(os.path.join(d, 'resume.out'), errors='replace').read()
+        record('resume', rr != 0 and 'cannot be resumed' in text,
+               'exit %s  refused: %s' % (rr, 'cannot be resumed' in text))
+
+if want('reach-off'):
+    rc, cs, _ = run_multi('reach-off', [dict(cells=[bor]),
+                                        dict(cells=[bor])], agora=None)
+    ks = [counters(c) if c else {} for c in cs]
+    nand = [k.get('task_NAND', -1) for k in ks]
+    births = [k.get('work', 0) > 0 for k in ks]
+    record('reach-off', rc == 0 and nand == [0, 0] and all(births),
+           'exit %s  NAND credited %s' % (rc, nand))
+
+if want('reach-sham'):
+    rc, cs, _ = run_multi('reach-sham', [dict(cells=[bor]),
+                                         dict(cells=[bor])],
+                          agora='agora size=%d sham' % BLOCK)
+    ks = [counters(c) if c else {} for c in cs]
+    ags = [agor(c) if c else None for c in cs]
+    nand = [k.get('task_NAND', -1) for k in ks]
+    used = [sum(e['usesum'] for e in a[2]) if a else -1 for a in ags]
+    blocks = [block(c) if c else None for c in cs]
+    record('reach-sham', rc == 0 and nand == [0, 0] and used == [0, 0] and
+           blocks == [empty, empty] and all(a and len(a[2]) == 1
+                                            for a in ags),
+           'exit %s  NAND credited %s  uses %s  blocks empty %s' % (
+               rc, nand, used, blocks == [empty, empty]))
+
+if want('block-write'):
+    wild, donor = E['take-wild'], E['take-donor']
+    soups = [dict(cells=[wild, donor], inoc=[wild, donor]),
+             dict(cells=[wild, donor], inoc=[wild, donor])]
+    rc, cs, _ = run_multi('block-write', soups)
+    rc2, cs2, _ = run_multi('block-write-off', soups, agora=None)
+    ks = [counters(c) if c else {} for c in cs]
+    takes = [k.get('take', 0) for k in ks]
+    blocks = [block(c) if c else None for c in cs]
+    tail = [c[CK_HEADER_LEN + SOUP - 64:CK_HEADER_LEN + SOUP]
+            if c else None for c in cs2]
+    written = [t is not None and t != bytes(64) for t in tail]
+    record('block-write', rc == 0 and rc2 == 0 and all(takes) and
+           blocks == [lib_block, lib_block] and all(written),
+           'exit %s, %s  takes %s  blocks unchanged %s  without the agora '
+           'the last 64 slots written %s' % (
+               rc, rc2, takes, blocks == [lib_block, lib_block], written))
+
+if want('differ'):
+    _, other = library(('nand', 'add'))
+    rc, cs, outs = run_multi('differ', [dict(cells=[bor]),
+                                        dict(cells=[bor], lib=other)])
+    said = any('agoras differ' in t for t in outs)
+    record('differ', rc != 0 and said,
+           'exit %s  stopped by the self-check %s' % (rc, said))
+
+if want('one-soup'):
+    rc, _, outs = run_multi('one-soup', [dict(cells=[bor])])
+    said = any('two soups or more' in t for t in outs)
+    record('one-soup', rc != 0 and said, 'exit %s  refused %s' % (rc, said))
+
+if want('no-art'):
+    rc, _, outs = run_multi('no-art', [dict(cells=[bor], sham=True),
+                                       dict(cells=[bor], sham=True)])
+    said = any('needs ecology E with artifacts' in t for t in outs)
+    record('no-art', rc != 0 and said, 'exit %s  refused %s' % (rc, said))
+
+open(os.path.join(outdir, 'check.txt'), 'w').write('\n'.join(report) + '\n')
+print('agora-check: %s' % ('PASS' if ok else 'FAIL'))
+sys.exit(0 if ok else 1)

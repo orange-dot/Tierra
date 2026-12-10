@@ -2145,7 +2145,9 @@ void GetSoup(int argc, char *argv[])
     OpnTieAud();
 #endif /* TIEAUDIO */
     if (new_soup)
-        GetNewSoup();
+    {   GetNewSoup();
+        AgoraFresh = true;      /* agora.c: not a resumed soup */
+    }
     else
         GetOldSoup(inf);
     ToggleLog(TierraLog, &tfp_log, (int8_t *)TIERRALOGNAME, &tielogpos);

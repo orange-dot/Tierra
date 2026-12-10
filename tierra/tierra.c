@@ -73,6 +73,7 @@ int main(int argc, char *argv[])
     if (MsStart())
         exit(2);
     GetSoup(argc, argv);
+    MsAgoraStart();          /* the agora's mirror, multisoup.c */
     if (argc > 2)
         FEMenu();
     if (ObsStart())

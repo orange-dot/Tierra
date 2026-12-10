@@ -187,6 +187,13 @@ void mutate(void)
 
     i = tlrand() % SoupSize;
 
+    if (AgoraIn(i))     /* the agora's block: drawn, but not changed */
+    {   Instruction keep = soup[i];
+
+        mut_site(soup + i, 0);
+        soup[i] = keep;
+        return;
+    }
     mut_site(soup + i, 0);
 
    MutBookeep(i,0,&clist,&nclist);

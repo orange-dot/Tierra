@@ -15,6 +15,13 @@
  *   netdivide           divide takes a node address, as in V6.02's network
  *                       version (model 7b; for network ancestors)
  *   observe             every soup gets an observer socket
+ *   agora size=N [entries=N] [promote=N] [halflife=N] [floor=N] [sham]
+ *                       the agora (docs/agora-sketch.md): the last N
+ *                       slots of every soup hold the code the soups
+ *                       share; defaults entries 128, promote 10,
+ *                       halflife 50 epochs, floor N / (4 x soups)
+ *   agora-seed NAME     a genotype of each soup's genebank enters the
+ *                       agora at the start (for tests; up to 8 lines)
  *   soup DIR [budget=N] [migrate=N] [cpu=N] [offset=N] [observe]
  *            [netdivide]
  * Soups are numbered from 0 in the order of their "soup" lines. DIR is
@@ -87,6 +94,7 @@ int main(int argc, char **argv)
     int setw[MS_MAXSOUPS] = { 0 };
     char topology[16] = "ring";
     bool netdiv = false, netdivs[MS_MAXSOUPS] = { false }, observe = false;
+    MsAgora agora = { .entries = 128, .promote = 10, .halflife = 50 };
     uint8_t links[MS_MAXSOUPS][MS_MAXSOUPS] = { { 0 } };
     pthread_barrierattr_t ba;
     const char *config;
@@ -154,6 +162,36 @@ int main(int argc, char **argv)
             netdiv = true;
         else if (!strcmp(w, "observe"))
             observe = true;
+        else if (!strcmp(w, "agora"))
+        {   while ((w = strtok_r(nullptr, " \t\r\n", &save)))
+                if (sscanf(w, "size=%u", &a) == 1)
+                    agora.size = a;
+                else if (sscanf(w, "entries=%u", &a) == 1)
+                    agora.entries = a;
+                else if (sscanf(w, "promote=%u", &a) == 1)
+                    agora.promote = a;
+                else if (sscanf(w, "halflife=%u", &a) == 1)
+                    agora.halflife = a;
+                else if (sscanf(w, "floor=%u", &a) == 1)
+                    agora.floor = a;
+                else if (!strcmp(w, "sham"))
+                    agora.sham = 1;
+                else
+                    die("unknown agora option %s", w);
+            if (!agora.size || !agora.entries || !agora.promote ||
+                !agora.halflife)
+                die("the agora needs size, entries, promote and halflife "
+                    "of at least 1%s", "");
+        }
+        else if (!strcmp(w, "agora-seed") &&
+            (w = strtok_r(nullptr, " \t\r\n", &save)))
+        {   if (agora.nseed == MS_AGSEEDS)
+                die("at most 8 agora-seed lines%s", "");
+            if (strlen(w) >= sizeof agora.seed[0])
+                die("genotype name too long: %s", w);
+            snprintf(agora.seed[agora.nseed++], sizeof agora.seed[0], "%s",
+                w);
+        }
         else if (!strcmp(w, "topology") &&
             (w = strtok_r(nullptr, " \t\r\n", &save)))
             snprintf(topology, sizeof topology, "%s", w);
@@ -248,6 +286,9 @@ int main(int argc, char **argv)
     memset(shm, 0, offsetof(MsShm, box));
     shm->nsoups = nsoups;
     shm->epochs = epochs;
+    if (agora.nseed && !agora.size)
+        die("agora-seed without an agora line%s", "");
+    shm->agora = agora;
     shm->seed = seed;
     for (i = 0; i < nsoups; i++)
     {   shm->budget[i] = setb[i] ? budgets[i] : budget;

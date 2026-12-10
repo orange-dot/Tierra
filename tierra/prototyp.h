@@ -165,6 +165,10 @@ typedef struct
     uint32_t lslot, lid;    /* artifact: the layer's slot and identity */
     uint32_t royalties;     /* artifact: tasks credited to the layer */
     uint32_t shields;       /* artifact: uses that moved the layer down */
+    uint8_t agora;          /* artifact: an agora entry (agora.c) */
+    uint8_t origin;         /* agora entry: the soup that published it */
+    uint8_t promoted;       /* own artifact: published to the agora (A3) */
+    uint32_t aid;           /* agora entry: its number in every soup */
 } ECell;
 extern bool EcoOn, EcoColonies, EcoArtifacts;
 extern int32_t ColonyMax, TakeMax, TryMax, ArtDiscount, MaxCellSize;
@@ -198,6 +202,29 @@ extern bool EcoLazyExempt (Pcells cp);
 extern bool EcoJoins (Pcells cp);
 extern void EcoDivided (Pcells cp, Pcells nc, bool join);
 extern void EcoCheckpointCheck (void (*fail)(const char *));
+extern Pcells EcoAgoraRecord (Mem m, uint32_t aid, uint32_t origin);
+/* agora.c (the agora, docs/agora-sketch.md) */
+extern bool AgoraOn, AgoraSham, AgoraFresh;
+extern int32_t AgoraSize, AgoraMaxEntries, AgoraPromote, AgoraHalfLife,
+    AgoraFloor;
+extern void AgoraConfigure (uint32_t size, uint32_t entries,
+    uint32_t promote, uint32_t halflife, uint32_t floor, bool sham,
+    uint32_t nsoups, uint32_t me);
+extern int32_t AgoraReserved (void);
+extern bool AgoraIn (int32_t a);
+extern void AgoraStart (const char (*seed)[32], uint32_t nseed);
+extern void AgoraRestore (void);
+extern int32_t AgoraFind (int32_t o, int32_t s);
+extern void AgoraUsed (uint32_t aid);
+extern uint64_t AgoraHash (void);
+extern void AgoraMismatch (void);
+extern void AgoraEpoch (void);
+extern void AgoraCheckpointWrite (void (*u32)(uint32_t),
+    void (*u64)(uint64_t), void (*bytes)(const void *, size_t));
+extern int32_t AgoraEntries (void);
+extern bool AgoraEntry (int32_t k, uint32_t *aid, uint32_t *origin,
+    int32_t *place, int32_t *size, uint64_t *u, uint64_t *usesum);
+extern void MsAgoraStart (void);
 extern int32_t EcoVar (const int8_t *data, int32_t alterflag,
     int32_t MonReq);
 extern void EcoWriteVars (FILE *ouf);

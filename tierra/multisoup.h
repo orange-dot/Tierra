@@ -27,9 +27,19 @@
 #include <pthread.h>
 #include <stdint.h>
 
-#define MS_MAGIC 0x334d5354u     /* "TSM3": with the world offsets */
+#define MS_MAGIC 0x344d5354u     /* "TSM4": with the agora */
 #define MS_MAXSOUPS 16
 #define MS_BOX 65536             /* bytes of migrants per mailbox and epoch */
+#define MS_AGSEEDS 8             /* agora-seed lines at most */
+
+/* the agora (agora.c, docs/agora-sketch.md): the run's parameters */
+typedef struct
+{   uint32_t size;               /* slots of the block; 0: no agora */
+    uint32_t entries, promote, halflife, floor;  /* floor 0: size/(4N) */
+    uint32_t sham;               /* AD10: the block stays empty */
+    uint32_t nseed;              /* agora-seed genotypes, entered at start */
+    char seed[MS_AGSEEDS][32];
+} MsAgora;
 
 typedef struct
 {   uint32_t used;               /* bytes of data in use */
@@ -74,6 +84,8 @@ typedef struct
     uint8_t link[MS_MAXSOUPS][MS_MAXSOUPS];  /* link[a][b]: a sends to b */
     int64_t woffset[MS_MAXSOUPS];    /* WorldOffset for the soup, if set */
     uint8_t setwoffset[MS_MAXSOUPS]; /* 1: woffset replaces the si value */
+    MsAgora agora;
+    uint64_t aghash[MS_MAXSOUPS][2]; /* each soup's agora hash, by parity */
     pthread_barrier_t barrier;
     MsState state[MS_MAXSOUPS];
     MsPub pub[MS_MAXSOUPS][2];

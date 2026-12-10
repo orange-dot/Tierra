@@ -95,6 +95,9 @@ int MsStart(void)
         shm = nullptr;
         return -1;
     }
+    AgoraConfigure(shm->agora.size, shm->agora.entries, shm->agora.promote,
+        shm->agora.halflife, shm->agora.floor, shm->agora.sham != 0,
+        shm->nsoups, (uint32_t)me);
     epoch = 0;
     epoch_end = shm->budget[me];
     shm->state[me].budget = shm->budget[me];
@@ -103,6 +106,15 @@ int MsStart(void)
 
 bool MsOn(void)
 {   return shm != nullptr;
+}
+
+/*
+ * MsAgoraStart - after the soup is set up (main): the agora's seeds and
+ *                mirror (agora.c); nothing without an agora line
+ */
+void MsAgoraStart(void)
+{   if (shm && AgoraOn)
+        AgoraStart((const char (*)[32])shm->agora.seed, shm->agora.nseed);
 }
 
 /*
@@ -594,7 +606,17 @@ static void boundary(void)
         .ncells = NumCells, .budget = shm->budget[me],
         .fecundavg = (int32_t)FecundityAvg, .ageavg = AgeAvg,
         .soupsize = SoupSize, .stop = stopreq };
+    if (AgoraOn)    /* agora.c: the self-check of the soups' tables */
+        shm->aghash[me][p] = AgoraHash();
     pthread_barrier_wait(&shm->barrier);
+    if (AgoraOn)
+    {   uint32_t k;
+
+        for (k = 0; k < shm->nsoups; k++)
+            if (shm->aghash[k][p] != shm->aghash[me][p])
+                AgoraMismatch();
+        AgoraEpoch();
+    }
     for (from = 0; from < shm->nsoups; from++)
     {   MsBox *b = &shm->box[from][me][p];
         uint32_t off = 0, k;

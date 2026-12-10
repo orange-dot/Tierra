@@ -284,12 +284,16 @@ share(i) = floor + (AgoraSize - N * floor) * u(i) / U
     loses its least-used entry; a promotion larger than its share is
     dropped;
   - **sham:** the block stays empty and the fallback finds nothing.
-- **Seeding** (A2 only, for tests before promotion exists). A `run.conf`
-  line `agora-seed FILE` enters a genome (`.tie`) as an entry of origin 0
-  at the first barrier.
+- **Seeding** (for tests; promotion does not need it). A `run.conf` line
+  `agora-seed NAME` names a genotype of each soup's genebank. It enters
+  the agora as an entry of origin 0 when the soup starts, before the
+  first epoch. As built (A2): a name, not a `.tie` file, so that every
+  soup reads its own genebank with `GetAGen`, as an inoculation does.
+  Up to 8 lines.
 - **Gates.**
   - G7 gets an `agora` case of `compare-multi`: the `eco` case with the
-    agora line.
+    agora line (8,192 slots of 100,000) and the library of
+    `tools/egen.py` as its seed.
   - The old gates must stay identical: G3, G1, GR, G5, GS0/GSR, G7 R0-a
     and `eco`, `s1a-check`, `w-check`, `e-check`.
 
@@ -302,4 +306,5 @@ The user accepted the sketch on 2026-12-10 and answered its questions:
 - **Q2, AD10.** The sham is the empty block (section 11).
 - **Q3, AD11.** The origin soup holds the copy too, and its own uses do
   not count in the quota.
-- **Q4, AD11.** `agora-seed FILE` stays after A2 as a test tool.
+- **Q4, AD11.** `agora-seed` stays after A2 as a test tool. It takes a
+  genotype name (section 11).

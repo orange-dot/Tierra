@@ -52,6 +52,7 @@ bool EcoQuiet;              /* InitCell draws no RanID (artifact records) */
 static int32_t *amap;       /* per soup slot: artifact record slot + 1 */
 static int32_t artnum;      /* live artifact records */
 static uint32_t cellserial; /* the last cell identity given (ED29) */
+static int32_t agnum;       /* live agora records (agora.c) */
 
 /* the cell of slot k, and the slot of cell cp */
 static Pcells slotcell(uint32_t k)
@@ -181,6 +182,7 @@ void EcoReset(void)
         memset(ec, 0, ecn * sizeof(ECell));
     members = 0;
     artnum = 0;
+    agnum = 0;
     if (amap)
         memset(amap, 0, (size_t)SoupSize * sizeof *amap);
 }
@@ -230,7 +232,7 @@ int32_t EcoReapLen(void)
 /* live artifact records (GetFreeCell: cell records in use besides
  * NumCells) */
 int32_t EcoArtNum(void)
-{   return artnum;
+{   return artnum + agnum;
 }
 
 /* is record cp an artifact? (loops over cell records skip them) */
@@ -460,7 +462,9 @@ void EcoSummary(uint32_t *colonies, uint32_t *members, uint32_t *artifacts,
     for (i = 0; i < NumCelAr; i++)
         for (j = 0; j < CelArSiz; j++)
             if (cells[i][j].ld && (e = EcoCell((uint32_t)i, (uint32_t)j)))
-            {   if (e->kind == ECO_ARTIFACT)
+            {   if (e->kind == ECO_ARTIFACT && e->agora)
+                    continue;       /* the agora's (agora.c) */
+                if (e->kind == ECO_ARTIFACT)
                 {   (*artifacts)++;
                     *artmem += (uint32_t)cells[i][j].mm.s;
                 }
@@ -528,7 +532,7 @@ static Pcells artrecord(void)
     Pcells fc = nullptr;
     WCell *w;
 
-    if (NumCells + artnum + 1 > CellsSize - 2)
+    if (NumCells + artnum + agnum + 1 > CellsSize - 2)
         CheckCells();
     for (i = 0; i < NumCelAr && !fc; i++)
         for (j = 0; j < CelArSiz; j++)
@@ -656,6 +660,32 @@ void EcoRoyalty(Pcells cp, uint32_t got)
 }
 
 /*
+ * EcoAgoraRecord - agora.c: the record of an agora entry with code at m:
+ *                  an artifact record marked as the agora's, in amap, in
+ *                  neither the slicer nor the reaper queue, with no layer
+ *                  (docs/agora-sketch.md, section 4)
+ */
+Pcells EcoAgoraRecord(Mem m, uint32_t aid, uint32_t origin)
+{   Pcells ar = artrecord();
+    ECell *e;
+
+    ar->ld = 1;
+    ar->mm = m;
+    ar->d.genome = soup + m.p;
+    ar->q.p_reap = ar->q.n_reap = ar->q.htis;   /* outside the queue */
+    e = EcoCellNew(ar->q.htis.a, ar->q.htis.i);
+    memset(e, 0, sizeof *e);
+    e->kind = ECO_ARTIFACT;
+    e->agora = 1;
+    e->origin = (uint8_t)origin;
+    e->aid = aid;
+    e->hash = codehash(m);
+    amap_set(ar, (int32_t)slotof(ar) + 1);
+    agnum++;
+    return ar;
+}
+
+/*
  * EcoReapArtifact - ReapCell of an artifact record (the reaper took its
  *                   entry): its memory is freed as a cell's, the code
  *                   stays as dead code (DeadMemInit 0); no genebank
@@ -690,6 +720,10 @@ static void artuse(Pcells ar)
 {   ECell *e = EcoOf(ar);
     Pcells lp;
 
+    if (e->agora)       /* not in the reaper queue (agora.c) */
+    {   AgoraUsed(e->aid);
+        return;
+    }
     DownReaper(ar);
     e->lastuse = ExpWork;
     e->uses++;
@@ -763,6 +797,10 @@ static int32_t search(int32_t s, bool own)
         }
         f = ad(f + 1);
         b = ad(b - 1);
+    }
+    if (AgoraOn && (a = AgoraFind(o, s)) >= 0)  /* agora.c (AD5) */
+    {   a += flaw();
+        return ad(a);
     }
     return -1;
 }
@@ -1089,7 +1127,7 @@ static size_t secsize(void)
     for (i = 0; i < NumCelAr; i++)
         for (j = 0; j < CelArSiz; j++)
             if (cells[i][j].ld && (e = EcoCell((uint32_t)i, (uint32_t)j))
-                && e->kind)
+                && e->kind && !e->agora)
             {   n += 9;
                 if (e->kind == ECO_CELL)
                 {   n += 4;
@@ -1121,7 +1159,7 @@ void EcoCheckpointWrite(void (*u8)(uint8_t), void (*u16)(uint16_t),
     for (i = 0; i < NumCelAr; i++)
         for (j = 0; j < CelArSiz; j++)
             if (cells[i][j].ld && (e = EcoCell((uint32_t)i, (uint32_t)j))
-                && e->kind)
+                && e->kind && !e->agora)
                 n++;
     bytes("ECOL", 4);
     u32((uint32_t)secsize());
@@ -1131,7 +1169,7 @@ void EcoCheckpointWrite(void (*u8)(uint8_t), void (*u16)(uint16_t),
     for (i = 0; i < NumCelAr; i++)
         for (j = 0; j < CelArSiz; j++)
             if (cells[i][j].ld && (e = EcoCell((uint32_t)i, (uint32_t)j))
-                && e->kind)
+                && e->kind && !e->agora)
             {   u32((uint32_t)i);
                 u32((uint32_t)j);
                 u8(e->kind);
@@ -1159,7 +1197,7 @@ void EcoCheckpointWrite(void (*u8)(uint8_t), void (*u16)(uint16_t),
     for (i = 0; i < NumCelAr; i++)
         for (j = 0; j < CelArSiz; j++)
             if (cells[i][j].ld && (e = EcoCell((uint32_t)i, (uint32_t)j))
-                && e->kind)
+                && e->kind && !e->agora)
             {   if (e->kind == ECO_CELL)
                     u32(e->id);
                 else
@@ -1301,6 +1339,9 @@ void EcoCheckpointCheck(void (*fail)(const char *))
         for (j = 0; j < CelArSiz; j++)
         {   cp = &cells[i][j];
             if (cp->ld && (e = EcoCell((uint32_t)i, (uint32_t)j)) &&
+                e->kind == ECO_ARTIFACT && e->agora)
+                continue;       /* the agora's (agora.c) */
+            if (cp->ld && (e = EcoCell((uint32_t)i, (uint32_t)j)) &&
                 e->kind == ECO_ARTIFACT)
             {   na++;
                 if (cp->md.s || !cp->mm.s)
@@ -1332,7 +1373,7 @@ void EcoCheckpointCheck(void (*fail)(const char *))
         }
     if (amap)
         for (k = 0; k < SoupSize; k++)
-            nm += amap[k] != 0;
+            nm += amap[k] != 0 && !AgoraIn(k);
     if (na != artnum || (!na && nm))
         fail("the artifact count or map does not match the records");
     if (!NumCells)

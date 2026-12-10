@@ -150,6 +150,7 @@ void ReapBookeep(
         ce = BottomReap = TopReap = &cells[0][2];
         if (EcoOn)
             EcoReset();    /* ecology.c: every record was cleared */
+        AgoraRestore();    /* agora.c: its entries get records again */
     }
 #ifdef MICRO
     if((cr->ld)!=2)

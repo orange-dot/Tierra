@@ -2542,6 +2542,78 @@ Step A0 of `docs/agora-plan.md`, and the exit of W4 of
   - G3: 8 builds, no warnings. G1: 17 `IDENTICAL`. GR: 2. G5: 64.
     GS0/GSR: 32 of 32. `s1a-check`, `w-check`, `e-check` pass.
 
+## Agora track, step A2: the block, the mirror, the fallback search
+
+Step A2 of `docs/agora-plan.md`, as designed in `docs/agora-sketch.md`
+(AD1, AD5, AD9 to AD11). Without an `agora` line in `run.conf` nothing
+changes.
+
+- **`tierra/agora.c` (new).**
+  - **The table of entries:** aid, origin, place, size, hash, uses.
+  - **The block:** the last `AgoraSize` slots of every soup, kept out of
+    the allocator's tree (`MemInit`, `tierra/memtree.c`).
+  - **The mirror:** each entry's code in the block, with an artifact
+    record marked as the agora's (`EcoAgoraRecord`, `tierra/ecology.c`).
+    It is outside both queues and has no layer.
+  - **Seeds:** `agora-seed NAME` enters genotypes of each soup's genebank
+    at the start.
+  - **The fallback search (AD5):** an index of every nop pattern of 1 to
+    16 instructions in the entries, rebuilt when the entries change.
+  - **The self-check:** a hash of the table and the block, published and
+    compared at every barrier.
+  - **The `AGOR` section** of `core_out`, before `EXPR`.
+- **`tierra-multi`:** the lines `agora size=N [entries=N] [promote=N]
+  [halflife=N] [floor=N] [sham]` and `agora-seed NAME` reach the soups
+  through the shared memory (`MsAgora`, `aghash`; the magic is now
+  `TSM4`).
+- **`tierra/multisoup.c`:**
+  - `AgoraConfigure` in `MsStart`;
+  - `MsAgoraStart` after `GetSoup` (`tierra/tierra.c`);
+  - at every barrier, the hash, the comparison and the reset of the
+    epoch's uses.
+- **Searches.** `ctemplate` (`tierra/instruct.c`) and E's `search`
+  (`take`, `try`) look in the agora's entries when their local search
+  fails: the first match by aid, then by address, wholly inside one
+  entry, with the usual `flaw()`. The index is not used for templates
+  longer than 16 instructions; they are matched by a scan.
+- **Protection.**
+  - The block is neither free nor any cell's, so `PrivWrite` refuses
+    writes into it (`MemModeProt` with the write bit is required).
+  - `mutate` (`tierra/operator.c`) still draws for a slot of the block
+    but restores it.
+  - When the soup dies, `AgoraRestore` gives the entries their records
+    again (`tierra/bookeep.c`).
+- **Ecology E.**
+  - A use of an agora entry counts for the entry, not in the reaper
+    queue.
+  - Agora records are skipped by the `ECOL` section, `EcoSummary` and
+    the checkpoint check.
+  - `EcoArtNum` counts them for the record capacity.
+- **Refusals.**
+  - An agora in a resumed soup (`AgoraFresh`, set by `tsetup.c` for a
+    new soup).
+  - An agora in a run of one soup.
+  - An agora without artifacts, or without write protection.
+  - A block of half the soup or more.
+  - Reading a checkpoint with `AGOR`.
+- **`tools/agora-check` (new):** the cases `reach`, `mirror`, `resume`,
+  `reach-off`, `reach-sham`, `block-write`, `differ`, `one-soup` and
+  `no-art`.
+- **`tools/compare-multi` case `agora`:** `eco` with an agora of 8,192
+  slots, seeded with the library of `tools/egen.py`.
+- **Checks.**
+  - `agora-check`: 9 of 9 pass.
+    - Borrowers about 28,000 slots from the block were credited NAND 991
+      and 993 times through the fallback, with 2,072 and 2,430 uses of
+      the entry.
+    - Without the agora and with the sham: no NAND.
+    - `take-wild` at address 0 wrote into the last 64 slots of the soup
+      without the agora; with it, the block was unchanged.
+  - G7 `agora`, 3 soups, 3,000 epochs, `-m 5`: 12 of 12 `IDENTICAL`.
+  - G7 R0-a 8, `eco` 12.
+  - G3: 8 builds, no warnings. G1: 17. GR: 2. G5: 64. GS0/GSR: 32 of 32.
+  - `s1a-check`, `w-check` and `e-check` pass.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's
