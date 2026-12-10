@@ -24,9 +24,10 @@
 # try all occur within a short run (step A0 of docs/agora-plan.md). Its
 # soups' si files say WorldOffset 0 and the phase shifts come as offset=N
 # on the soup lines; each soup's soup_out must then show its offset. CASE
-# "agora" is "eco" with the agora (docs/agora-sketch.md), promote 2: the last 8,192
-# slots of every soup, seeded with the library of tools/egen.py
-# (agora-seed 0012aaa, assembled into each soup's genebank). cpus are
+# "agora" is "eco" with the agora (docs/agora-sketch.md): the last
+# 8,192 slots of every soup, promote 2, seeded with the library of
+# tools/egen.py (agora-seed 0012aaa, assembled into each soup's
+# genebank). cpus are
 # 0 and 2 for two soups (the two cores of H1), else 0 .. SOUPS-1. Every
 # soup of every run is hashed with tools/ref-hash and compared with the
 # same soup of the first run. One line per run and soup, then the
