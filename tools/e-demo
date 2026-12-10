@@ -55,7 +55,9 @@
 # 1 daughter in 100 emigrating (as runs of tools/compare-multi), epochs of
 # 1 M instructions, every soup observed; soup j has WorldOffset j/SOUPS
 # of the world's cycle (phase A, then B), so that the soups are in
-# different phases and a migrant may arrive from the other one:
+# different phases and a migrant may arrive from the other one. The
+# offset is written both to the soup's si and as offset=N on its soup
+# line of run.conf, which tierra-multi applies:
 #
 #   tierra-multi OUTDIR/run.conf &      # then tierra-gui --multi
 #                                       #   OUTDIR/soups.list
@@ -303,10 +305,9 @@ def main():
         if d not in letters:
             usage()
     for j, d in enumerate(letters):
-        make_soup(os.path.join(out, d), template, base,
-                  dict(settings, WorldOffset=j * cycle // nsoup,
-                       **per.get(d, {})), inoc)
-        conf.append('soup %s' % d)
+        sd = dict(settings, WorldOffset=j * cycle // nsoup, **per.get(d, {}))
+        make_soup(os.path.join(out, d), template, base, sd, inoc)
+        conf.append('soup %s offset=%d' % (d, int(sd['WorldOffset'])))
     open(os.path.join(out, 'run.conf'), 'w').write('\n'.join(conf) + '\n')
     multi = os.path.join(os.path.dirname(tierra), 'tierra-multi')
     if '-r' not in o:

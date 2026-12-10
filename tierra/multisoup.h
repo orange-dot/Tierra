@@ -27,7 +27,7 @@
 #include <pthread.h>
 #include <stdint.h>
 
-#define MS_MAGIC 0x324d5354u     /* "TSM2": with netdivide */
+#define MS_MAGIC 0x334d5354u     /* "TSM3": with the world offsets */
 #define MS_MAXSOUPS 16
 #define MS_BOX 65536             /* bytes of migrants per mailbox and epoch */
 
@@ -72,6 +72,8 @@ typedef struct
     uint32_t migrate[MS_MAXSOUPS];   /* 1 in N daughters emigrates; 0 never */
     uint8_t netdivide[MS_MAXSOUPS];  /* divide takes a node address (7b) */
     uint8_t link[MS_MAXSOUPS][MS_MAXSOUPS];  /* link[a][b]: a sends to b */
+    int64_t woffset[MS_MAXSOUPS];    /* WorldOffset for the soup, if set */
+    uint8_t setwoffset[MS_MAXSOUPS]; /* 1: woffset replaces the si value */
     pthread_barrier_t barrier;
     MsState state[MS_MAXSOUPS];
     MsPub pub[MS_MAXSOUPS][2];

@@ -63,6 +63,7 @@ extern bool MsShipDaughter (Pcells nc, int32_t to);
 extern void MsTick (void);
 extern void MsCellInit (Pcells cp);
 extern void MsRequestStop (void);
+extern bool MsWorldOffset (int64_t *off);
 extern uint32_t MsMigration (uint64_t *to, uint64_t *from, uint32_t *self,
     uint32_t *ep);
 extern void getip (void);

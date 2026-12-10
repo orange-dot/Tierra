@@ -85,6 +85,11 @@ void WorldInit(void)
         }
     if (!WorldOn)
         return;
+    {   int64_t o;                      /* tierra-multi's offset=N */
+
+        if (MsWorldOffset(&o))
+            WorldOffset = o;
+    }
     if (WorldBits < 2 || WorldBits > 30)
         wfail("WorldBits must lie in 2..30");
     if (((int64_t)1 << (WorldBits + 1)) > (int64_t)SoupSize)

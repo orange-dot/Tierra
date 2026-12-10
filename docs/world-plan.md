@@ -272,6 +272,7 @@ the budget per soup from the speed of the world W runs.
 | D13 | `WorldBits` 18, `WorldOutMax` 16 | user | 2026-12-08 |
 | D14 | ancestor = `0080aab` + 40 `nopX`, 120 instructions | user | 2026-12-08 |
 | D15 | extension E (`docs/ecology-plan.md`) comes first: the GUI part of W5 (task colours, phase, task strip) is done in its step E1; W3's probe runs overnight without new code; W4 and W6 follow the E prototype, and W6 gets E conditions | user | 2026-12-08 |
+| D16 | `tierra-multi` sets a soup's `WorldOffset` with the soup option `offset=N`, in place of the `si` value (AD4 of `docs/agora-plan.md`) | user | 2026-12-10 |
 
 ## 11. Progress log
 
@@ -282,6 +283,6 @@ the budget per soup from the speed of the world W runs.
 | W1 | done | 2026-12-08 | 7185758 | 1M soup files for S1; GS0/GSR `treat64-1M` IDENTICAL; 2 G run, lineage, assay and GUI work at 1M; speed and output in section 8 |
 | W2 | done | 2026-12-08 | a07ba5c | processor W, tasks, reward, checkpoint v4; inputs in general position (found by `w-check`); G3 8, G1 17, GR 2, G5 64, GS0/GSR 16 of 16 incl. GW0/GWR on `W-anc`, `W-xor`, `W-sham-xor`; `s1a-check` and `w-check` pass |
 | W3 | not started | | | the probe can run on any night (D15) |
-| W4 | not started | | | after the E prototype (D15) |
+| W4 | done | 2026-12-10 | | as step A0 of `docs/agora-plan.md`: `tierra-multi` `offset=N` (D16); G7 on `compare-multi` case `eco` (world W and ecology E), 12 of 12 `IDENTICAL` |
 | W5 | not started | | | GUI part moved to step E1 of `docs/ecology-plan.md` (D15) |
 | W6 | not started | | | after the E prototype, with E conditions (D15) |

@@ -15,12 +15,15 @@
  *   netdivide           divide takes a node address, as in V6.02's network
  *                       version (model 7b; for network ancestors)
  *   observe             every soup gets an observer socket
- *   soup DIR [budget=N] [migrate=N] [cpu=N] [observe] [netdivide]
+ *   soup DIR [budget=N] [migrate=N] [cpu=N] [offset=N] [observe]
+ *            [netdivide]
  * Soups are numbered from 0 in the order of their "soup" lines. DIR is
  * relative to the CONFIG file and holds the soup's si file and genebank,
  * as for a single tierra; its output goes to DIR/run.out. "observe" adds
  * --observe=DIR/observe.sock. cpu=N pins the soup to that CPU: only for
- * throughput, the results do not depend on it (gate G7).
+ * throughput, the results do not depend on it (gate G7). offset=N sets
+ * the soup's WorldOffset (world W's phase shift, in work units) in place
+ * of the value in its si file; a soup without world W ignores it.
  *
  * tierra-multi writes soups.list next to CONFIG: one line per soup, index,
  * directory and observer socket (or "-"), for tierra-gui --multi. It
@@ -80,6 +83,8 @@ int main(int argc, char **argv)
     unsigned lineno = 0, running;
     unsigned budgets[MS_MAXSOUPS], migrates[MS_MAXSOUPS];
     int setb[MS_MAXSOUPS] = { 0 }, setm[MS_MAXSOUPS] = { 0 };
+    int64_t woffsets[MS_MAXSOUPS] = { 0 };
+    int setw[MS_MAXSOUPS] = { 0 };
     char topology[16] = "ring";
     bool netdiv = false, netdivs[MS_MAXSOUPS] = { false }, observe = false;
     uint8_t links[MS_MAXSOUPS][MS_MAXSOUPS] = { { 0 } };
@@ -182,6 +187,17 @@ int main(int argc, char **argv)
                 }
                 else if (sscanf(w, "cpu=%u", &a) == 1)
                     x->cpu = (int)a;
+                else if (!strncmp(w, "offset=", 7))
+                {   char *e;
+                    long long o;
+
+                    errno = 0;
+                    o = strtoll(w + 7, &e, 10);
+                    if (errno || e == w + 7 || *e || o < 0)
+                        die("offset must be a whole number >= 0: %s", w);
+                    woffsets[nsoups] = (int64_t)o;
+                    setw[nsoups] = 1;
+                }
                 else if (!strcmp(w, "observe"))
                     x->observe = true;
                 else if (!strcmp(w, "netdivide"))
@@ -237,6 +253,8 @@ int main(int argc, char **argv)
     {   shm->budget[i] = setb[i] ? budgets[i] : budget;
         shm->migrate[i] = setm[i] ? migrates[i] : migrate;
         shm->netdivide[i] = netdiv || netdivs[i];
+        shm->woffset[i] = woffsets[i];
+        shm->setwoffset[i] = (uint8_t)setw[i];
         if (!shm->budget[i])
             shm->budget[i] = 1;
         for (j = 0; j < nsoups; j++)

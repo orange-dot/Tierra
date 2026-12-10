@@ -17,7 +17,13 @@
 # with EPOCHS epochs (default 1000) of 10,000 instructions, a MIGRATE of
 # 1 in N daughters (default 50) and the topology (default ring). CASE
 # "net" is Ray's network ancestor (tools/net-setup) with netdivide, no
-# island migration and the full topology. cpus are
+# island migration and the full topology. CASE "eco" is the E7 demo of
+# tools/e-demo (world W, ecology E, task pools, ArtDiscount, MaxCellSize,
+# the world's phase shifted per soup) in soups of 100,000 with WorldBits
+# 14 and WorldPeriod 5 M, so that threads, colonies, artifacts, take and
+# try all occur within a short run (step A0 of docs/agora-plan.md). Its
+# soups' si files say WorldOffset 0 and the phase shifts come as offset=N
+# on the soup lines; each soup's soup_out must then show its offset. cpus are
 # 0 and 2 for two soups (the two cores of H1), else 0 .. SOUPS-1. Every
 # soup of every run is hashed with tools/ref-hash and compared with the
 # same soup of the first run. One line per run and soup, then the
@@ -53,9 +59,24 @@ work=$root/runs/multi/$id
 [ ! -d "$work" ] || find "$work" -delete
 mkdir -p "$work"
 net=""
+eco=""
 if [ "$id" = net ]; then
     "$root/tools/net-setup" -a "$arg" "$work/setup" >/dev/null
     net=netdivide migrate=0 topology=full
+elif [ "$id" = eco ]; then
+    "$root/tools/e-demo" -t "$tierra" -a "$arg" -k "$n" \
+        -x SoupSize=100000 -x WorldBits=14 -x WorldPeriod=5000000 \
+        "$work/setup" >/dev/null
+    eco=1
+    offs=($(sed -n 's/^soup .* offset=\([0-9]*\).*/\1/p' \
+        "$work/setup/run.conf"))
+    [ ${#offs[@]} -eq "$n" ] || { echo "compare-multi: no offsets" >&2; exit 2; }
+    for i in $(seq 0 $((n - 1))); do       # tierra-multi sets the offsets
+        d=$work/setup/$(printf "\\$(printf %03o $((97 + i)))")
+        sed -i 's/^WorldOffset = .*/WorldOffset = 0/' "$d/si"
+        grep -q '^WorldOffset = 0$' "$d/si" ||
+            { echo "compare-multi: no WorldOffset in $d/si" >&2; exit 2; }
+    done
 else
     "$root/tools/ref-setup" -a "$arg" "$id" "$work/setup" >/dev/null
 fi
@@ -81,11 +102,18 @@ for run in pinned again reversed free clock; do
             reversed) c=" cpu=${cpus[$((n - 1 - i))]}" ;;
             free|clock) c="" ;;
             esac
-            echo "soup s$i$c"
+            off=""
+            [ -z "$eco" ] || off=" offset=${offs[$i]}"
+            echo "soup s$i$c$off"
         done
     } > "$d/multi.conf"
     for i in $(seq 0 $((n - 1))); do
-        cp -a "$work/setup" "$d/s$i"
+        if [ -n "$eco" ]; then      # e-demo's soup a, b, ... with its own si
+            cp -a "$work/setup/$(printf "\\$(printf %03o $((97 + i)))")" \
+                "$d/s$i"
+        else
+            cp -a "$work/setup" "$d/s$i"
+        fi
     done
     pre=""
     [ $run != clock ] || pre=$clock
@@ -97,6 +125,11 @@ for run in pinned again reversed free clock; do
         continue
     fi
     for i in $(seq 0 $((n - 1))); do
+        if [ -n "$eco" ] && ! grep -q "^WorldOffset = ${offs[$i]}\$" \
+            "$d/s$i/gb/soup_out"; then
+            echo "DIFFERS    $id  $run soup $i: WorldOffset not ${offs[$i]}"
+            fail=1
+        fi
         "$root/tools/ref-hash" -a "$arg" "$d/s$i" "$d/s$i-hash" >/dev/null
         if [ $run = pinned ]; then
             echo "FIRST      $id  $run soup $i"

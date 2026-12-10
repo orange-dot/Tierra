@@ -136,12 +136,12 @@ This is the exit of W4 (`docs/world-plan.md`) and the first step ED31
 asks for.
 
 - Add an `eco` case to `tools/compare-multi`: three soups of the E7 demo
-  settings (1M, world W, ecology E, pools, phases shifted per soup).
-  Enough epochs that colonies, artifacts, `take` and `try` all occur.
+  settings (world W, ecology E, pools, phases shifted per soup), in soups
+  of 100,000 so that the case is short. Enough epochs that colonies,
+  artifacts, `take` and `try` all occur.
 - G7 on it: five placements and the fast clock, every soup identical.
-- `WorldOffset` per soup comes from each soup's `si` (as `tools/e-demo`
-  writes it). Whether `tierra-multi` should set it from the soup index is
-  asked at this step.
+- `WorldOffset` per soup is set by `tierra-multi` with the soup option
+  `offset=N` (AD4); the `eco` case sets the offsets only that way.
 
 **Exit:** G7 passes on `eco`; W4 is logged in `docs/world-plan.md`.
 
@@ -238,12 +238,13 @@ Designed after A6, with the user. It may reuse the discount of
 | AD1 | a soup sees the agora as a mirror: a reserved block at the end of its own soup, rewritten only at the epoch barrier, its entries artifact records marked as the agora's; cells cannot write it; no change to addressing | user | 2026-12-10 |
 | AD2 | code enters the agora by promotion: an artifact used `AgoraPromote` times in its own soup is copied to the agora at the next barrier; no new instruction | user | 2026-12-10 |
 | AD3 | each soup's share of the agora is earned by the uses of its entries by the other soups (the form is fixed at A1); a soup over its share loses its least-used entries | user | 2026-12-10 |
+| AD4 | `tierra-multi` sets a soup's `WorldOffset` with the soup option `offset=N` (through the shared memory, in place of the `si` value); `tools/e-demo -k` and the `eco` case of `compare-multi` use it | user | 2026-12-10 |
 
 ## 6. Progress
 
 | step | state | date | commit | notes |
 | --- | --- | --- | --- | --- |
-| A0 | not started | | | |
+| A0 | done | 2026-12-10 | | `tierra-multi` `offset=N` (AD4); `compare-multi` case `eco`: G7 12 of 12 `IDENTICAL` (3 soups, 3,000 epochs, `-m 5`); G7 R0-a 8 of 8; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A1 | not started | | | |
 | A2 | not started | | | |
 | A3 | not started | | | |

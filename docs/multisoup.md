@@ -23,7 +23,13 @@ topology ring          # ring, full, or list (with "link A B" lines)
 soup a cpu=0           # soup 0, in directory a/, pinned to CPU 0
 soup b cpu=2 migrate=0 # soup 1: receives, never sends
 soup c budget=20000 observe
+soup d offset=5000000  # soup 3: WorldOffset 5,000,000 in place of si's
 ```
+
+`offset=N` sets the soup's `WorldOffset`, the phase shift of world W in
+work units (`docs/world-sketch.md`), in place of the value in its `si`
+file; it reaches the soup through the shared memory, and a soup without
+world W ignores it. `tools/e-demo -k` writes it for every soup.
 
 Also `observe` on a line of its own (every soup gets an observer socket)
 and `netdivide` (model 7b, below). `tierra-multi` writes `soups.list` next
@@ -138,6 +144,17 @@ that would show a wall clock:
 
 ```
 tools/compare-multi -n 3 -e 8000 net      # about 90 million each soup
+```
+
+CASE `eco` runs world W and ecology E (step A0 of `docs/agora-plan.md`):
+the E7 demo settings of `tools/e-demo -k` in soups of 100,000, with
+`WorldBits` 14 and `WorldPeriod` 5 M. The soups' `si` files say
+`WorldOffset` 0; the phase shifts come as `offset=N` on the soup lines,
+and each soup's `soup_out` must show its own. Run with more migration, so
+that threads, colonies, artifacts, `take`, `try` and migrants all occur:
+
+```
+tools/compare-multi -n 3 -e 3000 -m 5 eco # about 47 million each soup
 ```
 
 The fast clock run exists because of D15: until 2026-12-01 `ttime` read

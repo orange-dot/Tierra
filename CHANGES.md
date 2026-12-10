@@ -2511,6 +2511,37 @@ lives.
   `tools/compare-exp` gained `E-thread`. `thread-cost` needs `take` and
   moved to E5.
 
+## Agora track, step A0: multi-soup runs with world W and ecology E
+
+Step A0 of `docs/agora-plan.md`, and the exit of W4 of
+`docs/world-plan.md`.
+
+- **`tierra-multi` soup option `offset=N`** (AD4, D16): the soup's
+  `WorldOffset` in place of the value in its `si` file. It reaches the
+  soup through the shared memory (`MsShm.woffset`, `setwoffset`; the magic
+  is now `TSM3`). `WorldInit` (`tierra/world.c`) takes it through
+  `MsWorldOffset` (`tierra/multisoup.c`); a soup without world W ignores
+  it. A negative or malformed value stops `tierra-multi`. Without
+  `offset=` nothing changes.
+- **`tools/e-demo -k`** writes each soup's offset both to its `si` and as
+  `offset=N` on its soup line of `run.conf`.
+- **`tools/compare-multi` case `eco`:** the E7 demo settings of
+  `tools/e-demo -k` in soups of 100,000 (`WorldBits` 14, `WorldPeriod`
+  5 M). The soups' `si` files say `WorldOffset` 0, the shifts come only as
+  `offset=N`, and each soup's `soup_out` must show its own offset.
+- **Checks.**
+  - G7 on `eco`, 3 soups, 3,000 epochs of 10,000, 1 daughter in 5
+    emigrating (`tools/compare-multi -n 3 -e 3000 -m 5 eco`): 12 of 12
+    `IDENTICAL`.
+    - About 47 M instructions a soup, 1,281 to 1,295 migrants each way.
+    - In every soup, over the run: 29 k to 34 k splits, 2.4 k to 3.0 k
+      colony joins by `divc`, 6 to 8 artifacts laid, `take` 3 to 209
+      times, `try` 3 to 39 times, and all nine tasks credited.
+    - The same results as with the offsets in `si`.
+  - G7 on R0-a, 2 soups: 8 of 8 `IDENTICAL`.
+  - G3: 8 builds, no warnings. G1: 17 `IDENTICAL`. GR: 2. G5: 64.
+    GS0/GSR: 32 of 32. `s1a-check`, `w-check`, `e-check` pass.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

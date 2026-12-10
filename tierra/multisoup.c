@@ -106,6 +106,17 @@ bool MsOn(void)
 }
 
 /*
+ * MsWorldOffset - the WorldOffset that tierra-multi set for this soup
+ *                 (soup option offset=N); false if none was set
+ */
+bool MsWorldOffset(int64_t *off)
+{   if (!shm || !shm->setwoffset[me])
+        return false;
+    *off = shm->woffset[me];
+    return true;
+}
+
+/*
  * MsMigration - for the observer: the number of soups (0 if this is not
  *               a multi-soup run), this soup's index and epoch, and the
  *               migrants mailed to and inserted from each soup so far
