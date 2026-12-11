@@ -134,6 +134,51 @@ A RAM artifact is an artifact like any other:
   - the tasks;
   - the agora's entries.
 
+## As built (A7, part 1)
+
+- **The code** is in `tierra/ecology.c`:
+  - the variables `RamSize` and `RamDiscount`, checked in `EcoInit`;
+  - `ramfit` (first fit from the artifact records), `ramlru`,
+    `ramplace` (called by `lay`);
+  - `EcoRamIn`, `EcoRamReserved` and `EcoRamFind`;
+  - the discount in `EcoArtFree`.
+- **Elsewhere:**
+  - `memtree.c` (the tree ends before RAM);
+  - `operator.c` (cosmic rays);
+  - `checkpoint.c` (the `RAMC` section, and `memcheck` accepts RAM's
+    free slots);
+  - `tsetup.c` (variables starting with R reach `EcoVar`).
+- **Reach (AD22, decided during the build).**
+  - RAM lies at the end of the soup, beyond the search limit of most
+    cells: in the first test the borrowers did not reach it.
+  - A search that finds nothing within its limit now looks in RAM
+    (`EcoRamFind`, a scan of RAM for the complement wholly inside one
+    artifact), then in the agora.
+  - Both `ctemplate` and E's search (`take`, `try`) do so.
+- **The counters** are in a section of their own, `RAMC`, written only
+  with `RamSize`, and not in `EXPR` as section 3 said. New `EXPR`
+  counters would have changed every earlier checkpoint and its gates.
+- **An artifact that leaves RAM** dies by `EcoReapArtifact`, which also
+  counts it in `artreap`. Its slots are not returned to the tree.
+- **When the soup dies,** `EcoReset` fills RAM with `DeadMemInit`
+  (nothing by default).
+- **Not built yet (part 2, before the demo):** the observer's `HELLO`
+  with `RamSize`, and the GUI's frame and tooltip (section 6).
+- **`tools/ram-check`:** the ten cases of section 7 (`refuse` added),
+  with these changes:
+  - `borrow`, `cost` and `resume` start the borrowers 20,000 slots from
+    the librarians, so that they reach the library only in RAM;
+  - `write` checks the last 64 slots with `take-wild` at address 0 and
+    cosmic rays, as `agora-check`'s `block-write`;
+  - `resume` compares a run resumed from 2 M to 4 M with a run of 4 M
+    without a stop: the counters, RAM's counters and the soup.
+- **What the tests showed about the ecology.** With RAM, the borrowers
+  stay few: the librarians no longer spend soup on their artifacts. A
+  borrower that calls the library in RAM is credited NAND once, as in its
+  own soup. That borrowers stay few is a question for the demo, not for
+  the checks.
+- **`tools/compare-multi ram`** (G7) and `tools/e-demo -x RamSize=N`.
+
 ## 9. Open points
 
 - **What happens to an artifact that leaves RAM:** decided, it dies

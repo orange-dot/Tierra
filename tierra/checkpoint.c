@@ -42,6 +42,9 @@
  *            counters, a uint32 count, then per live record with E state,
  *            in slot order, its kind and its colony or artifact data
  *            (docs/ecology-sketch.md, section 13). Version 5.
+ *   RAM      only with RamSize (ecology.c, docs/ram-sketch.md): "RAMC",
+ *            four uint64 counters (laid into RAM, left it, too large,
+ *            instructions executed in it).
  *   agora    only with the agora (agora.c, docs/agora-sketch.md): "AGOR",
  *            its table, for analysis. Such a checkpoint is refused: a
  *            multi-soup run cannot be resumed.
@@ -724,6 +727,8 @@ void CheckpointWrite(const char *name)
     }
     if (EcoOn)    /* ecology.c */
         EcoCheckpointWrite(put_u8, put_u16, put_u32, put_u64, put_bytes);
+    if (EcoOn && RamSize)    /* ecology.c (A7) */
+        EcoRamWrite(put_u64, put_bytes);
     if (AgoraOn)    /* agora.c */
         AgoraCheckpointWrite(put_u32, put_u64, put_bytes);
     if (ExpOn)
@@ -744,7 +749,8 @@ void CheckpointWrite(const char *name)
  *            a free block of the allocator's tree, or the memory or
  *            daughter block of a live cell record (artifacts included).
  *            A slot in none is lost memory (step E7: mal once gave a
- *            block to a dead cell), a slot in two a double owner.
+ *            block to a dead cell), a slot in two a double owner. RAM's
+ *            free slots (step A7) are in none.
  */
 static void memcheck(void)
 {   uint8_t *own = (uint8_t *) calloc((size_t)SoupSize, 1);
@@ -780,7 +786,8 @@ static void memcheck(void)
                             ckfail("a soup slot is owned twice");
             }
     for (a = 0; a < SoupSize; a++)
-        if (!own[a])
+        if (!own[a] && !EcoRamIn(a))    /* RAM's free slots are not the
+                                           tree's (A7) */
             ckfail("a soup slot is neither free nor a cell's (lost "
                 "memory)");
     free(stack);
@@ -894,8 +901,15 @@ void CheckpointRead(const char *name)
                 " take or try");
         EcoCheckpointRead(get_u8, get_u16, get_u32, get_u64, get_bytes,
             ckfail);
+        if (RamSize)
+        {   if (fread(tag, 1, 4, ckf) != 4 || memcmp(tag, "RAMC", 4))
+                ckfail("no RAM section, but RamSize is set");
+            EcoRamRead(get_u64);
+        }
         {   size_t got = fread(tag, 1, 4, ckf);
 
+            if (got == 4 && !memcmp(tag, "RAMC", 4))
+                ckfail("a RAM section, but RamSize is 0");
             if (got == 4 && !memcmp(tag, "AGOR", 4))
                 ckfail("the agora: a multi-soup run cannot be resumed");
             if (got && fseek(ckf, -(long)got, SEEK_CUR))

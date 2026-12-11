@@ -187,7 +187,8 @@ void mutate(void)
 
     i = tlrand() % SoupSize;
 
-    if (AgoraIn(i))     /* the agora's block: drawn, but not changed */
+    if (AgoraIn(i) || EcoRamIn(i))  /* the agora's block and RAM (A7):
+                                       drawn, but not changed */
     {   Instruction keep = soup[i];
 
         mut_site(soup + i, 0);

@@ -29,7 +29,8 @@
 # tools/egen.py (agora-seed 0012aaa, assembled into each soup's
 # genebank). CASE "tournament" is "agora" with a round of the tournament
 # every 500 epochs (docs/tournament-sketch.md); every soup's
-# tournament.tsv must equal soup 0's of the first run. cpus are
+# tournament.tsv must equal soup 0's of the first run. CASE "ram" is
+# "eco" with RAM in every soup (RamSize 4096, docs/ram-sketch.md). cpus are
 # 0 and 2 for two soups (the two cores of H1), else 0 .. SOUPS-1. Every
 # soup of every run is hashed with tools/ref-hash and compared with the
 # same soup of the first run. One line per run and soup, then the
@@ -70,9 +71,12 @@ ag=""
 if [ "$id" = net ]; then
     "$root/tools/net-setup" -a "$arg" "$work/setup" >/dev/null
     net=netdivide migrate=0 topology=full
-elif [ "$id" = eco ] || [ "$id" = agora ] || [ "$id" = tournament ]; then
+elif [ "$id" = eco ] || [ "$id" = agora ] || [ "$id" = tournament ] ||
+    [ "$id" = ram ]; then
+    ram=""
+    [ "$id" != ram ] || ram="-x RamSize=4096"
     "$root/tools/e-demo" -t "$tierra" -a "$arg" -k "$n" \
-        -x SoupSize=100000 -x WorldBits=14 -x WorldPeriod=5000000 \
+        -x SoupSize=100000 -x WorldBits=14 -x WorldPeriod=5000000 $ram \
         "$work/setup" >/dev/null
     eco=1
     offs=($(sed -n 's/^soup .* offset=\([0-9]*\).*/\1/p' \
@@ -83,7 +87,7 @@ elif [ "$id" = eco ] || [ "$id" = agora ] || [ "$id" = tournament ]; then
         sed -i 's/^WorldOffset = .*/WorldOffset = 0/' "$d/si"
         grep -q '^WorldOffset = 0$' "$d/si" ||
             { echo "compare-multi: no WorldOffset in $d/si" >&2; exit 2; }
-        if [ "$id" != eco ]; then       # the library, genotype 0012aaa
+        if [ "$id" != eco ] && [ "$id" != ram ]; then  # the library, 0012aaa
             python3 -c "import sys; sys.path.insert(0, '$root/tools')
 import egen
 c = [(m, '110', 'the library') for m in egen.LIBRARY]
@@ -92,7 +96,7 @@ print(egen._build(c, '%04daaa' % len(c), 'agora seed (compare-multi)'))" \
             (cd "$d/gb" && "$arg" c 0012.gen 0012aaa.tie >/dev/null)
         fi
     done
-    [ "$id" = eco ] || ag="agora size=8192 promote=2
+    [ "$id" = eco ] || [ "$id" = ram ] || ag="agora size=8192 promote=2
 agora-seed 0012aaa"
     [ "$id" != tournament ] || ag="$ag
 tournament every=500"

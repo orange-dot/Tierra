@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+# ram-check: RAM's cases (step A7, docs/ram-sketch.md, section 7).
+#
+#   tools/ram-check [-t TIERRA] [-a ARG] [-s SEED] [-c PREFIX,...] OUTDIR
+#
+# Every case runs one soup of 60,000 (WorldBits 14, the ecology E soup
+# files si-E and gb-E) for 2 M work units, with one cell of each named
+# genome from the middle of the soup, RamSize 4,096 unless said, and
+# reads the soup's core_out: the experiment counters (EXPR) and RAM's
+# (RAMC: in, out, skip, exe).
+#
+#   lay     librarians (art-lib): every artifact laid enters RAM, none is
+#           too large
+#   borrow  librarians and borrowers (art-borrow): NAND is credited, and
+#           instructions run in RAM
+#   cost    the same with RamDiscount 4 and 1: with 4, the instructions
+#           that cost nothing (InstExe minus the work units) are 70 to
+#           80 % of those run in RAM; with 1 there are none
+#   evict   librarians and borrowers in a RAM of 24 slots (two
+#           libraries): artifacts leave RAM, and every one laid entered
+#   big     librarians in a RAM of 8 slots: every artifact is too large
+#           and stays outside
+#   write   take-wild at address 0 and a donor, with cosmic rays
+#           (GenPerBkgMut 32): its takes write before it, into the end of
+#           the soup, which is RAM and stays zero; without RamSize the
+#           same slots are written
+#   resume  borrow's run resumed from its checkpoint to 4 M ends as the
+#           same run of 4 M without a stop (counters, RAM's and the
+#           soup)
+#   agora   two soups under tierra-multi with RAM and the agora (the
+#           library seeded): the run ends, so the self-check passed at
+#           every barrier, and both soups' artifacts entered RAM
+#   off     RamSize 0 written in si: the soup ends as without the
+#           variable
+#   refuse  RamSize with gb-E-sham (lay with flag N) is refused
+#
+# Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
+# exist; it keeps the runs and check.txt.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import gbank  # noqa: E402
+import tobs  # noqa: E402
+import egen  # noqa: E402
+import wgen  # noqa: E402
+
+CK_HEADER_LEN = 48
+SOUP = 60000
+BITS = 14
+RAM = 4096
+NAMES = ('work', 'stream') + tobs.EXP_NAMES[1:]
+
+
+def usage():
+    sys.exit('usage: ram-check [-t TIERRA] [-a ARG] [-s SEED] '
+             '[-c PREFIX,...] OUTDIR')
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:c:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 1:
+    usage()
+tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
+multi = os.path.join(os.path.dirname(tierra), 'tierra-multi')
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+seed = int(o.get('-s', 20261211))
+only = tuple(p for p in o.get('-c', '').split(',') if p)
+outdir = os.path.realpath(rest[0])
+if os.path.exists(outdir):
+    sys.exit('ram-check: %s exists' % outdir)
+
+GENOMES = dict([wgen.ancestor()])
+GENOMES.update(dict(egen.genome(k) for k in egen.KINDS))
+E = {k: egen.genome(k)[0] for k in egen.KINDS}
+lib, bor = E['art-lib'], E['art-borrow']
+LIBCODE = [(mn, '110', 'the library') for mn in egen.LIBRARY]
+LIB = '%04daaa' % len(LIBCODE)
+
+
+def want(case):
+    return not only or case.startswith(only)
+
+
+def make_soup(d, cells, sham=False, inoc=None, extra=None, new=None):
+    """Soup directory D: si, and gb/ with the map, the cells' genomes and
+    the library (genotype 0012aaa, for the agora's seed); NEW adds
+    variables si-E does not name."""
+    gb = os.path.join(d, 'gb')
+    os.makedirs(gb)
+    src = os.path.join(expkit.ROOT,
+                       'tierra/gb-E-sham' if sham else 'tierra/gb-E')
+    shutil.copy(os.path.join(src, 'opcode.map'), gb)
+    ties = []
+    for n in sorted(set(cells)):
+        open(os.path.join(gb, n + '.tie'), 'w').write(GENOMES[n])
+        ties.append(n + '.tie')
+    subprocess.run([arg, 'c', '0120.gen'] + ties, cwd=gb, check=True,
+                   stdout=subprocess.DEVNULL)
+    open(os.path.join(gb, LIB + '.tie'), 'w').write(
+        egen._build(LIBCODE, LIB, 'agora seed (tools/ram-check)'))
+    subprocess.run([arg, 'c', '%s.gen' % LIB[:4], LIB + '.tie'], cwd=gb,
+                   check=True, stdout=subprocess.DEVNULL)
+    settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 0,
+                'AliveGen': 0, 'alive': 2, 'seed': seed, 'SoupSize': SOUP,
+                'WorldBits': BITS, 'WorldPeriod': 0, 'WorldOffset': 0}
+    for k in expkit.OPERATORS:
+        settings[k] = 0
+    settings.update(extra or {})
+    base = os.path.join(expkit.ROOT,
+                        'tierra/si-E-sham' if sham else 'tierra/si-E')
+    if inoc is None:
+        inoc = ['center'] + list(cells)
+    open(os.path.join(d, 'si'), 'w').write(
+        expkit.make_si(base, settings, inoc, new))
+
+
+def tie(d, si='si', out='run.out'):
+    with open(os.path.join(d, out), 'w') as f:
+        try:
+            return subprocess.run([tierra, si], cwd=d,
+                                  stdin=subprocess.DEVNULL, stdout=f,
+                                  stderr=subprocess.STDOUT, timeout=1800,
+                                  env=dict(os.environ, HOSTNAME='localhost')
+                                  ).returncode
+        except subprocess.TimeoutExpired:
+            return -1
+
+
+def core(d, rc):
+    p = os.path.join(d, 'gb', 'core_out')
+    return open(p, 'rb').read() if rc == 0 and os.path.exists(p) else None
+
+
+def run(name, cells, ram=RAM, extra=None, new=None, **kw):
+    """One soup; returns (exit status, core_out bytes or None)."""
+    d = os.path.join(outdir, name)
+    nv = dict({'RamSize': ram} if ram is not None else {}, **(new or {}))
+    make_soup(d, cells, extra=extra, new=nv, **kw)
+    rc = tie(d)
+    return rc, core(d, rc)
+
+
+def counters(c):
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    n = struct.unpack_from('<I', c, i + 4)[0]
+    return dict(zip(NAMES, struct.unpack_from('<%dQ' % n, c, i + 8)))
+
+
+def ramc(c):
+    """RAM's counters, or None without the section."""
+    i = c.rfind(b'RAMC', max(0, len(c) - 2048))
+    if i < 0:
+        return None
+    return dict(zip(('in', 'out', 'skip', 'exe'),
+                    struct.unpack_from('<4Q', c, i + 4)))
+
+
+def soupvar(name, var):
+    p = os.path.join(outdir, name, 'gb', 'soup_out')
+    m = re.search(r'^%s = (-?\d+)' % re.escape(var),
+                  open(p, errors='replace').read() if os.path.exists(p)
+                  else '', re.M)
+    return int(m.group(1)) if m else None
+
+
+def instexe(name):
+    m, i = soupvar(name, 'InstExe.m'), soupvar(name, 'InstExe.i')
+    return None if m is None or i is None else m * 1000000 + i
+
+
+report = []
+ok = True
+
+
+def record(case, good, detail):
+    global ok
+    if not want(case):
+        return
+    line = '%-8s %s  %s' % (case, 'PASS' if good else 'FAIL', detail)
+    print(line, flush=True)
+    report.append(line)
+    if not good:
+        ok = False
+
+
+if want('lay'):
+    rc, c = run('lay', [lib])
+    k, r = (counters(c), ramc(c)) if c else ({}, None)
+    record('lay', bool(r) and k['lay'] > 0 and r['in'] == k['lay'] and
+           r['skip'] == 0,
+           'exit %s  lay %s  RAM %s' % (rc, k.get('lay'), r))
+
+# borrowers 20,000 slots from the librarians, beyond the search limit:
+# they reach the library only in RAM
+APART = ['center', lib, 'space 20000', bor]
+if want('borrow') or want('cost') or want('resume'):
+    rc, c = run('borrow', [lib, bor], inoc=APART)
+    k, r = (counters(c), ramc(c)) if c else ({}, None)
+    record('borrow', bool(r) and k['task_NAND'] > 0 and r['exe'] > 0 and
+           r['in'] > 0, 'exit %s  NAND %s  RAM %s' % (
+               rc, k.get('task_NAND'), r))
+
+if want('cost'):
+    rc1, c1 = run('cost1', [lib, bor], inoc=APART, new={'RamDiscount': 1})
+    free4 = instexe('borrow') - counters(c)['work'] if c else None
+    free1 = instexe('cost1') - counters(c1)['work'] if c1 else None
+    share = free4 / ramc(c)['exe'] if c and ramc(c)['exe'] else None
+    record('cost', share is not None and 0.70 <= share <= 0.80 and
+           free1 == 0, 'free instructions: RamDiscount 4 %s of %s run in '
+           'RAM (%.3f), RamDiscount 1 %s' % (
+               free4, c and ramc(c)['exe'], share or 0, free1))
+
+if want('evict'):
+    rc, c = run('evict', [lib, bor], ram=24)
+    k, r = (counters(c), ramc(c)) if c else ({}, None)
+    record('evict', bool(r) and r['out'] > 0 and r['in'] == k['lay'] and
+           r['skip'] == 0, 'exit %s  lay %s  RAM %s' % (
+               rc, k.get('lay'), r))
+
+if want('big'):
+    rc, c = run('big', [lib], ram=8)
+    k, r = (counters(c), ramc(c)) if c else ({}, None)
+    record('big', bool(r) and k['lay'] > 0 and r['skip'] == k['lay'] and
+           r['in'] == 0, 'exit %s  lay %s  RAM %s' % (rc, k.get('lay'), r))
+
+if want('write'):
+    wild, donor = E['take-wild'], E['take-donor']
+    cr = {'GenPerBkgMut': 32}
+    rc, c = run('write', [wild, donor], inoc=[wild, donor], extra=cr)
+    rc0, c0 = run('write-off', [wild, donor], ram=None, inoc=[wild, donor],
+                  extra=cr)
+    end = (lambda x: x[CK_HEADER_LEN + SOUP - 64:CK_HEADER_LEN + SOUP]
+           if x else None)
+    takes = counters(c)['take'] if c else 0
+    record('write', takes > 0 and end(c) == bytes(64) and c0 is not None
+           and end(c0) != bytes(64),
+           'exit %s, %s  takes %s  RAM unchanged %s  without RAM the last '
+           '64 slots written %s' % (rc, rc0, takes, end(c) == bytes(64),
+                                    c0 is not None and end(c0) != bytes(64)))
+
+if want('resume'):
+    d = os.path.join(outdir, 'borrow')
+    txt = open(os.path.join(d, 'gb', 'soup_out')).read()
+    open(os.path.join(d, 'si-resume'), 'w').write(
+        re.sub(r'^alive = \d+', 'alive = 4', txt, flags=re.M))
+    rr = tie(d, 'si-resume', 'resume.out')
+    cr = core(d, rr)
+    rc4, c4 = run('resume-ref', [lib, bor], inoc=APART,
+                  extra={'alive': 4})
+    same = (cr is not None and c4 is not None and
+            counters(cr) == counters(c4) and ramc(cr) == ramc(c4) and
+            cr[CK_HEADER_LEN:CK_HEADER_LEN + SOUP] ==
+            c4[CK_HEADER_LEN:CK_HEADER_LEN + SOUP])
+    record('resume', same, 'resumed: exit %s  uninterrupted: exit %s  '
+           'same end %s  RAM %s' % (rr, rc4, same, cr and ramc(cr)))
+
+if want('agora'):
+    d = os.path.join(outdir, 'agora')
+    os.makedirs(d)
+    conf = ['seed %d' % seed, 'epochs 200', 'budget 10000', 'migrate 0',
+            'topology ring', 'agora size=4096', 'agora-seed %s' % LIB]
+    for i in range(2):
+        make_soup(os.path.join(d, 's%d' % i), [lib, bor],
+                  new={'RamSize': RAM})
+        conf.append('soup s%d' % i)
+    open(os.path.join(d, 'run.conf'), 'w').write('\n'.join(conf) + '\n')
+    with open(os.path.join(d, 'multi.out'), 'w') as out:
+        rc = subprocess.run([multi, '-t', tierra,
+                             os.path.join(d, 'run.conf')],
+                            stdin=subprocess.DEVNULL, stdout=out,
+                            stderr=subprocess.STDOUT, timeout=1800
+                            ).returncode
+    rs = [ramc(c) if c else None
+          for c in (core(os.path.join(d, 's%d' % i), rc) for i in range(2))]
+    record('agora', rc == 0 and all(rs) and all(r['in'] > 0 for r in rs),
+           'exit %s  RAM %s' % (rc, rs))
+
+if want('off'):
+    rc, c = run('off', [lib, bor], ram=0)
+    rc0, c0 = run('off-ref', [lib, bor], ram=None)
+    same = (c is not None and c0 is not None and ramc(c) is None and
+            counters(c) == counters(c0) and
+            c[CK_HEADER_LEN:CK_HEADER_LEN + SOUP] ==
+            c0[CK_HEADER_LEN:CK_HEADER_LEN + SOUP])
+    record('off', same, 'exit %s, %s  same end %s' % (rc, rc0, same))
+
+if want('refuse'):
+    d = os.path.join(outdir, 'refuse')
+    make_soup(d, [lib], sham=True, new={'RamSize': RAM})
+    rr = tie(d)
+    text = open(os.path.join(d, 'run.out'), errors='replace').read()
+    said = 'RamSize holds artifacts' in text
+    record('refuse', rr != 0 and said, 'exit %s  refused %s' % (rr, said))
+
+open(os.path.join(outdir, 'check.txt'), 'w').write('\n'.join(report) + '\n')
+print('ram-check: %s' % ('PASS' if ok else 'FAIL'))
+sys.exit(0 if ok else 1)

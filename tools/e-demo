@@ -138,7 +138,8 @@ SETTINGS = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'SoupSize': 1000000,
 # variables si-E does not name: the demo's base soup file adds them (off)
 EXTRA = {'WorldInflow': 0, 'WorldPoolMax': 1000, 'WorldTakeDiv': 100,
          'ArtDiscount': 0, 'MaxCellSize': 0,
-         'ArtUseDown': 1, 'ArtUseOnce': 0}       # AD13, AD14 (agora A5b)
+         'ArtUseDown': 1, 'ArtUseOnce': 0,       # AD13, AD14 (agora A5b)
+         'RamSize': 0, 'RamDiscount': 4}         # RAM (A7)
 
 
 def make_soup(d, template, base, settings, inoc):

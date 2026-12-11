@@ -1386,6 +1386,8 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
         }
         break;
     case 'R':
+        if ((rtncode = EcoVar(data, alterflag, MonReq)))  /* RamSize (A7) */
+            break;
         if (!strncmp((const char *)data, (const char *)"ReapRndProp", 11))
         {   if (MonReq)
             {   tstrcpy(((char *)&(vqu.name[0])),

@@ -2354,9 +2354,12 @@ int32_t ctemplate(
     notfound:
     adrt = -1;
     modev = 0;
-    if (AgoraOn)    /* agora.c: the agora's entries (AD5) */
-    {   int32_t ag = AgoraFind(o, tz);
+    if (RamSize || AgoraOn)     /* RAM's artifacts (AD22, ecology.c),
+                                   then the agora's entries (AD5) */
+    {   int32_t ag = EcoRamFind(o, tz);
 
+        if (ag < 0 && AgoraOn)
+            ag = AgoraFind(o, tz);
         if (ag >= 0)
         {   fv = ag + flaw();
             adrt = ad(fv + tz);

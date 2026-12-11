@@ -749,6 +749,8 @@ events of one frame per refresh.
 | `WorldTakeDiv` | 100 | 1 or more | ED38: a credit takes 1/`WorldTakeDiv` of the pool, at most one full bonus |
 | `MaxCellSize` | 0 | 0 or more | ED39: `mal` refuses a daughter larger, `SharedGenOps` an operator that makes one; 0 is off |
 | `ArtUseDown` | 1 | 0 or more | AD13 (`docs/agora-plan.md`): places a use moves an artifact down the reaper queue (ED13's one) |
+| `RamSize` | 0 | 0 or more | A7 (`docs/ram-sketch.md`): slots of RAM, the block before the agora's; `lay` moves artifacts there, the least recently used leave and die |
+| `RamDiscount` | 4 | 0 or more | A7: an instruction in RAM costs only every `RamDiscount`-th; 0 and 1 are off |
 | `ArtUseOnce` | 0 | 0 or 1 | AD14, multi-soup runs only: a use counts once per cell, artifact (or agora entry) and epoch, and running on from one artifact into the next is no use; a repeated use does nothing (no move, no count, no shield, no event) |
 
 Read only with `EcoOn` (the pool variables with `WorldOn`), checked at

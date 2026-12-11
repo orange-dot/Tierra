@@ -417,8 +417,9 @@ void MemInit(void)
     FreeMemry[0].l = -(MaxFreeBlocks - 2);  /* -ve index of untouched */
     FreeMemry[0].r = 1;  /* Initial root for tree  */
     FreeMemry[1].s = SoupSize;  /* Initial root holds all */
-    if (AgoraReserved())        /* the agora's block is not the tree's */
-    {   FreeMemry[1].s = SoupSize - AgoraReserved();
+    if (AgoraReserved() || EcoRamReserved())   /* the agora's block and
+                                                  RAM are not the tree's */
+    {   FreeMemry[1].s = SoupSize - AgoraReserved() - EcoRamReserved();
         FreeMemCurrent = FreeMemry[1].s;
     }
 

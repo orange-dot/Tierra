@@ -2768,6 +2768,30 @@ Step A6 of `docs/agora-plan.md` (AD16-AD18), `docs/tournament-sketch.md`.
   GR 2; G5 64; GS0/GSR 32 of 32; `s1a-check`, `w-check` and `e-check`
   pass; G7 R0-a 8, `eco` 12, `agora` 12, `tournament` 12.
 
+## Agora track, step A7: RAM (part 1)
+
+Step A7 of `docs/agora-plan.md` (AD20-AD22), `docs/ram-sketch.md`.
+
+- **`RamSize`** (default 0): a block of that many slots before the
+  agora's.
+  - `lay` moves a new artifact into it (first fit).
+  - When the artifact does not fit, the least recently used artifacts
+    in RAM leave and die.
+  - An artifact larger than RAM stays outside.
+  - No cell can write RAM, and cosmic rays leave it unchanged.
+- **`RamDiscount`** (default 4): an instruction in RAM costs only every
+  N-th.
+- **Reach (AD22):** a template search that finds nothing within its
+  limit looks in RAM, then in the agora.
+- **The checkpoint section `RAMC`** (only with `RamSize`): its counters
+  in, out, skip and exe. `memcheck` accepts RAM's free slots.
+- **`tools/ram-check`** (10 cases), **`tools/compare-multi ram`** (G7),
+  and `tools/e-demo -x RamSize=N`.
+- **Checks:** `ram-check` 10 of 10; `agora-check` 22 of 22; G3 8 builds,
+  no warnings; G1 17; GR 2; G5 64; GS0/GSR 32 of 32; `s1a-check`,
+  `w-check` and `e-check` pass; G7 R0-a 8, `eco` 12, `agora` 12,
+  `tournament` 12, `ram` 12.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

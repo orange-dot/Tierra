@@ -175,6 +175,13 @@ extern int32_t ColonyMax, TakeMax, TryMax, ArtDiscount, MaxCellSize,
     ArtUseDown, ArtUseOnce;
 extern void EcoEpoch (void);
 extern bool EcoArtFree (int32_t ip);
+extern bool EcoRamIn (int32_t a);
+extern int32_t EcoRamFind (int32_t o, int32_t s);
+extern int32_t EcoRamReserved (void);
+extern void EcoRamWrite (void (*u64)(uint64_t),
+    void (*bytes)(const void *, size_t));
+extern void EcoRamRead (uint64_t (*u64)(void));
+extern int32_t RamSize, RamDiscount;
 extern void EcoInit (void);
 extern ECell *EcoCell (uint32_t a, uint32_t i);
 extern ECell *EcoCellNew (uint32_t a, uint32_t i);

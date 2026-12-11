@@ -50,6 +50,11 @@ typedef struct { uint64_t *set; uint32_t cap, num; } UseSet;
 static UseSet onceset;      /* AD14: the uses of the epoch */
 static UseSet tnset;        /* the tournament's: agora entries only */
 int32_t MaxCellSize = 0;    /* ED39: mal refuses a daughter larger; 0 off */
+int32_t RamSize = 0;        /* A7 (docs/ram-sketch.md): slots of RAM, the
+                               block before the agora's; 0 off */
+int32_t RamDiscount = 4;    /* A7: an instruction in RAM costs only every
+                               RamDiscount-th; 0 and 1 off */
+static uint64_t ramin, ramout, ramskip, ramexe;     /* A7's counters */
 
 static ECell *ec;           /* the side table */
 static size_t ecn;          /* its length in records */
@@ -110,6 +115,12 @@ void EcoInit(void)
             default:
                 break;
         }
+    if (RamSize < 0 || RamDiscount < 0)
+        efail("RamSize and RamDiscount must not be negative");
+    if (RamSize && !EcoArtifacts)
+        efail("RamSize holds artifacts: the map must name lay");
+    if (RamSize && RamSize + AgoraReserved() >= SoupSize)
+        efail("RamSize leaves no soup");
     if (!EcoOn)
         return;
     if (!WorldOn)
@@ -137,8 +148,56 @@ void EcoInit(void)
  *              artifact still ends its slice
  */
 bool EcoArtFree(int32_t ip)
-{   return ArtDiscount > 1 && amap && amap[ad(ip)] &&
+{   if (RamSize && EcoRamIn(ip))     /* A7: RamDiscount in RAM */
+    {   ramexe++;
+        return RamDiscount > 1 && amap && amap[ad(ip)] &&
+            InstExe.i % RamDiscount != 0;
+    }
+    return ArtDiscount > 1 && amap && amap[ad(ip)] &&
         InstExe.i % ArtDiscount != 0;
+}
+
+/* ---- RAM (step A7, docs/ram-sketch.md) ---- */
+
+/* the first slot of RAM */
+static int32_t rambase(void)
+{   return SoupSize - AgoraReserved() - RamSize;
+}
+
+/* EcoRamIn - is soup address a in RAM? */
+bool EcoRamIn(int32_t a)
+{   return RamSize > 0 && a >= rambase() && a < rambase() + RamSize;
+}
+
+/*
+ * EcoRamFind - AD22: a search found no complement of the template of s
+ *              instructions at o within its limit: the first address in
+ *              RAM, from its start, where it starts wholly inside one
+ *              artifact, or -1
+ */
+int32_t EcoRamFind(int32_t o, int32_t s)
+{   int32_t a, end, i;
+
+    if (!RamSize || !amap || s < 1)
+        return -1;
+    for (i = 0; i < s; i++)
+        if (soup[ad(o + i)] != Nop0 && soup[ad(o + i)] != Nop1)
+            return -1;
+    end = rambase() + RamSize - s;
+    for (a = rambase(); a <= end; a++)
+    {   if (!amap[a] || amap[a + s - 1] != amap[a])
+            continue;
+        for (i = 0; i < s && soup[ad(o + i)] + soup[a + i] == NopS; i++)
+            ;
+        if (i == s)
+            return a;
+    }
+    return -1;
+}
+
+/* EcoRamReserved - MemInit: the slots of RAM, kept out of the tree */
+int32_t EcoRamReserved(void)
+{   return RamSize > 0 ? RamSize : 0;
 }
 
 /*
@@ -193,7 +252,9 @@ void EcoBirth(uint32_t a, uint32_t i)
  * EcoReset - every record was cleared (the soup died, ReapBookeep)
  */
 void EcoReset(void)
-{   if (ec)
+{   if (RamSize)    /* A7: its artifacts died with the soup */
+        InitDeadMem(rambase(), RamSize, DeadMemInit);
+    if (ec)
         memset(ec, 0, ecn * sizeof(ECell));
     members = 0;
     artnum = 0;
@@ -565,6 +626,94 @@ static Pcells artrecord(void)
     return fc;
 }
 
+typedef struct { int32_t p, s; } RamUse;
+
+static int byplace(const void *a, const void *b)
+{   const RamUse *x = a, *y = b;
+
+    return x->p < y->p ? -1 : x->p > y->p;
+}
+
+/* the first place in RAM where n slots are free (first fit), or -1; the
+ * places taken come from the artifact records */
+static int32_t ramfit(int32_t n)
+{   RamUse *u = (RamUse *) calloc((size_t)artnum + 1, sizeof *u);
+    int32_t m = 0, i, j, at = rambase(), k;
+
+    if (!u)
+        efail("out of memory for RAM's places");
+    for (i = 0; i < NumCelAr; i++)
+        for (j = 0; j < CelArSiz; j++)
+        {   Pcells cp = &cells[i][j];
+            ECell *e;
+
+            if (cp->ld && (e = EcoOf(cp)) && e->kind == ECO_ARTIFACT &&
+                !e->agora && EcoRamIn(cp->mm.p) && m < artnum)
+                u[m++] = (RamUse){ cp->mm.p, cp->mm.s };
+        }
+    qsort(u, (size_t)m, sizeof *u, byplace);
+    for (k = 0; k <= m; k++)
+    {   int32_t end = k < m ? u[k].p : rambase() + RamSize;
+
+        if (end - at >= n)
+            break;
+        if (k < m)
+            at = u[k].p + u[k].s;
+    }
+    free(u);
+    return k <= m ? at : -1;
+}
+
+/* the least recently used artifact in RAM (ties: the lowest serial), or
+ * nullptr */
+static Pcells ramlru(void)
+{   Pcells best = nullptr;
+    ECell *b = nullptr;
+    int32_t i, j;
+
+    for (i = 0; i < NumCelAr; i++)
+        for (j = 0; j < CelArSiz; j++)
+        {   Pcells cp = &cells[i][j];
+            ECell *e;
+
+            if (cp->ld && (e = EcoOf(cp)) && e->kind == ECO_ARTIFACT &&
+                !e->agora && EcoRamIn(cp->mm.p) && (!b ||
+                e->lastuse < b->lastuse || (e->lastuse == b->lastuse &&
+                e->serial < b->serial)))
+            {   best = cp;
+                b = e;
+            }
+        }
+    return best;
+}
+
+/* a new artifact ar moves into RAM (A7): first fit, the least recently
+ * used leave (and die, AD21) until it fits; one larger than RAM stays */
+static void ramplace(Pcells ar, int32_t slot)
+{   int32_t n = ar->mm.s, at, k;
+    Pcells v;
+
+    if (n > RamSize)
+    {   ramskip++;
+        return;
+    }
+    while ((at = ramfit(n)) < 0)
+    {   if (!(v = ramlru()))
+            efail("RAM is empty and the artifact does not fit");
+        ramout++;
+        EcoReapArtifact(v);
+    }
+    for (k = 0; k < n; k++)
+        soup[at + k] = soup[ad(ar->mm.p + k)];
+    amap_set(ar, 0);
+    MemDealloc(ar->mm.p, n);
+    InitDeadMem(ar->mm.p, n, DeadMemInit);
+    ar->mm.p = at;
+    ar->d.genome = soup + at;
+    amap_set(ar, slot + 1);
+    ramin++;
+}
+
 /*
  * lay - turn the daughter block of the executing cell into an artifact
  *       (design section 8): the checks of divide; a record in the
@@ -611,6 +760,8 @@ void lay(void)
         BottomReap->q.n_reap = ar->q.htis;
         BottomDummy->q.p_reap = ar->q.htis;
         BottomReap = ar;
+        if (RamSize)    /* A7: into RAM */
+            ramplace(ar, slot);
         if (ObsEcoWanted())
             ObsEco(OBS_ECO_LAID, e->serial, (uint32_t)slot,
                 (uint32_t)ar->mm.p, (uint32_t)ar->mm.s, slotof(cp));
@@ -779,7 +930,8 @@ bool EcoReapArtifact(Pcells cr)
     if (ObsEcoWanted())
         ObsEco(OBS_ECO_REAPED, e->serial, slot, (uint32_t)cr->mm.p,
             e->uses, (uint32_t)((ExpWork - e->laid) / 1000000u));
-    MemDealloc(cr->mm.p, cr->mm.s);
+    if (!EcoRamIn(cr->mm.p))    /* RAM is not the allocator's (A7) */
+        MemDealloc(cr->mm.p, cr->mm.s);
     InitDeadMem(cr->mm.p, cr->mm.s, DeadMemInit);
     amap_set(cr, 0);
     RmvFrmReaper(cr);
@@ -944,7 +1096,8 @@ static int32_t search(int32_t s, bool own)
         f = ad(f + 1);
         b = ad(b - 1);
     }
-    if (AgoraOn && (a = AgoraFind(o, s)) >= 0)  /* agora.c (AD5) */
+    if ((a = EcoRamFind(o, s)) >= 0 ||     /* RAM (AD22) */
+        (AgoraOn && (a = AgoraFind(o, s)) >= 0))    /* agora.c (AD5) */
     {   a += flaw();
         return ad(a);
     }
@@ -1247,6 +1400,8 @@ int32_t EcoVar(const int8_t *data, int32_t alterflag, int32_t MonReq)
     EVAR("ArtUseDown", ArtUseDown)
     EVAR("ArtUseOnce", ArtUseOnce)
     EVAR("MaxCellSize", MaxCellSize)
+    EVAR("RamSize", RamSize)
+    EVAR("RamDiscount", RamDiscount)
 #undef EVAR
     return 0;
 }
@@ -1266,6 +1421,21 @@ void EcoWriteVars(FILE *ouf)
         tfprintf(ouf, "ArtUseDown = %d\n", ArtUseDown);
     if (ArtUseOnce)       /* AD14 */
         tfprintf(ouf, "ArtUseOnce = %d\n", ArtUseOnce);
+    if (RamSize)          /* A7 */
+    {   tfprintf(ouf, "RamSize = %d\n", RamSize);
+        tfprintf(ouf, "RamDiscount = %d\n", RamDiscount);
+    }
+}
+
+/* EcoRamWrite - A7's section of the checkpoint, after the ecology's:
+ * "RAMC", then ramin, ramout, ramskip, ramexe */
+void EcoRamWrite(void (*u64)(uint64_t), void (*bytes)(const void *, size_t))
+{   bytes("RAMC", 4);
+    u64(ramin); u64(ramout); u64(ramskip); u64(ramexe);
+}
+
+void EcoRamRead(uint64_t (*u64)(void))
+{   ramin = u64(); ramout = u64(); ramskip = u64(); ramexe = u64();
 }
 
 /* ---- the checkpoint (checkpoint.c, design section 13) ---- */
