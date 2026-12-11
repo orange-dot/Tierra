@@ -30,6 +30,7 @@ REQ_EMAP = 0x0c
 SUB_EVENTS = 0x0d
 REQ_ARTIFACT = 0x0e
 REQ_SOUP = 0x0f
+REQ_AGORA = 0x16
 CMD_STEP = 0x12
 CMD_QUIT = 0x15
 
@@ -255,6 +256,20 @@ class Client:
             arts.append(dict(slot=slot, addr=addr, size=size, serial=serial,
                              uses=uses, laid=laid, lastuse=last,
                              layer='%04d%s' % (lsize, lab)))
+        # after the work units now (step E4), the agora's records (step
+        # A4): as above with 'aid' and 'origin', appended to the artifacts
+        off += 8
+        if off + 4 <= len(d):
+            (k,) = struct.unpack_from('<I', d, off)
+            off += 4
+            for _ in range(k):
+                slot, addr, size, serial, uses = \
+                    struct.unpack_from('<5I', d, off)
+                aid, origin = struct.unpack_from('<II', d, off + 44)
+                off += 52
+                arts.append(dict(slot=slot, addr=addr, size=size,
+                                 serial=serial, uses=uses, aid=aid,
+                                 origin=origin))
         return ie, cells, arts
 
     def soupmap(self):
@@ -285,7 +300,44 @@ class Client:
         rec['hash'], rec['royalties'], rec['shields'], ls, n = \
             struct.unpack_from('<5I', d, 44)
         rec['layerslot'] = ls - 1 if ls else None
+        # the agora (step A4): its entry number (0: not the agora's) and
+        # origin soup, after the code
+        rec['aid'], rec['origin'] = (struct.unpack_from('<II', d, 64 + n)
+                                     if len(d) >= 72 + n else (0, 0))
         return ie, rec, d[64:64 + n]
+
+    def agora(self):
+        """(InstExe, dict) of the AGORA frame (docs/observer.md): the
+        parameters, 'soups', 'self', 'barrier', 'base', the counters,
+        'shares' (per soup u, share, used) and 'entries' (dicts); None
+        without an agora."""
+        rid = self._send(REQ_AGORA)
+        kind, ie, d = self._wait(rid, 'frame')
+        (on,) = struct.unpack_from('<I', d)
+        if not on:
+            return ie, None
+        v = struct.unpack_from('<16I', d, 4)
+        a = dict(zip(('size', 'entries', 'promote', 'halflife', 'floor',
+                      'sham', 'soups', 'self', 'barrier', 'base', 'promo',
+                      'dup', 'big', 'full', 'evict', 'compact'), v))
+        off = 68
+        a['shares'] = []
+        for _ in range(a['soups']):
+            u, share, used = struct.unpack_from('<QII', d, off)
+            a['shares'].append(dict(u=u, share=share, used=used))
+            off += 16
+        (n,) = struct.unpack_from('<I', d, off)
+        off += 4
+        a['entries'] = []
+        for _ in range(n):
+            aid, origin, place, size, h, epoch, u, uses, usesum, slot = \
+                struct.unpack_from('<6IQIQI', d, off)
+            a['entries'].append(dict(aid=aid, origin=origin, place=place,
+                                     size=size, hash=h, epoch=epoch, u=u,
+                                     uses=uses, usesum=usesum,
+                                     slot=slot - 1 if slot else None))
+            off += 48
+        return ie, a
 
     def soup(self, addr=0, n=2 ** 32 - 1):
         """(InstExe, address, opcodes) of N instructions of the soup from

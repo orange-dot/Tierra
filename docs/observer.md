@@ -114,6 +114,7 @@ Every request starts with a `u32` request id, which the reply carries.
 | `0x13` | `CMD_SAVE` | | `ACK`, after `WriteSoup(0)` |
 | `0x14` | `CMD_SET` | string: `Name = value` | `ACK`, or `ERROR` 4 |
 | `0x15` | `CMD_QUIT` | | `ACK`; then the run ends: the simulator saves and exits as at the end of any run |
+| `0x16` | `REQ_AGORA` | | frame `AGORA` |
 
 Commands are written to `tierra.log` when it is on (`observer: pause at
 M,I`, `observer: set GenPerBkgMut = 16 at M,I`). `CMD_SET` goes through
@@ -261,8 +262,12 @@ colonies), `u16` CPUs c, `u16` 0, then c `u32` instruction pointers. Then
 address, size, serial, uses, `u64` work units when laid, `u64` at the last
 use, `u32` layer size, layer label. Then (from step E4) `u64` the work
 units now, for the artifacts' ages; a client that reads older frames
-takes the field as absent when the frame ends before it. About 40 bytes a
-cell.
+takes the field as absent when the frame ends before it. Then (from step
+A4, only with an agora, `docs/agora-sketch.md`) `u32` k records of the
+agora's entries in this soup, which are in neither queue: 52 bytes each,
+the 44 of an artifact (layer size 0, no label, laid and last use 0) and
+`u32` the entry's aid and `u32` its origin soup. A sham agora has no
+records. About 40 bytes a cell.
 
 **`ARTIFACT` (kind 13)**, the answer to `REQ_ARTIFACT` (ecology E with
 artifacts): the artifact record as in `EMAP` (44 bytes), `u32` the FNV-1a
@@ -270,8 +275,10 @@ artifacts): the artifact record as in `EMAP` (44 bytes), `u32` the FNV-1a
 its layer for an `out` in it), `u32` shields (uses that moved its layer
 down the reaper queue), `u32` the layer's slot plus 1 while the layer
 lives, else 0 (these three from step E4b), `u32` n, then its n opcodes,
-one byte each. The hash shows whether the code has changed since (only a
-mutation can change it: no cell can write an artifact).
+one byte each, then (from step A4) `u32` the aid of the agora entry the
+record holds (0: an ordinary artifact) and `u32` its origin soup. The
+hash shows whether the code has changed since (only a mutation can
+change it: no cell can write an artifact).
 
 **`EVENTS` (kind 12)**, sent unasked (request id 0) to subscribed
 clients: `u32` events dropped since the last frame, `u32` n, then n
@@ -294,6 +301,24 @@ last cell is reaped) send no event.
 **`SOUP` (kind 14)**: `u32` address (the request's, modulo the soup
 size), `u32` n (the request's, at most the soup size), then the opcodes
 of the n slots from the address, wrapping, one byte each. Any run.
+
+**`AGORA` (kind 15)**, multi-soup runs (step A4,
+`docs/agora-sketch.md`): `u32` on (0: no agora, nothing follows), then
+16 `u32`: the parameters size, entries, promote, halflife, floor and sham
+(1 for a sham agora); the number of soups, this soup, the barrier of the
+last update (0 before the first) and the block's first address; and the
+counters of `AGOR` (promotions, duplicates dropped, too big, refused for
+want of room, evictions, compactions). Then per soup 16 bytes: `u64` the
+decayed uses of its entries by the other soups, `u32` its share in slots
+and `u32` the slots its entries fill (the shares of the last update;
+before the first, size divided equally). Then `u32` n entries in aid
+order, 48 bytes each: `u32` aid, origin soup, place (from the block's
+first address), size, the FNV-1a 32 hash of the code, the barrier it
+entered at, `u64` its decayed uses by the soups other than its origin,
+`u32` this soup's uses of it in the current epoch, `u64` in the run, and
+`u32` its record's slot plus 1 (0 without one: the sham). The entries,
+parameters and shares are the same in every soup at a barrier; the uses
+are this soup's.
 
 **`MIGRATION` (kind 7)**, multi-soup runs: `u32` number of soups (0
 outside a multi-soup run), `u32` this soup, `u32` epoch, then per soup
@@ -325,7 +350,7 @@ tierra-observe [-s SOCKET | -p PID] --genome SIZE LABEL
 ```
 
 `-w` takes any of `soupmap`, `cells`, `genotypes`, `stats` (default:
-these four), `world`, `emap`, `soup` (the whole soup each round),
-`sizepop` and `events` (subscriptions).
+these four), `world`, `emap`, `agora`, `soup` (the whole soup each
+round), `sizepop` and `events` (subscriptions).
 `--dump` and `--record` request the next round when the previous one has
 arrived.

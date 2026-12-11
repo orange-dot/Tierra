@@ -157,6 +157,15 @@ static void b64(Buf *b, uint64_t v)
         obs_put64(p, v);
 }
 
+/* the same, for agora.c's AgoraFrame */
+static void fb32(void *b, uint32_t v)
+{   b32((Buf *)b, v);
+}
+
+static void fb64(void *b, uint64_t v)
+{   b64((Buf *)b, v);
+}
+
 static void bdbl(Buf *b, double d)
 {   uint64_t v;
 
@@ -531,6 +540,27 @@ static void snap_emap(Buf *b)
     if (!b->fail)
         obs_put32(b->p + at, na);
     b64(b, ExpWork);    /* the work units now, for the artifacts' ages */
+    /* the agora's records (step A4), outside the reaper queue: u32 k,
+     * then per record as above and u32 aid, u32 origin soup */
+    if (AgoraOn)
+    {   int32_t i, n = AgoraEntries();
+
+        at = b->n;
+        b32(b, 0);
+        for (na = 0, i = 0; i < n; i++)
+        {   Pcells r = AgoraRecord(i);
+            ECell *e = r ? EcoOf(r) : nullptr;
+
+            if (!e)
+                continue;
+            bart(b, r, e);
+            b32(b, e->aid);
+            b32(b, e->origin);
+            na++;
+        }
+        if (!b->fail)
+            obs_put32(b->p + at, na);
+    }
 }
 
 typedef struct
@@ -780,6 +810,8 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
             if ((p = bgrow(&b, (size_t)cp->mm.s)))
                 for (k = 0; k < (uint32_t)cp->mm.s; k++)
                     p[k] = (uint8_t)soup[ad(cp->mm.p + (int32_t)k)];
+            b32(&b, e->agora ? e->aid : 0);     /* the agora (agora.c) */
+            b32(&b, e->origin);
             obs_frame(c, reqid, OBS_FRAME_ARTIFACT, &b);
             break;
         }
@@ -809,6 +841,10 @@ static void request(ObsClient *c, const uint8_t *m, size_t n)
                 nevents++;
             }
             ack(c, reqid);
+            break;
+        case OBS_REQ_AGORA:     /* agora.c, AgoraFrame */
+            AgoraFrame(&b, fb32, fb64);
+            obs_frame(c, reqid, OBS_FRAME_AGORA, &b);
             break;
         case OBS_REQ_MIGRATION:
         {   /* u32 soups, u32 this soup, u32 epoch, then per soup u64

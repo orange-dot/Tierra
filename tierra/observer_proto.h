@@ -53,6 +53,7 @@ enum ObsType : uint16_t
     OBS_CMD_SAVE = 0x13,         /* WriteSoup(0), as the menu's "s" */
     OBS_CMD_SET = 0x14,          /* + string "Name = value"; ACK or ERROR 4 */
     OBS_CMD_QUIT = 0x15,         /* save and stop, as at the end of a run */
+    OBS_REQ_AGORA = 0x16,        /* frame of kind OBS_FRAME_AGORA */
 
     /* simulator to client */
     OBS_HELLO = 0x80,            /* sent once, on connect */
@@ -81,6 +82,7 @@ enum ObsFrameKind : uint32_t
     OBS_FRAME_EVENTS = 12,       /* ecology events since the last poll */
     OBS_FRAME_ARTIFACT = 13,     /* an artifact's record and code */
     OBS_FRAME_SOUP = 14,         /* opcodes of a stretch of the soup */
+    OBS_FRAME_AGORA = 15,        /* the agora (multi-soup runs) */
 };
 
 /* kinds of event in an EVENTS frame (docs/ecology-sketch.md, 14) */

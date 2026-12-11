@@ -79,7 +79,11 @@ at full speed (step E7).
   artifact whose last use is oldest to now), and hatched and outlined
   from 4 px. Hovering over one shows its serial, layer, address, size,
   uses, age and the time since its last use; clicking it, live, shows
-  its code in the genome view. Live, each `take` draws an arc from its
+  its code in the genome view. In a multi-soup run with an agora
+  (`docs/agora-sketch.md`) the entries of its block, at the end of the
+  soup, are filled in the colour of their origin soup and hatched the
+  other way at any zoom; hovering shows the entry and its origin, and a
+  click shows its code. Live, each `take` draws an arc from its
   source to its destination, blue from a living cell, orange from an
   artifact, grey from dead code, dashed for the sham, with a dot at the
   destination; it fades in two seconds (the GUI subscribes to the
@@ -138,7 +142,16 @@ at full speed (step E7).
   and starts the next round when all have answered (or after 3 s), so the
   page shows one moment of the run. Clicking a soup's map shows that soup
   in the other views; Stop ends every soup at the same epoch, Save saves
-  them all.
+  them all. With an agora a strip under the maps shows its block: each
+  entry at its place, in its origin soup's colour, more opaque the more
+  the other soups have used it (the decayed uses that earn the shares),
+  with a white tick while it is used in the current epoch; under it each
+  soup's share of the block, filled as far as its entries fill it; and
+  above it the entries, the promotions, duplicates and evictions so far
+  and the uses of the agora by all soups this epoch and in the run.
+  Hovering shows an entry or a soup's share. The Soup page shows the same
+  strip with one soup's uses, also in a recording made with `-w ...
+  agora`.
 
 A recording holds the genomes `tierra-observe --record` could get while
 the run went on. A genome only on disk is not available, live or recorded.
@@ -161,6 +174,7 @@ recording for these needs the world frames:
 ```
 tierra-observe -s SOCKET --record run.rec -n 30 -i 1000 \
     -w 'soupmap cells genotypes stats world emap soup'
+# a soup of a multi-soup run with an agora: add agora
 tierra-gui run.rec --color tasks --zoom 40 --screenshot zoom.png
 ```
  `--select SIZELABEL` selects

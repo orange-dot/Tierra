@@ -20,8 +20,9 @@
  * Options for --dump, --record and --stall:
  *   -w LIST           what to request each round, from soupmap, cells,
  *                     genotypes, stats (default: these four), world and
- *                     emap (world W and ecology E), soup (the opcodes of
- *                     the whole soup); sizepop and events
+ *                     emap (world W and ecology E), agora (a multi-soup
+ *                     run's agora), soup (the opcodes of the whole
+ *                     soup); sizepop and events
  *                     also subscribe to the size-population and ecology
  *                     event frames that the simulator sends at each poll
  *   -n ROUNDS         stop after ROUNDS rounds (default: until the run ends)
@@ -147,7 +148,7 @@ static void hello(const uint8_t *p, size_t n, bool print)
 static const char *kindname(uint32_t k)
 {   static const char *names[] = { "?", "soupmap", "cells", "genotypes",
         "stats", "genome", "sizepop", "migration", "births", "exp",
-        "world", "emap", "events", "?", "soup" };
+        "world", "emap", "events", "?", "soup", "agora" };
 
     return k < sizeof names / sizeof names[0] ? names[k] : "?";
 }
@@ -224,6 +225,20 @@ static void summary(uint32_t kind, const uint8_t *f, uint32_t n)
             else
                 printf("  world off\n");
             break;
+        case OBS_FRAME_AGORA:
+            if (n >= 68 && obs_get32(f))
+            {   uint32_t ns = obs_get32(f + 28);
+
+                printf("  agora size %u soup %u barrier %u entries %u "
+                    "promoted %u evicted %u\n", obs_get32(f + 4),
+                    obs_get32(f + 32), obs_get32(f + 36),
+                    ns <= 16 && n >= 72 + 16 * ns ?
+                    obs_get32(f + 68 + 16 * ns) : 0, obs_get32(f + 44),
+                    obs_get32(f + 60));
+            }
+            else
+                printf("  agora off\n");
+            break;
         case OBS_FRAME_SOUP:
             if (n >= 8)
                 printf("  soup at %u instructions %u\n", obs_get32(f),
@@ -275,6 +290,8 @@ static uint32_t parsewhat(const char *s)
         w |= 1u << OBS_REQ_WORLD;
     if (strstr(s, "emap"))
         w |= 1u << OBS_REQ_EMAP;
+    if (strstr(s, "agora"))
+        w |= 1u << OBS_REQ_AGORA;
     for (const char *q = s; (q = strstr(q, "soup")); q += 4)
         if (strncmp(q, "soupmap", 7))    /* "soup", not "soupmap" */
         {   w |= 1u << OBS_REQ_SOUP;
@@ -289,7 +306,8 @@ static uint32_t parsewhat(const char *s)
  * has gone */
 static uint32_t round1(uint32_t what)
 {   static const uint16_t req[] = { OBS_REQ_SOUPMAP, OBS_REQ_CELLS,
-        OBS_REQ_GENOTYPES, OBS_REQ_STATS, OBS_REQ_WORLD, OBS_REQ_EMAP };
+        OBS_REQ_GENOTYPES, OBS_REQ_STATS, OBS_REQ_WORLD, OBS_REQ_EMAP,
+        OBS_REQ_AGORA };
     uint32_t n = 0;
     size_t k;
 

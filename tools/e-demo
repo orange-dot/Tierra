@@ -4,8 +4,8 @@
 # with a cost for genome size.
 #
 # usage: e-demo [-t TIERRA] [-a ARG] [-s SEED] [-n COPIES] [-m]
-#               [-x KEY=VALUE]... [-k SOUPS [-y SOUP:KEY=VALUE]...]
-#               [-r BUDGET [-i SECONDS]] OUTDIR
+#               [-x KEY=VALUE]... [-k SOUPS [-y SOUP:KEY=VALUE]...
+#               [-g AGORA]] [-r BUDGET [-i SECONDS]] OUTDIR
 #
 # OUTDIR gets gb/ (the map of tierra/gb-E, or gb-E-sham with -m, and the
 # genomes) and si, made from tierra/si-E (si-E-sham) with these settings
@@ -64,6 +64,20 @@
 #
 # -y SOUP:KEY=VALUE overrides a setting of one soup (a, b, ...), after
 # -x, as -y "a:WorldFactor=8 8 1 1 1 1 1 1 1".
+#
+# -g AGORA adds the agora (docs/agora-sketch.md) with the parameters of
+# its run.conf line, as -g size=65536 (AD7: 65,536 slots of the 1 M
+# soup) or -g 'size=65536 promote=5 sham'. The GUI's All soups page then
+# shows the block under the maps. With -r, each sample also writes one
+# line per soup to OUTDIR/agora.tsv: the soup, its InstExe, the barrier
+# of the last update, the entries, the promotions, duplicates and
+# evictions so far, the soup's share and the slots its entries fill, the
+# decayed uses of its entries by the other soups, and the soup's uses of
+# the agora this epoch and in the run; and at the end OUTDIR/agora-
+# entries.tsv lists every entry seen: its aid, origin soup, size, FNV-1a
+# 32 hash, the barrier it entered at, the first and last InstExe it was
+# seen, its last u, and each soup's uses of it in the run (the last
+# value seen).
 #
 # With -r BUDGET a single soup runs headless for BUDGET instructions
 # under the observer (tools/soup.py) and writes census.tsv, samples.tsv
@@ -130,8 +144,8 @@ def lbl(i):
 
 def usage():
     sys.exit('usage: e-demo [-t TIERRA] [-a ARG] [-s SEED] [-n COPIES] '
-             '[-m] [-x KEY=VALUE]... [-k SOUPS [-y SOUP:KEY=VALUE]...] '
-             '[-r BUDGET [-i SECONDS]] OUTDIR')
+             '[-m] [-x KEY=VALUE]... [-k SOUPS [-y SOUP:KEY=VALUE]... '
+             '[-g AGORA]] [-r BUDGET [-i SECONDS]] OUTDIR')
 
 
 def keyval(v):
@@ -159,6 +173,8 @@ def probe(out, socks, mnem_cache, every):
             ['pool_' + t for t in tobs.TASKS])
     f = open(os.path.join(out, 'probe.tsv'), 'w')
     f.write('\t'.join(cols) + '\n')
+    ag = None               # agora.tsv, opened at the first AGORA frame
+    entries = {}            # aid -> what agora-entries.tsv lists
     clients = {}
     lines = 0
     while True:
@@ -209,10 +225,46 @@ def probe(out, socks, mnem_cache, every):
             f.write('\t'.join(str(v) for v in row) + '\n')
             f.flush()
             lines += 1
+            try:
+                _, a = c.agora()
+            except (tobs.Closed, tobs.ObsError, OSError):
+                a = None
+            if a:
+                if ag is None:
+                    ag = open(os.path.join(out, 'agora.tsv'), 'w')
+                    ag.write('soup\tinstexe\tbarrier\tentries\tpromoted\t'
+                             'duplicates\tevicted\tshare\tused\tu\t'
+                             'uses_epoch\tuses_run\n')
+                me = a['shares'][a['self']]
+                ag.write('\t'.join(str(v) for v in (
+                    name, ie, a['barrier'], len(a['entries']), a['promo'],
+                    a['dup'], a['evict'], me['share'], me['used'], me['u'],
+                    sum(e['uses'] for e in a['entries']),
+                    sum(e['usesum'] for e in a['entries']))) + '\n')
+                ag.flush()
+                for e in a['entries']:
+                    r = entries.setdefault(e['aid'], dict(
+                        e, first=ie, soups={}))
+                    r.update(u=e['u'], last=ie)
+                    r['soups'][name] = e['usesum']
         if not alive and lines:
             break
         time.sleep(every)
     f.close()
+    if ag is not None:
+        ag.close()
+        names = [n for n, _ in socks]
+        with open(os.path.join(out, 'agora-entries.tsv'), 'w') as g:
+            g.write('\t'.join(['aid', 'origin', 'size', 'hash', 'barrier',
+                               'first', 'last', 'u'] +
+                              ['uses_' + n for n in names]) + '\n')
+            for aid in sorted(entries):
+                r = entries[aid]
+                g.write('\t'.join(str(v) for v in [
+                    aid, names[r['origin']] if r['origin'] < len(names)
+                    else r['origin'], r['size'], '%08x' % r['hash'],
+                    r['epoch'], r['first'], r['last'], r['u']] +
+                    [r['soups'].get(n, 0) for n in names]) + '\n')
     return lines
 
 
@@ -237,7 +289,7 @@ def prepare(template, sham, arg):
 
 def main():
     try:
-        opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:n:mr:x:k:y:i:')
+        opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:n:mr:x:k:y:i:g:')
     except getopt.GetoptError:
         usage()
     o = dict(opts)
@@ -287,6 +339,8 @@ def main():
                        'tierra-gui')
     print('e-demo: %d cells: %s' % (len(order), ', '.join(
         '%s %s' % (n, k) for n, k in names.items())))
+    if '-g' in o and '-k' not in o:
+        usage()
     if '-k' not in o:
         make_soup(out, template, base, settings, inoc)
         print('  cd %s && %s si --observe' % (out, tierra))
@@ -308,6 +362,8 @@ def main():
         sd = dict(settings, WorldOffset=j * cycle // nsoup, **per.get(d, {}))
         make_soup(os.path.join(out, d), template, base, sd, inoc)
         conf.append('soup %s offset=%d' % (d, int(sd['WorldOffset'])))
+    if '-g' in o:
+        conf.append('agora ' + o['-g'])
     open(os.path.join(out, 'run.conf'), 'w').write('\n'.join(conf) + '\n')
     multi = os.path.join(os.path.dirname(tierra), 'tierra-multi')
     if '-r' not in o:

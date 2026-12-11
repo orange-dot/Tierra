@@ -89,7 +89,9 @@ typedef struct
     TgModel *single_model;       /* the model outside multi-soup mode */
     GPtrArray *soups;            /* of SoupEntry*, nullptr if not multi */
     int focus;                   /* the soup the main views show */
-    GtkWidget *left_stack, *left_switcher, *soups_grid, *lines, *matrix;
+    GtkWidget *left_stack, *left_switcher, *soups_grid, *lines, *matrix,
+        *agora,
+        *agora1;                 /* the Soup page's: one soup's uses */
     uint64_t prev_sent[TG_MAXSOUPS][TG_MAXSOUPS];
     double flow[TG_MAXSOUPS * TG_MAXSOUPS];
     char *multi_list;            /* soups.list being waited for */
@@ -281,6 +283,15 @@ static void artifact_update(App *a)
     memcpy(code.key.label, "art", 4);
     code.n = art->n;
     code.ops = art->ops;
+    if (art->rec.aid)   /* an agora entry: no layer in this soup */
+    {   g_snprintf(head[0], sizeof head[0], "agora entry %u from soup %u at "
+            "%u, %u instructions, used %u time%s here", art->rec.aid,
+            art->rec.origin, art->rec.addr, art->n, art->rec.uses,
+            art->rec.uses == 1 ? "" : "s");
+        genome_fill(a, 0, &code, nullptr, head[0]);
+        genome_fill(a, 1, nullptr, nullptr, "");
+        return;
+    }
     lay = tg_model_genome(a->model, art->rec.lsize, art->rec.label);
     g_snprintf(head[0], sizeof head[0], "artifact %u at %u, %u "
         "instructions, used %u time%s", art->rec.serial, art->rec.addr,
@@ -819,6 +830,7 @@ static void on_model(TgModel *m, unsigned what, void *data)
         tg_task_view_set(TG_TASK_VIEW(a->tasks), m,
             tg_model_is_live(m) ? 0 : v->inst);
         gtk_widget_set_visible(a->tasks, tg_model_ntask(m) > 0);
+        tg_agora_view_set(TG_AGORA_VIEW(a->agora1), &m, 1);
         table_request(a);
         if (!tg_model_is_live(m) && a->scale)
         {   a->updating = true;
@@ -846,7 +858,7 @@ static void on_pick_artifact(uint32_t slot, void *data)
     a->artsel = slot + 1;
     tg_model_request_artifact(a->model, slot);
     for (i = 0; v->emap && i < v->emap->nart; i++)
-        if (v->emap->arts[i].slot == slot)
+        if (v->emap->arts[i].slot == slot && !v->emap->arts[i].aid)
             tg_model_request_genome(a->model, v->emap->arts[i].lsize,
                 v->emap->arts[i].label);
     genome_update(a);
@@ -919,6 +931,7 @@ static void multi_overview(App *a)
     for (i = 0; i < a->soups->len && n < TG_MAXSOUPS; i++)
         ms[n++] = ((SoupEntry *)g_ptr_array_index(a->soups, i))->m;
     tg_lines_view_set(TG_LINES_VIEW(a->lines), ms, n, a->focus);
+    tg_agora_view_set(TG_AGORA_VIEW(a->agora), ms, n);
     /* the matrix: migrants mailed since the last migration frame */
     for (i = 0; i < n; i++)
     {   const TgMigration *g = tg_model_view(ms[i])->mig;
@@ -1099,6 +1112,7 @@ static void leave_multi(App *a)
     a->focus = 0;
     memset(a->prev_sent, 0, sizeof a->prev_sent);
     memset(a->flow, 0, sizeof a->flow);
+    tg_agora_view_set(TG_AGORA_VIEW(a->agora), nullptr, 0);
     gtk_widget_set_visible(a->left_switcher, false);
     adw_view_stack_set_visible_child_name(ADW_VIEW_STACK(a->left_stack),
         "soup");
@@ -2284,6 +2298,7 @@ static void build_window(App *a)
     a->pop = tg_pop_view_new();
     a->tasks = tg_task_view_new();
     gtk_widget_set_visible(a->tasks, false);
+    a->agora1 = tg_agora_view_new();     /* hidden without an agora */
     a->legend = gtk_label_new("");
     gtk_label_set_xalign(GTK_LABEL(a->legend), 0);
     gtk_label_set_wrap(GTK_LABEL(a->legend), true);
@@ -2365,6 +2380,7 @@ static void build_window(App *a)
          * divider to give either more */
         popbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
         gtk_widget_set_vexpand(a->pop, true);
+        gtk_box_append(GTK_BOX(popbox), a->agora1);
         gtk_box_append(GTK_BOX(popbox), a->pop);
         gtk_box_append(GTK_BOX(popbox), a->tasks);
         gtk_box_append(GTK_BOX(popbox), a->legend);
@@ -2462,6 +2478,7 @@ static void build_window(App *a)
         gtk_widget_set_margin_top(sw2, 6);
         a->lines = tg_lines_view_new();
         a->matrix = tg_matrix_view_new();
+        a->agora = tg_agora_view_new();     /* hidden without an agora */
         bottom = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
         lv = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
         {   GtkWidget *cap = gtk_label_new("Cells in every soup over time. "
@@ -2476,6 +2493,7 @@ static void build_window(App *a)
         gtk_box_append(GTK_BOX(bottom), lv);
         gtk_box_append(GTK_BOX(bottom), a->matrix);
         gtk_box_append(GTK_BOX(ov), sw2);
+        gtk_box_append(GTK_BOX(ov), a->agora);
         gtk_box_append(GTK_BOX(ov), bottom);
         gtk_widget_set_margin_start(ov, 12);
         gtk_widget_set_margin_end(ov, 6);

@@ -37,7 +37,10 @@ last N slots of every soup hold the code the soups share, and every soup
 checks at each barrier that its agora equals the others'. `agora-seed
 NAME` (up to 8 lines) enters a genotype of each soup's genebank at the
 start. Steps A2 and A3 of `docs/agora-plan.md` built the block, the
-mirror, the seeds, promotion and the quota.
+mirror, the seeds, promotion and the quota; step A4 the observer's
+`AGORA` frame (`docs/observer.md`), the strip under the maps in
+`tierra-gui --multi` (`docs/gui.md`) and `tools/e-demo -k N -g
+'size=65536'`, which writes the line.
 
 Also `observe` on a line of its own (every soup gets an observer socket)
 and `netdivide` (model 7b, below). `tierra-multi` writes `soups.list` next

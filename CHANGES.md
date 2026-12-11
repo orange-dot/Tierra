@@ -2655,6 +2655,43 @@ to 9).
   - G3: 8 builds, no warnings. G1: 17. GR: 2. G5: 64. GS0/GSR: 32 of 32.
   - `s1a-check`, `w-check` and `e-check` pass.
 
+## Agora track, step A4: observer, GUI and demo tooling
+
+Step A4 of `docs/agora-plan.md` (sketch section 10).
+
+- **The observer** (`tierra/observer.c`, `docs/observer.md`):
+  - `REQ_AGORA` (`0x16`) and frame `AGORA` (kind 15), built by
+    `AgoraFrame` (`tierra/agora.c`): the parameters, the counters, the
+    shares and every entry with this soup's uses;
+  - `EMAP` lists the agora records after the work units, with aid and
+    origin; `ARTIFACT` appends both after the code.
+- **`tierra-observe -w ... agora`** requests and records the frame.
+- **`tools/tobs.py`:** `agora()`; `emap()` and `artifact()` decode the
+  marks.
+- **`tierra-gui`** (`docs/gui.md`):
+  - a strip under the maps of the All soups page: the block with each
+    entry in its origin soup's colour, more opaque the more the other
+    soups use it, a white tick while used this epoch, and each soup's
+    share and the slots it fills; the same strip on the Soup page with
+    one soup's uses, also in a recording;
+  - on the soup map the entries are filled in their origin soup's colour
+    and hatched the other way; hover and click show the entry and its
+    code.
+- **`tools/e-demo -k N -g ARGS`** adds the agora line; with `-r` it
+  writes `agora.tsv` and `agora-entries.tsv`.
+- **`tools/agora-check`:** the case `observe`.
+- **Checks.**
+  - `agora-check`: 16 of 16 pass. In `observe`, both soups' frames list
+    the seed at the block's first address with the same parameters, and
+    `ARTIFACT`, `EMAP` and `tierra-observe` show it with aid 1 and
+    origin 0.
+  - A 3-soup `e-demo -k 3 -g size=65536` run, live in the GUI and in a
+    recording of soup a: by epoch 600 soup c had promoted two entries
+    of 12 and 160 instructions.
+  - G7 `agora` 12 of 12 `IDENTICAL`, R0-a 8, `eco` 12.
+  - G3: 8 builds, no warnings. G1: 17. GR: 2. G5: 64. GS0/GSR: 32 of 32.
+  - `s1a-check`, `w-check` and `e-check` pass.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

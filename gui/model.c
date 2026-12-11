@@ -72,6 +72,7 @@ struct TgModel
     GArray *hist;                /* of TgHistPoint */
     GArray *taskhist;            /* of TgTaskPoint */
     int world;                   /* live: -1 unknown, 0 off, 1 on */
+    int agora;                   /* live, multi: -1 unknown, 0 off, 1 on */
     bool events;                 /* live: subscribed to EVENTS */
     GArray *transfers;           /* of TgTransfer, oldest first */
     GArray *trials;              /* of TgTrial, oldest first */
@@ -117,6 +118,66 @@ static TgWorld *dec_world(const uint8_t *p, uint32_t n)
     else
         w->eco &= ~8u;
     return w;
+}
+
+/* AGORA: nullptr if short or there is no agora */
+static TgAgora *dec_agora(const uint8_t *p, uint32_t n)
+{   TgAgora *a;
+    uint32_t k, off, ns, ne;
+
+    if (n < 68 || !obs_get32(p) || (ns = obs_get32(p + 28)) > TG_MAXSOUPS ||
+        n < 68 + 16 * ns + 4)
+        return nullptr;
+    off = 68 + 16 * ns;
+    ne = obs_get32(p + off);
+    if ((n - off - 4) / 48 < ne)
+        return nullptr;
+    a = g_new0(TgAgora, 1);
+    a->size = obs_get32(p + 4);
+    a->entries = obs_get32(p + 8);
+    a->promote = obs_get32(p + 12);
+    a->halflife = obs_get32(p + 16);
+    a->floor = obs_get32(p + 20);
+    a->sham = obs_get32(p + 24);
+    a->nsoups = ns;
+    a->self = obs_get32(p + 32);
+    a->barrier = obs_get32(p + 36);
+    a->base = obs_get32(p + 40);
+    a->promo = obs_get32(p + 44);
+    a->dup = obs_get32(p + 48);
+    a->big = obs_get32(p + 52);
+    a->full = obs_get32(p + 56);
+    a->evict = obs_get32(p + 60);
+    a->compact = obs_get32(p + 64);
+    for (k = 0; k < ns; k++)
+    {   a->u[k] = obs_get64(p + 68 + 16 * k);
+        a->share[k] = obs_get32(p + 76 + 16 * k);
+        a->used[k] = obs_get32(p + 80 + 16 * k);
+    }
+    a->n = ne;
+    a->ent = g_new0(TgAgEntry, ne ? ne : 1);
+    for (k = 0, off += 4; k < ne; k++, off += 48)
+    {   TgAgEntry *e = &a->ent[k];
+
+        e->aid = obs_get32(p + off);
+        e->origin = obs_get32(p + off + 4);
+        e->place = obs_get32(p + off + 8);
+        e->size = obs_get32(p + off + 12);
+        e->hash = obs_get32(p + off + 16);
+        e->epoch = obs_get32(p + off + 20);
+        e->u = obs_get64(p + off + 24);
+        e->uses = obs_get32(p + off + 32);
+        e->usesum = obs_get64(p + off + 36);
+        e->slot = obs_get32(p + off + 44);
+    }
+    return a;
+}
+
+static void free_agora(TgAgora *a)
+{   if (a)
+    {   g_free(a->ent);
+        g_free(a);
+    }
 }
 
 static void free_emap(TgEMap *e)
@@ -185,6 +246,26 @@ static TgEMap *dec_emap(const uint8_t *p, uint32_t n, uint64_t inst)
     }
     if (off + 8 <= n)
         e->work = obs_get64(p + off);
+    off += 8;
+    /* the agora's records (step A4), after the artifacts in the same
+     * array, each marked with its aid and origin */
+    if (off + 4 <= n && (k = obs_get32(p + off)) &&
+        k <= (n - off - 4) / 52)
+    {   e->arts = g_renew(TgArtifact, e->arts, na + k);
+        memset(e->arts + na, 0, sizeof *e->arts * k);
+        for (i = 0, off += 4; i < k; i++, off += 52)
+        {   TgArtifact *a = &e->arts[na + i];
+
+            a->slot = obs_get32(p + off);
+            a->addr = obs_get32(p + off + 4);
+            a->size = obs_get32(p + off + 8);
+            a->serial = obs_get32(p + off + 12);
+            a->uses = obs_get32(p + off + 16);
+            a->aid = obs_get32(p + off + 44);
+            a->origin = obs_get32(p + off + 48);
+        }
+        e->nart = na + k;
+    }
     e->nips = nip;
     e->ips = (uint32_t *)g_array_free(ips, false);
     return e;
@@ -429,6 +510,10 @@ static void apply(TgModel *m, uint32_t kind, uint64_t inst, const uint8_t *p,
             g_clear_pointer(&v->world, g_free);
             v->world = dec_world(p, n);
             break;
+        case OBS_FRAME_AGORA:
+            g_clear_pointer(&v->agora, free_agora);
+            v->agora = dec_agora(p, n);
+            break;
         case OBS_FRAME_EMAP:
             g_clear_pointer(&v->emap, free_emap);
             v->emap = dec_emap(p, n, inst);
@@ -455,6 +540,10 @@ static void apply(TgModel *m, uint32_t kind, uint64_t inst, const uint8_t *p,
             x->layer = obs_get32(p + 56);
             x->n = k;
             x->ops = g_memdup2(p + 64, k ? k : 1);
+            if (n >= 72 + k)    /* the agora (step A4) */
+            {   x->rec.aid = obs_get32(p + 64 + k);
+                x->rec.origin = obs_get32(p + 68 + k);
+            }
             if (m->art)
                 g_free(m->art->ops);
             g_free(m->art);
@@ -524,6 +613,7 @@ static void free_view(TgView *v)
     g_free(v->world);
     free_emap(v->emap);
     free_code(v->code);
+    free_agora(v->agora);
     memset(v, 0, sizeof *v);
 }
 
@@ -557,6 +647,7 @@ TgModel *tg_model_new(TgNotify notify, void *data)
     m->hist = g_array_new(false, false, sizeof(TgHistPoint));
     m->taskhist = g_array_new(false, false, sizeof(TgTaskPoint));
     m->world = -1;
+    m->agora = -1;
     m->map_every = 3;
     m->genreq = g_hash_table_new_full(g_direct_hash, g_direct_equal, nullptr,
         g_free);
@@ -581,6 +672,7 @@ static void reset(TgModel *m)
     g_array_set_size(m->hist, 0);
     g_array_set_size(m->taskhist, 0);
     m->world = -1;
+    m->agora = -1;
     m->events = false;
     g_array_set_size(m->transfers, 0);
     g_array_set_size(m->trials, 0);
@@ -750,7 +842,7 @@ bool tg_model_open_recording(TgModel *m, const char *path, GError **err)
 
 void tg_model_seek(TgModel *m, uint32_t i)
 {   uint64_t t;
-    int32_t latest[OBS_FRAME_SOUP + 1];
+    int32_t latest[OBS_FRAME_AGORA + 1];
     uint32_t k, f;
 
     if (!m->file || !m->instants->len)
@@ -759,21 +851,22 @@ void tg_model_seek(TgModel *m, uint32_t i)
         i = m->instants->len - 1;
     m->pos = i;
     t = g_array_index(m->instants, uint64_t, i);
-    for (k = 0; k <= OBS_FRAME_SOUP; k++)
+    for (k = 0; k <= OBS_FRAME_AGORA; k++)
         latest[k] = -1;
     /* the latest frame of each kind up to the instant; kinds 8 and 9
-     * (births, experiment) are not shown, nor events (12) */
+     * (births, experiment) are not shown, nor events (12) and
+     * artifacts (13) */
     for (f = 0; f < m->frames->len; f++)
     {   RecFrame *r = g_ptr_array_index(m->frames, f);
 
-        if (r->inst <= t && r->kind <= OBS_FRAME_SOUP &&
+        if (r->inst <= t && r->kind <= OBS_FRAME_AGORA &&
             r->kind != OBS_FRAME_GENOME && r->kind != OBS_FRAME_BIRTHS &&
             r->kind != OBS_FRAME_EXP && r->kind != OBS_FRAME_EVENTS &&
             r->kind != OBS_FRAME_ARTIFACT)
             latest[r->kind] = (int32_t)f;
     }
     free_view(&m->view);
-    for (k = 0; k <= OBS_FRAME_SOUP; k++)
+    for (k = 0; k <= OBS_FRAME_AGORA; k++)
         if (latest[k] >= 0)
         {   RecFrame *r = g_ptr_array_index(m->frames, latest[k]);
             uint8_t *pl = rec_payload(m, r);
@@ -1097,6 +1190,10 @@ static void round_now(TgModel *m)
     if (m->multi)
     {   sendreq(m, OBS_REQ_MIGRATION, nullptr, 0);
         m->pending++;
+        if (m->agora != 0)  /* asked until a frame says there is none */
+        {   sendreq(m, OBS_REQ_AGORA, nullptr, 0);
+            m->pending++;
+        }
     }
 }
 
@@ -1206,6 +1303,8 @@ static void live_frame_end(TgModel *m)
     }
     if (m->cur_kind == OBS_FRAME_GENOTYPES)
         add_pop(m, m->cur_inst, m->view.genos, m->view.ngenos);
+    if (m->cur_kind == OBS_FRAME_AGORA)
+        m->agora = m->view.agora != nullptr;
     if (m->cur_kind == OBS_FRAME_WORLD)
     {   m->world = m->view.world != nullptr;
         if (m->view.world)

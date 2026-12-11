@@ -62,6 +62,9 @@ static uint32_t nbig;       /* dropped: larger than the soup's share */
 static uint32_t nfull;      /* dropped: no entry of the soup to free */
 static uint32_t nevict;     /* entries that left */
 static uint32_t ncompact;   /* compactions of the block */
+static uint32_t lastbarrier;            /* the last update's barrier */
+static uint64_t ushare[MS_MAXSOUPS];    /* its u by soup */
+static int64_t sshare[MS_MAXSOUPS];     /* and its shares */
 
 /* the fallback index: for templates of 1..IDX_MAX instructions, the
  * first address (in aid order, then by address) where the complement of
@@ -300,6 +303,11 @@ void AgoraUpdate(const MsAgPub *const pub[], uint32_t n, uint32_t barrier)
         share[s] = all ? AgoraFloor + (int64_t)((unsigned __int128)
             (uint64_t)(AgoraSize - (int64_t)n * AgoraFloor) * u[s] / all) :
             AgoraSize / (int64_t)n;
+    lastbarrier = barrier;
+    for (s = 0; s < n; s++)
+    {   ushare[s] = u[s];
+        sshare[s] = share[s];
+    }
     for (s = 0; s < n; s++)
         while (used(s) > share[s])
         {   evict(least(s));
@@ -554,6 +562,65 @@ void AgoraCheckpointWrite(void (*u32)(uint32_t), void (*u64)(uint64_t),
     }
 }
 
+/*
+ * AgoraFrame - the observer's AGORA frame (docs/observer.md): u32 on (0:
+ *              nothing follows); u32 size, entries, promote, halflife,
+ *              floor, sham; u32 soups, this soup, the last update's
+ *              barrier, the block's first address; the six counters of
+ *              AGOR; per soup u64 u, u32 share, u32 slots used; u32 n,
+ *              then per entry 48 bytes: u32 aid, origin, place, size,
+ *              hash, barrier entered, u64 u, u32 this soup's uses in this
+ *              epoch, u64 in the run, u32 its record's slot plus 1 (0:
+ *              none, the sham)
+ */
+void AgoraFrame(void *ctx, void (*w32)(void *, uint32_t),
+    void (*w64)(void *, uint64_t))
+{   uint32_t s;
+    int32_t k;
+
+    w32(ctx, AgoraOn);
+    if (!AgoraOn)
+        return;
+    w32(ctx, (uint32_t)AgoraSize);
+    w32(ctx, (uint32_t)AgoraMaxEntries);
+    w32(ctx, (uint32_t)AgoraPromote);
+    w32(ctx, (uint32_t)AgoraHalfLife);
+    w32(ctx, (uint32_t)AgoraFloor);
+    w32(ctx, AgoraSham);
+    w32(ctx, nsoup);
+    w32(ctx, soupidx);
+    w32(ctx, lastbarrier);
+    w32(ctx, (uint32_t)base());
+    w32(ctx, npromo);
+    w32(ctx, ndup);
+    w32(ctx, nbig);
+    w32(ctx, nfull);
+    w32(ctx, nevict);
+    w32(ctx, ncompact);
+    for (s = 0; s < nsoup; s++)
+    {   w64(ctx, ushare[s]);
+        w32(ctx, (uint32_t)(lastbarrier ? sshare[s] :
+            AgoraSize / (int32_t)nsoup));
+        w32(ctx, (uint32_t)used(s));
+    }
+    w32(ctx, (uint32_t)nent);
+    for (k = 0; k < nent; k++)
+    {   const AgEntry *g = &ent[k];
+
+        w32(ctx, g->aid);
+        w32(ctx, g->origin);
+        w32(ctx, (uint32_t)g->place);
+        w32(ctx, (uint32_t)g->size);
+        w32(ctx, g->hash);
+        w32(ctx, g->epoch);
+        w64(ctx, g->u);
+        w32(ctx, g->uses);
+        w64(ctx, g->usesum);
+        w32(ctx, g->rec ? g->rec->q.htis.a * (uint32_t)CelArSiz +
+            g->rec->q.htis.i + 1 : 0);
+    }
+}
+
 /* the observer and the tests: the number of entries, and entry k */
 int32_t AgoraEntries(void)
 {   return AgoraOn ? nent : 0;
@@ -570,4 +637,9 @@ bool AgoraEntry(int32_t k, uint32_t *aid, uint32_t *origin, int32_t *place,
     *u = ent[k].u;
     *usesum = ent[k].usesum;
     return true;
+}
+
+/* the observer's EMAP: the record of entry k, nullptr for none (sham) */
+Pcells AgoraRecord(int32_t k)
+{   return k >= 0 && k < nent ? ent[k].rec : nullptr;
 }

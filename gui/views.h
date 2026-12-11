@@ -88,6 +88,16 @@ GtkWidget *tg_matrix_view_new(void);
 void tg_matrix_view_set(TgMatrixView *v, uint32_t n, const double *vals,
     int focus);
 
+/* the agora of a multi-soup run (docs/agora-sketch.md): the block with
+ * its entries in their origin soup's colour, brighter the more the other
+ * soups use them, and under it each soup's share and the part it fills;
+ * hidden without an agora */
+#define TG_TYPE_AGORA_VIEW (tg_agora_view_get_type())
+G_DECLARE_FINAL_TYPE(TgAgoraView, tg_agora_view, TG, AGORA_VIEW, GtkWidget)
+
+GtkWidget *tg_agora_view_new(void);
+void tg_agora_view_set(TgAgoraView *v, TgModel *const *models, uint32_t n);
+
 /* a sparkline: a series of values, the last one at the right */
 #define TG_TYPE_SPARK (tg_spark_get_type())
 G_DECLARE_FINAL_TYPE(TgSpark, tg_spark, TG, SPARK, GtkWidget)

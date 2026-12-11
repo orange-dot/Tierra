@@ -390,7 +390,7 @@ static float art_fresh(const TgSoupView *v, const TgArtifact *a)
     uint32_t i;
 
     for (i = 0; i < v->narts; i++)
-        if (v->arts[i].lastuse < old)
+        if (!v->arts[i].aid && v->arts[i].lastuse < old)
             old = v->arts[i].lastuse;
     if (v->work <= old || a->lastuse <= old)
         return 0.0f;
@@ -410,10 +410,14 @@ static void soup_artifacts(TgSoupView *v, GtkSnapshot *s,
     for (i = 0; i < v->narts; i++)
     {   const TgArtifact *ar = &v->arts[i];
         uint32_t a = ar->addr % v->map.nslots, left = ar->size;
-        float rgb[3], t = art_fresh(v, ar);
+        float rgb[3], t = ar->aid ? 0.6f : art_fresh(v, ar);
 
-        tg_genotype_color(ar->lsize, ar->label, v->mode == TG_COLOR_SIZE ?
-            TG_COLOR_SIZE : TG_COLOR_GENOTYPE, v->minsz, v->maxsz, rgb);
+        if (ar->aid)    /* an agora entry: its origin soup's colour */
+            tg_soup_color(ar->origin, rgb);
+        else
+            tg_genotype_color(ar->lsize, ar->label,
+                v->mode == TG_COLOR_SIZE ? TG_COLOR_SIZE : TG_COLOR_GENOTYPE,
+                v->minsz, v->maxsz, rgb);
         while (left)    /* one rectangle per row of the block */
         {   uint32_t col = a % (uint32_t)v->gw, run = (uint32_t)v->gw - col;
             double x, y, w, h, d;
@@ -434,7 +438,7 @@ static void soup_artifacts(TgSoupView *v, GtkSnapshot *s,
                 0.35 + 0.65 * t);
             cairo_rectangle(cr, x, y, w, h);
             cairo_fill(cr);
-            if (sw < 4)
+            if (sw < 4 && !ar->aid)     /* agora entries: always marked */
                 continue;
             cairo_save(cr);
             cairo_rectangle(cr, x, y, w, h);
@@ -444,9 +448,11 @@ static void soup_artifacts(TgSoupView *v, GtkSnapshot *s,
             else
                 cairo_set_source_rgba(cr, 1, 1, 1, 0.7);
             cairo_set_line_width(cr, fmax(1.0, sw * 0.12));
-            for (d = -h; d < w; d += fmax(4.0, sw * 0.6))
+            /* the agora's entries hatched the other way */
+            for (d = ar->aid ? 0 : -h; d < (ar->aid ? w + h : w);
+                d += fmax(4.0, sw * 0.6))
             {   cairo_move_to(cr, x + d, y + h);
-                cairo_line_to(cr, x + d + h, y);
+                cairo_line_to(cr, x + d + (ar->aid ? -h : h), y);
             }
             cairo_stroke(cr);
             cairo_restore(cr);
@@ -663,7 +669,15 @@ static gboolean soup_tooltip(GtkWidget *w, int x, int y, gboolean kb,
     if (slot < 0)
         return false;
     e = v->map.slots[slot];
-    if (!e && soup_art(v, (uint64_t)slot))
+    if (!e && soup_art(v, (uint64_t)slot) && soup_art(v, (uint64_t)slot)->aid)
+    {   const TgArtifact *a = soup_art(v, (uint64_t)slot);
+
+        text = g_strdup_printf("slot %" G_GINT64_FORMAT ": agora entry %u "
+            "from soup %u\nat %u, size %u, used %u time%s here\n"
+            "click: its code in the genome view", slot, a->aid, a->origin,
+            a->addr, a->size, a->uses, a->uses == 1 ? "" : "s");
+    }
+    else if (!e && soup_art(v, (uint64_t)slot))
     {   const TgArtifact *a = soup_art(v, (uint64_t)slot);
 
         text = g_strdup_printf("slot %" G_GINT64_FORMAT ": artifact %u, "
@@ -1602,6 +1616,199 @@ void tg_matrix_view_set(TgMatrixView *v, uint32_t n, const double *vals,
 {   v->n = n < TG_MAXSOUPS ? n : TG_MAXSOUPS;
     v->focus = focus;
     memcpy(v->v, vals, sizeof(double) * v->n * v->n);
+    gtk_widget_queue_draw(GTK_WIDGET(v));
+}
+
+/* ---- the agora (multi-soup, step A4) ---- */
+
+struct _TgAgoraView
+{   GtkWidget parent;
+    TgAgora a;                   /* the first soup's frame, entries copied */
+    uint32_t *uses;              /* per entry: every soup's uses this epoch */
+    uint64_t *usesum;            /* and in the run */
+};
+
+G_DEFINE_FINAL_TYPE(TgAgoraView, tg_agora_view, GTK_TYPE_WIDGET)
+
+#define AG_TOP 20.0f             /* the caption */
+#define AG_BAR 24.0f             /* the block */
+#define AG_GAP 4.0f
+#define AG_SHARE 10.0f           /* the shares */
+
+static void agora_snapshot(GtkWidget *w, GtkSnapshot *snap)
+{   TgAgoraView *v = TG_AGORA_VIEW(w);
+    const TgAgora *a = &v->a;
+    float W = (float)gtk_widget_get_width(w), x, sx;
+    GdkRGBA fg, dim = { 0.5f, 0.5f, 0.5f, 0.18f },
+        white = { 1, 1, 1, 0.9f };
+    uint64_t umax = 0, run = 0;
+    uint32_t k, s, total = 0;
+    char t[240];
+
+    if (!a->size || W < 40)
+        return;
+    gtk_widget_get_color(w, &fg);
+    for (k = 0; k < a->n; k++)
+    {   umax = a->ent[k].u > umax ? a->ent[k].u : umax;
+        total += v->uses[k];
+        run += v->usesum[k];
+    }
+    g_snprintf(t, sizeof t, "Agora%s: %u entries in %u slots · %u promoted, "
+        "%u duplicates, %u evicted · uses: %u this epoch, %" G_GUINT64_FORMAT
+        " in the run · barrier %u", a->sham ? " (sham)" : "", a->n, a->size,
+        a->promo, a->dup, a->evict, total, run, a->barrier);
+    text_at(w, snap, 0, 0, t, &fg);
+    gtk_snapshot_append_color(snap, &dim,
+        &GRAPHENE_RECT_INIT(0, AG_TOP, W, AG_BAR));
+    for (k = 0; k < a->n; k++)
+    {   const TgAgEntry *e = &a->ent[k];
+        float rgb[3], f = umax ? (float)((double)e->u / (double)umax) : 0;
+        graphene_rect_t r;
+        GdkRGBA c;
+
+        tg_soup_color(e->origin, rgb);
+        c = (GdkRGBA){ rgb[0], rgb[1], rgb[2], 0.30f + 0.70f * f };
+        x = W * (float)e->place / (float)a->size;
+        r = GRAPHENE_RECT_INIT(x, AG_TOP, fmaxf(3.0f,   /* visible */
+            W * (float)e->size / (float)a->size), AG_BAR);
+        gtk_snapshot_append_color(snap, &c, &r);
+        if (v->uses[k])         /* used this epoch: a white tick on top */
+            gtk_snapshot_append_color(snap, &white, &GRAPHENE_RECT_INIT(
+                r.origin.x, AG_TOP, r.size.width, 3));
+    }
+    /* the shares: each soup's part of the block, filled as far as used */
+    for (s = 0, sx = 0; s < a->nsoups; s++)
+    {   float rgb[3], ws = W * (float)a->share[s] / (float)a->size,
+            wu = W * (float)(a->used[s] < a->share[s] ? a->used[s] :
+            a->share[s]) / (float)a->size,
+            y = AG_TOP + AG_BAR + AG_GAP;
+        GdkRGBA c;
+
+        tg_soup_color(s, rgb);
+        c = (GdkRGBA){ rgb[0], rgb[1], rgb[2], 0.25f };
+        gtk_snapshot_append_color(snap, &c,
+            &GRAPHENE_RECT_INIT(sx, y, fmaxf(0, ws - 1), AG_SHARE));
+        c.alpha = 0.9f;
+        gtk_snapshot_append_color(snap, &c,
+            &GRAPHENE_RECT_INIT(sx, y, fmaxf(0, fminf(wu, ws - 1)), AG_SHARE));
+        sx += ws;
+    }
+}
+
+static gboolean agora_tooltip(GtkWidget *w, int px, int py, gboolean kb,
+    GtkTooltip *tip, void *data)
+{   TgAgoraView *v = TG_AGORA_VIEW(w);
+    const TgAgora *a = &v->a;
+    float W = (float)gtk_widget_get_width(w), sx;
+    uint32_t k, s, at;
+    char *text = nullptr;
+
+    (void)kb;
+    (void)data;
+    if (!a->size || W < 40 || px < 0 || px >= W)
+        return false;
+    at = (uint32_t)((float)px / W * (float)a->size);
+    if (py >= AG_TOP && py < AG_TOP + AG_BAR)
+    {   for (k = 0; k < a->n; k++)  /* as drawn: at least 3 px */
+        {   float x0 = W * (float)a->ent[k].place / (float)a->size;
+
+            if (px >= x0 && px < x0 + fmaxf(3.0f, W *
+                (float)a->ent[k].size / (float)a->size))
+                break;
+        }
+        if (k < a->n)
+        {   const TgAgEntry *e = &a->ent[k];
+
+            text = g_strdup_printf("Entry %u from soup %u, %u instructions "
+                "at %u (address %u), since barrier %u\n"
+                "Uses by the other soups (decayed): %" G_GUINT64_FORMAT "\n"
+                "Uses this epoch, all soups: %u; in the run: %" G_GUINT64_FORMAT,
+                e->aid, e->origin, e->size, e->place, a->base + e->place,
+                e->epoch, e->u, v->uses[k], v->usesum[k]);
+        }
+        else
+            text = g_strdup_printf("Free, slot %u of %u", at, a->size);
+    }
+    else if (py >= AG_TOP + AG_BAR + AG_GAP)
+        for (s = 0, sx = 0; s < a->nsoups; s++)
+        {   sx += W * (float)a->share[s] / (float)a->size;
+            if (px < sx)
+            {   text = g_strdup_printf("Soup %u: share %u of %u slots, %u "
+                    "used; its entries' uses by the others %" G_GUINT64_FORMAT,
+                    s, a->share[s], a->size, a->used[s], a->u[s]);
+                break;
+            }
+        }
+    if (!text)
+        return false;
+    gtk_tooltip_set_text(tip, text);
+    g_free(text);
+    return true;
+}
+
+static void agora_clear(TgAgoraView *v)
+{   g_free(v->a.ent);
+    g_free(v->uses);
+    g_free(v->usesum);
+    memset(&v->a, 0, sizeof v->a);
+    v->uses = nullptr;
+    v->usesum = nullptr;
+}
+
+static void agora_dispose(GObject *o)
+{   agora_clear(TG_AGORA_VIEW(o));
+    G_OBJECT_CLASS(tg_agora_view_parent_class)->dispose(o);
+}
+
+static void tg_agora_view_class_init(TgAgoraViewClass *c)
+{   GTK_WIDGET_CLASS(c)->snapshot = agora_snapshot;
+    G_OBJECT_CLASS(c)->dispose = agora_dispose;
+}
+
+static void tg_agora_view_init(TgAgoraView *v)
+{   gtk_widget_set_size_request(GTK_WIDGET(v), 200,
+        (int)(AG_TOP + AG_BAR + AG_GAP + AG_SHARE));
+    gtk_widget_set_has_tooltip(GTK_WIDGET(v), true);
+    g_signal_connect(v, "query-tooltip", G_CALLBACK(agora_tooltip), nullptr);
+    gtk_widget_set_visible(GTK_WIDGET(v), false);
+}
+
+GtkWidget *tg_agora_view_new(void)
+{   return g_object_new(TG_TYPE_AGORA_VIEW, nullptr);
+}
+
+/* every soup holds the same entries (the mirror); their uses differ */
+void tg_agora_view_set(TgAgoraView *v, TgModel *const *models, uint32_t n)
+{   const TgAgora *first = nullptr;
+    uint32_t i, j, k;
+
+    for (i = 0; i < n && !first; i++)
+        first = tg_model_view(models[i])->agora;
+    agora_clear(v);
+    gtk_widget_set_visible(GTK_WIDGET(v), first != nullptr);
+    if (!first)
+        return;
+    v->a = *first;
+    v->a.ent = g_memdup2(first->ent, sizeof *first->ent * (first->n ?
+        first->n : 1));
+    v->uses = g_new0(uint32_t, first->n ? first->n : 1);
+    v->usesum = g_new0(uint64_t, first->n ? first->n : 1);
+    for (i = 0; i < n; i++)
+    {   const TgAgora *g = tg_model_view(models[i])->agora;
+
+        if (!g)
+            continue;
+        for (k = 0, j = 0; k < first->n; k++)
+        {   /* the entries are in the same order in every soup's frame,
+             * barring a frame from another epoch: match by aid */
+            while (j < g->n && g->ent[j].aid < first->ent[k].aid)
+                j++;
+            if (j < g->n && g->ent[j].aid == first->ent[k].aid)
+            {   v->uses[k] += g->ent[j].uses;
+                v->usesum[k] += g->ent[j].usesum;
+            }
+        }
+    }
     gtk_widget_queue_draw(GTK_WIDGET(v));
 }
 

@@ -107,6 +107,8 @@ typedef struct
     uint64_t laid, lastuse;
     uint32_t lsize;
     char label[4];
+    uint32_t aid, origin;        /* an agora entry (aid not 0, step A4):
+                                    its number and origin soup */
 } TgArtifact;
 
 typedef struct
@@ -168,6 +170,25 @@ typedef struct
     uint32_t tasks[TG_NTASK];
 } TgTaskPoint;
 
+/* the agora of a multi-soup run (AGORA frames, docs/agora-sketch.md) */
+typedef struct
+{   uint32_t aid, origin, place, size, hash, epoch;
+    uint64_t u;                  /* uses by the other soups, decayed */
+    uint32_t uses;               /* this soup's, in the current epoch */
+    uint64_t usesum;             /* this soup's, in the run */
+    uint32_t slot;               /* its record's slot + 1, 0 none */
+} TgAgEntry;
+
+typedef struct
+{   uint32_t size, entries, promote, halflife, floor, sham;
+    uint32_t nsoups, self, barrier, base;
+    uint32_t promo, dup, big, full, evict, compact;
+    uint64_t u[TG_MAXSOUPS];     /* per soup: its entries' u */
+    uint32_t share[TG_MAXSOUPS], used[TG_MAXSOUPS];
+    uint32_t n;
+    TgAgEntry *ent;
+} TgAgora;
+
 /* the latest state of each kind, as of one instant of the run */
 typedef struct
 {   uint64_t inst;
@@ -181,6 +202,7 @@ typedef struct
     TgWorld *world;              /* world W runs only */
     TgEMap *emap;                /* world W runs only */
     TgSoupCode *code;            /* the stretch last asked for, if any */
+    TgAgora *agora;              /* multi-soup runs with an agora */
 } TgView;
 
 typedef struct TgModel TgModel;

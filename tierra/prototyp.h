@@ -222,6 +222,7 @@ extern void AgoraEpoch (void);
 extern void AgoraCheckpointWrite (void (*u32)(uint32_t),
     void (*u64)(uint64_t), void (*bytes)(const void *, size_t));
 extern int32_t AgoraEntries (void);
+extern Pcells AgoraRecord (int32_t k);
 extern bool AgoraEntry (int32_t k, uint32_t *aid, uint32_t *origin,
     int32_t *place, int32_t *size, uint64_t *u, uint64_t *usesum);
 extern void MsAgoraStart (void);
@@ -229,6 +230,8 @@ extern int32_t AgoraUses (uint32_t *uses, int32_t max);
 extern void EcoPromote (int (*pub)(const Instruction *c, int32_t n,
     uint32_t h));
 extern void EcoAgoraFree (Pcells ar);
+extern void AgoraFrame (void *ctx, void (*w32)(void *, uint32_t),
+    void (*w64)(void *, uint64_t));
 extern int32_t EcoVar (const int8_t *data, int32_t alterflag,
     int32_t MonReq);
 extern void EcoWriteVars (FILE *ouf);

@@ -56,6 +56,16 @@
 #   sham-promote promote with the sham: the entry is in the table, the
 #                block is empty, no NAND in soup 1
 #
+# Step A4:
+#
+#   observe      the reach soups with observer sockets: while they run,
+#                both soups' AGORA frames list the same entry, the seed,
+#                at the block's first address, with the parameters, and
+#                its record answers REQ_ARTIFACT with its aid, origin 0
+#                and the library's code; EMAP lists the record with its
+#                aid and origin; tierra-observe records AGORA frames
+#                (-w agora); an observer quit ends both soups
+#
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
 #
@@ -67,6 +77,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import expkit  # noqa: E402
@@ -464,6 +475,85 @@ if want('sham-promote'):
                rc, len(ags[0][2]) if ok_ else '-',
                ok_ and [block(c) for c in cs] == [empty, empty],
                ks[1].get('task_NAND')))
+
+# ---- A4: the observer ----
+if want('observe'):
+    d = os.path.join(outdir, 'observe')
+    os.makedirs(d)
+    conf = ['seed %d' % seed, 'epochs 1000000', 'budget 10000',
+            'migrate 0', 'topology ring', 'observe',
+            'agora size=%d' % BLOCK, 'agora-seed %s' % LIB]
+    for i in range(2):
+        make_soup(os.path.join(d, 's%d' % i), cells=[bor])
+        conf.append('soup s%d' % i)
+    open(os.path.join(d, 'run.conf'), 'w').write('\n'.join(conf) + '\n')
+    pr = subprocess.Popen([multi, '-t', tierra, os.path.join(d, 'run.conf')],
+                          stdin=subprocess.DEVNULL,
+                          stdout=open(os.path.join(d, 'multi.out'), 'w'),
+                          stderr=subprocess.STDOUT)
+    seen, recs, emaps, err, dump = [], [], [], None, ''
+    try:
+        for i in range(2):
+            sock = os.path.join(d, 's%d' % i, 'observe.sock')
+            for _ in range(200):
+                if os.path.exists(sock):
+                    break
+                time.sleep(0.05)
+            cl = tobs.Client(sock, timeout=60)
+            ie, a = cl.agora()
+            seen.append(a)
+            if a and a['entries'] and a['entries'][0]['slot'] is not None:
+                recs.append(cl.artifact(a['entries'][0]['slot']))
+            ie, _, arts = cl.emap()
+            emaps.append([(x['aid'], x['origin'], x['addr'], x['size'])
+                          for x in arts or [] if x.get('aid')])
+            if i == 0:
+                cl.close()
+                dump = subprocess.run(
+                    [os.path.join(os.path.dirname(multi), 'tierra-observe'),
+                     '-s', sock, '--dump', '-n', '2', '-i', '200',
+                     '-w', 'stats agora'], capture_output=True, text=True,
+                    timeout=60).stdout
+                cl = tobs.Client(sock, timeout=60)
+            if i == 1:
+                cl.quit()
+            cl.close()
+    except (tobs.Closed, tobs.ObsError, ConnectionError, OSError) as e:
+        err = repr(e)
+    try:
+        rc = pr.wait(timeout=120)
+    except subprocess.TimeoutExpired:
+        pr.kill()
+        rc = pr.wait()
+
+    def plain(a):
+        return a and dict((k, v) for k, v in a.items()
+                          if k not in ('self', 'barrier', 'shares',
+                                       'entries')) | {
+            'entries': [{k: v for k, v in e.items()
+                         if k not in ('uses', 'usesum', 'slot', 'u')}
+                        for e in a['entries']]}
+
+    good = (err is None and rc == 0 and len(seen) == 2 and all(seen) and
+            plain(seen[0]) == plain(seen[1]) and
+            [a['self'] for a in seen] == [0, 1] and
+            seen[0]['size'] == BLOCK and seen[0]['base'] == SOUP - BLOCK and
+            len(seen[0]['entries']) == 1 and
+            seen[0]['entries'][0]['place'] == 0 and
+            len(recs) == 2 and
+            all(r[1]['aid'] == 1 and r[1]['origin'] == 0 and
+                r[1]['addr'] == SOUP - BLOCK and r[2] == LIBOPS
+                for r in recs) and
+            emaps == [[(1, 0, SOUP - BLOCK, len(LIBOPS))]] * 2 and
+            'agora size %d soup 0' % BLOCK in dump)
+    record('observe', good,
+           'exit %s  %s  frames equal %s; artifact records %s; emap %s; '
+           'tierra-observe %s' % (
+               rc, err or 'no error',
+               len(seen) == 2 and plain(seen[0]) == plain(seen[1]),
+               [(r[1]['aid'], r[1]['origin'], r[1]['addr'],
+                 r[2] == LIBOPS) for r in recs], emaps,
+               'agora size %d soup 0' % BLOCK in dump))
 
 open(os.path.join(outdir, 'check.txt'), 'w').write('\n'.join(report) + '\n')
 print('agora-check: %s' % ('PASS' if ok else 'FAIL'))

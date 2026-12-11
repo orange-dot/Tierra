@@ -290,6 +290,25 @@ share(i) = floor + (AgoraSize - N * floor) * u(i) / U
 - **GUI** (step A4). In the multi-soup view, a strip under the maps shows
   the block: each entry in its origin soup's colour, brighter when used,
   and the soups' shares.
+- **As built (A4).**
+  - `REQ_AGORA` (`0x16`) answers with frame `AGORA` (kind 15). Beyond the
+    list above it carries the counters, the barrier of the last update,
+    the block's address, per soup the decayed `u`, the share and the
+    slots used, and per entry the hash, this soup's uses in the run and
+    its record's slot (`docs/observer.md`).
+  - The agora records are in neither queue, so `EMAP` lists them after
+    its artifacts and work units: `k` records with aid and origin.
+    `ARTIFACT` appends the aid (0 for an ordinary artifact) and the
+    origin after the code.
+  - The GUI draws "brighter when used" from the decayed `u` (uses by the
+    other soups, which earn the shares); a white tick marks the entries
+    used in the current epoch, since an epoch is too short to watch.
+    The strip is on the All soups page and, with one soup's uses, on the
+    Soup page, where a recording (`tierra-observe -w ... agora`) shows
+    it too.
+  - `tools/e-demo -k N -g ARGS` adds `agora ARGS`; with `-r` it writes
+    `agora.tsv` (per sample and soup) and `agora-entries.tsv` (per
+    entry seen) for the analysis of step A5.
 
 ## 11. Sham, tests, gates
 
