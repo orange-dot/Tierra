@@ -278,6 +278,9 @@ Designed after A6, with the user. It may reuse the discount of
 | AD13 | longer local artifact life by use: `ArtUseDown` N, the places a use moves an artifact down the reaper queue (1, ED13, by default); probed with 10 and 50 | user | 2026-12-11 |
 | AD14 | a use counts at most once per cell, artifact (or agora entry) and epoch, and running on from one artifact (entry) into the next is no use: `ArtUseOnce` 1, off by default, multi-soup runs only (the epoch is the window); it applies to promotion and to the shares | user | 2026-12-11 |
 | AD15 | after the A5b probes: repeat the baseline and `ArtUseOnce` + `ArtUseDown=10` + `promote=3` with 3 new seeds each (6 runs of 2,238 epochs, about 75 minutes) before A6 | user | 2026-12-11 |
+| AD16 | after the seeds (one run of eight with a lasting dependence across soups, `docs/agora-demo.md`): A6 with the default agora (`promote` 10), with enough seeds per condition to see past the variance; `ArtUseOnce` stays available for a loop-free score | user | 2026-12-11 |
+| AD17 | the tournament (A6): a soup's score in a round is the tasks credited in it times (1 + its share of the uses of agora entries by other soups, counted once per cell, entry and epoch); the loser is reseeded from the winner's most numerous genotypes through the shared memory, keeping its own streams and its place in the agora; a round every 250 epochs; 8 seeds x 2 conditions (the tournament and a control), about 3.2 hours, with the user's OK | user | 2026-12-11 |
+| AD18 | `docs/tournament-sketch.md` accepted as written (`top` 8, `copies` 4, the `sham` control); the experiment of 16 runs approved | user | 2026-12-11 |
 
 ## 6. Progress
 
