@@ -22,6 +22,13 @@
  *                       halflife 50 epochs, floor N / (4 x soups)
  *   agora-seed NAME     a genotype of each soup's genebank enters the
  *                       agora at the start (for tests; up to 8 lines)
+ *   tournament every=N [top=K] [copies=C] [sham]
+ *                       the tournament (docs/tournament-sketch.md): every
+ *                       N epochs the soup with the lowest score is
+ *                       reseeded from the K most numerous genotypes of
+ *                       the one with the highest, C cells of each
+ *                       (defaults 8 and 4); sham: all but the reseed.
+ *                       Needs the agora and two soups or more
  *   soup DIR [budget=N] [migrate=N] [cpu=N] [offset=N] [observe]
  *            [netdivide]
  * Soups are numbered from 0 in the order of their "soup" lines. DIR is
@@ -95,6 +102,8 @@ int main(int argc, char **argv)
     char topology[16] = "ring";
     bool netdiv = false, netdivs[MS_MAXSOUPS] = { false }, observe = false;
     MsAgora agora = { .entries = 128, .promote = 10, .halflife = 50 };
+    MsTourney tourney = { .top = 8, .copies = 4 };
+    bool tset = false;
     uint8_t links[MS_MAXSOUPS][MS_MAXSOUPS] = { { 0 } };
     pthread_barrierattr_t ba;
     const char *config;
@@ -184,6 +193,24 @@ int main(int argc, char **argv)
                     "of at least 1%s", "");
             if (agora.entries > MS_AGMAX)
                 die("the agora holds at most 1024 entries%s", "");
+        }
+        else if (!strcmp(w, "tournament"))
+        {   tset = true;
+            while ((w = strtok_r(nullptr, " \t\r\n", &save)))
+                if (sscanf(w, "every=%u", &a) == 1)
+                    tourney.every = a;
+                else if (sscanf(w, "top=%u", &a) == 1)
+                    tourney.top = a;
+                else if (sscanf(w, "copies=%u", &a) == 1)
+                    tourney.copies = a;
+                else if (!strcmp(w, "sham"))
+                    tourney.sham = 1;
+                else
+                    die("unknown tournament option %s", w);
+            if (!tourney.every || !tourney.top || !tourney.copies ||
+                tourney.top > 256 || tourney.copies > 256)
+                die("the tournament needs every of at least 1, top and "
+                    "copies in 1..256%s", "");
         }
         else if (!strcmp(w, "agora-seed") &&
             (w = strtok_r(nullptr, " \t\r\n", &save)))
@@ -291,6 +318,9 @@ int main(int argc, char **argv)
     if (agora.nseed && !agora.size)
         die("agora-seed without an agora line%s", "");
     shm->agora = agora;
+    if (tset && (!agora.size || nsoups < 2))
+        die("the tournament needs the agora and two soups or more%s", "");
+    shm->tourney = tourney;
     shm->seed = seed;
     for (i = 0; i < nsoups; i++)
     {   shm->budget[i] = setb[i] ? budgets[i] : budget;

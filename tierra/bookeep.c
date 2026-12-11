@@ -151,6 +151,15 @@ void ReapBookeep(
         if (EcoOn)
             EcoReset();    /* ecology.c: every record was cleared */
         AgoraRestore();    /* agora.c: its entries get records again */
+        if (ce->ld)        /* an agora record took the queues' cell: they
+                              start at the first free one, where the next
+                              cell will come (GetFreeCell) */
+        {   for (i = 0; i < NumCelAr && ce->ld; i++)
+                for (j = i ? 0 : 2; j < CelArSiz && ce->ld; j++)
+                    if (!cells[i][j].ld)
+                        ce = &cells[i][j];
+            BottomReap = TopReap = ce;
+        }
     }
 #ifdef MICRO
     if((cr->ld)!=2)

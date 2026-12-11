@@ -19,6 +19,10 @@
  *   room, as for an inoculation.
  * - Model 7b, the network instructions of V6.02 on this transport (see the
  *   end of this file): getip, getipp/getippf, surf/surff, tpings, tpingr.
+ * - The tournament (step A6, docs/tournament-sketch.md): every "every"
+ *   epochs each soup publishes its tasks and agora uses of the round and
+ *   its top genotypes; all soups score the round alike, and the loser is
+ *   reseeded from the winner's genotypes.
  */
 
 #include "license.h"
@@ -27,6 +31,7 @@
 #include "multisoup.h"
 
 #include <fcntl.h>
+#include <inttypes.h>
 #include <sys/mman.h>
 #include <unistd.h>
 
@@ -39,6 +44,10 @@ static bool done;
 static bool stopreq;              /* MsRequestStop: end at the next epoch */
 static uint64_t sent[MS_MAXSOUPS];   /* migrants mailed to each soup */
 static uint64_t recvd[MS_MAXSOUPS];  /* and inserted from each soup */
+static uint64_t tntasks;             /* tasks credited before the round */
+static uint64_t tnuse[MS_MAXSOUPS];  /* uses of each soup's entries */
+static uint32_t tnround;             /* rounds held */
+static FILE *tnout;                  /* tournament.tsv */
 
 static uint64_t instexe(void)
 {   return (uint64_t)InstExe.m * 1000000u + (uint64_t)InstExe.i;
@@ -135,6 +144,23 @@ static int publish(const Instruction *c, int32_t n, uint32_t h)
 void MsAgoraStart(void)
 {   if (shm && AgoraOn)
         AgoraStart((const char (*)[32])shm->agora.seed, shm->agora.nseed);
+    if (shm && shm->tourney.every && !WorldOn)
+    {   tfprintf(stderr, "tierra: the tournament scores tasks: every soup "
+            "needs world W\n");
+        exit(1);
+    }
+}
+
+/* MsTourneyOn - a tournament runs (tierra-multi's tournament line) */
+bool MsTourneyOn(void)
+{   return shm && shm->tourney.every;
+}
+
+/* MsTourneyUse - a cell of this soup used an agora entry of soup origin,
+ *                the first time this epoch (ecology.c) */
+void MsTourneyUse(uint32_t origin)
+{   if (origin < MS_MAXSOUPS)
+        tnuse[origin]++;
 }
 
 /*
@@ -615,9 +641,166 @@ static void deliver_pings(void)
     }
 }
 
+/* the tasks credited in the run */
+static uint64_t tasks(void)
+{   uint64_t n = 0;
+    int t;
+
+    for (t = 0; t < WORLD_NTASK; t++)
+        n += ExpCount[EXP_TASK0 + t];
+    return n;
+}
+
+typedef struct { uint32_t size, label, n, first; } TnGen;
+
+static int bycell(const void *a, const void *b)
+{   const TnGen *x = a, *y = b;
+
+    if (x->size != y->size)
+        return x->size < y->size ? -1 : 1;
+    if (x->label != y->label)
+        return x->label < y->label ? -1 : 1;
+    return x->first < y->first ? -1 : x->first > y->first;
+}
+
+static int bypop(const void *a, const void *b)
+{   const TnGen *x = a, *y = b;
+
+    if (x->n != y->n)
+        return x->n > y->n ? -1 : 1;
+    if (x->size != y->size)
+        return x->size < y->size ? -1 : 1;
+    return x->label < y->label ? -1 : x->label > y->label;
+}
+
+/* publish this soup's top genotypes by population, as migrants: the code
+ * of each is that of its first cell in the cell table */
+static void tnpublish(MsBox *b)
+{   TnGen *g = (TnGen *) calloc((size_t)NumCells + 1, sizeof *g);
+    uint32_t n = 0, m = 0, k, a, i;
+
+    b->used = b->count = b->lost = 0;
+    if (!g)
+        return;
+    for (a = 0; a < (uint32_t)NumCelAr; a++)
+        for (i = 0; i < (uint32_t)CelArSiz; i++)
+        {   Pcells cp = &cells[a][i];
+
+            if (!cp->ld || EcoIsArt(cp) || cp->mm.s <= 0 ||
+                n == (uint32_t)NumCells)
+                continue;
+            g[n++] = (TnGen){ (uint32_t)cp->d.gen.size,
+                (uint32_t)(uint8_t)cp->d.gen.label[0] << 16 |
+                (uint32_t)(uint8_t)cp->d.gen.label[1] << 8 |
+                (uint32_t)(uint8_t)cp->d.gen.label[2], 1,
+                a * (uint32_t)CelArSiz + i };
+        }
+    qsort(g, n, sizeof *g, bycell);
+    for (k = 0; k < n; k++)         /* one entry per genotype */
+        if (m && g[m - 1].size == g[k].size && g[m - 1].label == g[k].label)
+            g[m - 1].n++;
+        else
+            g[m++] = g[k];
+    qsort(g, m, sizeof *g, bypop);
+    for (k = 0; k < m && b->count < shm->tourney.top; k++)
+    {   Pcells cp = &cells[g[k].first / CelArSiz][g[k].first % CelArSiz];
+        uint32_t need = 12 + (uint32_t)cp->mm.s;
+        uint8_t *q = b->data + b->used;
+
+        if (b->used + need > MS_BOX)
+        {   b->lost++;
+            continue;
+        }
+        memcpy(q, &(uint32_t){ (uint32_t)cp->mm.s }, 4);
+        memcpy(q + 4, &(uint32_t){ (uint32_t)cp->d.mg.p }, 4);
+        memcpy(q + 8, &(uint32_t){ (uint32_t)cp->d.mg.s }, 4);
+        soup_copy(q + 12, cp->mm.p, cp->mm.s);
+        b->used += need;
+        b->count++;
+    }
+    free(g);
+}
+
+/* the migrants of box b, in order, each inserted n times */
+static void insert_box(const MsBox *b, uint32_t from, uint32_t n)
+{   uint32_t off = 0, k, c;
+
+    for (k = 0; k < b->count && off + 12 <= b->used; k++)
+    {   uint32_t size, mp, ms;
+        Mem mg;
+
+        memcpy(&size, b->data + off, 4);
+        memcpy(&mp, b->data + off + 4, 4);
+        memcpy(&ms, b->data + off + 8, 4);
+        if (off + 12 + size > b->used)
+            break;
+        mg.p = (int32_t)mp;
+        mg.s = (int32_t)ms;
+        for (c = 0; c < n; c++)
+            immigrate(b->data + off + 12, size, mg, from);
+        off += 12 + size;
+    }
+}
+
+/* a round of the tournament, after the barrier: the same scores, winner
+ * and loser in every soup; the loser dies and is reseeded from the
+ * winner's top genotypes (docs/tournament-sketch.md) */
+static void tnround_end(uint32_t p)
+{   uint32_t n = shm->nsoups, i, j, w = 0, l = 0, sent;
+    uint64_t v[MS_MAXSOUPS], vt = 0;
+    unsigned __int128 key[MS_MAXSOUPS];
+
+    for (i = 0; i < n; i++)
+    {   v[i] = 0;
+        for (j = 0; j < n; j++)
+            if (j != i)
+                v[i] += shm->tnpub[j][p].uses[i];
+        vt += v[i];
+    }
+    /* score(i) = T(i) (1 + V(i) / vt), compared as T(i) (vt + V(i)) */
+    for (i = 0; i < n; i++)
+    {   key[i] = (unsigned __int128)shm->tnpub[i][p].tasks *
+            (vt ? vt + v[i] : 1);
+        if (key[i] > key[w])
+            w = i;              /* ties: the lowest index wins */
+        if (key[i] <= key[l])
+            l = i;              /* ties: the highest index loses */
+    }
+    if (key[w] == key[l])       /* all equal: no replacement */
+        w = l = n;
+    sent = w < n ? shm->top[w][p].count * shm->tourney.copies : 0;
+    tnround++;
+    if (!tnout && (tnout = fopen("tournament.tsv", "w")))
+    {   fprintf(tnout, "round\tepoch\twinner\tloser\tsent\tuses");
+        for (i = 0; i < n; i++)
+            fprintf(tnout, "\ttasks_%u\tuses_%u", i, i);
+        fprintf(tnout, "\n");
+    }
+    if (tnout)
+    {   fprintf(tnout, "%u\t%u\t", tnround, epoch + 1);
+        if (w < n)
+            fprintf(tnout, "%u\t%u", w, l);
+        else
+            fprintf(tnout, "-\t-");
+        fprintf(tnout, "\t%u\t%" PRIu64, sent, vt);
+        for (i = 0; i < n; i++)
+            fprintf(tnout, "\t%" PRIu64 "\t%" PRIu64,
+                shm->tnpub[i][p].tasks, v[i]);
+        fprintf(tnout, "\n");
+        fflush(tnout);
+    }
+    if (l == (uint32_t)me && !shm->tourney.sham)
+    {   while (NumCells)        /* every cell dies; the last one clears
+                                   the soup (bookeep.c) */
+            ReapCell(TopReap, REAP_TOURNAMENT);
+        insert_box(&shm->top[w][p], w, shm->tourney.copies);
+    }
+}
+
 static void boundary(void)
 {   uint32_t p = epoch & 1, from;
     MsState *st = &shm->state[me];
+    bool round = shm->tourney.every && (epoch + 1) % shm->tourney.every == 0;
 
     st->inst = instexe();
     st->ncells = NumCells;
@@ -633,6 +816,15 @@ static void boundary(void)
         EcoPromote(publish);
         shm->aghash[me][p] = AgoraHash();
     }
+    if (round)      /* the tournament: this soup's round */
+    {   uint64_t t = tasks();
+
+        shm->tnpub[me][p].tasks = t - tntasks;
+        tntasks = t;
+        memcpy(shm->tnpub[me][p].uses, tnuse, sizeof tnuse);
+        memset(tnuse, 0, sizeof tnuse);
+        tnpublish(&shm->top[me][p]);
+    }
     pthread_barrier_wait(&shm->barrier);
     if (AgoraOn)
     {   const MsAgPub *pubs[MS_MAXSOUPS];
@@ -647,24 +839,12 @@ static void boundary(void)
         AgoraEpoch();
     }
     EcoEpoch();     /* ecology.c: AD14 counts every use again */
+    if (round)
+        tnround_end(p);
     for (from = 0; from < shm->nsoups; from++)
     {   MsBox *b = &shm->box[from][me][p];
-        uint32_t off = 0, k;
 
-        for (k = 0; k < b->count && off + 12 <= b->used; k++)
-        {   uint32_t size, mp, ms;
-            Mem mg;
-
-            memcpy(&size, b->data + off, 4);
-            memcpy(&mp, b->data + off + 4, 4);
-            memcpy(&ms, b->data + off + 8, 4);
-            if (off + 12 + size > b->used)
-                break;
-            mg.p = (int32_t)mp;
-            mg.s = (int32_t)ms;
-            immigrate(b->data + off + 12, size, mg, from);
-            off += 12 + size;
-        }
+        insert_box(b, from, 1);
         b->used = b->count = 0;
     }
     epoch++;                    /* the replies see this boundary's data */

@@ -42,6 +42,17 @@ mirror, the seeds, promotion and the quota; step A4 the observer's
 `tierra-gui --multi` (`docs/gui.md`) and `tools/e-demo -k N -g
 'size=65536'`, which writes the line.
 
+`tournament every=N [top=K] [copies=C] [sham]` (step A6,
+`docs/tournament-sketch.md`) needs the agora and two soups or more, and
+every soup needs world W.
+- Every N epochs each soup is scored: its tasks credited in the round
+  times (1 + its share of the other soups' uses of its agora entries).
+- The soup with the lowest score dies and is reseeded with C cells of
+  each of the K most numerous genotypes of the highest (defaults 8 and
+  4). `sham` does all but the reseed.
+- Each soup writes `tournament.tsv`, one line per round.
+- `tools/e-demo -T 'every=250'` writes the line.
+
 Also `observe` on a line of its own (every soup gets an observer socket)
 and `netdivide` (model 7b, below). `tierra-multi` writes `soups.list` next
 to the configuration: index, directory and observer socket of each soup,

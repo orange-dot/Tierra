@@ -71,6 +71,7 @@
 #define REAP_NON_NET_EJECT      4 /* non-net ejection                    */
 #define REAP_SOUP_FULL          5 /* soup full                           */
 #define REAP_MIGRATE            6 /* emigrated to another soup (Phase 7) */
+#define REAP_TOURNAMENT         7 /* lost a round of the tournament (A6) */
 
 #if defined(TIERRA)||defined(ARGTIE)||\
     defined(GENALIGN)||defined(THREADTREE)||\

@@ -46,8 +46,9 @@ int32_t ArtUseOnce = 0;     /* AD14: a use counts once per cell, artifact
 
 /* AD14: the (artifact, cell) pairs that used an artifact this epoch, an
  * open-addressed set of keys artifact << 32 | cell id (0 empty) */
-static uint64_t *useset;
-static uint32_t usecap, usenum;
+typedef struct { uint64_t *set; uint32_t cap, num; } UseSet;
+static UseSet onceset;      /* AD14: the uses of the epoch */
+static UseSet tnset;        /* the tournament's: agora entries only */
 int32_t MaxCellSize = 0;    /* ED39: mal refuses a daughter larger; 0 off */
 
 static ECell *ec;           /* the side table */
@@ -791,20 +792,20 @@ bool EcoReapArtifact(Pcells cr)
 }
 
 /* AD14: true the first time the active cell uses the artifact e in this
- * epoch, false after that */
-static bool firstuse(const ECell *e)
+ * epoch (set s), false after that */
+static bool firstuse(UseSet *s, const ECell *e)
 {   const ECell *u = EcoOf(ce);
     uint64_t key = (uint64_t)(e->agora ? e->aid | 0x80000000u : e->serial)
         << 32 | (u ? u->id : 0);
     uint32_t h, k;
 
-    if (2 * (usenum + 1) > usecap)     /* grow: at most half full */
-    {   uint32_t ncap = usecap ? 2 * usecap : 4096;
-        uint64_t *n = (uint64_t *) calloc(ncap, sizeof *n), *o = useset;
+    if (2 * (s->num + 1) > s->cap)     /* grow: at most half full */
+    {   uint32_t ncap = s->cap ? 2 * s->cap : 4096;
+        uint64_t *n = (uint64_t *) calloc(ncap, sizeof *n), *o = s->set;
 
         if (!n)
-            efail("out of memory for the use set (ArtUseOnce)");
-        for (k = 0; k < usecap; k++)
+            efail("out of memory for a use set (ArtUseOnce, tournament)");
+        for (k = 0; k < s->cap; k++)
             if (o[k])
             {   for (h = (uint32_t)(o[k] * 0x9e3779b97f4a7c15u >> 40) &
                     (ncap - 1); n[h]; h = (h + 1) & (ncap - 1))
@@ -812,41 +813,49 @@ static bool firstuse(const ECell *e)
                 n[h] = o[k];
             }
         free(o);
-        useset = n;
-        usecap = ncap;
+        s->set = n;
+        s->cap = ncap;
     }
-    for (h = (uint32_t)(key * 0x9e3779b97f4a7c15u >> 40) & (usecap - 1);
-        useset[h]; h = (h + 1) & (usecap - 1))
-        if (useset[h] == key)
+    for (h = (uint32_t)(key * 0x9e3779b97f4a7c15u >> 40) & (s->cap - 1);
+        s->set[h]; h = (h + 1) & (s->cap - 1))
+        if (s->set[h] == key)
             return false;
-    useset[h] = key;
-    usenum++;
+    s->set[h] = key;
+    s->num++;
     return true;
 }
 
-/* EcoEpoch - the barrier of a multi-soup run (multisoup.c): AD14 counts
- * every use again */
-void EcoEpoch(void)
-{   if (usenum)
-    {   memset(useset, 0, usecap * sizeof *useset);
-        usenum = 0;
+static void useclear(UseSet *s)
+{   if (s->num)
+    {   memset(s->set, 0, s->cap * sizeof *s->set);
+        s->num = 0;
     }
+}
+
+/* EcoEpoch - the barrier of a multi-soup run (multisoup.c): AD14 and the
+ * tournament count every use again */
+void EcoEpoch(void)
+{   useclear(&onceset);
+    useclear(&tnset);
 }
 
 /* a use of artifact ar (ED13): ArtUseDown places (AD13; 1) down the
  * reaper queue, its last use now; its living layer's entry one place down
  * too (ED29). With ArtUseOnce (AD14) only the first use by a cell in an
  * epoch is a use. how: 0 entered (EcoUse), 1 taken (take), 2 tried (try),
- * for the agora's event */
-static void artuse(Pcells ar, uint32_t how)
+ * for the agora's event. runon: the CPU ran on into it from the artifact
+ * just before, no use for AD14 and the tournament */
+static void artuse(Pcells ar, uint32_t how, bool runon)
 {   ECell *e = EcoOf(ar);
     Pcells lp;
     int32_t k;
 
-    if (ArtUseOnce && !firstuse(e))
+    if (ArtUseOnce && !firstuse(&onceset, e))
         return;
     if (e->agora)       /* not in the reaper queue (agora.c) */
-    {   AgoraUsed(e->aid);
+    {   if (!runon && MsTourneyOn() && firstuse(&tnset, e))
+            MsTourneyUse(e->origin);    /* the tournament's count (A6) */
+        AgoraUsed(e->aid);
         if (ObsEcoWanted())     /* the user: the active cell */
             ObsEco(OBS_ECO_AGORAUSE, e->aid, e->origin,
                 (uint32_t)ce->d.gen.size,
@@ -876,13 +885,15 @@ static void artuse(Pcells ar, uint32_t how)
  */
 void EcoUse(int32_t ip, int32_t oip)
 {   int32_t k;
+    bool runon;
 
     if (!amap || ce->c.ac != is.oac || !(k = amap[ad(ip)]) ||
         amap[ad(oip)] == k)
         return;
-    if (ArtUseOnce && amap[ad(oip)] && ad(oip + 1) == ad(ip))
+    runon = amap[ad(oip)] && ad(oip + 1) == ad(ip);
+    if (ArtUseOnce && runon)
         return;     /* AD14: ran on from one artifact into the next */
-    artuse(slotcell((uint32_t)k - 1), 0);
+    artuse(slotcell((uint32_t)k - 1), 0, runon);
 }
 
 /* ---- take (step E5, design section 10) ---- */
@@ -1021,7 +1032,7 @@ static void dotake(bool sham)
     ExpCount[cls == TAKE_CELL ? EXP_TAKECELL : cls == TAKE_ART ?
         EXP_TAKEART : EXP_TAKEDEAD]++;
     if (cls == TAKE_ART)
-        artuse(slotcell(k1 - 1), 1);
+        artuse(slotcell(k1 - 1), 1, false);
     if (ObsEcoWanted())
         ObsEco(OBS_ECO_TRANSFER, (uint32_t)src, (uint32_t)dst,
             (uint32_t)n | (uint32_t)cls << 8 | (uint32_t)sham << 15, h,
@@ -1129,7 +1140,7 @@ static void dotry(bool sham)
     }
     entry = ad(t + is.sval2);
     if (amap && (k1 = (uint32_t)amap[entry]))
-        artuse(slotcell(k1 - 1), 2);   /* a use (section 9) */
+        artuse(slotcell(k1 - 1), 2, false);   /* a use (section 9) */
     save = *c;
     isave = is;
     RateFlaw = WatchTem = 0;

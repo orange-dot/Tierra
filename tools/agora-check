@@ -75,13 +75,32 @@
 #                soup_out keeps both variables
 #   once-single  ArtUseOnce in a single soup is refused
 #
+# Step A6, the tournament (docs/tournament-sketch.md), librarians and
+# borrowers in soup 0, borrowers alone in soup 1, the library seeded:
+#
+#   tourney-equal  a round every 50 epochs: both soups write the same
+#                  tournament.tsv, 4 rounds, each winner and loser as the
+#                  scores of the columns give them, and soup 1's uses of
+#                  soup 0's entry are counted
+#   tourney-reseed one round, at the last barrier, top 2, copies 3: the
+#                  loser ends with the cells sent and at most 2
+#                  genotypes and 2 sizes
+#   tourney-sham   a round every 50 epochs with sham: the counters, the
+#                  cells and the agora equal those of the same run without
+#                  the tournament line, and the rounds equal those of
+#                  tourney-equal up to its first replacement
+#   tourney-refuse the tournament without the agora, or with one soup, is
+#                  refused
+#
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
 #
 # Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
 # all of it, under the terms of the Tierra license in tierra/license.h.
+import csv
 import getopt
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -182,7 +201,7 @@ def make_soup(d, cells, sham=False, lib=LIBTIE, inoc=None, extra=None,
 
 
 def run_multi(name, soups, agora='agora size=%d' % BLOCK, seeds=(LIB,),
-              epochs=EPOCHS, budget=10000):
+              epochs=EPOCHS, budget=10000, tourney=None):
     """Run SOUPS, a list of make_soup keyword dicts, under tierra-multi;
     returns (exit status, [core_out bytes or None], [run.out text])."""
     d = os.path.join(outdir, name)
@@ -192,6 +211,8 @@ def run_multi(name, soups, agora='agora size=%d' % BLOCK, seeds=(LIB,),
     if agora:
         conf.append(agora)
         conf += ['agora-seed %s' % s for s in seeds]
+    if tourney:
+        conf.append('tournament ' + tourney)
     for i, kw in enumerate(soups):
         s = 's%d' % i
         make_soup(os.path.join(d, s), **kw)
@@ -600,6 +621,101 @@ if want('observe'):
                [(r[1]['aid'], r[1]['origin'], r[1]['addr'],
                  r[2] == LIBOPS) for r in recs], emaps,
                'agora size %d soup 0' % BLOCK in dump))
+
+
+# ---- A6: the tournament ----
+def rounds(name, n=2):
+    """Each soup's tournament.tsv as a list of row dicts (None if
+    missing)."""
+    out = []
+    for i in range(n):
+        p = os.path.join(outdir, name, 's%d' % i, 'tournament.tsv')
+        out.append(list(csv.DictReader(open(p), delimiter='\t'))
+                   if os.path.exists(p) else None)
+    return out
+
+
+def judged(r, n=2):
+    """The winner and loser that row r's columns give."""
+    t = [int(r['tasks_%d' % i]) for i in range(n)]
+    v = [int(r['uses_%d' % i]) for i in range(n)]
+    vt = sum(v)
+    key = [t[i] * (vt + v[i] if vt else 1) for i in range(n)]
+    w = l = 0
+    for i in range(n):
+        if key[i] > key[w]:
+            w = i
+        if key[i] <= key[l]:
+            l = i
+    return ('-', '-') if key[w] == key[l] else (str(w), str(l))
+
+
+def soupvar(name, i, var):
+    p = os.path.join(outdir, name, 's%d' % i, 'gb', 'soup_out')
+    m = re.search(r'^%s = (\d+)' % var, open(p, errors='replace').read()
+                  if os.path.exists(p) else '', re.M)
+    return int(m.group(1)) if m else None
+
+
+TSOUPS = [dict(cells=[lib, bor]), dict(cells=[bor])]
+if want('tourney-equal') or want('tourney-sham'):
+    rc, cs, _ = run_multi('tourney-equal', TSOUPS, tourney='every=50')
+    rs = rounds('tourney-equal')
+    good = (rc == 0 and rs[0] is not None and rs[0] == rs[1] and
+            len(rs[0]) == 4 and
+            all(judged(r) == (r['winner'], r['loser']) for r in rs[0]) and
+            all(int(r['uses_0']) > 0 for r in rs[0]))
+    record('tourney-equal', good,
+           'exit %s  rounds %s  equal %s  winners/losers %s  uses of '
+           'soup 0 %s' % (rc, len(rs[0] or []), rs[0] == rs[1],
+                          [(r['winner'], r['loser']) for r in rs[0] or []],
+                          [r['uses_0'] for r in rs[0] or []]))
+
+if want('tourney-reseed'):
+    rc, cs, _ = run_multi('tourney-reseed', TSOUPS,
+                          tourney='every=%d top=2 copies=3' % EPOCHS)
+    rs = rounds('tourney-reseed')
+    r = rs[0][-1] if rs[0] else None
+    good = rc == 0 and r is not None and r['loser'] != '-'
+    if good:
+        lo = int(r['loser'])
+        cells_ = soupvar('tourney-reseed', lo, 'NumCells')
+        gens = soupvar('tourney-reseed', lo, 'NumGenotypes')
+        sizes = soupvar('tourney-reseed', lo, 'NumSizes')
+        good = (int(r['sent']) > 0 and cells_ == int(r['sent']) and
+                gens is not None and gens <= 2 and sizes <= 2)
+    record('tourney-reseed', good,
+           'exit %s  round %s  loser %s: cells %s, genotypes %s, sizes %s' % (
+               rc, r and (r['winner'], r['loser'], r['sent']),
+               r and r['loser'], good and cells_, good and gens,
+               good and sizes))
+
+if want('tourney-sham'):
+    rc0, cs0, _ = run_multi('tourney-ref', TSOUPS)
+    rc, cs, _ = run_multi('tourney-sham', TSOUPS, tourney='every=50 sham')
+    rs, re_ = rounds('tourney-sham'), rounds('tourney-equal')
+    same = (rc0 == 0 and rc == 0 and all(cs) and all(cs0) and
+            [counters(c) for c in cs] == [counters(c) for c in cs0] and
+            [agor(c) for c in cs] == [agor(c) for c in cs0] and
+            [soupvar('tourney-sham', i, 'NumCells') for i in range(2)] ==
+            [soupvar('tourney-ref', i, 'NumCells') for i in range(2)])
+    first = (rs[0] is not None and re_[0] is not None and
+             len(rs[0]) == 4 and rs[0][:1] == re_[0][:1])
+    record('tourney-sham', same and first and rs[0] == rs[1],
+           'exit %s  same as without the tournament %s  first round as '
+           'tourney-equal %s' % (rc, same, first))
+
+if want('tourney-refuse'):
+    rc1, _, o1 = run_multi('tourney-noagora', TSOUPS, agora=None,
+                           tourney='every=50')
+    t1 = open(os.path.join(outdir, 'tourney-noagora', 'multi.out')).read()
+    rc2, _, _ = run_multi('tourney-onesoup', TSOUPS[:1], tourney='every=50')
+    t2 = open(os.path.join(outdir, 'tourney-onesoup', 'multi.out')).read()
+    good = (rc1 not in (0, -1) and rc2 not in (0, -1) and
+            'needs the agora and two soups' in t1 and
+            'needs the agora and two soups' in t2)
+    record('tourney-refuse', good, 'exits %s %s  refused: %s %s' % (
+        rc1, rc2, 'needs the agora' in t1, 'needs the agora' in t2))
 
 open(os.path.join(outdir, 'check.txt'), 'w').write('\n'.join(report) + '\n')
 print('agora-check: %s' % ('PASS' if ok else 'FAIL'))

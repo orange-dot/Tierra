@@ -2742,6 +2742,32 @@ Step A5b of `docs/agora-plan.md` (AD13, AD14).
   GR 2; G5 64; GS0/GSR 32 of 32; `s1a-check`, `w-check` and `e-check`
   pass; G7 R0-a 8, `eco` 12, `agora` 12.
 
+## Agora track, step A6: the tournament
+
+Step A6 of `docs/agora-plan.md` (AD16-AD18), `docs/tournament-sketch.md`.
+
+- **`tournament every=N [top=K] [copies=C] [sham]`** in `tierra-multi`'s
+  configuration (`tierra/multisoup.c`, `tierra/tierra-multi.c`):
+  - every N epochs each soup publishes its tasks of the round, its uses
+    of the agora entries (once per cell, entry and epoch) and its top K
+    genotypes;
+  - all soups compute the same scores; the lowest is killed and
+    reseeded with C cells of each of the highest's genotypes;
+  - `sham` keeps all but the reseed;
+  - each soup writes `tournament.tsv`.
+- **Shared memory:** `TSM5`, with `MsTourney`, `MsTnPub` and the `top`
+  boxes.
+- **`REAP_TOURNAMENT`:** termination code `tourn`.
+- **A fix in the whole-soup death path** (`tierra/bookeep.c`). With the
+  agora, a soup that died restarted its queues at an agora record, and
+  the next cell's first slice ran that record. The queues now start at
+  the first free cell. Without the agora nothing changes.
+- **`tools/e-demo -T`**, **`tools/agora-check`** (the `tourney-*`
+  cases), and **`tools/compare-multi tournament`** (G7).
+- **Checks:** `agora-check` 22 of 22; G3 8 builds, no warnings; G1 17;
+  GR 2; G5 64; GS0/GSR 32 of 32; `s1a-check`, `w-check` and `e-check`
+  pass; G7 R0-a 8, `eco` 12, `agora` 12, `tournament` 12.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

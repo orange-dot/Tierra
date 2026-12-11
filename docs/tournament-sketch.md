@@ -70,8 +70,7 @@ At the barrier that ends epoch `e`, when `(e + 1)` is a multiple of
 - The winner has the highest score, the loser the lowest.
 - **Ties:** the winner is the lowest index among the highest, the loser
   the highest index among the lowest.
-- **No round:** if winner and loser are the same soup (all scores
-  equal), nothing happens.
+- **No replacement:** if all scores are equal, nothing happens.
 - One soup is replaced per round. With 3 soups and 9 rounds a run has at
   most 9 replacements.
 
@@ -122,8 +121,10 @@ only in the replacements.
 Each soup writes `tournament.tsv` in its directory, one line per round:
 
 - the round, the epoch;
-- per soup T, V and the score;
-- the winner, the loser, the cells sent.
+- the winner, the loser (`-` when all scores are equal);
+- the cells sent (the winner's genotypes published times `copies`);
+- the sum of V;
+- per soup T and V. The score follows from them (section 3).
 
 All soups compute the same line, so the files must be equal; the tests
 compare them.
@@ -159,6 +160,44 @@ compare them.
 - **The test.** A paired comparison by seed: a sign test over the 8
   pairs for the tasks and for the agora uses. With 8 pairs, only a large
   effect can show; this is a pilot, as in E.
+
+## As built (A6)
+
+- **The code.**
+  - `tierra/multisoup.c`: `tnpublish`, `tnround_end`, `insert_box`
+    (shared with the immigrants);
+  - `tierra/ecology.c`: the tournament's use set (`tnset`), apart from
+    AD14's;
+  - `tierra/tierra-multi.c`: the `tournament` line;
+  - `tierra/multisoup.h`: `MsTourney`, `MsTnPub` and the `top` boxes;
+    the magic is now `TSM5`.
+- **The top genotypes** are those of the live cells of the cell table
+  (artifacts and agora records left out); the code of each is that of its
+  first cell in the table. A genotype is a size and a label.
+- **Order at the barrier:** the agora's update, `EcoEpoch`, the round
+  (and the reseed), then the epoch's immigrants. An immigrant that
+  reaches the loser in the round's epoch lives on among the winner's
+  cells.
+- **The dead cells** end with code `tourn` (`REAP_TOURNAMENT`) in the
+  thread analysis.
+- **A fix in the whole-soup death path** (`bookeep.c`):
+  - after the clear, the agora's records are made again and the first
+    took the cell where the slicer and the reaper queues start;
+  - the first new cell then joined a queue that held an agora record,
+    and the slicer ran it ("a live cell without world state");
+  - the queues now start at the first free cell, where `GetFreeCell`
+    puts the next cell;
+  - without the agora that cell is free and nothing changes.
+- **The tests.**
+  - `tools/agora-check`: the cases `tourney-equal`, `tourney-reseed`,
+    `tourney-sham`, `tourney-refuse`.
+    - `tourney-sham` checks more than the sketch asked: the sham run's
+      counters, cells and agora equal those of the same run without the
+      tournament.
+    - `tourney-reseed` checks the cells, genotypes and sizes of the
+      loser from its `soup_out`.
+  - `tools/compare-multi tournament` (G7).
+- **`tools/e-demo -T`** adds the line.
 
 ## 10. Open points
 

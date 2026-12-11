@@ -79,6 +79,11 @@
 # seen, its last u, and each soup's uses of it in the run (the last
 # value seen).
 #
+# -T TOURNAMENT adds the tournament (docs/tournament-sketch.md) with the
+# parameters of its run.conf line, as -T every=250 or -T 'every=250 sham';
+# it needs -g. Each soup writes tournament.tsv in its directory, one line
+# per round.
+#
 # With -k and -r, a second connection to each soup subscribes to the
 # ecology events (step A5b of docs/agora-plan.md) and reads them as they
 # come. At the end OUTDIR/artifacts.tsv lists every local artifact laid:
@@ -156,7 +161,7 @@ def lbl(i):
 def usage():
     sys.exit('usage: e-demo [-t TIERRA] [-a ARG] [-s SEED] [-n COPIES] '
              '[-m] [-x KEY=VALUE]... [-k SOUPS [-y SOUP:KEY=VALUE]... '
-             '[-g AGORA]] [-r BUDGET [-i SECONDS]] OUTDIR')
+             '[-g AGORA [-T TOURNAMENT]]] [-r BUDGET [-i SECONDS]] OUTDIR')
 
 
 def keyval(v):
@@ -375,7 +380,7 @@ def prepare(template, sham, arg):
 
 def main():
     try:
-        opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:n:mr:x:k:y:i:g:')
+        opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:n:mr:x:k:y:i:g:T:')
     except getopt.GetoptError:
         usage()
     o = dict(opts)
@@ -425,7 +430,7 @@ def main():
                        'tierra-gui')
     print('e-demo: %d cells: %s' % (len(order), ', '.join(
         '%s %s' % (n, k) for n, k in names.items())))
-    if '-g' in o and '-k' not in o:
+    if ('-g' in o and '-k' not in o) or ('-T' in o and '-g' not in o):
         usage()
     if '-k' not in o:
         make_soup(out, template, base, settings, inoc)
@@ -450,6 +455,8 @@ def main():
         conf.append('soup %s offset=%d' % (d, int(sd['WorldOffset'])))
     if '-g' in o:
         conf.append('agora ' + o['-g'])
+    if '-T' in o:
+        conf.append('tournament ' + o['-T'])
     open(os.path.join(out, 'run.conf'), 'w').write('\n'.join(conf) + '\n')
     multi = os.path.join(os.path.dirname(tierra), 'tierra-multi')
     if '-r' not in o:

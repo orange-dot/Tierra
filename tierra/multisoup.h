@@ -27,7 +27,7 @@
 #include <pthread.h>
 #include <stdint.h>
 
-#define MS_MAGIC 0x344d5354u     /* "TSM4": with the agora */
+#define MS_MAGIC 0x354d5354u     /* "TSM5": with the tournament */
 #define MS_MAXSOUPS 16
 #define MS_BOX 65536             /* bytes of migrants per mailbox and epoch */
 #define MS_AGSEEDS 8             /* agora-seed lines at most */
@@ -44,6 +44,18 @@ typedef struct
 } MsAgora;
 
 /* a soup's agora publication of one epoch (docs/agora-sketch.md, 7) */
+typedef struct
+{   uint32_t every;              /* epochs a round; 0: no tournament */
+    uint32_t top, copies;        /* the winner's genotypes, cells of each */
+    uint32_t sham;               /* everything but the reseed (control) */
+} MsTourney;
+
+typedef struct
+{   uint64_t tasks;              /* tasks credited in the round */
+    uint64_t uses[MS_MAXSOUPS];  /* uses of each soup's entries, once per
+                                    cell, entry and epoch */
+} MsTnPub;
+
 typedef struct
 {   uint32_t nuses;              /* entries the uses are of, table order */
     uint32_t uses[MS_AGMAX];     /* this soup's uses of each entry */
@@ -99,10 +111,14 @@ typedef struct
     MsAgora agora;
     uint64_t aghash[MS_MAXSOUPS][2]; /* each soup's agora hash, by parity */
     MsAgPub agpub[MS_MAXSOUPS][2];   /* each soup's publication, by parity */
+    MsTourney tourney;
+    MsTnPub tnpub[MS_MAXSOUPS][2];   /* each soup's round, by parity */
     pthread_barrier_t barrier;
     MsState state[MS_MAXSOUPS];
     MsPub pub[MS_MAXSOUPS][2];
     MsBox box[MS_MAXSOUPS][MS_MAXSOUPS][2];  /* [from][to][parity] */
+    MsBox top[MS_MAXSOUPS][2];       /* each soup's top genotypes at a
+                                        round, as migrants, by parity */
 } MsShm;
 
 /* agora.c: the update after the barrier, from every soup's publication */

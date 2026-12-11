@@ -27,7 +27,9 @@
 # "agora" is "eco" with the agora (docs/agora-sketch.md): the last
 # 8,192 slots of every soup, promote 2, seeded with the library of
 # tools/egen.py (agora-seed 0012aaa, assembled into each soup's
-# genebank). cpus are
+# genebank). CASE "tournament" is "agora" with a round of the tournament
+# every 500 epochs (docs/tournament-sketch.md); every soup's
+# tournament.tsv must equal soup 0's of the first run. cpus are
 # 0 and 2 for two soups (the two cores of H1), else 0 .. SOUPS-1. Every
 # soup of every run is hashed with tools/ref-hash and compared with the
 # same soup of the first run. One line per run and soup, then the
@@ -68,7 +70,7 @@ ag=""
 if [ "$id" = net ]; then
     "$root/tools/net-setup" -a "$arg" "$work/setup" >/dev/null
     net=netdivide migrate=0 topology=full
-elif [ "$id" = eco ] || [ "$id" = agora ]; then
+elif [ "$id" = eco ] || [ "$id" = agora ] || [ "$id" = tournament ]; then
     "$root/tools/e-demo" -t "$tierra" -a "$arg" -k "$n" \
         -x SoupSize=100000 -x WorldBits=14 -x WorldPeriod=5000000 \
         "$work/setup" >/dev/null
@@ -81,7 +83,7 @@ elif [ "$id" = eco ] || [ "$id" = agora ]; then
         sed -i 's/^WorldOffset = .*/WorldOffset = 0/' "$d/si"
         grep -q '^WorldOffset = 0$' "$d/si" ||
             { echo "compare-multi: no WorldOffset in $d/si" >&2; exit 2; }
-        if [ "$id" = agora ]; then      # the library, genotype 0012aaa
+        if [ "$id" != eco ]; then       # the library, genotype 0012aaa
             python3 -c "import sys; sys.path.insert(0, '$root/tools')
 import egen
 c = [(m, '110', 'the library') for m in egen.LIBRARY]
@@ -92,6 +94,8 @@ print(egen._build(c, '%04daaa' % len(c), 'agora seed (compare-multi)'))" \
     done
     [ "$id" = eco ] || ag="agora size=8192 promote=2
 agora-seed 0012aaa"
+    [ "$id" != tournament ] || ag="$ag
+tournament every=500"
 else
     "$root/tools/ref-setup" -a "$arg" "$id" "$work/setup" >/dev/null
 fi
@@ -144,6 +148,11 @@ for run in pinned again reversed free clock; do
         if [ -n "$eco" ] && ! grep -q "^WorldOffset = ${offs[$i]}\$" \
             "$d/s$i/gb/soup_out"; then
             echo "DIFFERS    $id  $run soup $i: WorldOffset not ${offs[$i]}"
+            fail=1
+        fi
+        if [ "$id" = tournament ] && ! cmp -s "$work/pinned/s0/tournament.tsv" \
+            "$d/s$i/tournament.tsv"; then
+            echo "DIFFERS    $id  $run soup $i: tournament.tsv"
             fail=1
         fi
         "$root/tools/ref-hash" -a "$arg" "$d/s$i" "$d/s$i-hash" >/dev/null

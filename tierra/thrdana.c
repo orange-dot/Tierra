@@ -2782,6 +2782,9 @@ static void Rpt_thd_dat(FILE *fp, MemThrdAnaDat *memthrdanadat,
                             case REAP_MIGRATE:
                                 termcause=(uint8_t *)"emigr";
                                 break;
+                            case REAP_TOURNAMENT:
+                                termcause=(uint8_t *)"tourn";
+                                break;
                             default:
                                 termcause=(uint8_t *)" ";
                                 break;
