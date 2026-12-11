@@ -110,6 +110,7 @@ struct _TgSoupView
     bool arcs;                   /* transfers were drawn last frame */
     TgSoupCode code;             /* a copy of the view's stretch, if any */
     const TgModel *model;
+    const TgModel *ram;          /* RAM's place (step A7): the model's */
     void (*moved)(void *data);
     void *moved_data;
     void (*pick)(const TgKey *key, void *data);
@@ -465,6 +466,46 @@ static void soup_artifacts(TgSoupView *v, GtkSnapshot *s,
     cairo_destroy(cr);
 }
 
+/* RAM (step A7): a dashed frame around each row of the block */
+static void soup_ram(TgSoupView *v, GtkSnapshot *s, graphene_rect_t clip,
+    graphene_rect_t R)
+{   cairo_t *cr;
+    double sw = R.size.width / v->gw, sh = R.size.height / v->gh;
+    uint32_t base, left = v->ram ? tg_model_ram(v->ram, &base) : 0, a;
+    const double dash[] = { 4.0, 3.0 };
+
+    if (!left || !v->map.nslots)
+        return;
+    cr = gtk_snapshot_append_cairo(s, &clip);
+    a = base % v->map.nslots;
+    if (dark_style())
+        cairo_set_source_rgba(cr, 1, 1, 1, 0.8);
+    else
+        cairo_set_source_rgba(cr, 0, 0, 0, 0.8);
+    cairo_set_line_width(cr, 1.5);
+    cairo_set_dash(cr, dash, 2, 0);
+    while (left)
+    {   uint32_t col = a % (uint32_t)v->gw, run = (uint32_t)v->gw - col;
+
+        if (run > left)
+            run = left;
+        cairo_rectangle(cr, R.origin.x + sw * col + 0.75,
+            R.origin.y + sh * (double)(a / (uint32_t)v->gw) + 0.75,
+            sw * run - 1.5, sh - 1.5);
+        left -= run;
+        a = (a + run) % v->map.nslots;
+    }
+    cairo_stroke(cr);
+    cairo_destroy(cr);
+}
+
+/* is slot a in RAM (step A7)? */
+static bool soup_in_ram(const TgSoupView *v, uint64_t a)
+{   uint32_t base, n = v->ram ? tg_model_ram(v->ram, &base) : 0;
+
+    return n && a >= base && a < (uint64_t)base + n;
+}
+
 /* ecology E, live: each transfer by take as an arc from the source to
  * the destination, coloured by the source class (cell blue, artifact
  * orange, dead code grey), dashed for the sham, fading out over
@@ -584,6 +625,7 @@ static void soup_snapshot(GtkWidget *w, GtkSnapshot *s)
             soup_code(v, s, clip, R);
         if (v->narts)
             soup_artifacts(v, s, clip, R);
+        soup_ram(v, s, clip, R);
         if (v->mode == TG_COLOR_COLONIES && v->colsize && v->zoom >= 4)
             soup_colonies(v, s, clip, R);
         if (v->nips && soup_slotpx(v) >= 4)
@@ -681,15 +723,19 @@ static gboolean soup_tooltip(GtkWidget *w, int x, int y, gboolean kb,
     {   const TgArtifact *a = soup_art(v, (uint64_t)slot);
 
         text = g_strdup_printf("slot %" G_GINT64_FORMAT ": artifact %u, "
-            "laid by %04u%s\nat %u, size %u, used %u time%s\n"
+            "laid by %04u%s%s\nat %u, size %u, used %u time%s\n"
             "age %.2f M work units, last use %.2f M ago\n"
             "click: its code in the genome view", slot, a->serial,
-            a->lsize, a->label, a->addr, a->size, a->uses,
+            a->lsize, a->label, soup_in_ram(v, a->addr) ? ", in RAM" : "",
+            a->addr, a->size, a->uses,
             a->uses == 1 ? "" : "s",
             v->work > a->laid ? (double)(v->work - a->laid) / 1e6 : 0.0,
             v->work > a->lastuse ? (double)(v->work - a->lastuse) / 1e6 :
             0.0);
     }
+    else if (!e && soup_in_ram(v, (uint64_t)slot))
+        text = g_strdup_printf("slot %" G_GINT64_FORMAT ": RAM, free",
+            slot);
     else if (!e)
         text = g_strdup_printf("slot %" G_GINT64_FORMAT ": free", slot);
     else if (v->world && soup_ecell(v, (uint64_t)slot))
@@ -886,7 +932,13 @@ void tg_soup_view_on_view(TgSoupView *v, void (*moved)(void *data),
 }
 
 void tg_soup_view_set_model(TgSoupView *v, const TgModel *m)
-{   v->model = m;
+{   v->model = v->ram = m;
+}
+
+/* the model whose RAM the map frames, without its live transfers (the
+ * maps of the All soups page) */
+void tg_soup_view_set_ram_model(TgSoupView *v, const TgModel *m)
+{   v->ram = m;
 }
 
 void tg_soup_view_set_zoom(TgSoupView *v, float zoom, float fx, float fy)

@@ -2787,6 +2787,9 @@ Step A7 of `docs/agora-plan.md` (AD20-AD22), `docs/ram-sketch.md`.
   in, out, skip and exe. `memcheck` accepts RAM's free slots.
 - **`tools/ram-check`** (10 cases), **`tools/compare-multi ram`** (G7),
   and `tools/e-demo -x RamSize=N`.
+- **Part 2:** `HELLO` ends with RAM's first slot and size
+  (`docs/observer.md`). `tierra-gui` frames RAM with a dashed line, and
+  its tooltip says "in RAM" or "RAM, free" (`docs/gui.md`).
 - **Checks:** `ram-check` 10 of 10; `agora-check` 22 of 22; G3 8 builds,
   no warnings; G1 17; GR 2; G5 64; GS0/GSR 32 of 32; `s1a-check`,
   `w-check` and `e-check` pass; G7 R0-a 8, `eco` 12, `agora` 12,

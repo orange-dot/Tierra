@@ -83,7 +83,10 @@ at full speed (step E7).
   (`docs/agora-sketch.md`) the entries of its block, at the end of the
   soup, are filled in the colour of their origin soup and hatched the
   other way at any zoom; hovering shows the entry and its origin, and a
-  click shows its code. Live, each `take` draws an arc from its
+  click shows its code. With RAM (`docs/ram-sketch.md`, step A7; the
+  simulator gives its place in `HELLO`) a dashed frame marks the block,
+  on the soup map and on the All soups maps; hovering says "in RAM" for
+  an artifact there and "RAM, free" for a free slot. Live, each `take` draws an arc from its
   source to its destination, blue from a living cell, orange from an
   artifact, grey from dead code, dashed for the sham, with a dot at the
   destination; it fades in two seconds (the GUI subscribes to the

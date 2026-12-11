@@ -162,8 +162,12 @@ A RAM artifact is an artifact like any other:
   counts it in `artreap`. Its slots are not returned to the tree.
 - **When the soup dies,** `EcoReset` fills RAM with `DeadMemInit`
   (nothing by default).
-- **Not built yet (part 2, before the demo):** the observer's `HELLO`
-  with `RamSize`, and the GUI's frame and tooltip (section 6).
+- **Part 2:** the observer's `HELLO` ends with RAM's first slot and size
+  (`tools/tobs.py`: `rambase`, `ramsize`). The GUI frames RAM with a
+  dashed line on the soup map and on the All soups maps. Its tooltip
+  says "in RAM" for an artifact there and "RAM, free" for a free slot.
+  Older clients read `HELLO` as before; the GUI and `tobs` take 0 and 0
+  from an older simulator.
 - **`tools/ram-check`:** the ten cases of section 7 (`refuse` added),
   with these changes:
   - `borrow`, `cost` and `resume` start the borrowers 20,000 slots from

@@ -32,6 +32,7 @@ struct TgModel
     void *data;
     char *source;
     uint32_t soupsize;
+    uint32_t rambase, ramsize;   /* RAM (step A7), from HELLO; 0 without */
     GPtrArray *mnem;             /* of char*, by opcode */
 
     /* genebank directory */
@@ -600,6 +601,11 @@ static void hello(TgModel *m, const uint8_t *p, size_t n)
         g_ptr_array_add(m->mnem, g_strndup((const char *)p + off + 2, l));
         off += 2u + l;
     }
+    m->rambase = m->ramsize = 0;    /* RAM (step A7): after the names */
+    if (i == k && off + 8 <= n)
+    {   m->rambase = obs_get32(p + off);
+        m->ramsize = obs_get32(p + off + 4);
+    }
 }
 
 /* ---- the model ---- */
@@ -691,6 +697,7 @@ static void reset(TgModel *m)
     m->pos = 0;
     m->genebank = false;
     m->soupsize = 0;
+    m->rambase = m->ramsize = 0;
     m->paused = m->ended = false;
     m->rate = 0;
 }
@@ -1652,6 +1659,12 @@ bool tg_model_is_paused(const TgModel *m) { return m->paused; }
 bool tg_model_has_ended(const TgModel *m) { return m->ended; }
 const char *tg_model_source(const TgModel *m) { return m->source; }
 uint32_t tg_model_soup_size(const TgModel *m) { return m->soupsize; }
+
+/* RAM (step A7): its size, and its first slot in *base; 0 without */
+uint32_t tg_model_ram(const TgModel *m, uint32_t *base)
+{   *base = m->rambase;
+    return m->ramsize;
+}
 double tg_model_rate(const TgModel *m) { return m->rate; }
 uint32_t tg_model_ninstants(const TgModel *m) { return m->instants->len; }
 uint32_t tg_model_position(const TgModel *m) { return m->pos; }

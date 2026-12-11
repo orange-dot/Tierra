@@ -1182,6 +1182,7 @@ static bool open_multi(App *a, const char *list)
                 PANGO_ELLIPSIZE_END);
             gtk_widget_add_css_class(e->label, "numeric");
             e->map = tg_soup_view_new();
+            tg_soup_view_set_ram_model(TG_SOUP_VIEW(e->map), e->m);
             tg_soup_view_on_pick(TG_SOUP_VIEW(e->map), on_soup_pick, e);
             gtk_box_append(GTK_BOX(e->box), e->label);
             gtk_box_append(GTK_BOX(e->box), e->map);

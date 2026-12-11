@@ -252,6 +252,7 @@ bool tg_model_is_paused(const TgModel *m);
 bool tg_model_has_ended(const TgModel *m);
 const char *tg_model_source(const TgModel *m);
 uint32_t tg_model_soup_size(const TgModel *m);
+uint32_t tg_model_ram(const TgModel *m, uint32_t *base);   /* step A7 */
 const char *tg_model_mnemonic(const TgModel *m, uint8_t op);
 double tg_model_rate(const TgModel *m);   /* live: million instr/s */
 

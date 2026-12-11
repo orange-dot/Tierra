@@ -989,6 +989,10 @@ static void hello(ObsClient *c)
     b32(&b, (uint32_t)InstNum);
     for (i = 0; i < InstNum; i++)
         bstr(&b, (const char *)&(id[i].mn[0]));
+    /* RAM (step A7): its first slot and size; 0 and 0 without */
+    b32(&b, (uint32_t)(EcoRamReserved() ?
+        SoupSize - AgoraReserved() - EcoRamReserved() : 0));
+    b32(&b, (uint32_t)EcoRamReserved());
     ctrl(c, OBS_HELLO, &b);
     free(b.p);
 }

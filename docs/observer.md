@@ -134,7 +134,7 @@ requests and nothing else.
 
 | Type | Name | Payload |
 | --- | --- | --- |
-| `0x80` | `HELLO` | `u32` pid, `u32` soup size, `u32` state (0 running, 1 paused), `u64` InstExe, `u32` InstNum, then InstNum strings: the mnemonic of each opcode, from the simulator's opcode map |
+| `0x80` | `HELLO` | `u32` pid, `u32` soup size, `u32` state (0 running, 1 paused), `u64` InstExe, `u32` InstNum, then InstNum strings: the mnemonic of each opcode, from the simulator's opcode map; then `u32` RAM's first slot and `u32` its size, 0 and 0 without RAM (step A7, `docs/ram-sketch.md`) |
 | `0x81` | `FRAME_BEGIN` | `u32` frame id, `u32` request id, `u32` kind, `u64` InstExe at the snapshot, `u32` frames dropped before this one, `u32` frame payload length |
 | `0x82` | `FRAME_CHUNK` | `u32` frame id, `u32` offset, then up to 16 KB of the frame payload |
 | `0x83` | `FRAME_END` | `u32` frame id |

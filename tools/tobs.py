@@ -118,6 +118,10 @@ class Client:
             (ln,) = struct.unpack_from('<H', p, off)
             self.mnemonics.append(p[off + 2:off + 2 + ln].decode())
             off += 2 + ln
+        # RAM (step A7): first slot and size; 0, 0 without (or from an
+        # older simulator)
+        self.rambase, self.ramsize = (struct.unpack_from('<II', p, off)
+                                      if off + 8 <= len(p) else (0, 0))
 
     def close(self):
         self.s.close()

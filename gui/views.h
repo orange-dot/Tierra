@@ -43,6 +43,7 @@ void tg_soup_view_on_view(TgSoupView *v, void (*moved)(void *data),
     void *data);
 /* the model, for the mnemonics on hover */
 void tg_soup_view_set_model(TgSoupView *v, const TgModel *m);
+void tg_soup_view_set_ram_model(TgSoupView *v, const TgModel *m);
 /* colour of an opcode on the zoomed soup map: templates nop0 dark and
  * nop1 light, the others spread over the hues */
 void tg_opcode_color(uint8_t op, float rgb[3]);
