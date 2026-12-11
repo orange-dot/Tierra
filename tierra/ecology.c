@@ -38,6 +38,16 @@ int32_t TakeMax = 32;       /* instructions per take */
 int32_t TryMax = 64;        /* steps per try */
 int32_t ArtDiscount = 0;    /* ED38: an instruction in an artifact costs
                                only every ArtDiscount-th; 0 or 1: off */
+int32_t ArtUseDown = 1;     /* AD13: places a use moves an artifact down
+                               the reaper queue (ED13: 1) */
+int32_t ArtUseOnce = 0;     /* AD14: a use counts once per cell, artifact
+                               and epoch, and running on from one artifact
+                               into the next is none; multi-soup runs */
+
+/* AD14: the (artifact, cell) pairs that used an artifact this epoch, an
+ * open-addressed set of keys artifact << 32 | cell id (0 empty) */
+static uint64_t *useset;
+static uint32_t usecap, usenum;
 int32_t MaxCellSize = 0;    /* ED39: mal refuses a daughter larger; 0 off */
 
 static ECell *ec;           /* the side table */
@@ -111,6 +121,10 @@ void EcoInit(void)
         efail("TryMax must lie in 1..126");
     if (ArtDiscount < 0)
         efail("ArtDiscount must not be negative");
+    if (ArtUseDown < 0)
+        efail("ArtUseDown must not be negative");
+    if (ArtUseOnce && !MsOn())
+        efail("ArtUseOnce counts by epoch: a multi-soup run only");
     if (MaxCellSize < 0)
         efail("MaxCellSize must not be negative");
 }
@@ -776,13 +790,61 @@ bool EcoReapArtifact(Pcells cr)
     return true;
 }
 
-/* a use of artifact ar (ED13): one place down the reaper queue, its last
- * use now; its living layer's entry one place down too (ED29). how: 0
- * entered (EcoUse), 1 taken (take), 2 tried (try), for the agora's event */
+/* AD14: true the first time the active cell uses the artifact e in this
+ * epoch, false after that */
+static bool firstuse(const ECell *e)
+{   const ECell *u = EcoOf(ce);
+    uint64_t key = (uint64_t)(e->agora ? e->aid | 0x80000000u : e->serial)
+        << 32 | (u ? u->id : 0);
+    uint32_t h, k;
+
+    if (2 * (usenum + 1) > usecap)     /* grow: at most half full */
+    {   uint32_t ncap = usecap ? 2 * usecap : 4096;
+        uint64_t *n = (uint64_t *) calloc(ncap, sizeof *n), *o = useset;
+
+        if (!n)
+            efail("out of memory for the use set (ArtUseOnce)");
+        for (k = 0; k < usecap; k++)
+            if (o[k])
+            {   for (h = (uint32_t)(o[k] * 0x9e3779b97f4a7c15u >> 40) &
+                    (ncap - 1); n[h]; h = (h + 1) & (ncap - 1))
+                    ;
+                n[h] = o[k];
+            }
+        free(o);
+        useset = n;
+        usecap = ncap;
+    }
+    for (h = (uint32_t)(key * 0x9e3779b97f4a7c15u >> 40) & (usecap - 1);
+        useset[h]; h = (h + 1) & (usecap - 1))
+        if (useset[h] == key)
+            return false;
+    useset[h] = key;
+    usenum++;
+    return true;
+}
+
+/* EcoEpoch - the barrier of a multi-soup run (multisoup.c): AD14 counts
+ * every use again */
+void EcoEpoch(void)
+{   if (usenum)
+    {   memset(useset, 0, usecap * sizeof *useset);
+        usenum = 0;
+    }
+}
+
+/* a use of artifact ar (ED13): ArtUseDown places (AD13; 1) down the
+ * reaper queue, its last use now; its living layer's entry one place down
+ * too (ED29). With ArtUseOnce (AD14) only the first use by a cell in an
+ * epoch is a use. how: 0 entered (EcoUse), 1 taken (take), 2 tried (try),
+ * for the agora's event */
 static void artuse(Pcells ar, uint32_t how)
 {   ECell *e = EcoOf(ar);
     Pcells lp;
+    int32_t k;
 
+    if (ArtUseOnce && !firstuse(e))
+        return;
     if (e->agora)       /* not in the reaper queue (agora.c) */
     {   AgoraUsed(e->aid);
         if (ObsEcoWanted())     /* the user: the active cell */
@@ -794,7 +856,8 @@ static void artuse(Pcells ar, uint32_t how)
                 slotof(ce));
         return;
     }
-    DownReaper(ar);
+    for (k = 0; k < ArtUseDown; k++)
+        DownReaper(ar);
     e->lastuse = ExpWork;
     e->uses++;
     ExpCount[EXP_ARTUSE]++;
@@ -817,6 +880,8 @@ void EcoUse(int32_t ip, int32_t oip)
     if (!amap || ce->c.ac != is.oac || !(k = amap[ad(ip)]) ||
         amap[ad(oip)] == k)
         return;
+    if (ArtUseOnce && amap[ad(oip)] && ad(oip + 1) == ad(ip))
+        return;     /* AD14: ran on from one artifact into the next */
     artuse(slotcell((uint32_t)k - 1), 0);
 }
 
@@ -1143,8 +1208,8 @@ void ptry(void)
 /* ---- soup-file variables (GetAVar, WriteSoup) ---- */
 
 /*
- * EcoVar - a ColonyMax, TakeMax, TryMax, ArtDiscount or MaxCellSize
- *          line of a soup file, or a monitor request for one; returns 1
+ * EcoVar - a ColonyMax, TakeMax, TryMax, ArtDiscount, ArtUseDown,
+ *          ArtUseOnce or MaxCellSize line of a soup file, or a monitor request for one; returns 1
  *          if the name is one of them
  */
 int32_t EcoVar(const int8_t *data, int32_t alterflag, int32_t MonReq)
@@ -1168,6 +1233,8 @@ int32_t EcoVar(const int8_t *data, int32_t alterflag, int32_t MonReq)
     EVAR("TakeMax", TakeMax)
     EVAR("TryMax", TryMax)
     EVAR("ArtDiscount", ArtDiscount)
+    EVAR("ArtUseDown", ArtUseDown)
+    EVAR("ArtUseOnce", ArtUseOnce)
     EVAR("MaxCellSize", MaxCellSize)
 #undef EVAR
     return 0;
@@ -1184,6 +1251,10 @@ void EcoWriteVars(FILE *ouf)
         tfprintf(ouf, "ArtDiscount = %d\n", ArtDiscount);
     if (MaxCellSize > 0)  /* ED39: only when on */
         tfprintf(ouf, "MaxCellSize = %d\n", MaxCellSize);
+    if (ArtUseDown != 1)  /* AD13 */
+        tfprintf(ouf, "ArtUseDown = %d\n", ArtUseDown);
+    if (ArtUseOnce)       /* AD14 */
+        tfprintf(ouf, "ArtUseOnce = %d\n", ArtUseOnce);
 }
 
 /* ---- the checkpoint (checkpoint.c, design section 13) ---- */

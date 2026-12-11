@@ -171,7 +171,9 @@ typedef struct
     uint32_t aid;           /* agora entry: its number in every soup */
 } ECell;
 extern bool EcoOn, EcoColonies, EcoArtifacts;
-extern int32_t ColonyMax, TakeMax, TryMax, ArtDiscount, MaxCellSize;
+extern int32_t ColonyMax, TakeMax, TryMax, ArtDiscount, MaxCellSize,
+    ArtUseDown, ArtUseOnce;
+extern void EcoEpoch (void);
 extern bool EcoArtFree (int32_t ip);
 extern void EcoInit (void);
 extern ECell *EcoCell (uint32_t a, uint32_t i);

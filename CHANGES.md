@@ -2722,6 +2722,26 @@ Steps A5 and A5b of `docs/agora-plan.md` (AD12).
   of 32; `s1a-check`, `w-check` and `e-check` pass; G7 R0-a 8, `eco` 12,
   `agora` 12; `agora-check` 16 of 16.
 
+## Agora track, step A5b: `ArtUseDown` and `ArtUseOnce`
+
+Step A5b of `docs/agora-plan.md` (AD13, AD14).
+
+- **`ArtUseDown`** (`tierra/ecology.c`, default 1): the places a use
+  moves an artifact down the reaper queue (ED13's one). It is written to
+  `soup_out` only when not 1.
+- **`ArtUseOnce`** (default 0; multi-soup runs only, refused otherwise):
+  - a use counts once per cell, artifact or agora entry, and epoch;
+  - running on from one artifact into the next is no use;
+  - a repeated use does nothing: no move, no count, no shield, no event;
+  - the set of pairs is cleared at every barrier (`EcoEpoch`,
+    `tierra/multisoup.c`).
+- **`tools/e-demo`:** `-x ArtUseDown=N`, `-x ArtUseOnce=1`.
+- **`tools/agora-check`:** the cases `once` and `once-single`.
+- **The probes:** `docs/agora-demo.md`, section "The supply probe".
+- **Checks:** `agora-check` 18 of 18; G3 8 builds, no warnings; G1 17;
+  GR 2; G5 64; GS0/GSR 32 of 32; `s1a-check`, `w-check` and `e-check`
+  pass; G7 R0-a 8, `eco` 12, `agora` 12.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

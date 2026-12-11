@@ -646,6 +646,7 @@ static void boundary(void)
         AgoraUpdate(pubs, shm->nsoups, epoch + 1);
         AgoraEpoch();
     }
+    EcoEpoch();     /* ecology.c: AD14 counts every use again */
     for (from = 0; from < shm->nsoups; from++)
     {   MsBox *b = &shm->box[from][me][p];
         uint32_t off = 0, k;

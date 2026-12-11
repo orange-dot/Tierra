@@ -66,6 +66,15 @@
 #                aid and origin; tierra-observe records AGORA frames
 #                (-w agora); an observer quit ends both soups
 #
+# Step A5b (AD13, AD14):
+#
+#   once         the reach soups in one epoch of 2 M instructions, with
+#                and without ArtUseOnce 1 (and ArtUseDown 3): a borrower
+#                counts once in the epoch, so the entry's uses are fewer
+#                than half; the borrowers are still credited NAND, and
+#                soup_out keeps both variables
+#   once-single  ArtUseOnce in a single soup is refused
+#
 # Exit status 0 when every case passes, 1 otherwise. OUTDIR must not
 # exist; it keeps the runs and check.txt.
 #
@@ -140,9 +149,10 @@ def want(case):
     return not only or case.startswith(only)
 
 
-def make_soup(d, cells, sham=False, lib=LIBTIE, inoc=None, extra=None):
+def make_soup(d, cells, sham=False, lib=LIBTIE, inoc=None, extra=None,
+              new=None):
     """Soup directory D: si, and gb/ with the map, the cells' genomes
-    and the library."""
+    and the library; NEW adds variables si-E does not name."""
     gb = os.path.join(d, 'gb')
     os.makedirs(gb)
     src = os.path.join(expkit.ROOT,
@@ -168,16 +178,16 @@ def make_soup(d, cells, sham=False, lib=LIBTIE, inoc=None, extra=None):
     if inoc is None:
         inoc = ['center'] + list(cells)
     open(os.path.join(d, 'si'), 'w').write(
-        expkit.make_si(base, settings, inoc))
+        expkit.make_si(base, settings, inoc, new))
 
 
 def run_multi(name, soups, agora='agora size=%d' % BLOCK, seeds=(LIB,),
-              epochs=EPOCHS):
+              epochs=EPOCHS, budget=10000):
     """Run SOUPS, a list of make_soup keyword dicts, under tierra-multi;
     returns (exit status, [core_out bytes or None], [run.out text])."""
     d = os.path.join(outdir, name)
     os.makedirs(d)
-    conf = ['seed %d' % seed, 'epochs %d' % epochs, 'budget 10000',
+    conf = ['seed %d' % seed, 'epochs %d' % epochs, 'budget %d' % budget,
             'migrate 0', 'topology ring']
     if agora:
         conf.append(agora)
@@ -475,6 +485,42 @@ if want('sham-promote'):
                rc, len(ags[0][2]) if ok_ else '-',
                ok_ and [block(c) for c in cs] == [empty, empty],
                ks[1].get('task_NAND')))
+
+# ---- A5b: AD13, AD14 ----
+if want('once'):
+    one = dict(epochs=1, budget=EPOCHS * 10000)
+    rc0, cs0, _ = run_multi('once-ref', [dict(cells=[bor]),
+                                         dict(cells=[bor])], **one)
+    ex = {'ArtUseOnce': 1, 'ArtUseDown': 3}
+    rc, cs, _ = run_multi('once', [dict(cells=[bor], new=ex),
+                                   dict(cells=[bor], new=ex)], **one)
+    ks = [counters(c) if c else {} for c in cs]
+    nand = [k.get('task_NAND', 0) for k in ks]
+    used0 = [a[2][0]['usesum'] if a and a[2] else 0
+             for a in (agor(c) if c else None for c in cs0)]
+    used = [a[2][0]['usesum'] if a and a[2] else 0
+            for a in (agor(c) if c else None for c in cs)]
+    kept = all('ArtUseOnce = 1' in t and 'ArtUseDown = 3' in t for t in (
+        open(os.path.join(outdir, 'once', 's%d' % i, 'gb', 'soup_out'),
+             errors='replace').read() if rc == 0 else ''
+        for i in range(2)))
+    record('once', rc0 == 0 and rc == 0 and all(nand) and all(used) and
+           all(2 * u < u0 for u, u0 in zip(used, used0)) and kept,
+           'exit %s  NAND credited %s  uses %s (without %s)  soup_out '
+           'keeps both %s' % (rc, nand, used, used0, kept))
+
+if want('once-single'):
+    d = os.path.join(outdir, 'once-single')
+    make_soup(d, cells=[bor], new={'ArtUseOnce': 1})
+    with open(os.path.join(d, 'run.out'), 'w') as out:
+        rr = subprocess.run([tierra, 'si'], cwd=d, stdin=subprocess.DEVNULL,
+                            stdout=out, stderr=subprocess.STDOUT,
+                            timeout=600, env=dict(os.environ,
+                                                  HOSTNAME='localhost')
+                            ).returncode
+    text = open(os.path.join(d, 'run.out'), errors='replace').read()
+    record('once-single', rr != 0 and 'a multi-soup run only' in text,
+           'exit %s  refused: %s' % (rr, 'a multi-soup run only' in text))
 
 # ---- A4: the observer ----
 if want('observe'):

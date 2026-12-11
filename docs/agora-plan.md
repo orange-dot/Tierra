@@ -275,6 +275,8 @@ Designed after A6, with the user. It may reuse the discount of
 | AD10 | the sham: the block reserved and the barrier computing as usual, but nothing written to the mirror | user | 2026-12-10 |
 | AD11 | the origin soup holds the copy too (its own uses count only toward promotion); `agora-seed` stays as a test tool; `docs/agora-sketch.md` accepted | user | 2026-12-10 |
 | AD12 | after the A5 demo (the agora marginal, `docs/agora-demo.md`): a supply probe before A6 — attribution of agora uses, a lower `promote`, longer local artifact life (A5b) | user | 2026-12-11 |
+| AD13 | longer local artifact life by use: `ArtUseDown` N, the places a use moves an artifact down the reaper queue (1, ED13, by default); probed with 10 and 50 | user | 2026-12-11 |
+| AD14 | a use counts at most once per cell, artifact (or agora entry) and epoch, and running on from one artifact (entry) into the next is no use: `ArtUseOnce` 1, off by default, multi-soup runs only (the epoch is the window); it applies to promotion and to the shares | user | 2026-12-11 |
 
 ## 6. Progress
 

@@ -120,3 +120,41 @@ Open questions for the next step:
   genotype, would name the lineages behind the bursts.
 - **Demand.** The demo creatures' borrowers are lost early. Code that
   depends on the agora needs a lineage that keeps calling it.
+
+## The supply probe (step A5b)
+
+Six headless runs of the demo setting, each 2,238 epochs from seed
+20261209 (`runs/a5b-*`), with the ecology events read on a second
+connection (none dropped). AD13 is `ArtUseDown`, AD14 `ArtUseOnce`.
+
+| run | entries (origin) | local artifacts laid | used | 10+ uses | life, median / max (M work units) | agora uses a / b / c | users | top 3 users' share |
+| --- | --- | ---: | ---: | ---: | --- | --- | ---: | ---: |
+| `base` (A5 again) | 2 (c) | 302 | 84 | 2 | 7.5 / 26 | 102 / 720 / 830 | 112 | 0.43 |
+| `p3`: `promote=3` | 5 (a, b, c) | 194 | 20 | 4 | 9.4 / 27 | 6,455 / 23 / 135 | 125 | 0.95 |
+| `once`: `ArtUseOnce` | 0 | 202 | 76 | 0 | 12.0 / 25 | - | 0 | - |
+| `once-d10`: + `ArtUseDown=10` | 1 (c) | 4,968 | 177 | 6 | 6.2 / 32 | 213 / 183 / 133 | 495 | 0.03 |
+| `once-d50`: + `ArtUseDown=50` | 0 | 87 | 22 | 0 | 8.5 / 22 | - | 0 | - |
+| `once-d10-p3`: + `promote=3` | 24 (c 20, a 3, b 1) | 1,407 | 1,257 | 3 | 11.4 / 52 | 226 / 217 / 229 | 590 | 0.03 |
+
+- **The baseline repeats A5 exactly.** Reading the events does not
+  change the run.
+- **Every run is one evolutionary history.** A setting changes the run
+  from the first epoch, so each row differs from the others by chance as
+  well as by the setting: the number of `lay` instructions alone varies
+  from 87 to 4,968 between the rows.
+- **`ArtUseOnce` removes the loops.** With it, the three most active
+  users made 3 % of the agora uses instead of 43 % and 95 %; uses came
+  from about 500-600 genotypes.
+- **`ArtUseDown` does not lengthen the typical life.** Most artifacts
+  are never used, and only a use moves an artifact down. The longest
+  life went from 26 to 52 M work units with `ArtUseDown=10` and
+  `promote=3`.
+- **With `ArtUseOnce`, `promote=10` lets almost nothing in.** No local
+  artifact reached 10 counted uses in two of the three runs. With
+  `promote=3` (and `ArtUseDown=10`) 24 entries came in, 20 of them from
+  soup c, and 1,257 of 1,407 local artifacts were used at least once.
+- **The agora's share of the activity is still small.** About 670 agora
+  uses a run, about 0.1 per soup and epoch, against 255,000 to 281,000
+  NAND credits per soup. The NAND counts differ between the runs by more
+  than any setting could explain, so their differences are not
+  attributed to the settings.
