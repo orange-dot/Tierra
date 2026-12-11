@@ -208,6 +208,34 @@ asks for.
 
 **Exit:** the user has watched the demo and decides what follows.
 
+The analysis is `docs/agora-demo.md`: the agora worked over 2,238 epochs
+but stayed marginal (two entries, about 1,650 uses, no effect on tasks),
+because the demo's local artifacts are reaped soon and rarely used.
+
+### A5b. Supply probe (AD12)
+
+- **Attribution.**
+  - An `EVENTS` kind 7 for each use of an agora entry: the entry, its
+    origin, the user's genotype, its slot.
+  - `tools/e-demo -r` subscribes to the events and tallies them with
+    the laid and reaped artifacts (ages, uses) into `events.tsv`.
+  - The old world unchanged: events are gathered only for a subscribed
+    client.
+- **Baseline.**
+  - The A5 run again (seed 20261209, 2,238 epochs, about 10 minutes),
+    with the events.
+  - It tells who used the agora, and how long local artifacts live and
+    how often they are used before they are reaped.
+- **Lower `promote`.** The same run with `promote=3`.
+- **Longer artifact life.**
+  - The mechanism changes ecology E: it is decided with the user, after
+    the baseline.
+  - It is opt-in, with the old world unchanged.
+- Short headless runs only, each repeated from its seed.
+
+**Exit:** the user decides whether A6 runs, and with which supply
+settings.
+
 ### A6. Tournament
 
 Decided at this step with the user:
@@ -246,6 +274,7 @@ Designed after A6, with the user. It may reuse the discount of
 | AD9 | `ArtDiscount` applies to code run in the agora, as to any artifact | user | 2026-12-10 |
 | AD10 | the sham: the block reserved and the barrier computing as usual, but nothing written to the mirror | user | 2026-12-10 |
 | AD11 | the origin soup holds the copy too (its own uses count only toward promotion); `agora-seed` stays as a test tool; `docs/agora-sketch.md` accepted | user | 2026-12-10 |
+| AD12 | after the A5 demo (the agora marginal, `docs/agora-demo.md`): a supply probe before A6 — attribution of agora uses, a lower `promote`, longer local artifact life (A5b) | user | 2026-12-11 |
 
 ## 6. Progress
 
@@ -256,6 +285,7 @@ Designed after A6, with the user. It may reuse the discount of
 | A2 | done | 2026-12-10 | e879c3a | `tierra/agora.c`; block, mirror, seeds, fallback search (AD5), self-check, `AGOR`; `agora-check` 9 of 9; G7 `agora` 12 of 12, R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A3 | done | 2026-12-10 | 3f8967d | promotion (`EcoPromote`) and the quota (`AgoraUpdate`); `agora-check` 15 of 15; G7 `agora` (promote 2) 12 of 12 with 3 promotions; R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A4 | done | 2026-12-11 | d1ead75 | `AGORA` frame, `EMAP`/`ARTIFACT` marks, `tobs.py`, `tierra-observe -w agora`; GUI strip (All soups and Soup pages) and soup-map marks; `e-demo -k N -g ARGS` with `agora.tsv`; `agora-check` 16 of 16; live 3-soup demo and a recording (2 entries promoted by epoch 600); G7 `agora` 12, R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
-| A5 | not started | | | |
+| A5 | done | 2026-12-11 | | demo `runs/a5-demo` watched; headless repeat `runs/a5-rerun` identical; analysis `docs/agora-demo.md`; AD12 |
+| A5b | not started | | | |
 | A6 | not started | | | |
 | A7 | not started | | | |

@@ -1,0 +1,122 @@
+# The agora demo (step A5)
+
+Step A5 of `docs/agora-plan.md`: the multi-soup GUI demo with the agora,
+watched live on 2026-12-11, and its analysis.
+
+## The run
+
+- `tools/e-demo -k 3 -g size=65536 runs/a5-demo`: three soups a, b, c of
+  the E7 demo (1,000,000 slots each, the same inoculum, a ring, 1
+  daughter in 100 emigrating, epochs of 1 M instructions, WorldOffset
+  0, 1/3 and 2/3 of the cycle), seed 20261209.
+- The agora: 65,536 slots (AD7), `promote` 10, `halflife` 50, floor
+  5,461 (size / 4N), 128 entries.
+- Stopped from the GUI after 2,238 epochs: about 2.27 G instructions in
+  each soup, 10.5 minutes of wall time.
+- **Repeated headless** with `-r 2238000000 -i 2` (`runs/a5-rerun`): the
+  same instructions, cells and migrants in every soup; the soups, the
+  `AGOR` tables and the experiment counters are byte for byte the same.
+  The only differences in `core_out` are the wall-clock stamps of the
+  genotype records. The time series below come from this run's
+  `agora.tsv` (353 samples).
+
+## Which code reached the agora
+
+Two entries, both from soup c; nothing was evicted, compacted or dropped.
+
+| aid | size | entered at barrier | what it is |
+| ---: | ---: | ---: | --- |
+| 1 | 12 | 1 | the NAND library of `art-lib`, unchanged (`nopX 1000 inp pushB popA inp nand out ret`) |
+| 2 | 160 | 83 | a stretch shaped like a whole creature: the start template 1111, NOT+NAND and NAND output code, the reproduction code (`mal call ... divc`) twice, and the end template 1110 |
+
+- Entry 1 was promoted at the first barrier: in soup c the inoculum's
+  borrowers used the librarian's artifact 10 times in the first epoch.
+- No archived genotype of soup c holds entry 2's code. The longest
+  common stretch is 72 instructions, with 0120aef (born at 51 M).
+- Soups a and b promoted nothing. In the whole run their own artifacts
+  were used 20 and 22 times (`artuse`) against 82 and 45 laid, so no
+  artifact of theirs reached 10 uses. Soup c laid 175 and used them
+  291 times.
+- Every local artifact was reaped (`artreap` equals `lay` in all three
+  soups). From about 290 M on, no soup held a local artifact at any
+  sample, while 1-6 % of the cells carried `lay`. At the end the two
+  agora entries were the only artifacts in the run.
+
+## Who used it
+
+Uses of each entry over the run (execution entering it, `try` at it;
+`take` never took from an artifact, `takeart` 0):
+
+| entry | soup a | soup b | soup c | all |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 (library) | 67 | 84 | 16 | 167 |
+| 2 (160) | 35 | 636 | 814 | 1,485 |
+
+- In soups a and b the agora was used 5 and 33 times as often as their
+  own artifacts (102 against 20, 720 against 22). In soup c, 830
+  against 291.
+- **In time the uses came in bursts:**
+  - soup a: 66 uses by barrier 58, then a trickle of 36 over 1,500
+    barriers, the last at 1,535;
+  - soup b: 18 uses by barrier 249, then 528 between barriers 483 and
+    496, 51 at 732, and 103 around 1,884;
+  - soup c (the origin): 810 uses between barriers 212 and 226, then 20
+    over the rest of the run.
+- **Who used it** cannot be read from the data the run keeps:
+  - No event records a use, and the genebank holds genotypes, not their
+    calls.
+  - A static scan of the genebanks found 325 to 392 genotypes a soup
+    with a template whose complement is not in their own genome but is
+    in an entry. Most are `adrf 0001` and `adrb 0000` with a damaged own
+    start or end template. Entry 2 holds both 1111 and 1110, but an
+    address found by `adr` is not a use.
+  - Others are small parasites of 29 instructions (the tail of a copy
+    loop with `jmpo 0111`), up to 178 cells, in all three soups. They
+    find 1000 in a neighbouring host far more often than in the agora:
+    soup b's 178-cell 0029aam lived while the library gained a handful
+    of uses.
+  - The static scan shows only possible users, not actual ones.
+- **The effect on tasks is not measurable:** about 1,650 agora uses
+  against about 1 million task credits a soup (NAND alone 317,000 to
+  326,000 a soup, about equal in the three).
+
+## How the shares moved
+
+- Until barrier 36 the shares were equal, 21,845 each (U = 0).
+- From the first use of c's entries by another soup, c held floor plus
+  the whole proportional part: 54,614 slots; a and b held their floors,
+  5,461. Soup c's entries filled 12, then 172 of its slots.
+- c's decayed `u` peaked at 462 (barrier 484, soup b's burst). It fell
+  to 0 by about barrier 1,700, rose to 51 with soup b's uses near 1,884,
+  and halved back to 0 by barrier 2,203. While it was 0 the shares were
+  equal again (21,845; also briefly near 1,152 and 1,303), as at the
+  end.
+- **The quota never bound.** Entries used 172 of 65,536 slots; no soup
+  came near its share, so no promotion was refused and no entry left.
+
+## Assessment
+
+- **Mechanically the agora works over a full run.**
+  - Promotion, the mirror and the fallback reach worked in a run of
+    2,238 epochs.
+  - The per-barrier self-check never failed.
+  - Shares followed the uses.
+  - The run repeats exactly.
+- **Ecologically it is marginal in this setting.** The demo's artifact
+  economy, which feeds the agora, is weak:
+  - local artifacts are reaped soon after they are laid and are rarely
+    used, so two pieces of code in 2,238 epochs reached `promote`;
+  - the agora is then the only durable artifact store, used in bursts,
+    by lineages the run cannot name;
+  - it had no visible effect on tasks.
+- A tournament (A6) on this would compare soups that differ in about one
+  use of shared code per epoch.
+
+Open questions for the next step:
+
+- **Supply.** How fast do local artifacts die? Would counting uses with
+  decay or a lower `promote` let more code in, or only noise?
+- **Attribution.** An event for each agora use, with the user's
+  genotype, would name the lineages behind the bursts.
+- **Demand.** The demo creatures' borrowers are lost early. Code that
+  depends on the agora needs a lineage that keeps calling it.
