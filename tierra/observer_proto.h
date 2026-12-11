@@ -93,6 +93,7 @@ enum ObsEcoKind : uint32_t
     OBS_ECO_REAPED = 4,          /* an artifact was reaped */
     OBS_ECO_TRANSFER = 5,        /* take copied code */
     OBS_ECO_TRIAL = 6,           /* try ran a trial */
+    OBS_ECO_AGORAUSE = 7,        /* an agora entry was used (agora.c) */
 };
 #define OBS_ECO_MAXEV 4096       /* events kept per poll; more are dropped */
 

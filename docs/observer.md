@@ -295,7 +295,10 @@ artifact, 2 dead code, the FNV-1a 32 hash of the copied code, the
 taker's slot) from step E5, sent for every `take` that found a source,
 also when nothing was copied; kind 6 (a trial: the cell's slot, the
 entry address, the steps, the mask with bit 15 for the sham, the cell's
-address) from step E6. Artifacts dropped when the whole soup dies (the
+address) from step E6; kind 7 (a use of an agora entry: its aid, its
+origin soup, the user's genome size, the user's label in the low three
+bytes with the kind of use in the top byte (0 entered, 1 taken, 2
+tried), the user's slot) from step A5b of `docs/agora-plan.md`. Artifacts dropped when the whole soup dies (the
 last cell is reaped) send no event.
 
 **`SOUP` (kind 14)**: `u32` address (the request's, modulo the soup

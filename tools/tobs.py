@@ -58,7 +58,7 @@ EVENT_KINDS = {1: 'divide', 2: 'mutate', 3: 'inject'}
 NOORIGIN = 2 ** 64 - 1
 ECO_EVENT = struct.Struct('<IQ5I')
 ECO_KINDS = {1: 'joined', 2: 'colony-died', 3: 'laid', 4: 'reaped',
-             5: 'transfer', 6: 'trial'}
+             5: 'transfer', 6: 'trial', 7: 'agora-use'}
 TASKS = ('NOT', 'NAND', 'AND', 'ORN', 'OR', 'ANDN', 'NOR', 'XOR', 'EQU')
 EXP_NAMES = ('work', 'movix', 'movixnz', 'rndd', 'inp', 'out') + \
     tuple('task_' + t for t in TASKS) + \

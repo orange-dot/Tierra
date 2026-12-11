@@ -777,13 +777,21 @@ bool EcoReapArtifact(Pcells cr)
 }
 
 /* a use of artifact ar (ED13): one place down the reaper queue, its last
- * use now; its living layer's entry one place down too (ED29) */
-static void artuse(Pcells ar)
+ * use now; its living layer's entry one place down too (ED29). how: 0
+ * entered (EcoUse), 1 taken (take), 2 tried (try), for the agora's event */
+static void artuse(Pcells ar, uint32_t how)
 {   ECell *e = EcoOf(ar);
     Pcells lp;
 
     if (e->agora)       /* not in the reaper queue (agora.c) */
     {   AgoraUsed(e->aid);
+        if (ObsEcoWanted())     /* the user: the active cell */
+            ObsEco(OBS_ECO_AGORAUSE, e->aid, e->origin,
+                (uint32_t)ce->d.gen.size,
+                (uint32_t)(uint8_t)ce->d.gen.label[0] |
+                (uint32_t)(uint8_t)ce->d.gen.label[1] << 8 |
+                (uint32_t)(uint8_t)ce->d.gen.label[2] << 16 | how << 24,
+                slotof(ce));
         return;
     }
     DownReaper(ar);
@@ -809,7 +817,7 @@ void EcoUse(int32_t ip, int32_t oip)
     if (!amap || ce->c.ac != is.oac || !(k = amap[ad(ip)]) ||
         amap[ad(oip)] == k)
         return;
-    artuse(slotcell((uint32_t)k - 1));
+    artuse(slotcell((uint32_t)k - 1), 0);
 }
 
 /* ---- take (step E5, design section 10) ---- */
@@ -948,7 +956,7 @@ static void dotake(bool sham)
     ExpCount[cls == TAKE_CELL ? EXP_TAKECELL : cls == TAKE_ART ?
         EXP_TAKEART : EXP_TAKEDEAD]++;
     if (cls == TAKE_ART)
-        artuse(slotcell(k1 - 1));
+        artuse(slotcell(k1 - 1), 1);
     if (ObsEcoWanted())
         ObsEco(OBS_ECO_TRANSFER, (uint32_t)src, (uint32_t)dst,
             (uint32_t)n | (uint32_t)cls << 8 | (uint32_t)sham << 15, h,
@@ -1056,7 +1064,7 @@ static void dotry(bool sham)
     }
     entry = ad(t + is.sval2);
     if (amap && (k1 = (uint32_t)amap[entry]))
-        artuse(slotcell(k1 - 1));   /* a use (section 9) */
+        artuse(slotcell(k1 - 1), 2);   /* a use (section 9) */
     save = *c;
     isave = is;
     RateFlaw = WatchTem = 0;

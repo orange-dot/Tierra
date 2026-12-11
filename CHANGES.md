@@ -2692,6 +2692,36 @@ Step A4 of `docs/agora-plan.md` (sketch section 10).
   - G3: 8 builds, no warnings. G1: 17. GR: 2. G5: 64. GS0/GSR: 32 of 32.
   - `s1a-check`, `w-check` and `e-check` pass.
 
+## Agora track, step A5: the demo, and A5b: use events
+
+Steps A5 and A5b of `docs/agora-plan.md` (AD12).
+
+- **The A5 analysis:** `docs/agora-demo.md`. Three soups ran 2,238
+  epochs, and the same run repeated headless gave the same soups,
+  `AGOR` tables and counters. Two entries reached the agora, both from
+  soup c, with about 1,650 uses and no effect on tasks.
+- **`EVENTS` kind 7** (`tierra/ecology.c`, `docs/observer.md`): a use of
+  an agora entry, with the user's genotype, its slot and the kind of
+  use. It is gathered, like every event, only for a subscribed client.
+- **`tools/e-demo -k -r`** reads every soup's ecology events on a
+  second connection and writes `artifacts.tsv` (every local artifact:
+  laid, size, reaped, uses, age) and `agora-uses.tsv` (uses by soup,
+  entry, user genotype and kind).
+- **The probes** (`runs/a5b-base`, `runs/a5b-p3`):
+  - The baseline repeats A5 exactly; observing the events changes
+    nothing.
+  - Local artifacts live 7 to 9 M work units (median). About 75 % are
+    never used; 2 of 302 reached 10 uses.
+  - Every agora use entered the code; none was a take or a try.
+  - The uses come in bursts from single genotypes within 1 to 5 M work
+    units.
+  - With `promote=3` five entries came from all three soups. Two
+    genotypes of soup a made 6,156 of its 6,455 uses, passing through
+    two adjacent entries as often as each other.
+- **Checks:** G3 8 builds, no warnings; G1 17; GR 2; G5 64; GS0/GSR 32
+  of 32; `s1a-check`, `w-check` and `e-check` pass; G7 R0-a 8, `eco` 12,
+  `agora` 12; `agora-check` 16 of 16.
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

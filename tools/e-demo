@@ -79,6 +79,16 @@
 # seen, its last u, and each soup's uses of it in the run (the last
 # value seen).
 #
+# With -k and -r, a second connection to each soup subscribes to the
+# ecology events (step A5b of docs/agora-plan.md) and reads them as they
+# come. At the end OUTDIR/artifacts.tsv lists every local artifact laid:
+# the soup, its serial, the work units when laid, its size, and, if it
+# was reaped, the work units then, its uses and its age in millions of
+# work units; and, with an agora, OUTDIR/agora-uses.tsv counts the uses
+# of each entry by soup, entry, origin, the user's genotype and the kind
+# of use (enter, take, try), with the work units of the first and last.
+# The events dropped (the simulator keeps 4,096 a poll) are printed.
+#
 # With -r BUDGET a single soup runs headless for BUDGET instructions
 # under the observer (tools/soup.py) and writes census.tsv, samples.tsv
 # and exp.tsv (the experiment counters, ecology E included) every 10 M.
@@ -161,6 +171,58 @@ PROBE_EXP = ('inp', 'out', 'split', 'join', 'divc', 'divcjoin', 'coldeath',
              'tryhit')
 
 
+def collect(name, sock, tally):
+    """Read soup NAME's ecology events until it ends, into TALLY."""
+    import struct
+    import tobs
+    try:
+        c = tobs.Client(sock, timeout=60)
+        c.subscribe_events()
+    except (tobs.Closed, tobs.ObsError, OSError):
+        return
+    frames = {}
+    laid, uses = tally['laid'], tally['uses']
+    try:
+        while True:
+            t, p = c._recv()
+            if t == tobs.FRAME_BEGIN:
+                fid, rid, kind = struct.unpack_from('<III', p)
+                frames[fid] = (kind, bytearray())
+            elif t == tobs.FRAME_CHUNK:
+                fid, = struct.unpack_from('<I', p)
+                if fid in frames:
+                    frames[fid][1].extend(p[8:])
+            elif t == tobs.FRAME_END:
+                fid, = struct.unpack_from('<I', p)
+                kind, d = frames.pop(fid, (None, b''))
+                if kind != tobs.KIND_EVENTS:
+                    continue
+                dropped, n = struct.unpack_from('<II', d)
+                tally['dropped'][name] = tally['dropped'].get(name, 0) + \
+                    dropped
+                for i in range(n):
+                    k, work, *f = tobs.ECO_EVENT.unpack_from(
+                        d, 8 + tobs.ECO_EVENT.size * i)
+                    if k == 3:          # laid: serial, slot, addr, size
+                        laid[(name, f[0])] = [work, f[3], None, None, None]
+                    elif k == 4:        # reaped: serial, ..., uses, age
+                        r = laid.setdefault((name, f[0]),
+                                            [None, None, None, None, None])
+                        r[2:] = [work, f[3], f[4]]
+                    elif k == 7:        # agora use (A5b)
+                        g = '%04d%s' % (f[2], bytes(
+                            (f[3] >> s) & 0xff for s in (0, 8, 16)).decode(
+                            'ascii', 'replace'))
+                        key = (name, f[0], f[1], g,
+                               ('enter', 'take', 'try')[f[3] >> 24]
+                               if f[3] >> 24 < 3 else str(f[3] >> 24))
+                        u = uses.setdefault(key, [0, work, work])
+                        u[0] += 1
+                        u[2] = work
+    except (tobs.Closed, tobs.ObsError, OSError):
+        pass
+
+
 def probe(out, socks, mnem_cache, every):
     """Sample each soup's observer every EVERY seconds into probe.tsv
     until tierra-multi has ended; returns the number of lines written."""
@@ -177,6 +239,12 @@ def probe(out, socks, mnem_cache, every):
     entries = {}            # aid -> what agora-entries.tsv lists
     clients = {}
     lines = 0
+    import threading
+    tally = dict(laid={}, uses={}, dropped={})
+    readers = [threading.Thread(target=collect, args=(n, s, tally),
+                                daemon=True) for n, s in socks]
+    for t in readers:
+        t.start()
     while True:
         alive = False
         for name, sock in socks:
@@ -251,6 +319,23 @@ def probe(out, socks, mnem_cache, every):
             break
         time.sleep(every)
     f.close()
+    for t in readers:
+        t.join(timeout=30)
+    with open(os.path.join(out, 'artifacts.tsv'), 'w') as g:
+        g.write('soup\tserial\tlaid\tsize\treaped\tuses\tage_m\n')
+        for (n, ser), r in sorted(tally['laid'].items(),
+                                  key=lambda x: (x[0][0], x[0][1])):
+            g.write('\t'.join(str('' if v is None else v)
+                              for v in [n, ser] + r) + '\n')
+    if tally['uses']:
+        with open(os.path.join(out, 'agora-uses.tsv'), 'w') as g:
+            g.write('soup\taid\torigin\tgenotype\thow\tuses\tfirst\t'
+                    'last\n')
+            for k, u in sorted(tally['uses'].items(),
+                               key=lambda x: (x[0][0], -x[1][0])):
+                g.write('\t'.join(str(v) for v in list(k) + u) + '\n')
+    print('e-demo: ecology events dropped: %s' % (', '.join(
+        '%s %d' % (n, tally['dropped'].get(n, 0)) for n, _ in socks)))
     if ag is not None:
         ag.close()
         names = [n for n, _ in socks]
