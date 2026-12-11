@@ -281,6 +281,9 @@ Designed after A6, with the user. It may reuse the discount of
 | AD16 | after the seeds (one run of eight with a lasting dependence across soups, `docs/agora-demo.md`): A6 with the default agora (`promote` 10), with enough seeds per condition to see past the variance; `ArtUseOnce` stays available for a loop-free score | user | 2026-12-11 |
 | AD17 | the tournament (A6): a soup's score in a round is the tasks credited in it times (1 + its share of the uses of agora entries by other soups, counted once per cell, entry and epoch); the loser is reseeded from the winner's most numerous genotypes through the shared memory, keeping its own streams and its place in the agora; a round every 250 epochs; 8 seeds x 2 conditions (the tournament and a control), about 3.2 hours, with the user's OK | user | 2026-12-11 |
 | AD18 | `docs/tournament-sketch.md` accepted as written (`top` 8, `copies` 4, the `sham` control); the experiment of 16 runs approved | user | 2026-12-11 |
+| AD19 | after the A6 experiment (no paired effect; the agora term decides most rounds; lock-in, `docs/agora-demo.md`): step A7, RAM (ED32), next | user | 2026-12-11 |
+| AD20 | RAM (A7): a reserved block of 4,096 slots per soup; `lay` puts the artifact in RAM when it fits, and when it does not, the least recently used artifact in RAM gives way; an instruction in RAM costs every `RamDiscount`-th (4), in place of `ArtDiscount` there; no new instruction; single soups too | user | 2026-12-11 |
+| AD21 | `docs/ram-sketch.md` accepted; an artifact that leaves RAM dies, as when the reaper kills it; the A7b experiment needs its own OK | user | 2026-12-11 |
 
 ## 6. Progress
 
