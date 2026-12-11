@@ -277,6 +277,7 @@ Designed after A6, with the user. It may reuse the discount of
 | AD12 | after the A5 demo (the agora marginal, `docs/agora-demo.md`): a supply probe before A6 — attribution of agora uses, a lower `promote`, longer local artifact life (A5b) | user | 2026-12-11 |
 | AD13 | longer local artifact life by use: `ArtUseDown` N, the places a use moves an artifact down the reaper queue (1, ED13, by default); probed with 10 and 50 | user | 2026-12-11 |
 | AD14 | a use counts at most once per cell, artifact (or agora entry) and epoch, and running on from one artifact (entry) into the next is no use: `ArtUseOnce` 1, off by default, multi-soup runs only (the epoch is the window); it applies to promotion and to the shares | user | 2026-12-11 |
+| AD15 | after the A5b probes: repeat the baseline and `ArtUseOnce` + `ArtUseDown=10` + `promote=3` with 3 new seeds each (6 runs of 2,238 epochs, about 75 minutes) before A6 | user | 2026-12-11 |
 
 ## 6. Progress
 
@@ -288,6 +289,6 @@ Designed after A6, with the user. It may reuse the discount of
 | A3 | done | 2026-12-10 | 3f8967d | promotion (`EcoPromote`) and the quota (`AgoraUpdate`); `agora-check` 15 of 15; G7 `agora` (promote 2) 12 of 12 with 3 promotions; R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A4 | done | 2026-12-11 | d1ead75 | `AGORA` frame, `EMAP`/`ARTIFACT` marks, `tobs.py`, `tierra-observe -w agora`; GUI strip (All soups and Soup pages) and soup-map marks; `e-demo -k N -g ARGS` with `agora.tsv`; `agora-check` 16 of 16; live 3-soup demo and a recording (2 entries promoted by epoch 600); G7 `agora` 12, R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A5 | done | 2026-12-11 | | demo `runs/a5-demo` watched; headless repeat `runs/a5-rerun` identical; analysis `docs/agora-demo.md`; AD12 |
-| A5b | not started | | | |
+| A5b | done | 2026-12-11 | daec2ef, ae859f0 | events (kind 7), `ArtUseDown`, `ArtUseOnce`; probes and 4 seeds of 2 settings in `docs/agora-demo.md`; one run (base, seed 20261211) shows soup a depending on c's entry for reproduction; AD13-AD15 |
 | A6 | not started | | | |
 | A7 | not started | | | |

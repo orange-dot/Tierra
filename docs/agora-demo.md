@@ -158,3 +158,50 @@ connection (none dropped). AD13 is `ArtUseDown`, AD14 `ArtUseOnce`.
   NAND credits per soup. The NAND counts differ between the runs by more
   than any setting could explain, so their differences are not
   attributed to the settings.
+
+## Seeds (AD15)
+
+The baseline and `ArtUseOnce` + `ArtUseDown=10` + `promote=3` (`odp`),
+each from four seeds (`runs/a5b-base*`, `runs/a5b-once-d10-p3`,
+`runs/a5b-odp-*`).
+
+- Uses come from the entry tables (`agora-entries.tsv`), which are
+  exact.
+- The users come from the events. Two baseline runs dropped events in
+  soup b (8,284 and 3,164), so their user counts are lower bounds.
+- Under `ArtUseOnce` a use is counted at most once per cell and epoch,
+  so the uses of the two settings are not on the same scale. The entries
+  are.
+
+| seed | base: entries | base: uses (by other soups) | base: top 3 share | odp: entries | odp: uses (by other soups) | odp: top 3 share |
+| --- | ---: | --- | ---: | ---: | --- | ---: |
+| 20261209 | 2 | 1,652 (822) | 0.43 | 24 | 672 (443) | 0.03 |
+| 20261210 | 3 | 1,392 (1,120) | 0.27 | 2 | 16 (11) | 0.19 |
+| 20261211 | 3 | 18,839 (18,279) | 0.06 | 2 | 8 (8) | 0.62 |
+| 20261212 | 4 | 1,034 (902) | 0.76 | 7 | 518 (349) | 0.05 |
+
+- **The seed matters more than the setting.** `odp` brought in 24, 2, 2
+  and 7 entries; the baseline 2, 3, 3 and 4. `odp` does not reliably
+  raise the supply.
+- **Without `ArtUseOnce` a few genotypes often make most of the uses**
+  (top 3 share up to 0.76).
+- **One run shows a lasting dependence across soups:** baseline, seed
+  20261211.
+  - Entry 3 is 251 instructions from soup c, promoted at barrier 470.
+    It holds NAND code and the reproduction code (`mal`, `call`,
+    `divc`) three times.
+  - From about 1,500 M instructions to the end, soup a used it 17,900
+    times. The uses came from 3,419 genotypes of many sizes; the largest
+    user made 342.
+  - These genotypes carry `call 01010`. Its target, `10101`, is not in
+    their own genomes but stands in entry 3 just before the reproduction
+    code: soup a's creatures call part of their reproduction from the
+    agora.
+  - Soup c's decayed `u` rose to 2,270 and its share to 54,614 slots.
+- In the other seven runs the agora stayed marginal: at most a few
+  uses per soup and epoch.
+
+The agora can carry code that another soup's population comes to depend
+on, but it did so in one run of eight, under the default promotion. A
+tournament (A6) that scores soups by the agora would need many seeds per
+setting to see past this variance.
