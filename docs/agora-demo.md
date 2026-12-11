@@ -205,3 +205,65 @@ The agora can carry code that another soup's population comes to depend
 on, but it did so in one run of eight, under the default promotion. A
 tournament (A6) that scores soups by the agora would need many seeds per
 setting to see past this variance.
+
+## The tournament (A6)
+
+The setting of `docs/tournament-sketch.md` section 9 (AD17, AD18):
+- the demo setting with the default agora and a round every 250 epochs,
+  so 8 rounds in 2,238 epochs;
+- each of the seeds 20261213 to 20261220 run with the tournament (`tn`)
+  and with its `sham` (`runs/a6-{tn,sham}-SEED`, `build/a6-exp.sh`).
+
+The tasks come from the three soups' `core_out`; the entries and the
+uses by other soups from `agora-entries.tsv`. The uses there are the
+agora's own count, not the tournament's once-counted one. Every run's
+three `tournament.tsv` files were equal.
+
+| seed | tn: tasks | tn: entries | tn: uses by other soups | sham: tasks | sham: entries | sham: uses by other soups |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20261213 | 3,428,794 | 3 | 3,422 | 4,323,890 | 69 | 1,517,119 |
+| 20261214 | 3,071,633 | 5 | 2,299 | 3,142,670 | 3 | 5,273 |
+| 20261215 | 4,151,467 | 26 | 1,236,078 | 2,046,724 | 0 | 0 |
+| 20261216 | 5,935,080 | 16 | 6,141 | 4,502,573 | 4 | 15,378 |
+| 20261217 | 3,364,823 | 4 | 43,122 | 3,169,890 | 5 | 51,002 |
+| 20261218 | 3,756,787 | 4 | 7,535 | 4,585,481 | 1 | 3 |
+| 20261219 | 3,303,551 | 6 | 384,396 | 2,486,275 | 2 | 26 |
+| 20261220 | 2,482,218 | 27 | 546 | 2,329,810 | 5 | 587 |
+
+**Paired by seed (two-sided sign test over 8 pairs):**
+
+| measure | tn higher | sham higher | p | median, tn / sham |
+| --- | ---: | ---: | ---: | --- |
+| tasks | 5 | 3 | 0.73 | 3.40 M / 3.16 M |
+| entries | 6 | 2 | 0.29 | 5.5 / 3.5 |
+| uses by other soups | 3 | 5 | 0.73 | 6,838 / 2,930 |
+
+- **No measure differs between the conditions** at this size. As
+  section 9 said, only a large effect could have shown.
+- **The agora term decides most rounds.** In 39 of the 64 replacements
+  the winner did not have the most tasks of the round. The uses by other
+  soups are usually concentrated on one soup's entries, so that soup's
+  factor is near 2, while the tasks of the three soups differ by much
+  less.
+- **The same soup often wins every round.** The winner of the 8 rounds
+  was one soup 8, 8, 7, 7 and 7 times in five of the runs.
+- **A lasting dependence across soups appeared in 2 of 8 tournament runs
+  and 1 of 8 sham runs.** A lasting dependence here means more than
+  100,000 uses of one entry by other soups.
+  - In tn 20261215, entry 1 of soup c entered at barrier 350: 103
+    instructions, used 565,000 times by a and 652,000 times by b. Soup c
+    won rounds 2 to 8.
+  - In tn 20261219, two entries were used by every soup about 80,000 to
+    126,000 times each: entry 3, 109 instructions from soup a, and entry
+    2, 139 instructions from soup c. Soup c won all 8 rounds.
+  - In sham 20261213, 69 entries, and one of them was used 1.5 M times
+    by other soups.
+- **A lock-in.** Once one soup's entry is used by the others, that soup
+  wins, and the losers are reseeded with its genotypes. Those genotypes
+  use the same entry, so the reseed adds to the winner's uses. In
+  20261215 soup c's once-counted uses by other soups were 80,000 to
+  181,000 in every round from round 2 on.
+
+The tournament spreads a dependence once one has formed. In 8 pairs it
+did not make dependences form more often, and it did not change the
+tasks.
