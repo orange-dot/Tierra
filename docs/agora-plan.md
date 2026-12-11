@@ -255,7 +255,7 @@ Designed after A6, with the user. It may reuse the discount of
 | A1 | done | 2026-12-10 | 8b16e2f | `docs/agora-sketch.md` accepted; AD5-AD11 |
 | A2 | done | 2026-12-10 | e879c3a | `tierra/agora.c`; block, mirror, seeds, fallback search (AD5), self-check, `AGOR`; `agora-check` 9 of 9; G7 `agora` 12 of 12, R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A3 | done | 2026-12-10 | 3f8967d | promotion (`EcoPromote`) and the quota (`AgoraUpdate`); `agora-check` 15 of 15; G7 `agora` (promote 2) 12 of 12 with 3 promotions; R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
-| A4 | done | 2026-12-11 | | `AGORA` frame, `EMAP`/`ARTIFACT` marks, `tobs.py`, `tierra-observe -w agora`; GUI strip (All soups and Soup pages) and soup-map marks; `e-demo -k N -g ARGS` with `agora.tsv`; `agora-check` 16 of 16; live 3-soup demo and a recording (2 entries promoted by epoch 600); G7 `agora` 12, R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
+| A4 | done | 2026-12-11 | d1ead75 | `AGORA` frame, `EMAP`/`ARTIFACT` marks, `tobs.py`, `tierra-observe -w agora`; GUI strip (All soups and Soup pages) and soup-map marks; `e-demo -k N -g ARGS` with `agora.tsv`; `agora-check` 16 of 16; live 3-soup demo and a recording (2 entries promoted by epoch 600); G7 `agora` 12, R0-a 8, `eco` 12; G3 8, G1 17, GR 2, G5 64, GS0/GSR 32 of 32; `s1a-check`, `w-check`, `e-check` pass |
 | A5 | not started | | | |
 | A6 | not started | | | |
 | A7 | not started | | | |
