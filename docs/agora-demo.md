@@ -328,3 +328,54 @@ The agora:
   history against another. Step A7b (AD23) compares `RamDiscount` 4 and
   1 over 8 seeds, with the A6 sham runs of the same seeds as the runs
   without RAM.
+
+## RAM (A7b): the experiment
+
+AD23: `RamSize` 4096 with `RamDiscount` 4 (`runs/a7b-d4-<seed>`) and
+with `RamDiscount` 1, the discount off (`runs/a7b-d1-<seed>`).
+- Seeds 20261213 to 20261220, 2,238 epochs, the default agora; 16 runs,
+  all exit 0 (`build/a7b-exp.txt`).
+- The runs without RAM are the A6 sham runs of the same seeds
+  (`runs/a6-sham-<seed>`). A sham run equals the same run without the
+  tournament; `agora-check tourney-sham` checks this.
+- Sums over the three soups, from the checkpoints. Sign tests over the
+  8 seeds, two-sided. The full table is in `build/a7b-analysis.txt`.
+
+| seed | tasks: none / d1 / d4 | NAND: none / d1 / d4 | lays: none / d1 / d4 | entries: none / d1 / d4 | uses by other soups: none / d1 / d4 |
+| --- | --- | --- | --- | --- | --- |
+| 20261213 | 4.32 M / 2.32 M / 2.80 M | 1.45 M / 0.72 M / 0.74 M | 26,117 / 2,853 / 328 | 69 / 2 / 0 | 1,517,119 / 1,980 / 0 |
+| 20261214 | 3.14 M / 1.90 M / 1.92 M | 1.20 M / 0.64 M / 0.60 M | 381 / 7,696 / 199 | 3 / 10 / 2 | 5,273 / 27,390 / 1,054 |
+| 20261215 | 2.05 M / 2.78 M / 2.61 M | 0.68 M / 0.88 M / 0.73 M | 139 / 136 / 168 | 0 / 1 / 4 | 0 / 73 / 13,888 |
+| 20261216 | 4.50 M / 2.73 M / 2.27 M | 1.00 M / 0.74 M / 0.71 M | 196 / 20,303 / 11,442 | 4 / 5 / 62 | 15,378 / 1,960 / 7,696 |
+| 20261217 | 3.17 M / 2.43 M / 2.88 M | 0.82 M / 0.79 M / 0.76 M | 148 / 1,791 / 3,519 | 5 / 27 / 2 | 51,002 / 762,472 / 47 |
+| 20261218 | 4.59 M / 2.53 M / 2.19 M | 1.14 M / 0.74 M / 0.64 M | 168 / 4,986 / 12,750 | 1 / 14 / 10 | 3 / 25,656 / 14,875 |
+| 20261219 | 2.49 M / 2.80 M / 3.17 M | 0.89 M / 1.13 M / 1.05 M | 1,196 / 120 / 256 | 2 / 2 / 5 | 26 / 73,383 / 18,876 |
+| 20261220 | 2.33 M / 2.75 M / 3.42 M | 0.71 M / 0.66 M / 0.82 M | 1,715 / 178 / 916 | 5 / 6 / 3 | 587 / 12,210 / 140 |
+
+| comparison | tasks | NAND | lays | entries | uses by other soups |
+| --- | --- | --- | --- | --- | --- |
+| d4 against none (higher : lower, p) | 3 : 5, 0.73 | 3 : 5, 0.73 | 4 : 4, 1 | 4 : 4, 1 | 3 : 5, 0.73 |
+| d1 against none | 3 : 5, 0.73 | 2 : 6, 0.29 | 4 : 4, 1 | 6 : 1, 0.13 | 6 : 2, 0.29 |
+| d4 against d1 | 5 : 3, 0.73 | 2 : 6, 0.29 | 5 : 3, 0.73 | 3 : 5, 0.73 | 2 : 6, 0.29 |
+
+- **No paired effect.** Neither RAM nor its discount moved tasks, NAND,
+  lays, entries or the uses between soups consistently. The only
+  consistent difference is that RAM code runs in RAM at all (8 : 0,
+  p = 0.008, in both conditions).
+- **The demo seed was not typical.** In seed 20261209 RAM raised lays
+  47-fold and the uses between soups 830-fold (the demo above). Over
+  these 8 seeds, the medians of lays are 288 without RAM, 2,322 with d1
+  and 622 with d4; in 3 of the 8 seeds RAM lowered them. Seed 20261213
+  shows the reverse of the demo: without RAM its agora had 69 entries
+  and 1.5 M uses between soups, with RAM 2 and 0 entries.
+- **Seed against setting, again.** As in A5b and A6, the seed changes
+  the outcome far more than the setting. Between seeds, tasks differ by
+  a factor of 2.2 in each condition. Within a seed, a setting changes
+  the history from its first difference, so only the paired signs
+  count, and they do not agree.
+- **What RAM does, mechanically.** The mechanism works in every run.
+  Every artifact laid entered RAM, none was too large, and RAM code ran
+  in every run, a median of 2.5 M instructions with d4 and 0.8 M with
+  d1. Its share of all instructions stayed below 1 %, so the discount
+  saves little work. Wider reach (AD22) gives laying a chance; whether
+  a population takes it depends on the history.

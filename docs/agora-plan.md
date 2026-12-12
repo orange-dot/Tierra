@@ -299,4 +299,4 @@ Designed after A6, with the user. It may reuse the discount of
 | A5 | done | 2026-12-11 | | demo `runs/a5-demo` watched; headless repeat `runs/a5-rerun` identical; analysis `docs/agora-demo.md`; AD12 |
 | A5b | done | 2026-12-11 | daec2ef, ae859f0 | events (kind 7), `ArtUseDown`, `ArtUseOnce`; probes and 4 seeds of 2 settings in `docs/agora-demo.md`; one run (base, seed 20261211) shows soup a depending on c's entry for reproduction; AD13-AD15 |
 | A6 | done | 2026-12-11 | 3456f4d | the tournament; 8 seeds x (tn, sham) in `docs/agora-demo.md`: no paired difference (sign test); the agora term decides most rounds; lock-in once a dependence forms |
-| A7 | in progress | 2026-12-11 | 4d45f2f | part 1: RAM (AD20-AD22), `ram-check` 10, G7 `ram`; part 2 (observer, GUI) and the demo next |
+| A7 | done | 2026-12-12 | 4d45f2f, 6862766, ff5aac4 | RAM (AD20-AD22), `ram-check` 10, G7 `ram`; observer `HELLO` and GUI frame; demo (`docs/agora-demo.md`); A7b experiment (AD23): no paired effect of RAM or its discount over 8 seeds, the seed dominates |
