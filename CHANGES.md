@@ -2795,6 +2795,20 @@ Step A7 of `docs/agora-plan.md` (AD20-AD22), `docs/ram-sketch.md`.
   `w-check` and `e-check` pass; G7 R0-a 8, `eco` 12, `agora` 12,
   `tournament` 12, `ram` 12.
 
+## Experiment S1-SI1: the result (M3)
+
+All ten seed pairs of `exp/S1-SI1/exp.toml` ran: phase 1 on 2026-12-08,
+and the other nine on 2026-12-12, after the user decided. The phase-1
+evolution, run again with the current code, was byte-identical.
+`exp/S1-SI1/README.md` reports the result:
+
+- **Pre-registered tests:** no difference between treat-64 and sham-64
+  in R (7 : 3, p 0.344), E1 (5 : 5) or E2 (6 : 4); Holm p is 1 for all
+  three.
+- **U, descriptive:** treat-64 changes the copy with `movix` far less
+  often than the sham would have, in all 10 pairs (median 1.3 % against
+  8.4 % of executions).
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

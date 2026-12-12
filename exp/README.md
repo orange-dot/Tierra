@@ -261,6 +261,7 @@ main-lineage steps. It resumes like `tools/s0`. `tools/s1-report` writes
 each run's `report/` and `runs/S1-SI1/report/across.md` with the three
 primary tests (R, E1, E2) over the seed pairs done so far; it marks a
 partial result.
+The result, over all ten pairs, is in `exp/S1-SI1/README.md`.
 
 ## World W: `tools/w-check`
 
