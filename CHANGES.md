@@ -2809,6 +2809,23 @@ evolution, run again with the current code, was byte-identical.
   often than the sham would have, in all 10 pairs (median 1.3 % against
   8.4 % of executions).
 
+## S1a, the build (M4)
+
+`docs/s1a-sketch.md`:
+
+- **`nnx`** (`tierra/s1nn.c`), in place of `movix` at 0x20 of the
+  S1a maps `tierra/gb-SI1a-{treat,sham}64`. It copies one cell through a
+  network of 25 weights in the genome. It finds the weights by the
+  template after it, and its sham copies faithfully.
+  - The soup variables `NnxS1`, `NnxS2` and `NnxT` default to 5, 5, 4,
+    calibrated (SA5), and go to `soup_out` with `nnx` in the map.
+  - `nnx` reuses the S1 use counters.
+  - Maps without `nnx` are unchanged.
+- **The ancestor `0113aaa`:** `0080aab` with `nnx` and 25 zero weights.
+  The soup files are `tierra/si-SI1a-{treat,sham}64`.
+- **Tools:** `tools/nnx.py`, `tools/nnx-check` (10 cases) and
+  `tools/nnx-scan` (the exhaustive analysis and the calibration).
+
 ## Data
 
 - **`tierra/gb2/0094aaa.tie` (new).** A 6-register port of Ray's

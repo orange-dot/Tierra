@@ -37,7 +37,7 @@ programs = {
      'decode.c', 'frontend.c', 'instruct.c', 'memalloc.c', 'memtree.c',
      'slicers.c', 'trand.c', 'tsetup.c', 'ttools.c', 'micromon.c',
      'operator.c', 'tieaudsrv.c', 'checkpoint.c', 'hostmap.c',
-     'observer.c', 'multisoup.c', 'experiment.c', 's1a.c', 'world.c',
+     'observer.c', 'multisoup.c', 'experiment.c', 's1a.c', 's1nn.c', 'world.c',
      'ecology.c', 'agora.c'],
     ['-DTIERRA', '-DFRONTEND=0'], [libm, libcrypt, threads]],
   'arg': [['arg.c'] + shared, ['-DARGTIE'], [libm]],

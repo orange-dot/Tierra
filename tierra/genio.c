@@ -55,6 +55,7 @@ static enum MnId MnLookup(const int8_t *mn)
         "surff",
         "movix",
         "rndD",
+        "nnx",
         "inp",
         "out",
         "join",

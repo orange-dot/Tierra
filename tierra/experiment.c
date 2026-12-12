@@ -56,6 +56,7 @@ static const struct
 } exptab[] =
 {   { MN_movix, movixsham },    /* s1a.c: movii, with movix's counters */
     { MN_rndD, rndDsham },
+    { MN_nnx, nnxsham },        /* s1nn.c: the same search, copies faithfully */
     { MN_out, outsham },        /* world.c: checked, never rewarded */
     { MN_divc, divcsham },      /* ecology.c (docs/ecology-sketch.md, 12) */
     { MN_lay, laysham },
@@ -90,6 +91,7 @@ void ExpInit(void)
             porterrmsg(622, (char *)(&(Fbuf[0])), 1);
         }
     }
+    NnxInit();      /* s1nn.c: S1a, on if the map names nnx */
     WorldInit();    /* world.c: world W, on if the map names inp or out */
     if (WorldOn)
         ExpOn = true;

@@ -263,6 +263,20 @@ primary tests (R, E1, E2) over the seed pairs done so far; it marks a
 partial result.
 The result, over all ten pairs, is in `exp/S1-SI1/README.md`.
 
+## S1a: `tools/nnx-check`, `tools/nnx-scan`
+
+The S1a operator `nnx` (`docs/s1a-sketch.md`) is a network of 25
+weights in the genome, used for the copy.
+- **`tools/nnx-check OUTDIR`:** its functional check. The ancestor
+  `0113aaa` breeds true, and hand-set weights give the copies
+  `tools/nnx.py` predicts. Also checked: the sham, the cost, a missing
+  weight marker, and a resume. `-c` picks cases.
+- **`tools/nnx-scan GENOME.tie ...`:** the exhaustive analysis of each
+  genome's network over all 2^24 inputs, which gives its type.
+- **`tools/nnx-scan -C`:** the calibration of `NnxS1`, `NnxS2` and
+  `NnxT`.
+- **The genomes and maps** come from `tools/nnx.py`.
+
 ## World W: `tools/w-check`
 
 ```

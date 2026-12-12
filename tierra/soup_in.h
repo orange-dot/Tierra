@@ -243,6 +243,7 @@ InstDef idt[] =
      * (s1a.c, experiment.c) */
     {0, 1, "movix", movix, pmovii, "", {0}},  /* "rr" */
     {0, 1, "rndD", rndD, prndD, "", {0}},  /* "r" */
+    {0, 1, "nnx", nnx, pnnx, "", {0}},  /* "rr", template (s1nn.c) */
     {0, 1, "nand", nand, dec1d2s, "", {0}},  /* "rrr" (world.c) */
     {0, 1, "inp", inp, prndD, "", {0}},  /* "r" */
     {0, 1, "out", out, prndD, "", {0}},  /* "r" */

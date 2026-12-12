@@ -1282,6 +1282,8 @@ int8_t GetAVar(int8_t *data, int32_t alterflag, int32_t MonReq, int32_t buflen)
     case 'm':
         break;
     case 'N':
+        if ((rtncode = NnxVar(data, alterflag, MonReq)))  /* s1nn.c */
+            break;
         if (!strncmp((const char *)data, (const char *)"NumCellsMin", 11))
         {   if (MonReq)
             {   tstrcpy(((char *)&(vqu.name[0])),
@@ -2788,6 +2790,7 @@ void WriteSoup(int32_t close_disk)
     tfprintf(ouf, "SoupSize = %d\n", SoupSize);
     WorldWriteVars(ouf);    /* world.c: only with world W on */
     EcoWriteVars(ouf);      /* ecology.c: only with E on */
+    NnxWriteVars(ouf);      /* s1nn.c: only with nnx in the map */
 #ifdef TIEAUDIO
     tfprintf(ouf, "AudioPopThresh = %d\n", AudioPopThresh);
     tfprintf(ouf, "AudioPort = %d\n", AudioPort);

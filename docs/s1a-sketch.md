@@ -12,6 +12,7 @@ section leaves open. Nothing here is built yet.
 | SA2 | Where `nnx` goes in the 64-entry map | **Slot 0x20, in place of `movix`.** `rndD` stays at 0x21, and the rest is the S1 map (SI-Q3). The sham map differs only in the flag `N` on `nnx`. |
 | SA3 | The constants `s1`, `s2`, `T` (SI-Q7) | **Offline calibration** (section 5), recorded in `exp.toml` |
 | SA4 | The experiment | **As S1:** the same 10 paired seeds, 700 M work units, the measures R, E1, E2 and U, and the type of each evolved operator from the exhaustive analysis. Phase 1 (seed 20261129) runs first, and the user then decides the other nine pairs. |
+| SA5 | The constants, after the calibration (section 5 did not reach its target, see "As built") | **`NnxS1 = 5`, `NnxS2 = 5`, `NnxT = 4`** (2026-12-12): the median share of the ancestor's copies that a drifted network changes is 3.6 %. |
 
 ## 2. The instruction `nnx`
 
@@ -166,3 +167,61 @@ The pilot runs evolution only, with no assays.
   and approved before any run. It follows SA4, with phase 1 first.
 - **Commits:** a sketch commit, then a build commit with the checks and
   gates passed, then the pilot, then the pre-registration.
+
+## As built (M4, the build)
+
+- **`tierra/s1nn.c`:** `nnx`, its sham, and the soup variables `NnxS1`,
+  `NnxS2` and `NnxT` (default 5, 5, 4).
+  - The variables are written to `soup_out` when the map names `nnx`, so
+    a resumed run keeps them.
+  - `nnx` is in the opcode tables (`soup_in.h`, `tierra.h`, `genio.c`)
+    and in the sham table of `experiment.c`.
+- **The S1a files:**
+  - the maps `tierra/gb-SI1a-{treat,sham}64/opcode.map`, which are the S1
+    maps with `nnx` at 0x20;
+  - the ancestor `0113aaa.tie`;
+  - `tierra/si-SI1a-{treat,sham}64`, the S1 soup files with this genebank
+    and the three constants.
+- **`tools/nnx.py`:** the reference network, the maps (with a cost
+  argument) and the ancestor.
+  - A weight whose cell only a duplicate slot holds is written as a
+    `data` line.
+  - `arg` and `tierra` then warn that the genetic size differs from the
+    header. The cells are right, but the genebank hashes such a test
+    genome over fewer cells. The ancestor has no `data` line.
+- **`tools/nnx-check`:** all 10 cases pass. They are `true` (treat and
+  sham), `net` (random weights, and weights that read only `[bx]`),
+  `sham` (both genomes), `cost` (1 and 50), `notfound` and `resume`.
+  - `net` and `sham` run at 4, 4, 1, which change many copies.
+  - A copy still in progress at the end of a run differs from its
+    mother in many cells. So `true` and `sham` count as changed only the
+    copies that differ in 1 to 10 cells.
+- **`tools/nnx-scan`:**
+  - It checks a genome over all 2^24 inputs in about 20 s.
+  - Its numpy network equals `tools/nnx.py` on 15,000 random cases.
+  - On the `net` genomes it gives the same changed cells as the run
+    (106 and 86 of 110).
+
+**The calibration** (`tools/nnx-scan -C`, 200 drifted networks, seed
+20261212). The target of section 5, a median between 1 and 5 % on
+uniform inputs and on the ancestor's contexts, cannot be reached:
+
+- **The shares are bimodal.** After the neutral drift, 40 to 60 % of
+  the networks change no copy, and the rest change 10 to 60 %.
+- **4, 4, 1, the default of the sketch, is strong.** The median share on
+  the ancestor's contexts is 77 %. Any single mutation of `b2` changes
+  every copy, because floor division takes any negative sum to at most
+  -1.
+- **Candidates near the target on the ancestor's contexts:**
+
+| s1, s2, T | ancestor: median | no change | 90th percentile | uniform: median | one `b2` mutation |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 5, 4, 8 | 2.7 % | 47 % | 41 % | 17 % | no effect |
+| 5, 5, 4 | 3.6 % | 43 % | 44 % | 21 % | no effect |
+| 6, 4, 4 | 4.1 % | 41 % | 44 % | 26 % | no effect |
+| 4, 4, 1 | 77 % | 0 % | 96 % | 96 % | changes every copy |
+
+- **The choice:** the user chose 5, 5, 4 (SA5). With `T = 4` the masks
+  1-3 and 61-63 cannot occur. With `T = 8` (5, 4, 8) the masks 1-7
+  could not occur either.
+

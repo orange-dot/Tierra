@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+# nnx-check: a functional check of nnx, the S1a operator, and its sham
+# (docs/s1a-sketch.md, section 4).
+#
+# usage: nnx-check [-t TIERRA] [-a ARG] [-s SEED] [-c PREFIX,...] OUTDIR
+#
+# Each case runs genomes alone in a fresh soup of the S1a soup file
+# (tierra/si-SI1a-*), with every genetic operator off, to 3 M work units,
+# and reads the soup from core_out:
+#
+#   true      0113aaa, zero weights: it breeds true in the treat and the
+#             sham map (at least 2 exact copies, no copy that differs in
+#             1 to 10 cells; a copy in progress differs in more)
+#   net       0113aaa with seeded random weights (no nop values) and
+#             with weights that read only [bx]: in the treat map at
+#             least one daughter equals the prediction of tools/nnx.py,
+#             cell by cell (cells 2 .. size-2, whose inputs lie in the
+#             mother), and the prediction differs from the mother
+#   sham      the same genomes in the sham map breed true; the counters
+#             count nnx executions and would-be changes
+#   cost      0113aaa in maps with nnx at cost 1 and at cost 50: work
+#             units = instructions + (cost - 1) * nnx executions
+#   notfound  0113aaa without its weight marker: no daughter, nnx
+#             executed but no change counted
+#   resume    the random-weight run resumed from its checkpoint to 6 M
+#             ends as the uninterrupted run, with NnxS1, NnxS2 and NnxT
+#             not at their defaults (they come back from soup_out)
+#
+# The random weights include values whose cell only a duplicate slot
+# holds; the .tie writes them as data lines, and arg and tierra warn that
+# the genetic size differs from the header (GetAscGen counts only code
+# lines). The cells are right; only the genebank's name of the inoculated
+# test genome is hashed over fewer cells.
+#
+# Exit status 0 when every case passes. OUTDIR must not exist.
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import random
+import re
+import shutil
+import struct
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import expkit  # noqa: E402
+import gbank  # noqa: E402
+import nnx  # noqa: E402
+import tobs  # noqa: E402
+
+CK_HEADER_LEN = 48
+NAMES = ('work', 'stream') + tobs.EXP_NAMES[1:]
+
+
+def usage():
+    sys.exit('usage: nnx-check [-t TIERRA] [-a ARG] [-s SEED] '
+             '[-c PREFIX,...] OUTDIR')
+
+
+try:
+    opts, rest = getopt.getopt(sys.argv[1:], 't:a:s:c:')
+except getopt.GetoptError:
+    usage()
+o = dict(opts)
+if len(rest) != 1:
+    usage()
+tierra = os.path.realpath(o.get('-t', expkit.TIERRA))
+arg = os.path.realpath(o.get('-a', gbank.ARG))
+seed = int(o.get('-s', 20261212))
+only = tuple(p for p in o.get('-c', '').split(',') if p)
+outdir = os.path.realpath(rest[0])
+if os.path.exists(outdir):
+    sys.exit('nnx-check: %s exists' % outdir)
+os.makedirs(outdir)
+
+# the net and sham cases use 4, 4, 1, which change many copies; the
+# resume case's constants differ from the defaults (5, 5, 4)
+NET = {'NnxS1': 4, 'NnxS2': 4, 'NnxT': 1}
+CONST = {'NnxS1': 3, 'NnxS2': 5, 'NnxT': 2}
+DEFAULT = {'NnxS1': nnx.S1, 'NnxS2': nnx.S2, 'NnxT': nnx.T}
+
+
+def want(case):
+    return not only or case.startswith(only)
+
+
+def random_weights(r):
+    """25 weights, none whose cell is nop0 or nop1 (-2, -1)"""
+    return [r.choice([w for w in range(-32, 32) if w not in (-2, -1)])
+            for _ in range(nnx.NW)]
+
+
+def bx_weights():
+    """h0 = [bx] (16 / 2^4), o = h0 (16 / 2^4): the copy is v XOR enc(v)"""
+    w = [0] * nnx.NW
+    w[2] = 16                       # W1[0][2], the input [bx]
+    w[nnx.NIN * nnx.NH + nnx.NH] = 16   # W2[0]
+    return w
+
+
+GENOMES = {}
+
+
+def genome(name, weights=None, marker=True):
+    code = nnx.ancestor_code(weights)
+    if not marker:
+        code = [(nnx.ZERO, '110', 'no marker') if c[2] ==
+                'marker of the weights' else c for c in code]
+    GENOMES[name] = (code, nnx.tie(code, name, 'nnx-check: %s' % name))
+    return name
+
+
+def ops_of(name):
+    return gbank.parse_tie(GENOMES[name][1])['ops']
+
+
+def run(case, name, sham=False, cost=1, alive=3, const=None):
+    """One soup; returns (exit status, core_out bytes or None)."""
+    d = os.path.join(outdir, case)
+    gb = os.path.join(d, 'gb')
+    os.makedirs(gb)
+    open(os.path.join(gb, 'opcode.map'), 'w').write(
+        nnx.opcode_map(sham, cost))
+    open(os.path.join(gb, name + '.tie'), 'w').write(GENOMES[name][1])
+    subprocess.run([arg, 'c', name[:4] + '.gen', name + '.tie'], cwd=gb,
+                   check=True, stdout=subprocess.DEVNULL)
+    settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 0,
+                'AliveGen': 0, 'alive': alive, 'seed': seed}
+    for k in expkit.OPERATORS:
+        settings[k] = 0
+    settings.update(const or {})
+    base = os.path.join(expkit.ROOT, 'tierra/si-SI1a-%s64' %
+                        ('sham' if sham else 'treat'))
+    open(os.path.join(d, 'si'), 'w').write(
+        expkit.make_si(base, settings, ['center', name]))
+    rc = tie(d)
+    return rc, core(d, rc)
+
+
+def tie(d, si='si', out='run.out'):
+    with open(os.path.join(d, out), 'w') as f:
+        try:
+            return subprocess.run([tierra, si], cwd=d,
+                                  stdin=subprocess.DEVNULL, stdout=f,
+                                  stderr=subprocess.STDOUT, timeout=1800,
+                                  env=dict(os.environ, HOSTNAME='localhost')
+                                  ).returncode
+        except subprocess.TimeoutExpired:
+            return -1
+
+
+def core(d, rc):
+    p = os.path.join(d, 'gb', 'core_out')
+    return open(p, 'rb').read() if rc == 0 and os.path.exists(p) else None
+
+
+def soup_of(c):
+    return c[CK_HEADER_LEN:CK_HEADER_LEN + 60000]
+
+
+def counters(c):
+    i = c.rfind(b'EXPR', max(0, len(c) - 512))
+    n = struct.unpack_from('<I', c, i + 4)[0]
+    return dict(zip(NAMES, struct.unpack_from('<%dQ' % n, c, i + 8)))
+
+
+def soupvar(case, var):
+    p = os.path.join(outdir, case, 'gb', 'soup_out')
+    m = re.search(r'^%s = (-?\d+)' % re.escape(var),
+                  open(p, errors='replace').read() if os.path.exists(p)
+                  else '', re.M)
+    return int(m.group(1)) if m else None
+
+
+def instexe(case):
+    m, i = soupvar(case, 'InstExe.m'), soupvar(case, 'InstExe.i')
+    return None if m is None or i is None else m * 1000000 + i
+
+
+def differing(s, g):
+    """changed copies of g in soup s: windows of g's size at a copy of
+    g's first 8 cells that differ from g in 1 to 10 cells. A copy still
+    in progress at the end matches g up to some cell and then holds old
+    memory, which differs in far more cells."""
+    n, k = 0, s.find(bytes(g[:8]))
+    while k >= 0:
+        w = s[k:k + len(g)]
+        if 1 <= sum(a != b for a, b in zip(w, g)) <= 10:
+            n += 1
+        k = s.find(bytes(g[:8]), k + 1)
+    return n
+
+
+def predict(g, weights, s1, s2, t):
+    """the daughter of g for cells 2 .. size-2"""
+    x = [nnx.enc(v) for v in g]
+    return [g[k] ^ nnx.mask(weights, x[k - 2:k + 2], s1, s2, t)
+            for k in range(2, len(g) - 1)]
+
+
+report = []
+ok = True
+
+
+def record(case, good, detail):
+    global ok
+    line = '%-9s %s  %s' % (case, 'PASS' if good else 'FAIL', detail)
+    print(line, flush=True)
+    report.append(line)
+    if not good:
+        ok = False
+
+
+anc = genome(nnx.ANCESTOR)
+rnd = genome('0113aab', random_weights(random.Random(seed)))
+bxw = genome('0113aac', bx_weights())
+nom = genome('0113aad', marker=False)
+WEIGHTS = {'0113aab': random_weights(random.Random(seed)),
+           '0113aac': bx_weights()}
+
+if want('true'):
+    for cfg in ('treat', 'sham'):
+        rc, c = run('true-' + cfg, anc, sham=cfg == 'sham')
+        g = ops_of(anc)
+        exact = soup_of(c).count(bytes(g)) if c else 0
+        other = differing(soup_of(c), g) if c else -1
+        record('true-' + cfg, rc == 0 and exact >= 2 and other == 0,
+               'exit %s  exact %d  differing %d' % (rc, exact, other))
+
+if want('net'):
+    for name in (rnd, bxw):
+        rc, c = run('net-' + name, name, const=NET)
+        g = ops_of(name)
+        p = predict(g, WEIGHTS[name], 4, 4, 1)
+        hits = soup_of(c).count(bytes(p)) if c else 0
+        record('net-' + name, rc == 0 and hits >= 1 and p != g[2:-1],
+               'exit %s  predicted daughters %d  cells changed %d of %d'
+               % (rc, hits, sum(a != b for a, b in zip(p, g[2:-1])), len(p)))
+
+if want('sham'):
+    for name in (rnd, bxw):
+        rc, c = run('sham-' + name, name, sham=True, const=NET)
+        g = ops_of(name)
+        exact = soup_of(c).count(bytes(g)) if c else 0
+        other = differing(soup_of(c), g) if c else -1
+        k = counters(c) if c else {}
+        record('sham-' + name, rc == 0 and exact >= 2 and other == 0 and
+               k.get('movix', 0) > 0 and k.get('movixnz', 0) > 0,
+               'exit %s  exact %d  differing %d  nnx %s  would change %s'
+               % (rc, exact, other, k.get('movix'), k.get('movixnz')))
+
+if want('cost'):
+    for cost in (1, 50):
+        case = 'cost-%d' % cost
+        rc, c = run(case, anc, cost=cost)
+        k = counters(c) if c else {}
+        ie = instexe(case)
+        good = (rc == 0 and ie is not None and k.get('movix', 0) > 0 and
+                k['work'] == ie + (cost - 1) * k['movix'])
+        record(case, good, 'exit %s  work %s  instructions %s  nnx %s'
+               % (rc, k.get('work'), ie, k.get('movix')))
+
+if want('notfound'):
+    rc, c = run('notfound', nom)
+    g = ops_of(nom)
+    exact = soup_of(c).count(bytes(g)) if c else 0
+    k = counters(c) if c else {}
+    record('notfound', rc == 0 and exact == 1 and k.get('movix', 0) > 0 and
+           k.get('movixnz') == 0, 'exit %s  exact %d  nnx %s  changes %s'
+           % (rc, exact, k.get('movix'), k.get('movixnz')))
+
+if want('resume'):
+    rc, c = run('resume', rnd, alive=3, const=CONST)
+    d = os.path.join(outdir, 'resume')
+    txt = open(os.path.join(d, 'gb', 'soup_out')).read()
+    kept = all(soupvar('resume', k) == v for k, v in CONST.items())
+    open(os.path.join(d, 'si-resume'), 'w').write(
+        re.sub(r'^alive = \d+', 'alive = 6', txt, flags=re.M))
+    rr = tie(d, 'si-resume', 'resume.out')
+    cr = core(d, rr)
+    rc6, c6 = run('resume-ref', rnd, alive=6, const=CONST)
+    same = (cr is not None and c6 is not None and
+            counters(cr) == counters(c6) and soup_of(cr) == soup_of(c6))
+    record('resume', rc == 0 and kept and same and CONST != DEFAULT,
+           'constants in soup_out %s  resumed: exit %s  uninterrupted: '
+           'exit %s  same end %s' % (kept, rr, rc6, same))
+
+open(os.path.join(outdir, 'check.txt'), 'w').write('\n'.join(report) + '\n')
+print('nnx-check: %s' % ('PASS' if ok else 'FAIL'))
+sys.exit(0 if ok else 1)

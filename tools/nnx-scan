@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+# nnx-scan: the exhaustive analysis of an nnx network, and the
+# calibration of its constants (docs/s1a-sketch.md, sections 4 and 5).
+#
+#   nnx-scan [-k S1,S2,T] GENOME.tie ...
+#       for each genome: find its weights as nnx does (the complement of
+#       the template after its first nnx, nearest forward match first,
+#       then backward), and evaluate the network on all 2^24 inputs;
+#       report the share of inputs whose copy changes, the number of
+#       distinct masks, the type (identity, constant mask,
+#       context-dependent), and the share of the genome's own copy
+#       contexts (cells 2 .. size-2) that change
+#   nnx-scan -C [-n N] [-r SEED]
+#       calibration: N drifted networks (W1 and b1 uniform in -32..31,
+#       one W2 entry +-2^k, k uniform in 0..5, b2 = 0) on 65,536 uniform
+#       inputs and on the contexts of the ancestor 0113aaa, for every
+#       S1, S2 in 0..8 and T in 1, 2, 4, 8, 16: the median share of
+#       changed copies; and what one mutation of b2 (+-2^k) does
+#
+# Default constants: 5, 5, 4 (tierra/s1nn.c, SA3).
+#
+# Part of this Tierra fork (README.md, CHANGES.md) and distributed, like
+# all of it, under the terms of the Tierra license in tierra/license.h.
+import getopt
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import gbank  # noqa: E402
+import nnx  # noqa: E402
+
+BITS = nnx.BITS
+LO, HI = -(1 << (BITS - 1)), (1 << (BITS - 1)) - 1
+
+
+def out_np(W, X, s1, s2):
+    """o for weights W (25) on inputs X (n x 4, signed), as nnx.out"""
+    X = X.astype(np.int64)
+    a = 0
+    for j in range(nnx.NH):
+        h = W[nnx.NIN * nnx.NH + j] + X @ np.array(
+            W[nnx.NIN * j:nnx.NIN * j + nnx.NIN], dtype=np.int64)
+        h = np.clip(np.floor_divide(h, 1 << s1), LO, HI)
+        a = a + W[nnx.NIN * nnx.NH + nnx.NH + j] * h
+    return np.floor_divide(a + W[nnx.NW - 1], 1 << s2)
+
+
+def masks_np(W, X, s1, s2, t):
+    o = out_np(W, X, s1, s2)
+    return np.where(np.abs(o) < t, 0, o & ((1 << BITS) - 1))
+
+
+def weights_of(g):
+    """the weights nnx finds in genome g (cell values), or None"""
+    if 0x20 not in g:
+        return None
+    k = g.index(0x20)
+    t = []
+    while k + 1 + len(t) < len(g) and g[k + 1 + len(t)] in (0, 1):
+        t.append(g[k + 1 + len(t)])
+    if len(t) < 1:
+        return None
+    c = bytes(1 - v for v in t)
+    fwd = bytes(g).find(c, k + 1 + len(t))
+    back = bytes(g).rfind(c, 0, k)
+    w = fwd if fwd >= 0 else back
+    if w < 0 or w + len(c) + nnx.NW > len(g):
+        return None
+    return [nnx.enc(v) for v in g[w + len(c):w + len(c) + nnx.NW]]
+
+
+def contexts(g):
+    x = [nnx.enc(v) for v in g]
+    return np.array([x[k - 2:k + 2] for k in range(2, len(g) - 1)])
+
+
+def scan(path, s1, s2, t):
+    g = list(gbank.parse_tie(open(path).read())['ops'])
+    W = weights_of(g)
+    if W is None:
+        print('%s: no weights found' % path)
+        return
+    n, changed, seen = 1 << 24, 0, set()
+    step = 1 << 20
+    for lo in range(0, n, step):
+        i = np.arange(lo, lo + step, dtype=np.int64)
+        X = np.stack([((i >> (6 * (3 - c))) & 63) - 32 for c in range(4)],
+                     axis=1)
+        m = masks_np(W, X, s1, s2, t)
+        changed += int(np.count_nonzero(m))
+        seen.update(np.unique(m[m != 0]).tolist())
+    own = masks_np(W, contexts(g), s1, s2, t)
+    share = changed / n
+    kind = ('identity' if not changed else
+            'constant mask' if changed == n and len(seen) == 1 else
+            'context-dependent')
+    print('%s: weights %s' % (os.path.basename(path), W))
+    print('  changed %.6f of 2^24 inputs, %d distinct masks, %s; own '
+          'contexts changed %d of %d' % (share, len(seen), kind,
+                                         int(np.count_nonzero(own)),
+                                         len(own)))
+
+
+def calibrate(n, seed):
+    r = np.random.default_rng(seed)
+    U = r.integers(LO, HI + 1, size=(65536, 4))
+    A = contexts(list(gbank.parse_tie(open(os.path.join(
+        os.path.dirname(os.path.realpath(__file__)), '..', 'tierra',
+        'gb-SI1a-treat64', '0113aaa.tie')).read())['ops']))
+    nets = []
+    for _ in range(n):
+        W = [0] * nnx.NW
+        for i in range(nnx.NIN * nnx.NH + nnx.NH):
+            W[i] = int(r.integers(LO, HI + 1))
+        W[nnx.NIN * nnx.NH + nnx.NH + int(r.integers(nnx.NH))] = \
+            int(r.choice([-1, 1])) * (1 << int(r.integers(6)))
+        nets.append(W)
+    print('s1 s2  T  median share uniform  ancestor contexts  '
+          'b2 +-2^k: k that change every copy')
+    for s1 in range(9):
+        for s2 in range(9):
+            outs_u = [out_np(W, U, s1, s2) for W in nets]
+            outs_a = [out_np(W, A, s1, s2) for W in nets]
+            for t in (1, 2, 4, 8, 16):
+                su = np.median([np.mean((np.abs(o) >= t) & (o & 63 != 0))
+                                for o in outs_u])
+                sa = np.median([np.mean((np.abs(o) >= t) & (o & 63 != 0))
+                                for o in outs_a])
+                ks = [k for k in range(6) for sg in (-1, 1)
+                      if abs(sg * (1 << k) >> s2) >= t and
+                      (sg * (1 << k) >> s2) & 63]
+                print('%2d %2d %2d  %.4f  %.4f  %s' % (
+                    s1, s2, t, su, sa,
+                    ','.join(str(k) for k in sorted(set(ks))) or '-'))
+
+
+def main():
+    try:
+        opts, rest = getopt.getopt(sys.argv[1:], 'k:Cn:r:')
+    except getopt.GetoptError:
+        sys.exit(__doc__)
+    o = dict(opts)
+    if '-C' in o:
+        calibrate(int(o.get('-n', 200)), int(o.get('-r', 20261212)))
+        return
+    s1, s2, t = (int(v) for v in o.get('-k', '%d,%d,%d' % (nnx.S1, nnx.S2, nnx.T)).split(','))
+    for p in rest:
+        scan(p, s1, s2, t)
+
+
+main()

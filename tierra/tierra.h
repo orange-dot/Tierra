@@ -595,6 +595,7 @@ enum MnId : int16_t
     MN_surff,
     MN_movix,       /* experiment instructions (s1a.c) */
     MN_rndD,
+    MN_nnx,         /* S1a (s1nn.c) */
     MN_inp,         /* world W instructions (world.c) */
     MN_out,
     MN_join,        /* ecology E instructions (ecology.c) */

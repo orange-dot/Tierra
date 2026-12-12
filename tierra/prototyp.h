@@ -106,6 +106,16 @@ extern void movixsham (void);
 extern void prndD (void);
 extern void rndD (void);
 extern void rndDsham (void);
+extern void pnnx (void);
+extern void nnx (void);
+extern void nnxsham (void);
+extern int32_t NnxOut (int32_t w, int32_t s);
+extern int32_t NnxVar (const int8_t *data, int32_t alterflag,
+    int32_t MonReq);
+extern void NnxInit (void);
+extern void NnxWriteVars (FILE *ouf);
+extern int32_t NnxS1, NnxS2, NnxT;
+extern bool NnxOn;
 /* world.c (world W, docs/world-sketch.md) */
 typedef struct
 {   uint32_t in[3];     /* inputs */
