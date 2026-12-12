@@ -1347,7 +1347,7 @@ Each question has a proposed default. The user decides.
 | SI-Q4 | What the S1b learning signal may read | only the S1c internal senses |
 | SI-Q5 | Which internal senses exist, and what each costs | readings 0-5 of section 11.1, at cost 1 each |
 | SI-Q6 | Whether a creature may ever see an observer result | no |
-| SI-Q7 | Network size and constants (S1a) | `H = 4`, 4 inputs, `s1`, `s2` and `T` chosen so that random small weights change at most a few percent of copies; recorded in `exp.toml` |
+| SI-Q7 | Network size and constants (S1a) | `H = 4`, 4 inputs, `s1`, `s2` and `T` chosen so that random small weights change at most a few percent of copies; recorded in `exp.toml`. **Decided 2026-12-12:** calibrated offline, `docs/s1a-sketch.md` (SA3) |
 | SI-Q8 | Which neuro-simbolic parts get relicensed, and when | none until X7 L3 needs them; then `experiment/c` `egraph.c` and `rewrite.c` (with cJSON, MIT) as a tool in this repository |
 | SI-Q9 | Where experiment code lives in the C23 tree | a separate translation unit per mechanism, compiled in always, inactive unless the opcode map names it, so GS1 can be checked |
 | SI-Q10 | Attention form in S1a′ | hard attention; the lookup-table softmax only as a later variant |

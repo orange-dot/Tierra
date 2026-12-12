@@ -1,0 +1,168 @@
+# S1a: a network as the variation operator (M4), the build sketch
+
+This sketch turns section 10 (10.1-10.6) of `docs/self-improvement-sketch.md`
+into a build. It records the decisions of 2026-12-12 and adds what the
+section leaves open. Nothing here is built yet.
+
+## 1. Decisions (2026-12-12, the user)
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| SA1 | The price of `nnx` | **Pilot first** (section 6). The pricing rule of X3 gives about 50 work units against 1 for `movii`. One mutation `nnx` to `movii` would then make copying about 50 times cheaper, and `nnx` would be lost in both arms. The pilot measures this before the price is fixed in `exp.toml`. |
+| SA2 | Where `nnx` goes in the 64-entry map | **Slot 0x20, in place of `movix`.** `rndD` stays at 0x21, and the rest is the S1 map (SI-Q3). The sham map differs only in the flag `N` on `nnx`. |
+| SA3 | The constants `s1`, `s2`, `T` (SI-Q7) | **Offline calibration** (section 5), recorded in `exp.toml` |
+| SA4 | The experiment | **As S1:** the same 10 paired seeds, 700 M work units, the measures R, E1, E2 and U, and the type of each evolved operator from the exhaustive analysis. Phase 1 (seed 20261129) runs first, and the user then decides the other nine pairs. |
+
+## 2. The instruction `nnx`
+
+`nnx` is decoded like `movii`, with registers `ab`, and then reads a
+template, like `adr`:
+
+1. **Find the weights.** Search outward from `nnx` for the complement of
+   the template that follows it, with the search `adr` uses (`ctemplate`,
+   `SearchLimit`). The weight region is the 25 cells after the found
+   template.
+   - **Not found:** nothing is written, the flag `E` is set, and the IP
+     skips the template. This is the same as when `adr` fails, and the
+     sham does the same.
+2. **Inputs.** The cells at `[bx-2]`, `[bx-1]`, `[bx]` and `[bx+1]`,
+   encoded as the weights are (below).
+3. **The network** (10.2): 4 inputs, `H = 4` hidden units, 1 output, 25
+   weights in this order: `W1` row by row (16), `b1` (4), `W2` (4), `b2`
+   (1).
+   - `h_j = clamp(floor((W1_j . x + b1_j) / 2^s1), -32, 31)`
+   - `o = floor((W2 . h + b2) / 2^s2)`
+   - The arithmetic is integer only, in `int32`. The shifts are written
+     as floor division, so they do not depend on how the compiler shifts
+     negative values.
+4. **The write.** If `|o| < T`, `[ax] = [bx]`. Otherwise
+   `[ax] = [bx] XOR (o & mask)`, with the same mask as `movix` (the low
+   `InstBitNum` bits). The write goes through `MovCopy`, as `movix` does,
+   so `mov_daught`, copy mutation, flaws and protection are unchanged.
+5. **The IP** skips the template, as after `adr`.
+
+**Encoding.** A cell value `v` (6 bits) is the signed number
+`w = ((v - 34) mod 64) - 32`. So `v = 0x02` (`not0`) is 0, and a region
+of zero weights is 25 cells of `not0`: no `nop`, so no template (10.1).
+The inputs use the same encoding.
+
+**The sham.** It makes the same search and the same reads, has the same
+cost, and computes the same `o`, but it writes `[ax] = [bx]`.
+
+**Counters.** `nnx` reuses the S1 use counters, so the observer,
+`tools/evolve` and the measure U work unchanged:
+- `EXP_MOVIX` counts `nnx` executions;
+- `EXP_MOVIXNZ` counts the executions with `|o| >= T` and `o & mask != 0`,
+  that is, those that change the copy.
+
+The sham counts the same, as in S1.
+
+**The cost** is the map's cost column (X3): 1 in the pilot's `c1` maps,
+and by the pricing rule (about 50) in the `c50` maps. The search itself
+costs nothing, as for `adr`.
+
+**Code.** A new translation unit, `tierra/s1nn.c`, is compiled in always
+and active only if the map names `nnx` (SI-Q9). `MN_nnx` goes into the
+sham table of `experiment.c`. The old maps do not name `nnx`, so G1, G5,
+GS0 and GSR must stay identical.
+
+## 3. The ancestor `0113aaa`
+
+`0080aab` with three changes:
+
+- `movix` in the copy loop becomes `nnx nop1 nop0 nop0 nop1`;
+- before the end template, after `ret`, comes the weight marker
+  `nop0 nop1 nop1 nop0`;
+- after the marker come 25 cells of `not0` (zero weights).
+
+Size: 80 + 4 + 4 + 25 = 113.
+- **Why these templates:** the ancestor already uses twelve of the
+  sixteen 4-bit templates. `1001` and its complement `0110` are among the
+  four that are left.
+- **What it copies:** the weights lie inside the measured genome (before
+  the end template), so the copy loop copies them, through `nnx` itself.
+  This is the self-reference of 10.4.
+- **It is never executed:** `ret` comes before the region.
+- **Checks:**
+  - it breeds true alone, in both maps (L1);
+  - `nnx` finds its own region, not the mother's, when it copies.
+
+## 4. Tools and checks
+
+- **`tools/nnx.py`:** the network in Python, as the reference for the
+  checks and the analysis.
+- **`tools/nnx-scan GENOME`:** the exhaustive analysis (10.5), with
+  numpy, over all 2^24 inputs.
+  - It gives the share of inputs whose copy changes, the masks it
+    produces, and the type: identity, constant mask, or
+    context-dependent.
+  - It also gives the share of the genome's own copy contexts that
+    change.
+- **`tools/nnx-check`**, with these cases:
+
+| case | checks |
+| --- | --- |
+| `true` | `0113aaa` breeds true alone in the treat and the sham map |
+| `net` | hand-set weights: every write of a copy equals `tools/nnx.py` |
+| `sham` | the same genome in the sham map: faithful copies, the same counters and work units |
+| `cost` | maps with costs 1 and 50: the work units differ by exactly 49 per `nnx` |
+| `notfound` | without the marker: nothing written, the IP past the template, and `E` set |
+| `resume` | save and resume in the middle of a run equals the run straight through |
+| `old` | the S1 maps run unchanged (also GS0 and GSR) |
+
+- **Gates:** G3, G1, GR, G5, GS0 and GSR, s1a-check, w-check, e-check,
+  G7, agora-check and ram-check, all unchanged, plus `nnx-check`.
+
+## 5. Calibration of s1, s2 and T (SA3)
+
+Mutation flips one bit of a cell, so a mutated weight cell is not small:
+it moves by 2^k, with k from 0 to 5.
+
+- **From the zero ancestor, a single mutation:**
+  - in `W1` or `b1`, it changes nothing, because `W2 = 0`;
+  - in `W2`, it changes nothing either, because `h = 0`;
+  - only a mutation in `b2` acts, and it gives a constant mask.
+- **So the network first drifts neutrally** in `W1` and `b1`, until a
+  mutation in `W2` shows the drift.
+
+**Calibration target.** Take random `W1` and `b1` (uniform over
+`-32..31`), one non-zero `W2` entry `±2^k`, and `b2 = 0`. Choose `s1`,
+`s2` and `T` so that the median share of changed copies is between 1
+and 5 %, over the ancestor's own copy contexts and over uniform inputs.
+Also record what a single mutation of `b2` does. `exp.toml` records the
+values and this table.
+
+## 6. The pilot (SA1)
+
+The pilot runs evolution only, with no assays.
+- **Grid:** cost 1, 2, 4 and 50, each in the treat and the sham map,
+  each with 3 seeds (20261212, 20261213, 20261214), at 700 M work units.
+  That is 24 runs of about 1.5-3 minutes each.
+  - The seeds are not those of the experiment, so the experiment's seeds
+    stay unseen.
+- **What it measures, per run:**
+  - the share of cells with `nnx` (as R), over time;
+  - the share of `nnx` executions that change the copy (U);
+  - the genome size, and the share of genomes whose weight region is
+    still found.
+- **The question:** at which price does `nnx` survive in the sham? The
+  sham is neutral apart from its cost, so this shows the cost alone.
+  - The user then fixes the price.
+  - `exp.toml` records the pilot as done before pre-registration.
+
+**Costs 2 and 4 stand in for "nnx on every 16th cell".**
+- An ancestor that calls `nnx` on every k-th cell, at cost c, pays per
+  copied cell about what one that calls it on every cell pays at cost
+  `1 + (c - 1) / k`. With c = 50 and k = 16, that is about 4.
+- The pilot uses this instead of a second ancestor. An ancestor whose
+  rate is heritable code needs a second counter in the copy loop, and
+  would grow by about 40 to 130 cells.
+- If the pilot shows that only a low per-cell cost keeps `nnx`, that
+  ancestor is built for the experiment, with the user's OK.
+
+## 7. Then
+
+- **The experiment:** `exp/S1a-SI1/exp.toml`, written after the pilot
+  and approved before any run. It follows SA4, with phase 1 first.
+- **Commits:** a sketch commit, then a build commit with the checks and
+  gates passed, then the pilot, then the pre-registration.
