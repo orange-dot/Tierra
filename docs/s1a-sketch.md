@@ -225,3 +225,51 @@ uniform inputs and on the ancestor's contexts, cannot be reached:
   1-3 and 61-63 cannot occur. With `T = 8` (5, 4, 8) the masks 1-7
   could not occur either.
 
+
+## The pilot (SA1), 2026-12-12
+
+`build/m4-pilot.sh`, `runs/S1a-pilot/`.
+- Evolution only, 700 M work units, census every 1 M, no birth events.
+- All 24 runs ended with exit code 0.
+- Each cell of the table gives the three seeds 20261212 / 20261213 /
+  20261214, over the last 100 censuses, from `samples.tsv`,
+  `genomes.tsv` and `exp.tsv`.
+
+| configuration | cells whose genome holds `nnx` | `nnx` executions per instruction | cells with own weights (template complement and 25 cells inside the genome) | mean size at the end | executions that change the copy |
+| --- | --- | --- | --- | --- | --- |
+| treat, cost 1 | 0.19 / 0.94 / 0.95 | 0.049 / 0.128 / 0.115 | 0.04 / 0.06 / 0.05 | 38 / 53 / 39 | 0.102 / 0.026 / 0.029 |
+| sham, cost 1 | 0.33 / 0.95 / 0.89 | 0.074 / 0.117 / 0.142 | 0.01 / 0.03 / 0.02 | 23 / 30 / 26 | 0.690 / 0.536 / 0.547 |
+| treat, cost 2 | 0.41 / 0.87 / 0.95 | 0.098 / 0.101 / 0.125 | 0.01 / 0.76 / 0.89 | 28 / 71 / 53 | 0.058 / 0.031 / 0.027 |
+| sham, cost 2 | 0.96 / 0.75 / 0.10 | 0.126 / 0.125 / 0.042 | 0.09 / 0.02 / 0.01 | 32 / 26 / 24 | 0.809 / 0.648 / 0.435 |
+| treat, cost 4 | 0.01 / 0.15 / 0.37 | 0.000 / 0.058 / 0.069 | 0.00 / 0.01 / 0.36 | 32 / 24 / 60 | 0.059 / 0.055 / 0.014 |
+| sham, cost 4 | 0.00 / 0.23 / 0.10 | 0.000 / 0.000 / 0.032 | 0.00 / 0.00 / 0.08 | 23 / 33 / 23 | 0.041 / 0.330 / 0.177 |
+| treat, cost 50 | 0.03 / 0.17 / 0.14 | 0.000 / 0.035 / 0.023 | 0.01 / 0.05 / 0.02 | 53 / 55 / 43 | 0.085 / 0.094 / 0.044 |
+| sham, cost 50 | 0.67 / 0.14 / 0.17 | 0.072 / 0.022 / 0.034 | 0.04 / 0.00 / 0.07 | 53 / 20 / 42 | 0.153 / 0.105 / 0.246 |
+
+- **Price.**
+  - At costs 1 and 2, `nnx` stays in use in both arms in most runs: 0.04
+    to 0.14 executions per instruction, about the rate of a copy loop.
+  - At cost 4 it falls out of use in 3 of 6 runs.
+  - At cost 50 it stays in use at a low rate (0.02 to 0.07) in 4 of 6
+    runs. The reason is that `nnx` (0x20) is several bit flips away from
+    `movii`, so no single mutation reverts it.
+  - Costs 2 and 4 stood in for a lower calling rate. They show that a
+    per-cell cost of about 4 is already near the edge.
+- **Selection sees the network, as in S1.**
+  - In treat, 1.4 to 10 % of executions change the copy.
+  - In the sham, where a change does nothing, 4 to 81 % would have
+    changed it.
+- **The weight region does not survive as designed.** In most runs the
+  cells shrink to 20-70 instructions, and the 25-cell region and its
+  marker are lost. A typical case is treat, cost 1, seed 20261213. Its
+  most common genotypes (50 cells) copy with `nnx nop0 nop0`, a 2-cell
+  template. Its complement `nop1 nop1` occurs in the cell's own end
+  template and in every neighbour.
+  - So `nnx` reads as weights the 25 cells after some `nop1 nop1`, often
+    across the end of the cell, in a neighbour's code.
+  - Only treat at cost 2, seeds 20261213 and 20261214, keeps weights
+    inside the genome. There the template is `nop1 nop1`, and the
+    weights are the cell's own code after `nop0 nop0`.
+  - The section 10.1 premise, that weights are the cell's own heritable
+    cells, then holds only by chance. The exhaustive analysis of a
+    genome does not describe the network it uses.
