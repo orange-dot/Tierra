@@ -35,72 +35,21 @@ BITS = nnx.BITS
 LO, HI = -(1 << (BITS - 1)), (1 << (BITS - 1)) - 1
 
 
-def out_np(W, X, s1, s2):
-    """o for weights W (25) on inputs X (n x 4, signed), as nnx.out"""
-    X = X.astype(np.int64)
-    a = 0
-    for j in range(nnx.NH):
-        h = W[nnx.NIN * nnx.NH + j] + X @ np.array(
-            W[nnx.NIN * j:nnx.NIN * j + nnx.NIN], dtype=np.int64)
-        h = np.clip(np.floor_divide(h, 1 << s1), LO, HI)
-        a = a + W[nnx.NIN * nnx.NH + nnx.NH + j] * h
-    return np.floor_divide(a + W[nnx.NW - 1], 1 << s2)
-
-
-def masks_np(W, X, s1, s2, t):
-    o = out_np(W, X, s1, s2)
-    return np.where(np.abs(o) < t, 0, o & ((1 << BITS) - 1))
-
-
-def weights_of(g):
-    """the weights nnx finds in genome g (cell values), or None"""
-    if 0x20 not in g:
-        return None
-    k = g.index(0x20)
-    t = []
-    while k + 1 + len(t) < len(g) and g[k + 1 + len(t)] in (0, 1):
-        t.append(g[k + 1 + len(t)])
-    if len(t) < 1:
-        return None
-    c = bytes(1 - v for v in t)
-    fwd = bytes(g).find(c, k + 1 + len(t))
-    back = bytes(g).rfind(c, 0, k)
-    w = fwd if fwd >= 0 else back
-    if w < 0 or w + len(c) + nnx.NW > len(g):
-        return None
-    return [nnx.enc(v) for v in g[w + len(c):w + len(c) + nnx.NW]]
-
-
-def contexts(g):
-    x = [nnx.enc(v) for v in g]
-    return np.array([x[k - 2:k + 2] for k in range(2, len(g) - 1)])
+out_np, masks_np, weights_of, contexts = (nnx.out_np, nnx.masks_np,
+                                          nnx.weights_of, nnx.contexts)
 
 
 def scan(path, s1, s2, t):
     g = list(gbank.parse_tie(open(path).read())['ops'])
     W = weights_of(g)
     if W is None:
-        print('%s: no weights found' % path)
+        print('%s: no weights inside the genome' % path)
         return
-    n, changed, seen = 1 << 24, 0, set()
-    step = 1 << 20
-    for lo in range(0, n, step):
-        i = np.arange(lo, lo + step, dtype=np.int64)
-        X = np.stack([((i >> (6 * (3 - c))) & 63) - 32 for c in range(4)],
-                     axis=1)
-        m = masks_np(W, X, s1, s2, t)
-        changed += int(np.count_nonzero(m))
-        seen.update(np.unique(m[m != 0]).tolist())
-    own = masks_np(W, contexts(g), s1, s2, t)
-    share = changed / n
-    kind = ('identity' if not changed else
-            'constant mask' if changed == n and len(seen) == 1 else
-            'context-dependent')
+    r = nnx.analyse(W, g, s1, s2, t)
     print('%s: weights %s' % (os.path.basename(path), W))
     print('  changed %.6f of 2^24 inputs, %d distinct masks, %s; own '
-          'contexts changed %d of %d' % (share, len(seen), kind,
-                                         int(np.count_nonzero(own)),
-                                         len(own)))
+          'contexts changed %d of %d' % (r['changed'], r['masks'], r['kind'],
+                                         r['own'], r['contexts']))
 
 
 def calibrate(n, seed):

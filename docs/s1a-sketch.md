@@ -13,6 +13,8 @@ section leaves open. Nothing here is built yet.
 | SA3 | The constants `s1`, `s2`, `T` (SI-Q7) | **Offline calibration** (section 5), recorded in `exp.toml` |
 | SA4 | The experiment | **As S1:** the same 10 paired seeds, 700 M work units, the measures R, E1, E2 and U, and the type of each evolved operator from the exhaustive analysis. Phase 1 (seed 20261129) runs first, and the user then decides the other nine pairs. |
 | SA5 | The constants, after the calibration (section 5 did not reach its target, see "As built") | **`NnxS1 = 5`, `NnxS2 = 5`, `NnxT = 4`** (2026-12-12): the median share of the ancestor's copies that a drifted network changes is 3.6 %. |
+| SA6 | How `nnx` finds its weights, after the pilot | **As built, as physics** (2026-12-12): a cell may read as weights any 25 cells after a match, its own or a neighbour's code. The exhaustive analysis applies only to genomes whose weights lie inside them. |
+| SA7 | The price of `nnx` | **Cost 1** (2026-12-12), as `movix` in S1: the comparison with the sham, which pays the same, stays clean, and the network can only produce a copy mask. This departs from the pricing rule of X3; `exp.toml` records it. |
 
 ## 2. The instruction `nnx`
 

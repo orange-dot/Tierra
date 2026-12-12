@@ -275,6 +275,11 @@ weights in the genome, used for the copy.
   genome's network over all 2^24 inputs, which gives its type.
 - **`tools/nnx-scan -C`:** the calibration of `NnxS1`, `NnxS2` and
   `NnxT`.
+- **`tools/nnx-ends`:** measure N of `exp/S1a-SI1/exp.toml`, the
+  networks of the main-lineage ends. It writes each run's
+  `report/networks.tsv` and `runs/S1a-SI1/report/networks.md`.
+  `tools/s1` and `tools/s1-report` with `-c exp/S1a-SI1/exp.toml` run the
+  other steps and measures.
 - **The genomes and maps** come from `tools/nnx.py`.
 
 ## World W: `tools/w-check`

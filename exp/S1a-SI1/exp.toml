@@ -1,0 +1,210 @@
+# S1a: a network as the variation operator (docs/self-improvement-sketch.md,
+# section 10; docs/s1a-sketch.md). Pre-registration. Written before any run
+# of this experiment; the pilot (docs/s1a-sketch.md, "The pilot") used
+# other seeds.
+# Changing a configuration, a seed, the budget, a measure or a decision rule
+# after seeing results starts a new experiment ID.
+
+[experiment]
+id = "S1a-SI1"
+status = "written 2026-12-12, awaiting the user's approval; phase 1 first"
+written = "2026-12-12"
+host = "H1"   # i7-4600U, 2 cores / 4 threads, 8 GB; results compare within H1 only
+milestone = "M4"
+baseline = "S0-si0 (exp/S0-si0/README.md); S1-SI1 (exp/S1-SI1/README.md)"
+
+[question]
+text = """
+If the copy goes through a small network whose 25 weights are cells read
+from the soup (nnx), does the population keep the network, and does it
+raise the rate of beneficial change? Treat-64, where nnx writes the
+network's mask, is compared with sham-64, where the same genomes run with
+an nnx that makes the same search and reads but copies faithfully (X2).
+"Improvement" means an assay win under the protocol of S0, and nothing
+more."""
+
+# ---------------------------------------------------------------------------
+# Configurations (X2) and ancestor
+
+[configurations.sham64]
+genebank = "tierra/gb-SI1a-sham64"   # opcode.map: nnx and rndD with the flag N
+soup_file = "tierra/si-SI1a-sham64"
+
+[configurations.treat64]
+genebank = "tierra/gb-SI1a-treat64"
+soup_file = "tierra/si-SI1a-treat64"
+
+[operator]
+instruction = "nnx at 0x20 in place of movix (SA2); rndD at 0x21 as in S1"
+cost = 1                          # SA7: as movix in S1, in both maps; departs from the pricing rule of X3
+constants = { NnxS1 = 5, NnxS2 = 5, NnxT = 4 }   # SA5, calibrated (docs/s1a-sketch.md, As built)
+weights = "the 25 cells after the match of the template after nnx, wherever they lie, the cell's own or not (SA6)"
+
+[ancestor]
+name = "0113aaa"   # in both genebanks, the same file
+text = """
+0080aab with movix replaced by nnx and the template nop1 nop0 nop0 nop1,
+and between ret and the end template the marker nop0 nop1 nop1 nop0 and
+25 zero weights (not0). Size 113. Alone and without mutations it breeds
+true in both maps (tools/nnx-check, case true)."""
+
+# ---------------------------------------------------------------------------
+# Step 1. Evolution runs
+
+[evolution]
+set = { GenebankPath = "gb/", GeneBnker = 1, TierraLog = 1, AliveGen = 0 }
+budget = 700_000_000              # work units (X3) = instructions, every cost is 1
+# 10 seeds (decided 2026-12-08), the same for both configurations (paired):
+# the five seeds of S0, then five new ones
+seeds = [20261129, 20261130, 20261131, 20261201, 20261202,
+         20261203, 20261204, 20261205, 20261206, 20261207]
+# The first five seeds also get the secondary measures that need many
+# assays (step 4b, M1 and M2 below).
+subset_seeds = [20261129, 20261130, 20261131, 20261201, 20261202]
+# Phase 1, as in S0 and S1: seed 20261129 in both configurations through
+# every step, then the user decides on the other nine pairs; their
+# protocol is this file, unchanged.
+phase1_seeds = [20261129]
+census_interval = 1_000_000       # observer, --observe-paused (tools/soup.py)
+births = true                     # births.tsv, full parent tree (tools/lineage --births)
+genomes = true                    # genomes.tsv: the genome of every genotype seen at a census
+counters = true                   # nnx use per census interval (measure U), in the S1 counters
+binary = "build/meson-release/tierra/tierra"   # -O2, -Dtieaudio=false
+
+# ---------------------------------------------------------------------------
+# Step 2. Lineage (X6)
+
+[lineage]
+tool = "tools/lineage"
+source = "genebank + birth events (--births)"
+main_lineages = 10                # chains of the 10 genotypes with the largest MaxPop
+
+# ---------------------------------------------------------------------------
+# Step 3. Classification (X7 L0-L2), subset seeds only
+
+[classification]
+tool = "tools/classify"
+seeds = "subset_seeds"
+genotypes = "all saved (.gen and .tmp)"
+budget = 10_000_000
+census_interval = 1_000_000
+seed = 1001
+mode = "fixed"
+l2_hosts = "as in S0-si0 (the known flaw, earlier-arising hosts, is kept for comparability; exp/S0-si0/README.md, addendum)"
+
+# ---------------------------------------------------------------------------
+# Step 4. Competition assays (X5), protocol SI-Q2, in the run's own map
+
+[assay]
+tool = "tools/assay"
+mode = "fixed"
+layout = "cluster"
+budget = 50_000_000
+census_interval = 1_000_000
+seeds = "1001-1020"               # the same 20 seeds for every assay (paired design)
+test = "two-sided exact sign test over the seeds, ties excluded"
+alpha = 0.05
+
+[assay.ends]           # step 4a, every seed: measure E2
+pairs = "each of the 10 main-lineage end genotypes (A) against the ancestor 0113aaa (B), in the run's map"
+ratios = ["1:1"]
+
+[assay.steps]          # step 4b, subset seeds: measure M2
+pairs = """
+Every step of the 10 main lineages where both child and parent are saved:
+child (A) against parent (B). A pair that occurs in several lineages is
+assayed once."""
+ratios = ["1:1"]
+
+# ---------------------------------------------------------------------------
+# Measures
+
+[measure.R]   # primary: retention
+text = """
+Per run: the share of cells whose genotype's genome holds at least one
+nnx (opcode 0x20), at every census, from genomes.tsv and the census; R is
+its mean over the last 100 censuses (601 M to 700 M). In sham-64 nnx
+copies faithfully, so R there is the fate of the opcode under its cost
+and search alone."""
+
+[measure.E1]  # primary: cost
+text = """
+Per run: the median cost per daughter (genebank: 2nd daughter, else 1st,
+in work units) of the 10 main-lineage end genotypes. Lower is better."""
+
+[measure.E2]  # primary: wins against the ancestor
+text = """
+Per run: the share of the 10 main-lineage end genotypes that are
+beneficial against 0113aaa at 1:1 (A gains with p < 0.05, step 4a).
+Not-assayable pairs are left out of the share, and listed."""
+
+[measure.U]   # descriptive: use
+text = """
+Per census interval: nnx executions, and those whose mask is not zero
+(|o| >= NnxT and o & mask != 0, a copy that changes the instruction). In
+sham-64 the counter counts what the copy would have changed. Also the
+share of cells whose genome holds rndD (0x21)."""
+
+[measure.N]   # descriptive: the networks
+text = """
+Per run, for each of the 10 main-lineage end genotypes: whether its
+weights lie inside its genome (the complement of the template after its
+first nnx, then 25 cells, inside the genome, as tools/nnx-scan finds
+them); if so, the exhaustive analysis over 2^24 inputs (tools/nnx-scan:
+share of inputs changed, distinct masks, type identity / constant mask /
+context-dependent) and the share of its own copy contexts it changes.
+Also the share of cells over the last 100 censuses whose weights lie
+inside their genome. Reported per configuration, not tested."""
+
+[measure.secondary]   # subset seeds; reported, not tested between configurations
+M1 = "steps per class (classifier) over every saved genotype with a saved parent"
+M2 = "share of main-lineage steps that are beneficial, deleterious, no difference at 1:1 (raw and Holm within the run)"
+M3 = "cost per daughter along the main lineages against origin (all 10 seeds)"
+S1 = "R, E1, E2 and U against S1-SI1 per configuration: exploratory only, the maps differ in one slot and the ancestors in size"
+
+# ---------------------------------------------------------------------------
+# Decision rules
+
+[decision]
+test = "R, E1 and E2: two-sided exact sign test over the 10 seed pairs of treat64 minus sham64, ties excluded"
+alpha = 0.05
+multiple_comparisons = "Holm over the three primary tests (R, E1, E2)"
+retention = """
+treat64 keeps the operator more: R higher in treat64 (Holm p < 0.05);
+treat64 loses it: R lower; otherwise no difference from the sham."""
+evolvability = """
+The operator raises improvement only if E1 (lower cost) or E2 (more wins)
+favours treat64 after Holm. Significance against treat64 is reported as
+the operator making improvement worse. Otherwise: no difference."""
+not_assayable = "as in S0-si0: a pair where no run reproduces is not assayable, left out of E2 and M2 and listed"
+negative_results = "reported with the same care as positive ones"
+
+# ---------------------------------------------------------------------------
+
+[exit]
+criterion = """
+exp/S1a-SI1/README.md reports R, E1, E2, U and N per run and per configuration,
+the three tests with raw and Holm p-values, and the secondary measures;
+it names every run directory and manifest a number comes from."""
+
+[artifacts]
+runs = "runs/S1a-SI1/<config>/<seed>/{evolution,lineage,classify,assays/<A>-<B>}"
+tracked = "exp/S1a-SI1/{exp.toml,README.md}, tierra/gb-SI1a-*, tierra/si-SI1a-*"
+
+[tools.needed]
+# before the runs, committed and checked first
+operator = "nnx, its sham, the S1a maps, ancestor and soup files (368eed5); tools/nnx-check, every gate"
+driver = "tools/s1 and tools/s1-report with -c exp/S1a-SI1/exp.toml, unchanged (opcode 0x20 and the S1 counters)"
+networks = "tools/nnx-ends: measure N from the lineage ends and genomes.tsv, with tools/nnx-scan"
+
+[estimate]
+evolution = "about 2 min per run, 20 runs"
+classification = "about 30-40 min per run, 10 runs (subset)"
+assays = "4a: 10 pairs x 20 runs per run, about 20-40 min per run; 4b: about 30-60 min per subset run"
+total = "about 15-20 h on H1, in sequence"
+
+[deviations_from_sketch]
+evolvability = "within each configuration (E1, E2, M2), as in S1"
+price = "cost 1 instead of the pricing rule of X3 (SA7), after the pilot"
+weights = "a cell may read weights outside its genome (SA6), after the pilot showed that most lineages lose the weight region"
+comparison = "against S1-A only descriptively (measure.secondary S1); the sketch's 'against S1-A' would need assays across maps, which a soup cannot hold"

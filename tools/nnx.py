@@ -129,3 +129,80 @@ def ancestor():
                          'the S1a ancestor (docs/s1a-sketch.md, 3): 0080aab '
                          'with nnx in the copy loop and 25 zero weights '
                          'before the end template')
+
+
+# ---- the exhaustive analysis (tools/nnx-scan, tools/nnx-ends) ------------
+
+def out_np(W, X, s1, s2):
+    """o for weights W (25) on inputs X (n x 4, signed), as out()"""
+    import numpy as np
+    lo, hi = -(1 << (BITS - 1)), (1 << (BITS - 1)) - 1
+    X = X.astype(np.int64)
+    a = 0
+    for j in range(NH):
+        h = W[NIN * NH + j] + X @ np.array(W[NIN * j:NIN * j + NIN],
+                                           dtype=np.int64)
+        h = np.clip(np.floor_divide(h, 1 << s1), lo, hi)
+        a = a + W[NIN * NH + NH + j] * h
+    return np.floor_divide(a + W[NW - 1], 1 << s2)
+
+
+def masks_np(W, X, s1, s2, t):
+    import numpy as np
+    o = out_np(W, X, s1, s2)
+    return np.where(np.abs(o) < t, 0, o & ((1 << BITS) - 1))
+
+
+def weights_of(g):
+    """the signed weights nnx finds inside genome g (cell values): the
+    complement of the template after its first nnx (0x20), the nearest
+    match forward, else backward, then 25 cells, all inside g; None if
+    they do not lie inside g"""
+    g = list(g)
+    if 0x20 not in g:
+        return None
+    k = g.index(0x20)
+    t = []
+    while k + 1 + len(t) < len(g) and g[k + 1 + len(t)] in (0, 1):
+        t.append(g[k + 1 + len(t)])
+    if not t:
+        return None
+    c = bytes(1 - v for v in t)
+    fwd = bytes(g).find(c, k + 1 + len(t))
+    back = bytes(g).rfind(c, 0, k)
+    w = fwd if fwd >= 0 else back
+    if w < 0 or w + len(c) + NW > len(g):
+        return None
+    return [enc(v) for v in g[w + len(c):w + len(c) + NW]]
+
+
+def contexts(g):
+    """the inputs of the copies of cells 2 .. size-2 of genome g"""
+    import numpy as np
+    x = [enc(v) for v in g]
+    return np.array([x[k - 2:k + 2] for k in range(2, len(g) - 1)])
+
+
+def analyse(W, g, s1=None, s2=None, t=None):
+    """the exhaustive analysis of weights W over all 2^24 inputs, and of
+    genome g's own copy contexts: dict with changed (share of inputs),
+    masks (distinct non-zero masks), kind, own (changed contexts) and
+    contexts (their number)"""
+    import numpy as np
+    s1, s2, t = (S1 if s1 is None else s1, S2 if s2 is None else s2,
+                 T if t is None else t)
+    n, changed, seen, step = 1 << 24, 0, set(), 1 << 20
+    for lo in range(0, n, step):
+        i = np.arange(lo, lo + step, dtype=np.int64)
+        X = np.stack([((i >> (6 * (3 - c))) & 63) - 32 for c in range(4)],
+                     axis=1)
+        m = masks_np(W, X, s1, s2, t)
+        changed += int(np.count_nonzero(m))
+        seen.update(np.unique(m[m != 0]).tolist())
+    own = masks_np(W, contexts(g), s1, s2, t)
+    kind = ('identity' if not changed else
+            'constant mask' if changed == n and len(seen) == 1 else
+            'context-dependent')
+    return {'changed': changed / n, 'masks': len(seen), 'kind': kind,
+            'own': int(np.count_nonzero(own)), 'contexts': len(own)}
+
