@@ -285,6 +285,7 @@ Designed after A6, with the user. It may reuse the discount of
 | AD20 | RAM (A7): a reserved block of 4,096 slots per soup; `lay` puts the artifact in RAM when it fits, and when it does not, the least recently used artifact in RAM gives way; an instruction in RAM costs every `RamDiscount`-th (4), in place of `ArtDiscount` there; no new instruction; single soups too | user | 2026-12-11 |
 | AD21 | `docs/ram-sketch.md` accepted; an artifact that leaves RAM dies, as when the reaper kills it; the A7b experiment needs its own OK | user | 2026-12-11 |
 | AD22 | reach for RAM, as AD5 for the agora: a template search (`ctemplate`; E's search for `take` and `try`) that finds nothing within its limit searches RAM's artifacts, then the agora; local code always wins | user | 2026-12-11 |
+| AD23 | the A7b experiment approved: `RamDiscount` 4 against 1 with `RamSize` 4096 and the default agora, seeds 20261213 to 20261220, 2,238 epochs (16 runs); the A6 sham runs of the same seeds serve as the run without RAM | user | 2026-12-12 |
 
 ## 6. Progress
 

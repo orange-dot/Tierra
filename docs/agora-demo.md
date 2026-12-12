@@ -267,3 +267,64 @@ three `tournament.tsv` files were equal.
 The tournament spreads a dependence once one has formed. In 8 pairs it
 did not make dependences form more often, and it did not change the
 tasks.
+
+## RAM (A7): the demo
+
+`tools/e-demo -k 3 -g size=65536 -x RamSize=4096` (seed 20261209):
+- watched with the GUI for 5,358 epochs (`runs/a7-demo`);
+- repeated headless for 2,238 epochs (`runs/a7-rerun`) to compare with
+  the A5 baseline of the same seed and length (`runs/a5b-base`).
+
+The headless run equals the demo up to its end, as in A5: the same 32
+entries, and entry 5 used exactly 177,705 times by soup a in both. From
+epoch 2,238 to 5,358 the demo added only about 50 lays and no entry.
+
+The rerun dropped events (a 23,115, b 12,279, c 31,792), so the tables
+built from events are lower bounds. The numbers below come from the
+checkpoints.
+
+| soup | lays: RAM / A5 | local artifact uses: RAM / A5 | instructions in RAM | left RAM by LRU | NAND: RAM / A5 | all tasks: RAM / A5 | work units: RAM / A5 |
+| --- | --- | --- | ---: | ---: | --- | --- | --- |
+| a | 6,208 / 82 | 140,150 / 20 | 9.7 M | 5,731 | 424,756 / 317,511 | 1.18 M / 1.46 M | 1.91 G / 2.28 G |
+| b | 6,622 / 45 | 64,112 / 22 | 21.9 M | 6,184 | 489,275 / 325,767 | 1.31 M / 1.50 M | 1.95 G / 2.27 G |
+| c | 1,425 / 175 | 1,422 / 291 | 12.9 M | 918 | 459,896 / 319,867 | 1.26 M / 1.47 M | 2.20 G / 2.27 G |
+
+The agora:
+
+| | RAM | A5 |
+| --- | ---: | ---: |
+| entries | 32 (a 11, b 12, c 9) | 2 (from c) |
+| uses by other soups | 683,159 | 822 |
+| uses in the origin soup | 460,223 | 830 |
+
+- **Laying became worth it.**
+  - Each soup laid 8 to 147 times as often, and local artifacts were
+    used up to 7,000 times as often.
+  - A RAM artifact is reachable from the whole soup through the fallback
+    search (AD22), not only from its neighbours.
+  - RAM was full most of the time: 92 % of soup a's and b's artifacts
+    left it by LRU.
+- **The agora filled.** 32 entries, the first ones from barrier 27, the
+  last by barrier 990. Three entries carry most uses:
+  - entry 5, 372 instructions from soup b, entered at barrier 87, used
+    177,705 times by soup a;
+  - entries 16 and 17, adjacent, 146 instructions from soup c and 341
+    from b, entered at barriers 222 and 235. Each soup used them almost
+    equally often (a 92,973 and 93,027): a run from one into the other,
+    the loop of probe p3.
+- **The discount that matters is the agora's, not RAM's.**
+  - Instructions in RAM were 0.4 to 1 % of all, saving 7 to 16 M of work
+    units a soup.
+  - The soups did 46 to 336 M more instructions than work units. Almost
+    all of that is code run in the agora, where `ArtDiscount` 4 applies
+    (AD9).
+- **More NAND, fewer tasks.** NAND rose by 34 to 50 %, while all tasks
+  together fell by 12 to 19 %.
+- **The activity faded.** The uses of the agora reached 90 % of their
+  final count by barrier 1,600 to 1,680, and almost stopped by 2,238.
+  Afterwards the population moved to larger cells: about 1,100 to 1,400
+  instructions at epoch 5,358, against about 500 at 2,238.
+- **One seed.** RAM changes the run from its first `lay`, so this is one
+  history against another. Step A7b (AD23) compares `RamDiscount` 4 and
+  1 over 8 seeds, with the A6 sham runs of the same seeds as the runs
+  without RAM.
