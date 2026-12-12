@@ -22,6 +22,9 @@
 #             units = instructions + (cost - 1) * nnx executions
 #   notfound  0113aaa without its weight marker: no daughter, nnx
 #             executed but no change counted
+#   source    where nnx found its weights: 0113aaa alone finds them in
+#             its own memory at every execution; next to it, 0113aad,
+#             without its marker, finds them in the other cell's memory
 #   resume    the random-weight run resumed from its checkpoint to 6 M
 #             ends as the uninterrupted run, with NnxS1, NnxS2 and NnxT
 #             not at their defaults (they come back from soup_out)
@@ -117,16 +120,18 @@ def ops_of(name):
     return gbank.parse_tie(GENOMES[name][1])['ops']
 
 
-def run(case, name, sham=False, cost=1, alive=3, const=None):
+def run(case, name, sham=False, cost=1, alive=3, const=None, inoc=None):
     """One soup; returns (exit status, core_out bytes or None)."""
     d = os.path.join(outdir, case)
     gb = os.path.join(d, 'gb')
     os.makedirs(gb)
     open(os.path.join(gb, 'opcode.map'), 'w').write(
         nnx.opcode_map(sham, cost))
-    open(os.path.join(gb, name + '.tie'), 'w').write(GENOMES[name][1])
-    subprocess.run([arg, 'c', name[:4] + '.gen', name + '.tie'], cwd=gb,
-                   check=True, stdout=subprocess.DEVNULL)
+    names = sorted(set([name] + [n for n in (inoc or []) if n in GENOMES]))
+    for n in names:
+        open(os.path.join(gb, n + '.tie'), 'w').write(GENOMES[n][1])
+    subprocess.run([arg, 'c', name[:4] + '.gen'] + [n + '.tie' for n in names],
+                   cwd=gb, check=True, stdout=subprocess.DEVNULL)
     settings = {'GenebankPath': 'gb/', 'GeneBnker': 1, 'TierraLog': 0,
                 'AliveGen': 0, 'alive': alive, 'seed': seed}
     for k in expkit.OPERATORS:
@@ -135,7 +140,7 @@ def run(case, name, sham=False, cost=1, alive=3, const=None):
     base = os.path.join(expkit.ROOT, 'tierra/si-SI1a-%s64' %
                         ('sham' if sham else 'treat'))
     open(os.path.join(d, 'si'), 'w').write(
-        expkit.make_si(base, settings, ['center', name]))
+        expkit.make_si(base, settings, inoc or ['center', name]))
     rc = tie(d)
     return rc, core(d, rc)
 
@@ -271,6 +276,22 @@ if want('notfound'):
     record('notfound', rc == 0 and exact == 1 and k.get('movix', 0) > 0 and
            k.get('movixnz') == 0, 'exit %s  exact %d  nnx %s  changes %s'
            % (rc, exact, k.get('movix'), k.get('movixnz')))
+
+if want('source'):
+    rc, c = run('source-own', anc)
+    k = counters(c) if c else {}
+    src = [k.get(x, 0) for x in ('nnxown', 'nnxdau', 'nnxcell', 'nnxfree')]
+    record('source-own', rc == 0 and k.get('movix', 0) > 0 and
+           src[0] == k['movix'] and sum(src[1:]) == 0,
+           'exit %s  nnx %s  own/daughter/cell/free %s'
+           % (rc, k.get('movix'), src))
+    rc, c = run('source-cell', anc, inoc=['center', anc, nom])
+    k = counters(c) if c else {}
+    src = [k.get(x, 0) for x in ('nnxown', 'nnxdau', 'nnxcell', 'nnxfree')]
+    record('source-cell', rc == 0 and src[0] > 0 and src[2] > 0 and
+           sum(src) <= k.get('movix', 0),
+           'exit %s  nnx %s  own/daughter/cell/free %s'
+           % (rc, k.get('movix'), src))
 
 if want('resume'):
     rc, c = run('resume', rnd, alive=3, const=CONST)

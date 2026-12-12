@@ -64,7 +64,8 @@ EXP_NAMES = ('work', 'movix', 'movixnz', 'rndd', 'inp', 'out') + \
     tuple('task_' + t for t in TASKS) + \
     ('split', 'join', 'divc', 'divcjoin', 'divcfull', 'coldeath', 'coldead',
      'lay', 'artreap', 'artuse', 'take', 'taken', 'takecell', 'takeart',
-     'takedead', 'try', 'tryhit', 'trystep')
+     'takedead', 'try', 'tryhit', 'trystep',
+     'nnxown', 'nnxdau', 'nnxcell', 'nnxfree')
 
 
 class Closed(Exception):

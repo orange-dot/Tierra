@@ -92,6 +92,9 @@ enum { EXP_MOVIX, EXP_MOVIXNZ, EXP_RNDD, EXP_INP, EXP_OUT, EXP_TASK0,
     EXP_DIVCFULL, EXP_COLDEATH, EXP_COLDEAD, EXP_LAY, EXP_ARTREAP,
     EXP_ARTUSE, EXP_TAKE, EXP_TAKEN, EXP_TAKECELL, EXP_TAKEART,
     EXP_TAKEDEAD, EXP_TRY, EXP_TRYHIT, EXP_TRYSTEP,
+    EXP_NCOUNT6,    /* the counters of checkpoint versions 5 and 6 */
+    /* S1a (s1nn.c): where nnx found its weights */
+    EXP_NNXOWN = EXP_NCOUNT6, EXP_NNXDAU, EXP_NNXCELL, EXP_NNXFREE,
     EXP_NCOUNT };
 extern uint64_t ExpCount[EXP_NCOUNT];
 extern void ExpInit (void);

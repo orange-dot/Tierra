@@ -2823,8 +2823,15 @@ evolution, run again with the current code, was byte-identical.
   - Maps without `nnx` are unchanged.
 - **The ancestor `0113aaa`:** `0080aab` with `nnx` and 25 zero weights.
   The soup files are `tierra/si-SI1a-{treat,sham}64`.
-- **Tools:** `tools/nnx.py`, `tools/nnx-check` (10 cases) and
-  `tools/nnx-scan` (the exhaustive analysis and the calibration).
+- **Tools:** `tools/nnx.py`, `tools/nnx-check` and `tools/nnx-scan`
+  (the exhaustive analysis and the calibration).
+- **The pilot** (`docs/s1a-sketch.md`) led to cost 1 (SA7), and to
+  accepting that a cell may read its weights anywhere (SA6).
+- **Where `nnx` found its weights** (SA8): four new use counters, after
+  the old ones, in checkpoint version 7 (versions 5 and 6 still read), in
+  the observer's `EXP` frame and in `tools/evolve -N`.
+  - `tools/nnx-check source` checks them.
+  - `tools/nnx-ends` reports measure N of `exp/S1a-SI1/exp.toml`.
 
 ## Data
 

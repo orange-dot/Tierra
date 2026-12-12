@@ -68,7 +68,7 @@ phase1_seeds = [20261129]
 census_interval = 1_000_000       # observer, --observe-paused (tools/soup.py)
 births = true                     # births.tsv, full parent tree (tools/lineage --births)
 genomes = true                    # genomes.tsv: the genome of every genotype seen at a census
-counters = true                   # nnx use per census interval (measure U), in the S1 counters
+counters = "nnx"                  # nnx use per census interval (measure U) in the S1 counters, and where nnx found its weights (measure N): tools/evolve -N
 binary = "build/meson-release/tierra/tierra"   # -O2, -Dtieaudio=false
 
 # ---------------------------------------------------------------------------
@@ -154,7 +154,12 @@ them); if so, the exhaustive analysis over 2^24 inputs (tools/nnx-scan:
 share of inputs changed, distinct masks, type identity / constant mask /
 context-dependent) and the share of its own copy contexts it changes.
 Also the share of cells over the last 100 censuses whose weights lie
-inside their genome. Reported per configuration, not tested."""
+inside their genome. And, from the simulator (exp.tsv), where nnx found
+the weights it used, per census interval and over the last 100
+censuses: in the executing cell's own memory, in its daughter, in
+another allocated block, or in free memory, as shares of the executions
+that found weights; and the share that found none. Reported per
+configuration, not tested."""
 
 [measure.secondary]   # subset seeds; reported, not tested between configurations
 M1 = "steps per class (classifier) over every saved genotype with a saved parent"
@@ -194,6 +199,7 @@ tracked = "exp/S1a-SI1/{exp.toml,README.md}, tierra/gb-SI1a-*, tierra/si-SI1a-*"
 [tools.needed]
 # before the runs, committed and checked first
 operator = "nnx, its sham, the S1a maps, ancestor and soup files (368eed5); tools/nnx-check, every gate"
+sources = "simulator: counters of where nnx found its weights (own memory, daughter, another block, free), checkpoint version 7, observer EXP frame, tools/evolve -N; every gate again"
 driver = "tools/s1 and tools/s1-report with -c exp/S1a-SI1/exp.toml, unchanged (opcode 0x20 and the S1 counters)"
 networks = "tools/nnx-ends: measure N from the lineage ends and genomes.tsv, with tools/nnx-scan"
 

@@ -127,6 +127,7 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
     label, origin) the first time a census sees it. With COUNTERS also
     D/exp.tsv: at every census the experiment's work units and use
     counters (OBS_REQ_EXP), cumulative: movix, movixnz and rndd; with
+    COUNTERS 'nnx' also nnxown, nnxdau, nnxcell and nnxfree (S1a); with
     COUNTERS 'all' also every counter of world W and ecology E. Returns (exit status, last census
     as a dict or None, every census as a list of dicts)."""
     os.makedirs(d)
@@ -220,6 +221,8 @@ def run(d, template, base, settings, inoc, sides, budget, interval,
                     # the S1 columns; with counters='all' then every
                     # counter of world W and ecology E
                     xcols = ['active', 'work', 'movix', 'movixnz', 'rndd']
+                    if counters == 'nnx':   # S1a: where nnx read
+                        xcols += ['nnxown', 'nnxdau', 'nnxcell', 'nnxfree']
                     if counters == 'all':
                         xcols += [k for k in tobs.EXP_NAMES
                                   if k in x and k not in xcols]

@@ -122,6 +122,8 @@ def evolution(d):
         cmd.append('-B')
     if not ev.get('genomes', True):
         cmd.append('-G')
+    if ev.get('counters') == 'nnx':     # S1a: nnx's weight sources too
+        cmd.append('-N')
     run(cmd + [d])
 
 

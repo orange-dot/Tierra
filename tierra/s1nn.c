@@ -14,7 +14,10 @@
  *          Sham: the same search, reads and output, then [ax] = [bx].
  *          Both count the execution in ExpCount[EXP_MOVIX] and, when the
  *          copy would change, in ExpCount[EXP_MOVIXNZ] (the S1 counters,
- *          experiment.c).
+ *          experiment.c); and where the first weight lies, when found:
+ *          in the cell's own memory (EXP_NNXOWN), its daughter
+ *          (EXP_NNXDAU), another allocated block (EXP_NNXCELL) or free
+ *          memory (EXP_NNXFREE).
  *
  * Encoding: a cell value v is the signed number
  * ((v - z) mod 2^b) - 2^(b-1), b = InstBitNum and z = 2 + 2^(b-1), so
@@ -101,6 +104,14 @@ static int32_t nnxmask(void)
     w = ctemplate(&f, &b, &slim, &mode, nnxtz, 'o', 0);
     if (w < 0)
         return -1;
+    if (w >= ce->mm.p && w < ce->mm.p + ce->mm.s)
+        ExpCount[EXP_NNXOWN]++;
+    else if (ce->md.s && w >= ce->md.p && w < ce->md.p + ce->md.s)
+        ExpCount[EXP_NNXDAU]++;
+    else if (IsFree(w))
+        ExpCount[EXP_NNXFREE]++;
+    else
+        ExpCount[EXP_NNXCELL]++;
     o = NnxOut(w, is.sval);
     m = (o > -NnxT && o < NnxT) ? 0 :
         (int32_t)((uint32_t)o & ((1u << InstBitNum) - 1));

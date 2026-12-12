@@ -70,11 +70,12 @@
 #endif /* EXEINSTSIZTIMSLC */
 
 #define CK_MAGIC "TIERRACK"
-#define CK_VERSION 6         /* 1: without the sums section;
+#define CK_VERSION 7         /* 1: without the sums section;
                                 2: experiment section without counters;
                                 3: without the world section;
                                 4: without the ecology section;
-                                5: sums without AgeSum */
+                                5: sums without AgeSum;
+                                6: counters without nnx's sources */
 #define CK_HEADER_LEN 48     /* magic 8, then 10 uint32 */
 
 static FILE *ckf;            /* the open checkpoint */
@@ -926,7 +927,8 @@ void CheckpointRead(const char *name)
                 " experiment instruction");
         if (ckversion >= 3 && ((n = get_u32()) < 2 ||
             n > 2 + EXP_NCOUNT || (ckversion == 4 && n != 2 + 14) ||
-            (ckversion >= 5 && n != 2 + EXP_NCOUNT)))
+            ((ckversion == 5 || ckversion == 6) && n != 2 + EXP_NCOUNT6) ||
+            (ckversion >= 7 && n != 2 + EXP_NCOUNT)))
             ckfail("unexpected size of the experiment section");
         work = get_u64();
         ExpSetState(work, get_u64());

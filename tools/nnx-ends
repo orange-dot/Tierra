@@ -12,7 +12,11 @@
 #     analysis over 2^24 inputs (tools/nnx.py analyse) at the constants of
 #     the configuration's soup file;
 #   - the share of cells whose weights lie inside their genome, mean of
-#     the last 100 censuses (evolution/samples.tsv).
+#     the last 100 censuses (evolution/samples.tsv);
+#   - where nnx found the weights it used over the last 100 censuses
+#     (evolution/exp.tsv, tools/evolve -N): shares of the executions that
+#     found weights in the cell's own memory, its daughter, another
+#     block, free memory, and the share of executions that found none.
 # Writes RUNDIR/report/networks.tsv and DIR/networks.md (DIR defaults to
 # runs/<id>/report; RUNS, the directory above runs/<id>, defaults to
 # runs/, for testing). The same weights are analysed once.
@@ -80,6 +84,24 @@ def own_share(run, G):
     return sum(v) / len(v) if v else None
 
 
+def sources(run):
+    """(own, daughter, cell, free, none) shares over the last 100
+    censuses, or None without the columns"""
+    with open(os.path.join(run, 'evolution', 'exp.tsv')) as f:
+        rows = list(csv.DictReader(f, delimiter='\t'))
+    if len(rows) < 2 or 'nnxown' not in rows[0]:
+        return None
+    a, b = rows[max(0, len(rows) - 101)], rows[-1]
+    d = {k: int(b[k]) - int(a[k]) for k in
+         ('movix', 'nnxown', 'nnxdau', 'nnxcell', 'nnxfree')}
+    found = d['nnxown'] + d['nnxdau'] + d['nnxcell'] + d['nnxfree']
+    if not d['movix']:
+        return None
+    return tuple([d[k] / found if found else 0.0 for k in
+                  ('nnxown', 'nnxdau', 'nnxcell', 'nnxfree')] +
+                 [1 - found / d['movix']])
+
+
 def main():
     try:
         opts, rest = getopt.getopt(sys.argv[1:], 'c:o:R:')
@@ -96,8 +118,10 @@ def main():
     md = ['# %s: the networks of the main-lineage ends (measure N)' % eid, '',
           '| configuration | seed | ends | weights inside | identity | '
           'constant mask | context-dependent | median share of own copies '
-          'changed | cells with weights inside (last 100 censuses) |',
-          '|---|---|---:|---:|---:|---:|---:|---:|---:|']
+          'changed | cells with weights inside (last 100 censuses) | '
+          'weights found in own / daughter / other block / free | '
+          'executions without weights |',
+          '|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|']
     for conf in sorted(cfg['configurations']):
         k = constants(cfg['configurations'][conf]['soup_file'])
         for seed in cfg['evolution']['seeds']:
@@ -135,11 +159,17 @@ def main():
                    (shares[len(shares) // 2 - 1] + shares[len(shares) // 2])
                    / 2) if shares else None
             share = own_share(run, G)
-            md.append('| %s | %d | %d | %d | %d | %d | %d | %s | %s |' % (
-                conf, seed, len(rows), len(inside), kinds['identity'],
-                kinds['constant mask'], kinds['context-dependent'],
-                '%.3f' % med if med is not None else '-',
-                '%.3f' % share if share is not None else '-'))
+            src = sources(run)
+            md.append('| %s | %d | %d | %d | %d | %d | %d | %s | %s | %s | '
+                      '%s |' % (
+                          conf, seed, len(rows), len(inside),
+                          kinds['identity'], kinds['constant mask'],
+                          kinds['context-dependent'],
+                          '%.3f' % med if med is not None else '-',
+                          '%.3f' % share if share is not None else '-',
+                          ' / '.join('%.3f' % v for v in src[:4])
+                          if src else '-',
+                          '%.3f' % src[4] if src else '-'))
             print(md[-1], flush=True)
     open(os.path.join(out, 'networks.md'), 'w').write('\n'.join(md) + '\n')
 

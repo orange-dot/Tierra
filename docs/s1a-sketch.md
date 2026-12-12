@@ -15,6 +15,7 @@ section leaves open. Nothing here is built yet.
 | SA5 | The constants, after the calibration (section 5 did not reach its target, see "As built") | **`NnxS1 = 5`, `NnxS2 = 5`, `NnxT = 4`** (2026-12-12): the median share of the ancestor's copies that a drifted network changes is 3.6 %. |
 | SA6 | How `nnx` finds its weights, after the pilot | **As built, as physics** (2026-12-12): a cell may read as weights any 25 cells after a match, its own or a neighbour's code. The exhaustive analysis applies only to genomes whose weights lie inside them. |
 | SA7 | The price of `nnx` | **Cost 1** (2026-12-12), as `movix` in S1: the comparison with the sham, which pays the same, stays clean, and the network can only produce a copy mask. This departs from the pricing rule of X3; `exp.toml` records it. |
+| SA8 | The pre-registration, adapted to SA6 | **Measure N also from where `nnx` reads** (2026-12-12): simulator counters of where the weights an execution uses lie (own memory, daughter, another block, free memory). They are reported per configuration with the exhaustive analysis of the ends whose weights lie inside them. |
 
 ## 2. The instruction `nnx`
 
@@ -275,3 +276,29 @@ uniform inputs and on the ancestor's contexts, cannot be reached:
   - The section 10.1 premise, that weights are the cell's own heritable
     cells, then holds only by chance. The exhaustive analysis of a
     genome does not describe the network it uses.
+
+## As built (SA8, the sources of the weights)
+
+- **Counters.** `nnx` and its sham count where the first weight lies
+  when the search finds one:
+  - `EXP_NNXOWN`: the executing cell's own memory;
+  - `EXP_NNXDAU`: its daughter;
+  - `EXP_NNXCELL`: another allocated block;
+  - `EXP_NNXFREE`: free memory (`IsFree`).
+- **Where the counters go:**
+  - after the old ones in `ExpCount`;
+  - into checkpoint version 7, which still reads versions 5 and 6 with
+    the new counters at 0;
+  - into the observer's `EXP` frame, and through it `tools/tobs.py`
+    (`nnxown`, `nnxdau`, `nnxcell`, `nnxfree`);
+  - into `exp.tsv`, through `tools/evolve -N`. `tools/s1` passes `-N`
+    when `exp.toml` has `counters = "nnx"`.
+- **`tools/nnx-ends`** reports the shares over the last 100 censuses.
+- **`tools/nnx-check source`:**
+  - The ancestor alone finds its weights in its own memory at every
+    execution.
+  - Next to `0113aad`, which has no marker, part of the executions find
+    them in the other cell.
+- **A first look:** in a 20 M treat run of the ancestor, 50 % of the
+  executions already used weights in another cell.
+

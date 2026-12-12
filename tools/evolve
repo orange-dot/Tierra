@@ -18,6 +18,8 @@
 #                birth and genotype change, see tools/soup.py)
 #   -G           no genomes.tsv (without it, the genome of every genotype
 #                the first time a census sees it, see tools/soup.py)
+#   -N           exp.tsv also has nnx's weight sources (S1a: nnxown,
+#                nnxdau, nnxcell, nnxfree)
 #   -H HOST      host name for the manifest (default H1)
 #   -t TIERRA, -a ARG  binaries (default build/meson-release/tierra/...)
 #
@@ -54,7 +56,7 @@ def usage():
 
 
 try:
-    opts, rest = getopt.getopt(sys.argv[1:], 's:b:i:S:g:A:H:t:a:BG')
+    opts, rest = getopt.getopt(sys.argv[1:], 's:b:i:S:g:A:H:t:a:BGN')
 except getopt.GetoptError:
     usage()
 o = dict(opts)
@@ -117,11 +119,12 @@ with tempfile.TemporaryDirectory(prefix='evolve-', dir=parent) as tmp:
                 ('inoculated', ' '.join('%s %s' % (n, hashes[n])
                                         for n in sorted(hashes))),
                 ('seed', seed), ('budget', budget), ('interval', interval),
-                ('births', '-B' not in o), ('genomes', '-G' not in o)]
+                ('births', '-B' not in o), ('genomes', '-G' not in o)] + \
+        ([('counters', 'nnx')] if '-N' in o else [])
     rc, last, _ = soup.run(outdir, template, base, settings, inoc, {},
                            budget, interval, tierra, manifest,
                            births='-B' not in o, genomes='-G' not in o,
-                           counters=True)
+                           counters='nnx' if '-N' in o else True)
 sys.stdout.write('evolve: exit status %d, end %s, %s cells, %s genotypes\n'
                  % (rc, last['instexe'] if last else '-',
                     last['cells'] if last else '-',
