@@ -7,7 +7,7 @@
 
 [experiment]
 id = "S1a-SI1"
-status = "written 2026-12-12, awaiting the user's approval; phase 1 first"
+status = "approved by the user 2026-12-13; phase 1 first"
 written = "2026-12-12"
 host = "H1"   # i7-4600U, 2 cores / 4 threads, 8 GB; results compare within H1 only
 milestone = "M4"
